@@ -13,6 +13,7 @@ import {
 } from "@phosphor-icons/react";
 import { financeRequest } from "@/lib/finance/client";
 import { formatMinor, minorToInput } from "@/lib/finance/format";
+import { activityTitle } from "@/lib/finance/activity-title";
 import type { TransactionPreset } from "@/lib/domain/transaction-preset";
 import type { FinanceActivity, FinanceAsset } from "@/lib/finance/types";
 import type { AutomationView } from "@/lib/automation/service";
@@ -647,6 +648,7 @@ export function TransactionsView(props: {
                 });
                 const feeBig = BigInt(feeMinor(item));
                 const isVoided = item.status === "voided";
+                const title = activityTitle(item, labels[item.kind]);
                 const routeText =
                   item.sourceName && item.destinationName
                     ? `${item.sourceName} → ${item.destinationName}`
@@ -683,10 +685,10 @@ export function TransactionsView(props: {
                     </td>
                     <td className="mutasi-col-note">
                       <div className="mutasi-note-inline">
-                        {item.categoryName && (
+                        {item.categoryName && title !== item.categoryName.trim() && (
                           <span className="mutasi-inline-cat-pill">{item.categoryName}</span>
                         )}
-                        <span className="mutasi-note-text">{item.note?.trim() || item.recurringRuleName?.trim() || labels[item.kind]}</span>
+                        <span className="mutasi-note-text">{title}</span>
                         {item.status === "superseded" && (
                           <span className="mutasi-badge-corrected">Dikoreksi</span>
                         )}
@@ -748,6 +750,7 @@ export function TransactionsView(props: {
               timeZone: "Asia/Jakarta",
             });
             const feeBig = BigInt(feeMinor(item));
+            const title = activityTitle(item, labels[item.kind]);
             const routeText =
               item.sourceName && item.destinationName
                 ? `${item.sourceName} → ${item.destinationName}`
@@ -762,10 +765,10 @@ export function TransactionsView(props: {
                 onClick={(e) => openDetails(item, e.currentTarget)}
               >
                 <div className="mutasi-mobile-left">
-                  <div className="mutasi-mobile-title">{item.note?.trim() || item.recurringRuleName?.trim() || labels[item.kind]}</div>
+                  <div className="mutasi-mobile-title">{title}</div>
                   <div className="mutasi-mobile-route">
                     {shortDate} · {routeText}
-                    {item.categoryName ? ` · ${item.categoryName}` : ""}
+                    {item.categoryName && title !== item.categoryName.trim() ? ` · ${item.categoryName}` : ""}
                   </div>
                 </div>
                 <div className="mutasi-mobile-right">

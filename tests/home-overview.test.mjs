@@ -309,3 +309,20 @@ test('recent activity title falls back to the automation rule name when the note
  assert.match(output,/<strong>Makan<\/strong>/);
  assert.doesNotMatch(output,/<strong>Makan Harian<\/strong>/);
 });
+
+test('recent activity title uses the (sub)category when there is no note or automation name, else the kind label', () => {
+ const snapshot=fixture();
+ snapshot.recent=[activity('c1','expense',{note:null,recurringRuleName:null,categoryName:'Listrik'}),activity('c2','expense',{note:'  ',recurringRuleName:null,categoryName:'Bensin'}),
+  activity('c3','expense',{note:'Makan siang',recurringRuleName:null,categoryName:'Makanan'}),activity('c4','expense',{note:null,recurringRuleName:'Langganan Musik',categoryName:'Hiburan'}),
+  activity('c5','expense',{note:null,recurringRuleName:null,categoryName:null})];
+ const output=section(html(snapshot),'home-recent');
+ assert.match(output,/<strong>Listrik<\/strong>/);
+ assert.match(output,/<strong>Bensin<\/strong>/);
+ assert.match(output,/<strong>Makan siang<\/strong>/);
+ assert.match(output,/<strong>Langganan Musik<\/strong>/);
+ assert.doesNotMatch(output,/<strong>Hiburan<\/strong>/);
+ assert.match(output,/<strong>Pengeluaran<\/strong>/); // no note, rule or category: kind label
+ // A category already used as the title is not repeated in the context line; a note keeps showing its category there.
+ assert.doesNotMatch(output,/<small>[^<]*Listrik[^<]*<\/small>/);
+ assert.match(output,/<small>[^<]*Makanan[^<]*<\/small>/);
+});

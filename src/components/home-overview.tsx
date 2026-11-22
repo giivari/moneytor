@@ -11,6 +11,7 @@ import { HomeComposition, HomeTrend } from "./home-analytics";
 import { HomeAutomationConfirmations } from "./home-automation-confirmations";
 import { HomeKpiCarousel } from "./home-kpi-carousel";
 import { ActivityDetail, AssetDetail, CreditDetail, activityParts } from "./entity-details";
+import { activityTitle } from "@/lib/finance/activity-title";
 import { Amount, Breakdown, Card, Kpi, PageHeading, shortDate, toneOf } from "./ui";
 import { InspectorRow, InspectorRowButton } from "./inspector";
 import { PageTabLink, PageTabs } from "./page-tabs";
@@ -29,11 +30,13 @@ function RecentActivity({ recent }: { recent: FinanceActivity[] }) {
         const Icon = item.kind === "income" ? ArrowDownLeft : item.kind === "expense" ? ArrowUpRight : item.kind === "refund" ? ArrowCounterClockwise : item.kind === "adjustment" ? Scales : ArrowsLeftRight;
         const toneKind = item.kind === "income" || item.kind === "expense" ? item.kind : "transfer";
         const fee = (item.kind === "transfer" || item.kind === "borrow" || item.kind === "repay") && item.charges[0] ? `Biaya ${formatMinor(item.charges[0].amountMinor, item.currency, item.exponent)}` : null;
-        const context = [accounts, item.recurringRuleName ? "Otomatisasi" : item.categoryName, fee].filter(Boolean).join(" · ");
-        return <InspectorRow key={item.id} id={`activity:${item.id}`} title={item.note?.trim() || item.recurringRuleName?.trim() || kind} subtitle={`${kind} · ${shortDate(item.occurredAt)}`} detail={<ActivityDetail item={item} />} className="home-recent-row">
+        const title = activityTitle(item, kind);
+        // Kategori yang sudah menjadi judul tidak diulang di baris konteks.
+        const context = [accounts, item.recurringRuleName ? "Otomatisasi" : title === item.categoryName?.trim() ? null : item.categoryName, fee].filter(Boolean).join(" · ");
+        return <InspectorRow key={item.id} id={`activity:${item.id}`} title={title} subtitle={`${kind} · ${shortDate(item.occurredAt)}`} detail={<ActivityDetail item={item} />} className="home-recent-row">
           <span className="home-recent-date">{shortDate(item.occurredAt)}</span>
           <span className={`ui-kind ui-kind--${toneKind}`} data-kind={item.kind}><Icon size={ICON_SM} aria-hidden="true" /><span>{kind}</span></span>
-          <div className="home-recent-copy"><InspectorRowButton><strong>{item.note?.trim() || item.recurringRuleName?.trim() || kind}</strong></InspectorRowButton><small>{context}</small></div>
+          <div className="home-recent-copy"><InspectorRowButton><strong>{title}</strong></InspectorRowButton><small>{context}</small></div>
           <Amount value={amount} tone={item.kind === "expense" ? "negative" : item.kind === "income" ? "positive" : ""} />
         </InspectorRow>;
       })}</ul>
