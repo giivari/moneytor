@@ -166,7 +166,7 @@ export function InlineCatalogSelect({
     <div className="inline-catalog-select">
       <div className={isCategoryCatalog && selectedParentId ? "field-grid" : undefined}>
         <label className="field">
-          <span>{isCategoryCatalog ? `${label} · Induk` : label}</span>
+          <span title={isCategoryCatalog ? `${label} · Induk` : label}>{isCategoryCatalog ? `${label} · Induk` : label}</span>
           <select
             required={required}
             disabled={disabled || saving}
@@ -199,7 +199,7 @@ export function InlineCatalogSelect({
 
         {isCategoryCatalog && selectedParentId && (
           <label className="field">
-            <span>Subkategori ({selectedParent?.displayName ?? "Induk"})</span>
+            <span title={`Subkategori (${selectedParent?.displayName ?? "Induk"})`}>Subkategori ({selectedParent?.displayName ?? "Induk"})</span>
             <select
               disabled={disabled || saving}
               value={selectedChildId}

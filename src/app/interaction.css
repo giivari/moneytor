@@ -26,6 +26,18 @@ button .loading-indicator { color: inherit; }
 .loading-content-placeholder span + span { width: 65%; height: 18px; }
 .finance-options-status { margin-block: 10px 14px; }
 .inline-catalog-select { display: grid; gap: 8px; min-width: 0; }
+/* Baris Kategori · Induk + Subkategori + Catatan: label di kolom sempit bisa membungkus 2 baris, label Catatan 1 baris.
+   Ketiga field berbagi satu baris grid dan konten tiap field rata bawah, jadi label membungkus ke atas dan semua input sejajar,
+   tanpa menyisakan ruang kosong bila label muat satu baris. Baris di bawahnya (sifat efektif, pembuat) tetap lebar penuh di kolom 1.
+   Tumpukan 1 kolom (mobile) tidak butuh ini. */
+@media (min-width: 768px) {
+  .field-grid:has(> .inline-catalog-select > .field-grid) > .inline-catalog-select { display: contents; }
+  .field-grid:has(> .inline-catalog-select > .field-grid) > .inline-catalog-select > .field-grid { grid-column: 1; grid-row: 1; }
+  .field-grid:has(> .inline-catalog-select > .field-grid) > .inline-catalog-select > :not(.field-grid) { grid-column: 1 / -1; margin-top: 6px; }
+  .field-grid:has(> .inline-catalog-select > .field-grid) > .inline-catalog-select + .field { grid-column: 2; grid-row: 1; }
+  .field-grid:has(> .inline-catalog-select > .field-grid) > .inline-catalog-select + .field,
+  .field-grid:has(> .inline-catalog-select > .field-grid) > .inline-catalog-select > .field-grid > .field { justify-content: flex-end; }
+}
 .inline-catalog-creator { padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--neutral-soft); display: grid; gap: 6px; }
 .inline-catalog-creator .inline-field-action { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .inline-catalog-creator .inline-field-action > .field { flex: 1 1 180px; margin: 0; }
