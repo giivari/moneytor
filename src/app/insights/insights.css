@@ -43,8 +43,13 @@
 .insights-page .insight-chart-scroll { overflow-x: auto; width: 100%; min-width: 0; max-width: 100%; overscroll-behavior-x: contain; scroll-behavior: auto; border-radius: var(--radius-md); }
 .insights-page .insight-chart-scroll svg { display: block; }
 .insights-page .insight-chart-scroll--compact svg { width: 100%; max-width: 340px; height: 208px; margin-inline: auto; }
-.insights-page .insight-gridline { stroke: var(--line); stroke-width: 1; }
+.insights-page .insight-gridline { stroke: var(--line-soft); stroke-width: 1; }
+.insights-page .insight-gridline--zero { stroke: var(--line); }
+.insights-page .insight-zero-marker { fill: var(--line-strong); }
 .insights-page .insight-axis { fill: var(--muted); font-size: var(--text-xs); }
+.insights-page .insight-axis--mask { display: none; }
+html[data-privacy="hidden"] .insights-page .insight-axis--value { display: none; }
+html[data-privacy="hidden"] .insights-page .insight-axis--mask { display: inline; }
 .insights-page .insight-month-status { fill: var(--muted); font-size: var(--text-xs); }
 .insights-page .insight-month-status[data-status="Berjalan"] { fill: var(--warning); }
 .insights-page .insight-income-bar, .insights-page .insight-income-dot { fill: var(--data-teal); background: var(--data-teal); }

@@ -12,6 +12,7 @@ registerHooks({resolve(specifier,context,next){
 },load(url,context,next){if(url.endsWith('.tsx'))return {shortCircuit:true,format:'module',source:ts.transpileModule(fs.readFileSync(new URL(url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText};return next(url,context);}});
 const {visualTrend,initialVisualInterval,visualIntervalState,visualIntervalAxis,spendingShares,carouselPosition}=await import('../src/lib/analytics/visuals.ts');
 const {reportingPeriod}=await import('../src/lib/analytics/periods.ts');
+const {compactAxisMoney,niceAxisScale}=await import('../src/lib/analytics/presentation.ts');
 const {InsightsCarousel}=await import('../src/components/insights/insights-carousel.tsx');
 const {InsightsVisualTrend}=await import('../src/components/insights/insights-visuals.tsx');
 const {InsightsDisclosure}=await import('../src/components/insights/insights-disclosure.tsx');
@@ -190,4 +191,16 @@ test('offscreen detail heading is revealed once on opening, with no scrolling on
 });
 test('desktop CSS aligns natural summary rows with a full-width sibling panel based on actual content width',()=>{
  const css=fs.readFileSync(new URL('../src/app/insights/insights.css',import.meta.url),'utf8');assert.match(css,/insight-report \{ container-type: inline-size/);assert.match(css,/@container \(min-width: 900px\)/);assert.match(css,/insight-detail-pair \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);assert.match(css,/insight-detail-panel \{ grid-column: 1 \/ -1/);assert.match(css,/insight-detail-trigger \{[^\n]*margin-top: auto/);assert.doesNotMatch(css,/insight-summary-card[^\n]*(?:min-height|height):/);
+});
+
+test('niceAxisScale computes clean bigint ticks with headroom and compactAxisMoney omits trailing ,0',()=>{
+ assert.deepEqual(niceAxisScale(0n,0),{ceiling:0n,ticks:[0n]});
+ assert.deepEqual(niceAxisScale(6200000n,0,4),{ceiling:8000000n,ticks:[0n,2000000n,4000000n,6000000n,8000000n]});
+ assert.deepEqual(niceAxisScale(1232500n,0,4),{ceiling:1500000n,ticks:[0n,500000n,1000000n,1500000n]});
+ const huge=niceAxisScale(18446744073709551614n,0,4);
+ assert.ok(huge.ceiling>18446744073709551614n);
+ assert.ok(huge.ticks.length>=2&&huge.ticks.length<=5);
+ assert.equal(compactAxisMoney(2000000n,'IDR',0),'Rp2 jt');
+ assert.equal(compactAxisMoney(1500000n,'IDR',0),'Rp1,5 jt');
+ assert.equal(compactAxisMoney(500000n,'IDR',0),'Rp500 rb');
 });

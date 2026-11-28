@@ -245,6 +245,12 @@ test('Home reuses real P6A trend/category report with visible scope and exact, i
  assert.match(output,/Pemasukan &amp; belanja/); assert.match(output,/Komposisi belanja/);
  assert.match(output,/Periode berjalan/); assert.match(output,/Tanpa kategori/);
  assert.match(output,/Tren IDR/); assert.match(output,/viewBox="0 0 340 140"/); // narrow-first on the server
+ assert.match(output,/class="home-chart-bar"/);
+ assert.match(output,/class="home-chart-period"[^>]*>Okt 2026 · Berjalan</);
+ assert.match(output,/data-privacy-exempt="true"/);
+ assert.match(output,/class="insight-axis insight-axis--mask"[^>]*>•••</);
+ assert.match(output,/class="insight-zero-marker"/);
+ assert.match(output,/Rp1,5 jt/);
  assert.match(output,/pemasukan Rp1\.000\.000, belanja Rp1\.232\.500, net −Rp232\.500/i);
  assert.match(output,/total Rp1\.232\.500/); assert.match(output,/Biaya admin pada transaksi Transfer/);
  assert.match(output,/role="button" tabindex="0"/); // only chart selection is interactive

@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AnalyticsGranularity } from "@/lib/analytics/periods";
 import type { AnalyticsReport } from "@/lib/analytics/types";
-import { inclusiveEndDay } from "@/lib/analytics/presentation";
+import { compactAxisMoney, inclusiveEndDay, niceAxisScale } from "@/lib/analytics/presentation";
 import { initialVisualInterval, visualTrend } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
 import type { InsightsMonthSelection } from "../use-insights-month";
@@ -38,6 +38,21 @@ export function useInsightsVisualTrend({
   const data = visualTrend(report, currency, maxBins, granularity);
   const rows = data.intervals;
   const [manual, setManual] = useState<{ key: string; month?: string } | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!dashboard || !el) return;
+    const syncWidth = () => {
+      const next = Math.round(el.clientWidth);
+      if (next >= 240) setMeasuredWidth((prev) => (prev === next ? prev : next));
+    };
+    syncWidth();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(syncWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [dashboard]);
   const selected =
     manual && manual.month === selection?.month && rows.some((row) => row.key === manual.key)
       ? manual.key
@@ -56,13 +71,24 @@ export function useInsightsVisualTrend({
       [BigInt(row.incomeMinor), BigInt(clampSpendingMinor(row.spendingMinor))].reduce((a, b) => (a > b ? a : b), max),
     0n,
   );
-  // Beranda (dashboard) keeps all bins but narrows the viewBox on phones so axis text is not scaled below 12px.
-  const width = dashboard ? (viewport ? 340 : 600) : mobile ? 340 : Math.max(600, rows.length * 54 + 84);
-  const bottom = dashboard ? 98 : 180;
-  const axisLeft = 68;
-  const step = (width - axisLeft - 12) / Math.max(1, rows.length);
+  // Beranda (dashboard) matches the actual container width after hydration so 1 SVG unit = 1 CSS px with zero side gaps.
+  const width = dashboard ? (measuredWidth ?? (viewport ? 340 : 600)) : mobile ? 340 : Math.max(600, rows.length * 54 + 84);
+  const height = dashboard ? (viewport ? 140 : 168) : 224;
+  const top = dashboard ? (viewport ? 12 : 14) : 16;
+  const bottom = dashboard ? (viewport ? 114 : 140) : 180;
+  const plotHeight = bottom - top;
+  const maxIntervals = dashboard && viewport ? 3 : 4;
+  const scale = niceAxisScale(maximum, exponent, maxIntervals);
+  const tickLabels = scale.ticks.map((tick) => compactAxisMoney(tick, currency, exponent));
+  const maxLabelChars = tickLabels.reduce((max, label) => Math.max(max, label.length), 0);
+  const axisLeft = dashboard ? Math.min(72, Math.max(44, maxLabelChars * 7 + 10)) : 68;
+  const plotRight = dashboard ? width : width - 8;
+  const step = (plotRight - axisLeft) / Math.max(1, rows.length);
   const money = (amount: string) => formatMinor(amount, currency, exponent);
-  return { report, currency, exponent, hydrated, mobile, data, rows, active, id, select, maximum, width, bottom, axisLeft, step, money };
+  return {
+    report, currency, exponent, hydrated, mobile, viewport, data, rows, active, id, select,
+    maximum, scale, tickLabels, containerRef, width, height, top, bottom, plotHeight, axisLeft, plotRight, step, money,
+  };
 }
 
 export type VisualTrendModel = ReturnType<typeof useInsightsVisualTrend>;

@@ -8,18 +8,48 @@
 
 /* Trend and composition reuse the Analitik visuals */
 .home-chart { padding: var(--space-3) var(--space-4) var(--space-4); }
-.home-page .home-chart .insight-fit-chart { width: 100%; max-width: 100%; height: 148px; max-height: none; margin-block: var(--space-2); }
+.home-chart-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.home-chart-period {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+.home-chart-plot { width: 100%; min-width: 0; }
+.home-page .home-chart .insight-fit-chart { display: block; width: 100%; max-width: 100%; height: auto; max-height: none; margin-block: var(--space-2); }
 .home-page .home-chart .insight-legend, .home-page .home-chart .insight-note { font-size: var(--text-xs); }
 .home-page .home-chart .section-heading { display: none; }
 .home-composition > div { padding: var(--space-3) var(--space-4) var(--space-4); }
 .home-page .home-composition .section-heading { display: none; }
 .home-page .home-composition .insight-composition svg { width: 108px; }
 .home-page .home-composition .insight-visual-ranking li { padding-block: var(--space-1); font-size: var(--text-sm); }
-.home-chart-selection > small { color: var(--muted); }
-.home-chart-selection dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-1) 0 0; }
-.home-chart-selection dl > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
-.home-chart-selection dt { font-size: var(--text-xs); }
-.home-page .home-chart-selection dd { margin: 0; }
+.home-chart-selection {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line-soft);
+}
+.home-chart-selection dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.home-chart-selection dl > div { display: grid; gap: var(--space-1); align-content: start; min-width: 0; }
+.home-chart-selection dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+}
+.home-page .home-chart-selection dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+  letter-spacing: -.015em;
+  font-variant-numeric: tabular-nums;
+}
 
 /* Recent activity: stacked on narrow pages, table-like columns on wide ones */
 .home-recent-head { display: none; }
@@ -247,8 +277,18 @@
     padding: var(--space-2) var(--space-3) var(--space-3);
   }
   .home-page .home-chart .insight-fit-chart {
-    height: 112px;
+    height: auto;
     margin-block: var(--space-1);
+  }
+  .home-chart-selection {
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+  }
+  .home-chart-selection dl {
+    gap: var(--space-2);
+  }
+  .home-page .home-chart-selection dd {
+    font-size: var(--text-md);
   }
   .home-month-figures {
     display: grid;
@@ -266,5 +306,14 @@
     padding: var(--space-3);
     margin-bottom: var(--space-3);
     gap: var(--space-2);
+  }
+}
+
+@media (max-width: 390px) {
+  .home-chart-selection dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-chart-selection dl > div:last-child {
+    grid-column: 1 / -1;
   }
 }

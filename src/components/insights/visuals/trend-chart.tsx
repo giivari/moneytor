@@ -1,6 +1,6 @@
 "use client";
 
-import { compactAxisMoney, inclusiveEndDay, plotPercent } from "@/lib/analytics/presentation";
+import { inclusiveEndDay, plotPercent } from "@/lib/analytics/presentation";
 import { visualIntervalAxis, visualIntervalState } from "@/lib/analytics/visuals";
 import { FinancialAmount } from "../../shared/ui/financial-amount";
 import { SectionHeading } from "../../shared/ui/section-heading";
@@ -17,7 +17,10 @@ export function InsightsTrendSummary({ model, inlineDetails = false }: { model: 
 }
 
 function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, dashboard = false) {
-  const { report, currency, exponent, hydrated, mobile, data, rows, active, id, select, maximum, width, bottom, step, money } = model;
+  const {
+    report, hydrated, mobile, viewport, data, rows, active, id, select,
+    maximum, scale, tickLabels, containerRef, width, height, top, bottom, plotHeight, axisLeft, plotRight, step, money,
+  } = model;
   if (!active) return <p className="insight-empty">Belum ada interval untuk mata uang ini.</p>;
   const helperCopy =
     data.granularity === "day"
@@ -32,19 +35,149 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
   const detailWord =
     data.weekly ? "minggu" : data.granularity === "day" ? "hari" : data.granularity === "year" ? "tahun" : "bulan";
 
+  const legend = (
+    <div className="insight-legend">
+      <span>
+        <i className="insight-income-dot" />
+        Pemasukan
+      </span>
+      <span>
+        <i className="insight-spending-dot" />
+        Belanja
+      </span>
+    </div>
+  );
+
+  const chartSvg = (
+    <svg
+      className="insight-fit-chart"
+      data-pending={dashboard && !hydrated ? "true" : undefined}
+      viewBox={`0 0 ${width} ${height}`}
+      role="group"
+      aria-labelledby={`${id}-title`}
+    >
+      <title id={`${id}-title`}>{`Pemasukan dan belanja ${granWord}; skala dari nol, angka tepat melalui pilihan interval.`}</title>
+      {scale.ticks.map((tick, idx) => {
+        const y =
+          scale.ceiling === 0n
+            ? bottom
+            : Math.round((bottom - (plotPercent(tick, scale.ceiling) / 100) * plotHeight) * 10) / 10;
+        return (
+          <g key={tick.toString()}>
+            <line
+              x1={axisLeft}
+              x2={plotRight}
+              y1={y}
+              y2={y}
+              className={tick === 0n ? "insight-gridline insight-gridline--zero" : "insight-gridline"}
+            />
+            <text
+              x={axisLeft - 8}
+              y={y + 4}
+              textAnchor="end"
+              className="insight-axis insight-axis--value"
+              data-privacy-exempt="true"
+            >
+              {tickLabels[idx]}
+            </text>
+            <text x={axisLeft - 8} y={y + 4} textAnchor="end" className="insight-axis insight-axis--mask" aria-hidden="true">
+              •••
+            </text>
+          </g>
+        );
+      })}
+      {rows.map((row, index) => {
+        const x = axisLeft + step * (index + 0.5);
+        const size = dashboard ? Math.min(20, Math.max(6, step * 0.24)) : Math.min(18, step * 0.3);
+        const barGap = dashboard && step >= 60 ? 3 : 2;
+        const income = (plotPercent(row.incomeMinor, scale.ceiling) / 100) * plotHeight;
+        const clampedSpend = clampSpendingMinor(row.spendingMinor);
+        const spending = (plotPercent(clampedSpend, scale.ceiling) / 100) * plotHeight;
+        const label = `${row.label}, ${visualIntervalState(row, report)}: pemasukan ${money(row.incomeMinor)}, belanja ${money(clampedSpend)}${BigInt(row.spendingMinor) < 0n ? ` (bersih ${money(row.spendingMinor)})` : ""}, net ${money(row.netMinor)}`;
+        const isCompact = mobile || dashboard;
+        const axisLabel = (() => {
+          if (data.granularity === "year") {
+            return visualIntervalAxis(row, false, "year").label;
+          }
+          if (isCompact) {
+            if (data.granularity === "month") {
+              return visualIntervalAxis(row, false, "month").label;
+            }
+            const day = Number(row.startDay.slice(8));
+            const month = Number(row.startDay.slice(5, 7));
+            if (step < 34 && index % Math.ceil(34 / step) !== 0 && index !== rows.length - 1) {
+              return "";
+            }
+            return `${day}/${month}`;
+          }
+          if (data.weekly || data.granularity === "day") {
+            return `${Number(row.startDay.slice(8))}/${Number(row.startDay.slice(5, 7))}`;
+          }
+          return (
+            row.startDay.slice(5, 7) +
+            (data.grouped ? `–${inclusiveEndDay(row.endDayExclusive).slice(5, 7)}` : "")
+          );
+        })();
+        const hitTop = Math.max(4, top - 4);
+        return (
+          <g
+            className="insight-month"
+            key={row.key}
+            role="button"
+            tabIndex={0}
+            aria-label={label}
+            aria-pressed={row.key === active.key}
+            onClick={() => select(row.key)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                select(row.key);
+              }
+              if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                event.preventDefault();
+                event.stopPropagation();
+                const next = Math.max(0, Math.min(rows.length - 1, index + (event.key === "ArrowRight" ? 1 : -1)));
+                select(rows[next].key);
+                event.currentTarget.parentElement
+                  ?.querySelectorAll<SVGElement>('[role="button"]')
+                  [next]?.focus({ preventScroll: true });
+              }
+            }}
+          >
+            <title>{label}</title>
+            <rect className="insight-chart-hit" x={x - step * 0.46} y={hitTop} width={step * 0.92} height={bottom - hitTop + 2} rx="4" />
+            <rect className="insight-income-bar" x={x - size - barGap} y={bottom - income} width={size} height={income} rx="2" />
+            <rect className="insight-spending-bar" x={x + barGap} y={bottom - spending} width={size} height={spending} rx="2" />
+            {income === 0 && spending === 0 && (
+              <rect className="insight-zero-marker" x={x - size - barGap} y={bottom - 2} width={size * 2 + barGap * 2} height={2} rx="1" />
+            )}
+            <text className="insight-axis" textAnchor="middle" x={x} y={bottom + (dashboard ? (viewport ? 18 : 20) : 22)}>
+              {axisLabel}
+            </text>
+            {mobile && data.granularity === "month" && (
+              <text className="insight-axis insight-axis-year" textAnchor="middle" x={x} y="220">
+                {visualIntervalAxis(row, false).year}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+
   return (
     <>
       <SectionHeading title="Pemasukan & belanja" helper={helperCopy} />
-      <div className="insight-legend">
-        <span>
-          <i className="insight-income-dot" />
-          Pemasukan
-        </span>
-        <span>
-          <i className="insight-spending-dot" />
-          Belanja
-        </span>
-      </div>
+      {dashboard ? (
+        <div className="home-chart-bar">
+          {legend}
+          <span className="home-chart-period" aria-live="polite">
+            {active.label} · {visualIntervalState(active, report)}
+          </span>
+        </div>
+      ) : (
+        legend
+      )}
       {data.grouped && (
         <p className="insight-note">
           {mobile && data.granularity === "month" ? "Maksimal 4 interval; TW = triwulan. " : "Interval berurutan diringkas. "}
@@ -52,126 +185,40 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
         </p>
       )}
       {maximum === 0n && <p className="insight-empty">Pemasukan dan belanja nol. Transfer tetap dilaporkan terpisah.</p>}
-      <svg
-        className="insight-fit-chart"
-        data-pending={dashboard && !hydrated ? "true" : undefined}
-        viewBox={`0 0 ${width} ${dashboard ? 140 : 224}`}
-        role="group"
-        aria-labelledby={`${id}-title`}
-      >
-        <title id={`${id}-title`}>{`Pemasukan dan belanja ${granWord}; skala dari nol, angka tepat melalui pilihan interval.`}</title>
-        {(maximum === 0n ? [0] : [0, 1, 2]).map((tick) => (
-          <g key={tick}>
-            <line
-              x1={model.axisLeft ?? 68}
-              x2={width - 8}
-              y1={bottom - tick * (dashboard ? 36 : 74)}
-              y2={bottom - tick * (dashboard ? 36 : 74)}
-              className="insight-gridline"
-            />
-            <text x={(model.axisLeft ?? 68) - 6} y={bottom - tick * (dashboard ? 36 : 74) + 4} textAnchor="end" className="insight-axis">
-              {compactAxisMoney((maximum * BigInt(tick)) / 2n, currency, exponent)}
-            </text>
-          </g>
-        ))}
-        {rows.map((row, index) => {
-          const x = (model.axisLeft ?? 68) + step * (index + 0.5);
-          const size = Math.min(18, step * 0.3);
-          const income = plotPercent(row.incomeMinor, maximum) * (dashboard ? 0.72 : 1.48);
-          const clampedSpend = clampSpendingMinor(row.spendingMinor);
-          const spending = plotPercent(clampedSpend, maximum) * (dashboard ? 0.72 : 1.48);
-          const label = `${row.label}, ${visualIntervalState(row, report)}: pemasukan ${money(row.incomeMinor)}, belanja ${money(clampedSpend)}${BigInt(row.spendingMinor) < 0n ? ` (bersih ${money(row.spendingMinor)})` : ""}, net ${money(row.netMinor)}`;
-          const isCompact = mobile || dashboard;
-          const axisLabel = (() => {
-            if (data.granularity === "year") {
-              return visualIntervalAxis(row, false, "year").label;
-            }
-            if (isCompact) {
-              if (data.granularity === "month") {
-                return visualIntervalAxis(row, false, "month").label;
-              }
-              const day = Number(row.startDay.slice(8));
-              const month = Number(row.startDay.slice(5, 7));
-              if (step < 34 && index % Math.ceil(34 / step) !== 0 && index !== rows.length - 1) {
-                return "";
-              }
-              return `${day}/${month}`;
-            }
-            if (data.weekly || data.granularity === "day") {
-              return `${Number(row.startDay.slice(8))}/${Number(row.startDay.slice(5, 7))}`;
-            }
-            return (
-              row.startDay.slice(5, 7) +
-              (data.grouped ? `–${inclusiveEndDay(row.endDayExclusive).slice(5, 7)}` : "")
-            );
-          })();
-          return (
-            <g
-              className="insight-month"
-              key={row.key}
-              role="button"
-              tabIndex={0}
-              aria-label={label}
-              aria-pressed={row.key === active.key}
-              onClick={() => select(row.key)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  select(row.key);
-                }
-                if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  const next = Math.max(0, Math.min(rows.length - 1, index + (event.key === "ArrowRight" ? 1 : -1)));
-                  select(rows[next].key);
-                  event.currentTarget.parentElement
-                    ?.querySelectorAll<SVGElement>('[role="button"]')
-                    [next]?.focus({ preventScroll: true });
-                }
-              }}
-            >
-              <title>{label}</title>
-              <rect className="insight-chart-hit" x={x - step * 0.45} y="24" width={step * 0.9} height={bottom - 22} rx="4" />
-              <rect className="insight-income-bar" x={x - size - 2} y={bottom - income} width={size} height={income} rx="2" />
-              <rect className="insight-spending-bar" x={x + 2} y={bottom - spending} width={size} height={spending} rx="2" />
-              <text className="insight-axis" textAnchor="middle" x={x} y={bottom + 22}>
-                {axisLabel}
-              </text>
-              {mobile && data.granularity === "month" && (
-                <text className="insight-axis insight-axis-year" textAnchor="middle" x={x} y="220">
-                  {visualIntervalAxis(row, false).year}
-                </text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
+      {dashboard ? (
+        <div className="home-chart-plot" ref={containerRef}>
+          {chartSvg}
+        </div>
+      ) : (
+        chartSvg
+      )}
       {dashboard ? (
         <div className="home-chart-selection" aria-live="polite">
-          <small>
-            {active.label} · {visualIntervalState(active, report)}
-          </small>
           <dl>
             <div>
               <dt>Pemasukan</dt>
-              <dd>
-                <FinancialAmount value={money(active.incomeMinor)} as="span" className="insight-positive" />
+              <dd className={BigInt(active.incomeMinor) === 0n ? "insight-zero-muted" : undefined}>
+                <FinancialAmount value={money(active.incomeMinor)} as="span" className={BigInt(active.incomeMinor) === 0n ? "" : "insight-positive"} />
               </dd>
             </div>
             <div>
               <dt>Belanja bulan ini</dt>
-              <dd>
-                <FinancialAmount value={money(clampSpendingMinor(active.spendingMinor))} as="span" className="insight-negative" />
+              <dd className={BigInt(clampSpendingMinor(active.spendingMinor)) === 0n ? "insight-zero-muted" : undefined}>
+                <FinancialAmount
+                  value={money(clampSpendingMinor(active.spendingMinor))}
+                  as="span"
+                  className={BigInt(clampSpendingMinor(active.spendingMinor)) === 0n ? "" : "insight-negative"}
+                />
                 {BigInt(active.spendingMinor) < 0n && <small className="u-cell-sub"> (Refund · bersih {money(active.spendingMinor)})</small>}
               </dd>
             </div>
             <div>
               <dt>Selisih dengan pemasukan</dt>
-              <dd>
+              <dd className={BigInt(active.netMinor) === 0n ? "insight-zero-muted" : undefined}>
                 <FinancialAmount
                   value={money(active.netMinor)}
                   as="span"
-                  className={BigInt(active.netMinor) < 0n ? "insight-negative" : "insight-positive"}
+                  className={BigInt(active.netMinor) < 0n ? "insight-negative" : BigInt(active.netMinor) > 0n ? "insight-positive" : ""}
                 />
               </dd>
             </div>

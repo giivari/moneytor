@@ -70,10 +70,41 @@ export function compactAxisMoney(value: bigint, currency: string, exponent: numb
   for (const [size, label] of [[1000000000000n, "T"], [1000000000n, "M"], [1000000n, "jt"], [1000n, "rb"]] as const) {
     if (value >= size * scale) {
       const tenths = value * 10n / (size * scale);
-      return `${currency === "IDR" ? "Rp" : `${currency} `}${tenths / 10n},${tenths % 10n} ${label}`;
+      const whole = tenths / 10n;
+      const frac = tenths % 10n;
+      const prefix = currency === "IDR" ? "Rp" : `${currency} `;
+      return `${prefix}${whole}${frac === 0n ? "" : `,${frac}`} ${label}`;
     }
   }
   return formatMinor(value, currency, exponent);
+}
+/** Pure-bigint nice Y-axis scale with ~15% headroom and 1/2/5×10^k steps. */
+export function niceAxisScale(
+  maximum: bigint,
+  exponent: number,
+  maxIntervals = 4,
+): { ceiling: bigint; ticks: bigint[] } {
+  if (maximum <= 0n) return { ceiling: 0n, ticks: [0n] };
+  const target = (maximum * 115n + 99n) / 100n;
+  const scale = 10n ** BigInt(Math.max(0, exponent));
+  const unit = target >= scale ? scale : 1n;
+  const targetUnits = (target + unit - 1n) / unit;
+  const maxInt = BigInt(Math.max(2, maxIntervals));
+  const rawStep = (targetUnits + maxInt - 1n) / maxInt;
+  let mag = 1n;
+  while (mag * 10n <= rawStep) mag *= 10n;
+  let cand = 10n * mag;
+  for (const mult of [1n, 2n, 5n, 10n] as const) {
+    if (mult * mag >= rawStep) {
+      cand = mult * mag;
+      break;
+    }
+  }
+  const step = cand * unit;
+  const count = Number((target + step - 1n) / step);
+  const ceiling = step * BigInt(count);
+  const ticks = Array.from({ length: count + 1 }, (_, i) => step * BigInt(i));
+  return { ceiling, ticks };
 }
 export function originLabel(key: string) {
   return ({ manual: "Manual", automation: "Automation", allocation_adjustment: "Penyesuaian alokasi" } as Record<string, string>)[key] ?? key;
