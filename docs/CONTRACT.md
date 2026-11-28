@@ -605,7 +605,7 @@ Frontend tidak perlu berubah. Tidak ada perubahan bentuk `financeSnapshot`/`Inve
 
 ## Perubahan kontrak: `InvestmentSnapshot.prices` dibatasi (audit performa Batch 4)
 `investmentSnapshot(existing?, { priceHistory = false })`. Cron harga harian menambah satu `PricePoint` per instrumen per hari, jadi riwayat penuh tumbuh tanpa batas.
-- **Default (`priceHistory: false`)**: `prices` hanya berisi harga terkini tiap instrumen (`asOf <= now`, urutan `asOf` desc, `insertedAt` desc, `id` desc), maksimal satu baris per instrumen. Ini sama dengan `holdings[].price`. Titik harga bertanggal masa depan tidak ikut.
+- **Default (`priceHistory: false`)**: `prices` hanya berisi harga terkini tiap instrumen (`asOf <= now`, urutan `asOf` desc, `sourceType='manual'` desc, `insertedAt` desc, `id` desc), maksimal satu baris per instrumen. Ini sama dengan `holdings[].price`. Titik harga bertanggal masa depan tidak ikut.
   Dipakai `/assets/investments` (props `InvestmentManager`), `/settings/data`, dan laporan ekspor `investments`.
 - **`priceHistory: true`**: riwayat penuh seperti sebelumnya (append-only, termasuk koreksi manual dan titik masa depan). Hanya backup JSON (`moneytor.export.v1`, `investments.prices`) yang memakainya, jadi isi backup tidak berubah.
 - `trades` tidak berubah (termasuk `voided`/`superseded`, dipakai toggle riwayat `InvestmentManager`); tumbuhnya hanya dari input manual.

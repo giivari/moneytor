@@ -110,6 +110,33 @@ test("P4 isolated disposable PostgreSQL investment engine", { skip: !enabled }, 
       assert.equal(current.length, 1); assert.equal(current[0].price, "125000");
       await assert.rejects(admin.query("DELETE FROM investment_price_points WHERE id=$1", [id]), /append-only/);
     });
+    await t.test("manual price beats provider quote on equal as_of even when provider is inserted later, while newer provider as_of wins", async () => {
+      const prioInst = await s.createInstrument({ displayName: "Synthetic manual priority", currency: "IDR", typeId });
+      const sameDay = "2025-01-20T00:00:00.000Z";
+      const nextDay = "2025-01-21T00:00:00.000Z";
+      await s.createOpeningPosition({ portfolioId, instrumentId: prioInst, quantity: "10", costBasisMinor: "10000", occurredAt: time }, randomUUID());
+      const manualId = await s.saveMarketPrice({ instrumentId: prioInst, price: "1500", asOf: sameDay }, randomUUID());
+      // Provider quote inserted later for the exact same as_of timestamp
+      const providerSameDayId = await s.saveMarketPrice({ instrumentId: prioInst, price: "1400", asOf: sameDay }, randomUUID(), { id: "reksadana", currency: "IDR" });
+      assert.notEqual(providerSameDayId, manualId);
+      const snapCurrent = await investmentSnapshot();
+      const snapHistory = await investmentSnapshot(undefined, { priceHistory: true });
+      assert.equal(snapCurrent.holdings.find((h) => h.instrumentId === prioInst).price.id, manualId);
+      assert.equal(snapCurrent.holdings.find((h) => h.instrumentId === prioInst).marketMinor, "15000");
+      assert.equal(snapCurrent.prices.find((p) => p.instrumentId === prioInst).id, manualId);
+      assert.equal(snapHistory.holdings.find((h) => h.instrumentId === prioInst).price.id, manualId);
+      // lean summary (financeSnapshot) must match full investmentSnapshot totals
+      const fullTotal = snapCurrent.totals.find((x) => x.currency === "IDR").marketMinor;
+      assert.equal((await financeSnapshot()).investment.totals.find((x) => x.currency === "IDR").marketMinor, fullTotal);
+      // Correcting the active manual quote still works even after provider arrived on same as_of
+      const correctedManualId = await s.correctManualPrice(manualId, "1550", randomUUID());
+      assert.equal((await holding(prioInst)).price.id, correctedManualId);
+      assert.equal((await holding(prioInst)).marketMinor, "15500");
+      // Provider quote on a strictly newer as_of (T+1) still wins
+      const providerNextDayId = await s.saveMarketPrice({ instrumentId: prioInst, price: "1600", asOf: nextDay }, randomUUID(), { id: "reksadana", currency: "IDR" });
+      assert.equal((await holding(prioInst)).price.id, providerNextDayId);
+      assert.equal((await holding(prioInst)).marketMinor, "16000");
+    });
     await t.test("full Sell resolves remaining quantity and basis exactly", async () => {
       fullSell = await s.postInvestmentTrade(draft("sell", "24", "130000", "1000", "2025-01-04T08:00:00.000Z"), randomUUID());
       const p = await holding(); assert.equal(p.quantity, "0"); assert.equal(p.costBasisMinor, "0"); assert.equal(p.realizedMinor, "730000"); assert.equal(await balance(), "10730000");

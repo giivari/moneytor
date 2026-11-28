@@ -79,7 +79,7 @@ async function readSummary(client: PoolClient) {
       FROM investment_transactions t LEFT JOIN investment_trade_fees f ON f.transaction_id=t.id WHERE t.status='posted'`)).rows;
     const prices = (await client.query<{ instrument_id: string; price: string }>(`SELECT DISTINCT ON (instrument_id) instrument_id,price::text
       FROM investment_price_points WHERE as_of<=now() AND instrument_id=ANY($1::uuid[])
-      ORDER BY instrument_id,as_of DESC,inserted_at DESC,id DESC`, [[...new Set(pairs.map((p) => p.instrument_id))]])).rows;
+      ORDER BY instrument_id,as_of DESC,(source_type='manual') DESC,inserted_at DESC,id DESC`, [[...new Set(pairs.map((p) => p.instrument_id))]])).rows;
     const openingByPair = new Map(openings.map((o) => [`${o.portfolio_id}/${o.instrument_id}`, { quantity: o.quantity, costBasisMinor: o.cost_basis_minor, occurredAt: o.occurred_at.toISOString() }]));
     const tradeByPair = new Map<string, Parameters<typeof replayPosition>[1][number][]>();
     for (const t of trades) {
@@ -147,11 +147,12 @@ async function read(client: PoolClient, { priceHistory = false }: InvestmentRead
     cashMovementId: r.cash_movement_id ?? null,
     note: r.note ?? undefined, createdAt: r.created_at.toISOString(),
   }));
-  // Same ordering either way, so the current quote picked below is identical; DISTINCT ON uses the (instrument_id, as_of DESC, inserted_at DESC, id) index.
+  // Same ordering either way, so the current quote picked below is identical: newer as_of wins, manual beats provider on equal as_of, then latest inserted_at.
   const priceRows = await client.query(priceHistory
-    ? "SELECT *,price::text FROM investment_price_points ORDER BY as_of DESC,inserted_at DESC,id DESC"
+    ? "SELECT *,price::text FROM investment_price_points ORDER BY as_of DESC,(source_type='manual') DESC,inserted_at DESC,id DESC"
     : `SELECT *,price::text FROM (SELECT DISTINCT ON (instrument_id) * FROM investment_price_points WHERE as_of<=now()
-        ORDER BY instrument_id,as_of DESC,inserted_at DESC,id DESC) current ORDER BY as_of DESC,inserted_at DESC,id DESC`);
+        ORDER BY instrument_id,as_of DESC,(source_type='manual') DESC,inserted_at DESC,id DESC) current
+        ORDER BY as_of DESC,(source_type='manual') DESC,inserted_at DESC,id DESC`);
   const prices: PricePoint[] = priceRows.rows.map((r) => ({ id: r.id, instrumentId: r.instrument_id, price: decimalString(decimal(r.price)), currency: r.currency_code,
     asOf: r.as_of.toISOString(), sourceType: r.source_type, sourceId: r.source_id, insertedAt: r.inserted_at.toISOString() }));
   const pairs = new Map<string, { portfolioId: string; instrumentId: string }>();

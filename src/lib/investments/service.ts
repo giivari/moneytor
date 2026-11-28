@@ -264,7 +264,7 @@ export async function voidInvestmentTrade(id: string, key: string) {
 }
 async function maybeUpdateManualPriceOnSettle(client: PoolClient, instrumentId: string, currency: string, unitPrice: string, settledAt: string) {
   const latest = (await client.query(`SELECT as_of,inserted_at FROM investment_price_points WHERE instrument_id=$1 AND as_of<=now()
-    ORDER BY as_of DESC,inserted_at DESC,id DESC LIMIT 1`, [instrumentId])).rows[0];
+    ORDER BY as_of DESC,(source_type='manual') DESC,inserted_at DESC,id DESC LIMIT 1`, [instrumentId])).rows[0];
   if (!latest || settledAt >= latest.as_of.toISOString()) {
     if (latest && settledAt === latest.as_of.toISOString()) {
       await client.query(`INSERT INTO investment_price_points (id,instrument_id,currency_code,price,as_of,source_type,inserted_at)
@@ -513,7 +513,7 @@ export async function correctManualPrice(originalId: string, rawPrice: string, k
     const original = (await client.query("SELECT * FROM investment_price_points WHERE id=$1", [payload.originalId])).rows[0];
     if (!original || original.source_type !== "manual") throw new InvestmentError("Hanya harga manual yang dapat dikoreksi.");
     const latest = (await client.query(`SELECT id FROM investment_price_points WHERE instrument_id=$1 AND as_of=$2
-      ORDER BY inserted_at DESC,id DESC LIMIT 1`, [original.instrument_id, original.as_of])).rows[0];
+      ORDER BY (source_type='manual') DESC,inserted_at DESC,id DESC LIMIT 1`, [original.instrument_id, original.as_of])).rows[0];
     if (latest.id !== original.id) throw new InvestmentError("Harga ini sudah digantikan. Koreksi versi terakhir pada waktu yang sama.");
     if (!(await client.query("SELECT id FROM investment_instruments WHERE id=$1 AND is_active FOR SHARE", [original.instrument_id])).rowCount) throw new InvestmentError("Pulihkan instrumen dahulu sebelum mengoreksi harga.");
     // now() is transaction-start time. Explicit ordering beyond the original also
