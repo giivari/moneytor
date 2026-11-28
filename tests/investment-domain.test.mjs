@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decimal, decimalString, replayPosition, roundRatio, settle, tradeCash, valuation } from "../src/lib/investments/math.ts";
+import { decimal, decimalString, replayPosition, roundRatio, settle, tradeCash, unitPriceFromGross, unitsFromGross, valuation } from "../src/lib/investments/math.ts";
 const event = (id, kind, quantity, grossMinor, feeMinor = "0") => ({ id, kind, quantity, grossMinor, feeMinor, occurredAt: `2025-01-0${id}T00:00:00.000Z`, order: id });
 test("exact fractional quantities and prices; no binary floating point", () => {
   assert.equal(decimalString(decimal("0.004321")), "0.004321");
@@ -54,6 +54,54 @@ test("cash preview, exact valuation, unpriced and zero-basis states", () => {
   assert.deepEqual(valuation("10", "900000", "100000", 0), { marketMinor: "1000000", unrealizedMinor: "100000", unrealizedPercent: "11.11" });
   assert.equal(valuation("10", "900000", null, 0).marketMinor, null);
   assert.equal(valuation("10", "0", "100", 0).unrealizedPercent, null);
+});
+
+test("unitsFromGross, unitPriceFromGross, and exact grossMinor tolerance", () => {
+  const unitsIdr = unitsFromGross("1000000", "1507.5", 0);
+  assert.equal(unitsIdr, "663.349917081260364842");
+  assert.equal(settle(unitsIdr, "1507.5", 0), 1000000n);
+
+  const unitsUsd = unitsFromGross("10000", "182.53", 2);
+  assert.equal(unitsUsd, "0.547855147099106996");
+  assert.equal(settle(unitsUsd, "182.53", 2), 10000n);
+
+  const priceIdr = unitPriceFromGross("1000000", "663.3499", 0);
+  assert.equal(priceIdr, "1507.500038818125999567");
+  assert.equal(settle("663.3499", priceIdr, 0), 1000000n);
+
+  assert.throws(() => unitsFromGross("0", "100", 0), /batas/);
+  assert.throws(() => unitPriceFromGross("1000", "0", 0), /nol/);
+  assert.throws(() => unitsFromGross("1000", "100", 10), /Mata uang/);
+
+  // Explicit grossMinor preserves exact cash without Rp 1-2 drift from 4-decimal unit rounding
+  assert.deepEqual(tradeCash("buy", "66.3512", "1507.13", "0", 0, "100000"), { gross: 100000n, fee: 0n, cash: 100000n });
+  // Small Rp 10.000 gold buy rounded to 4 decimal grams (0.0067g * 1.500.000 = 10.050, diff 50 <= 1%) passes
+  assert.deepEqual(tradeCash("buy", "0.0067", "1500000", "0", 0, "10000"), { gross: 10000n, fee: 0n, cash: 10000n });
+  // Deviation > max(2, 1%) is rejected
+  assert.throws(() => tradeCash("buy", "10", "100000", "0", 0, "980000"), /menyimpang/);
+  assert.throws(() => tradeCash("buy", "1", "100", "0", 0, "103"), /menyimpang/);
+  // Minimum 2 minor unit tolerance allows Rp 2 rounding on small trade
+  assert.deepEqual(tradeCash("buy", "1", "100", "0", 0, "102"), { gross: 102n, fee: 0n, cash: 102n });
+});
+
+test("summarizeBalances and netWorthComponents include pendingBuyMinor seamlessly", async () => {
+  const { summarizeBalances } = await import("../src/lib/domain/net-worth.ts");
+  const { netWorthComponents } = await import("../src/lib/domain/home-briefing.ts");
+  const cashAsset = {
+    id: "a1", displayName: "Kas", currency: "IDR", exponent: 0, assetTypeId: "t1", assetTypeName: "Bank",
+    assetGroupId: null, assetGroupName: null, providerId: null, providerName: null, paymentNetworkId: null,
+    normallyLiquid: true, normallySpendable: true, safeSuffix: null, note: null, isActive: true,
+    openingMinor: "10000000", balanceMinor: "7995000", assetClass: "asset",
+  };
+  const invTotals = [{ currency: "IDR", exponent: 0, marketMinor: "500000", pendingBuyMinor: "2000000", unpricedCount: 0 }];
+  const summary = summarizeBalances([cashAsset], invTotals, "2026-12-31").get("IDR");
+  assert.equal(summary.total, 10495000n);
+  assert.equal(summary.liquid, 7995000n);
+  assert.equal(summary.netWorth, 10495000n);
+
+  const parts = netWorthComponents([cashAsset], invTotals, "IDR");
+  assert.equal(parts.investmentsMinor, 2500000n);
+  assert.equal(parts.netWorthMinor, 10495000n);
 });
 
 test("P4.1 external market quote providers: composite routing, coingecko, twelvedata, alphavantage, http-json, and strict validation", async () => {

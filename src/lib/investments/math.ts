@@ -2,6 +2,7 @@
 export const SCALE = 10n ** 18n;
 export class InvestmentError extends Error {}
 const MAX_MINOR = 2n ** 63n - 1n;
+const MAX_DECIMAL = 10n ** 48n;
 export function decimal(raw: unknown, allowZero = false): bigint {
   if (typeof raw !== "string" || !/^\d{1,30}(\.\d{1,18})?$/.test(raw)) throw new InvestmentError("Gunakan angka desimal, maksimal 18 angka di belakang titik.");
   const [whole, fraction = ""] = raw.split(".");
@@ -36,8 +37,38 @@ export function settle(quantity: string, price: string, exponent: number): bigin
   if (result > MAX_MINOR) throw new InvestmentError("Nilai transaksi di luar batas.");
   return result;
 }
-export function tradeCash(kind: "buy" | "sell", quantity: string, price: string, feeMinor: string, exponent: number) {
-  const gross = settle(quantity, price, exponent);
+function checkExponent(exponent: number): bigint {
+  if (!Number.isInteger(exponent) || exponent < 0 || exponent > 9) throw new InvestmentError("Mata uang tidak valid.");
+  return 10n ** BigInt(exponent);
+}
+export function unitsFromGross(grossMinor: string, unitPrice: string, exponent: number): string {
+  const factor = checkExponent(exponent);
+  const gross = storedMoney(grossMinor, false);
+  const price = decimal(unitPrice);
+  const units = roundRatio(gross * SCALE * SCALE, price * factor);
+  if (units <= 0n) throw new InvestmentError("Jumlah unit hasil perhitungan terlalu kecil.");
+  if (units >= MAX_DECIMAL) throw new InvestmentError("Jumlah unit di luar batas.");
+  return decimalString(units);
+}
+export function unitPriceFromGross(grossMinor: string, quantity: string, exponent: number): string {
+  const factor = checkExponent(exponent);
+  const gross = storedMoney(grossMinor, false);
+  const units = decimal(quantity);
+  const price = roundRatio(gross * SCALE * SCALE, units * factor);
+  if (price <= 0n) throw new InvestmentError("Harga per unit hasil perhitungan terlalu kecil.");
+  if (price >= MAX_DECIMAL) throw new InvestmentError("Harga per unit di luar batas.");
+  return decimalString(price);
+}
+export function tradeCash(kind: "buy" | "sell", quantity: string, price: string, feeMinor: string, exponent: number, grossMinor?: string) {
+  const computed = settle(quantity, price, exponent);
+  let gross = computed;
+  if (grossMinor !== undefined && grossMinor !== "") {
+    const explicit = storedMoney(grossMinor, false);
+    const diff = explicit > computed ? explicit - computed : computed - explicit;
+    const tolerance = computed / 100n > 2n ? computed / 100n : 2n;
+    if (diff > tolerance) throw new InvestmentError("Nominal pokok terlalu menyimpang dari hasil perkalian unit dan harga.");
+    gross = explicit;
+  }
   const fee = storedMoney(feeMinor);
   if (!gross) throw new InvestmentError("Nilai transaksi setelah pembulatan harus lebih dari nol.");
   if (kind === "sell" && fee > gross) throw new InvestmentError("Biaya tidak boleh melebihi hasil penjualan.");

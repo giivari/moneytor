@@ -36,7 +36,7 @@ export function netWorthComponents(
     else if (asset.isActive && asset.normallyLiquid) parts.cashMinor += balance;
     else parts.otherAssetsMinor += balance;
   }
-  for (const total of investmentTotals) if (total.currency === currency) parts.investmentsMinor += BigInt(total.marketMinor);
+  for (const total of investmentTotals) if (total.currency === currency) parts.investmentsMinor += BigInt(total.marketMinor) + BigInt(total.pendingBuyMinor ?? "0");
   const owned = parts.cashMinor + parts.otherAssetsMinor + parts.receivablesMinor + parts.overpaidCreditMinor + parts.investmentsMinor;
   return { ...parts, netWorthMinor: owned - parts.liabilitiesMinor };
 }

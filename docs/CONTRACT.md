@@ -49,7 +49,7 @@ Fungsi server (bukan route HTTP); wajib sesi pemilik; satu transaksi `REPEATABLE
 
 `FinanceActivity`: `id`, `cursorTime?`, `kind` (`income|expense|transfer|borrow|repay|refund|adjustment`), `baseAmountMinor`, `currency`, `exponent`, `sourceAssetId|null`, `sourceName|null`, `destinationAssetId|null`, `destinationName|null`, `categoryId|null`, `categoryName|null`, `occurredAt`, `note|null`, `status` (`posted|voided|superseded`), `replacesActivityId|null`, `refundOfActivityId?|null`, `adjustmentReason?|null`, `refundedMinor?`, `netMinor?` (pada `expense` berstatus `posted`: total refund rantai dari `refunded_in_chain` dan pengeluaran bersih dari `spending_effects`), `charges[]` (`{ id, typeId, typeName, systemKey?, amountMinor }`), `creditInstallments?` (`{ count, principalMinor, interestMinor }`), serta field opsional otomasi (`recurringRuleName`, `eventInstanceId`, `automationInstanceId`, `eventSource*`, dll.; lihat `types.ts`).
 
-`InvestmentTotal`: `currency`, `exponent`, `marketMinor`, `costBasisMinor`, `pricedCostBasisMinor`, `unrealizedMinor`, `realizedMinor` (string), `unpricedCount` (number).
+`InvestmentTotal`: `currency`, `exponent`, `marketMinor`, `pendingBuyMinor`, `costBasisMinor`, `pricedCostBasisMinor`, `unrealizedMinor`, `realizedMinor` (string), `unpricedCount` (number).
 
 ## `/api/finance/*`
 
@@ -620,3 +620,56 @@ Frontend tidak perlu berubah: tidak ada komponen yang membaca `snapshot.prices`;
   ]
 }
 ```
+
+## Tambahan: Pending Beli investasi & nominal pokok eksak (`grossMinor`, migrasi 026)
+
+- **Transaksi langsung (`POST /api/investments/trade` & `replace`):** `TradeDraft` kini menerima field opsional `grossMinor` (string minor unit `> "0"`). Jika diisi, nilai eksak tersebut dipakai untuk memotong/menambah kas serta cost basis (divalidasi terhadap `settle(quantity, unitPrice, exponent)` dengan toleransi pembulatan `max(2n, computed / 100n)`), sehingga saldo kas tidak meleset Rp1–2 pada pembelian berbasis nominal.
+- **`InvestmentTotal` & kekayaan bersih:** field baru `pendingBuyMinor` (string minor unit, default `"0"`) menjumlahkan `gross_minor` dari order `buy` berstatus `pending`. `summarizeBalances` (`net-worth.ts`) dan `netWorthComponents` (`home-briefing.ts`) menjumlahkan `marketMinor + pendingBuyMinor` ke total aset/investasi sehingga `netWorthMinor` tidak turun sementara dana beli masih diproses (hanya `feeMinor` yang langsung mengurangi nilai, kontinu saat *settled*).
+- **`InvestmentSnapshot.pendingOrders`:** daftar `InvestmentPendingOrder[]` (diurutkan `orderedAt` desc, `createdAt` desc) dengan bentuk:
+  `{ id, kind ("buy"|"sell"), status ("pending"|"settled"|"cancelled"), portfolioId, instrumentId, currency, cashAssetId, grossMinor|null, quantity|null, feeMinor, orderedAt, settledAt|null, cancelledAt|null, settledTransactionId|null, cashMovementId|null, note?, createdAt }`.
+- **Operasi `POST /api/investments/[operation]` baru** (wajib `assertRequestOrigin` & sesi pemilik; `Cache-Control: no-store`; idempoten per `idempotencyKey` UUID):
+
+| operation | Body | Respons | Efek Ledger & Data |
+|---|---|---|---|
+| `pending-order-create` | `{ draft: { kind: "buy", portfolioId, instrumentId, cashAssetId, grossMinor, feeMinor, orderedAt, note? }, idempotencyKey }` | `{ "id": "<orderId>" }` | Memotong kas sebesar `-(grossMinor + feeMinor)` di `ledger_movements` (`component='investment_pending'`, `investment_pending_order_id`) + membuat baris `pending` di `investment_pending_orders`. |
+| `pending-order-settle` | `{ orderId, settledAt, quantity?, unitPrice?, updateMarketPrice?, idempotencyKey }` | `{ "id": "<settledTransactionId>" }` | Minimal satu dari `quantity` atau `unitPrice` wajib diisi (sisi kosong dihitung dari `grossMinor` via `unitsFromGross`/`unitPriceFromGross`; jika keduanya diisi, `grossMinor` eksak tetap dipertahankan dengan validasi toleransi). Membuat baris di `investment_transactions` (+ `investment_trade_fees` jika `feeMinor > 0`) **tanpa memotong kas kedua kalinya**, menandai order `settled`, dan bila `updateMarketPrice=true` serta `settledAt >= harga terakhir` (atau belum ada harga) menyimpan titik harga manual baru. |
+| `pending-order-cancel` | `{ orderId, idempotencyKey }` | `{ "id": "<orderId>" }` | Menandai order `cancelled` dan menulis movement pembalik (`component='reversal'`) sebesar `+(grossMinor + feeMinor)` di `ledger_movements`. |
+
+Contoh `pending-order-create`:
+```json
+{
+  "draft": {
+    "kind": "buy",
+    "portfolioId": "<uuid>",
+    "instrumentId": "<uuid>",
+    "cashAssetId": "<uuid>",
+    "grossMinor": "1000000",
+    "feeMinor": "2500",
+    "orderedAt": "2026-11-28T02:00:00.000Z",
+    "note": "Beli RDPU sebelum cut-off"
+  },
+  "idempotencyKey": "<uuid>"
+}
+```
+Respons: `{ "id": "<orderId>" }`.
+
+Contoh `pending-order-settle`:
+```json
+{
+  "orderId": "<orderId>",
+  "settledAt": "2026-11-28T00:00:00.000Z",
+  "unitPrice": "1507.5",
+  "updateMarketPrice": true,
+  "idempotencyKey": "<uuid>"
+}
+```
+Respons: `{ "id": "<settledTransactionId>" }`.
+
+Contoh `pending-order-cancel`:
+```json
+{
+  "orderId": "<orderId>",
+  "idempotencyKey": "<uuid>"
+}
+```
+Respons: `{ "id": "<orderId>" }`.

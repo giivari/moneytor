@@ -12,8 +12,8 @@ export const lifecycleReferences = {
   transaction_categories: [["financial_activities", "category_id"], ["planning_budgets", "category_id"], ["recurring_transaction_rules", "category_id"], ["recurring_transaction_occurrences", "category_id"], ["income_event_rule_versions", "category_id"], ["income_event_instances", "category_id"], ["automation_actions", "category_id"], ["automation_conditions", "category_id"], ["automation_allocation_assessments", "category_id"], ["category_nature_overrides", "category_id"], ["transaction_categories", "parent_id"]],
   additional_charge_types: [["activity_charges", "charge_type_id"], ["recurring_rule_charges", "type_id"], ["recurring_occurrence_charges", "type_id"], ["automation_action_charges", "type_id"]],
   investment_instrument_types: [["investment_instruments", "instrument_type_id"]],
-  investment_portfolios: [["investment_opening_positions", "portfolio_id"], ["investment_transactions", "portfolio_id"]],
-  investment_instruments: [["investment_opening_positions", "instrument_id"], ["investment_transactions", "instrument_id"], ["investment_price_points", "instrument_id"]],
+  investment_portfolios: [["investment_opening_positions", "portfolio_id"], ["investment_transactions", "portfolio_id"], ["investment_pending_orders", "portfolio_id"]],
+  investment_instruments: [["investment_opening_positions", "instrument_id"], ["investment_transactions", "instrument_id"], ["investment_price_points", "instrument_id"], ["investment_pending_orders", "instrument_id"]],
 } as const;
 export type LifecycleTable = keyof typeof lifecycleReferences;
 

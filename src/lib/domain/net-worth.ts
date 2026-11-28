@@ -19,7 +19,7 @@ export type CurrencyBalances = {
   unpricedCount: number;
 };
 
-export type InvestmentMarketTotal = Readonly<{ currency: string; exponent: number; marketMinor: string; unpricedCount: number }>;
+export type InvestmentMarketTotal = Readonly<{ currency: string; exponent: number; marketMinor: string; pendingBuyMinor?: string; unpricedCount: number }>;
 
 /**
  * Credit debt of one active credit account that counts against spendable funds within a horizon (the single definition behind
@@ -75,7 +75,7 @@ export function summarizeBalances(
   }
   for (const total of investmentTotals) {
     const entry = byCurrency.get(total.currency) ?? emptyCurrencyBalances(total.currency, total.exponent);
-    entry.total += BigInt(total.marketMinor);
+    entry.total += BigInt(total.marketMinor) + BigInt(total.pendingBuyMinor ?? "0");
     entry.unpricedCount = total.unpricedCount;
     byCurrency.set(total.currency, entry);
   }

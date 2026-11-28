@@ -274,6 +274,122 @@ test("P4 isolated disposable PostgreSQL investment engine", { skip: !enabled }, 
         }
       }
     });
+    await t.test("direct trade with explicit grossMinor deducts exact cash and sets exact cost basis", async () => {
+      const exactInst = await s.createInstrument({ displayName: "Synthetic exact gross", currency: "IDR", typeId });
+      const beforeCash = BigInt(await balance());
+      const txId = await s.postInvestmentTrade({
+        kind: "buy", portfolioId, instrumentId: exactInst, cashAssetId: source,
+        quantity: "66.3512", unitPrice: "1507.13", grossMinor: "100002", feeMinor: "1000", occurredAt: time,
+      }, randomUUID());
+      assert.equal(beforeCash - BigInt(await balance()), 101002n);
+      const h = await holding(exactInst);
+      assert.equal(h.costBasisMinor, "101002");
+      assert.equal((await investmentSnapshot()).trades.find((x) => x.id === txId).grossMinor, "100002");
+      await assert.rejects(s.postInvestmentTrade({
+        kind: "buy", portfolioId, instrumentId: exactInst, cashAssetId: source,
+        quantity: "10", unitPrice: "100000", grossMinor: "500000", feeMinor: "0", occurredAt: time,
+      }, randomUUID()), /menyimpang/);
+      await s.voidInvestmentTrade(txId, randomUUID());
+      assert.equal(BigInt(await balance()), beforeCash);
+    });
+    await t.test("pending buy orders: create, netWorth continuity, settle (price/qty/both + updateMarketPrice), void settled, cancel & guards", async () => {
+      const pendInst = await s.createInstrument({ displayName: "Synthetic pending fund", currency: "IDR", typeId });
+      const cashStart = BigInt(await balance());
+      const wealthStart = BigInt((await financeSnapshot()).currencies.find((c) => c.currency === "IDR").netWorthMinor);
+
+      // 1) Create pending buy (idempotent) + verify cash deducted & netWorth drops only by fee
+      const createKey = randomUUID();
+      const orderDraft = {
+        kind: "buy", portfolioId, instrumentId: pendInst, cashAssetId: source,
+        grossMinor: "1000000", feeMinor: "2500", orderedAt: "2025-01-10T02:00:00.000Z", note: "Pending RDPU",
+      };
+      const orderId = await s.createPendingInvestmentOrder(orderDraft, createKey);
+      assert.equal(await s.createPendingInvestmentOrder(orderDraft, createKey), orderId);
+      await assert.rejects(s.createPendingInvestmentOrder({ ...orderDraft, grossMinor: "1000001" }, createKey), /Kunci/);
+      await assert.rejects(s.createPendingInvestmentOrder({ ...orderDraft, kind: "sell" }, randomUUID()), /belum tersedia/);
+
+      assert.equal(cashStart - BigInt(await balance()), 1002500n);
+      const snapWhilePending = await investmentSnapshot();
+      const pendingRow = snapWhilePending.pendingOrders.find((o) => o.id === orderId);
+      assert.equal(pendingRow.status, "pending");
+      assert.equal(pendingRow.grossMinor, "1000000");
+      assert.equal(pendingRow.feeMinor, "2500");
+      assert.ok(pendingRow.cashMovementId);
+      assert.equal(snapWhilePending.totals.find((x) => x.currency === "IDR").pendingBuyMinor, "1000000");
+      assert.equal(snapWhilePending.portfolioTotals.find((x) => x.portfolioId === portfolioId).pendingBuyMinor, "1000000");
+      assert.equal(snapWhilePending.instrumentTotals.find((x) => x.instrumentId === pendInst).pendingBuyMinor, "1000000");
+      const wealthWhilePending = BigInt((await financeSnapshot()).currencies.find((c) => c.currency === "IDR").netWorthMinor);
+      assert.equal(wealthStart - wealthWhilePending, 2500n);
+
+      // DB append-only guard on investment_pending_orders
+      await assert.rejects(admin.query("DELETE FROM investment_pending_orders WHERE id=$1", [orderId]), /append-only/);
+      await assert.rejects(admin.query("UPDATE investment_pending_orders SET gross_minor=999 WHERE id=$1", [orderId]), /append-only/);
+
+      // 2) Settle with unitPrice only + T+0 same-day NAB (00:00Z < 02:00Z orderedAt) + updateMarketPrice=true
+      const cashBeforeSettle = BigInt(await balance());
+      const settleKey = randomUUID();
+      const settleReq = { orderId, settledAt: "2025-01-10T00:00:00.000Z", unitPrice: "1507.5", updateMarketPrice: true };
+      const settledTxId = await s.settlePendingInvestmentOrder(settleReq, settleKey);
+      assert.equal(await s.settlePendingInvestmentOrder(settleReq, settleKey), settledTxId);
+      // Cash MUST NOT be deducted a second time
+      assert.equal(BigInt(await balance()), cashBeforeSettle);
+      const h1 = await holding(pendInst);
+      assert.equal(h1.quantity, "663.349917081260364842");
+      assert.equal(h1.costBasisMinor, "1002500");
+      assert.equal(h1.price.price, "1507.5");
+      assert.equal(h1.price.asOf, "2025-01-10T00:00:00.000Z");
+      assert.equal(h1.marketMinor, "1000000");
+      // Wealth continuity: still exactly wealthStart - 2500 fee!
+      assert.equal(BigInt((await financeSnapshot()).currencies.find((c) => c.currency === "IDR").netWorthMinor), wealthStart - 2500n);
+      // Settled order cannot be settled or cancelled again
+      await assert.rejects(s.settlePendingInvestmentOrder({ orderId, settledAt: "2025-01-10T00:00:00.000Z", unitPrice: "1500" }, randomUUID()), /tidak aktif/);
+      await assert.rejects(s.cancelPendingInvestmentOrder(orderId, randomUUID()), /tidak aktif/);
+
+      // 3) Settle with quantity only + updateMarketPrice=true when settledAt < latest price (should NOT overwrite newer quote)
+      const order2Id = await s.createPendingInvestmentOrder({
+        kind: "buy", portfolioId, instrumentId: pendInst, cashAssetId: source,
+        grossMinor: "500000", feeMinor: "0", orderedAt: "2025-01-09T02:00:00.000Z",
+      }, randomUUID());
+      const tx2Id = await s.settlePendingInvestmentOrder({
+        orderId: order2Id, settledAt: "2025-01-09T00:00:00.000Z", quantity: "333.333333333333333333", updateMarketPrice: true,
+      }, randomUUID());
+      const priceCountAfterBackdated = (await investmentSnapshot(undefined, { priceHistory: true })).prices.filter((p) => p.instrumentId === pendInst).length;
+      assert.equal(priceCountAfterBackdated, 1);
+
+      // 4) Settle with BOTH quantity and unitPrice (preserves exact grossMinor) + updateMarketPrice=true at newer date
+      const order3Id = await s.createPendingInvestmentOrder({
+        kind: "buy", portfolioId, instrumentId: pendInst, cashAssetId: source,
+        grossMinor: "100000", feeMinor: "0", orderedAt: "2025-01-11T02:00:00.000Z",
+      }, randomUUID());
+      const tx3Id = await s.settlePendingInvestmentOrder({
+        orderId: order3Id, settledAt: "2025-01-11T00:00:00.000Z", quantity: "66.3512", unitPrice: "1507.13", updateMarketPrice: true,
+      }, randomUUID());
+      assert.equal((await investmentSnapshot()).trades.find((x) => x.id === tx3Id).grossMinor, "100000");
+      assert.equal((await holding(pendInst)).price.price, "1507.13");
+
+      // 5) Voiding settled trades from pending orders reverses pending cash movements cleanly
+      await s.voidInvestmentTrade(tx3Id, randomUUID());
+      await s.voidInvestmentTrade(tx2Id, randomUUID());
+      await s.voidInvestmentTrade(settledTxId, randomUUID());
+      assert.equal(BigInt(await balance()), cashStart);
+      assert.equal((await holding(pendInst)).quantity, "0");
+
+      // 6) Cancel pending buy restores cash via reversal movement
+      const cancelOrderId = await s.createPendingInvestmentOrder({
+        kind: "buy", portfolioId, instrumentId: pendInst, cashAssetId: source,
+        grossMinor: "750000", feeMinor: "5000", orderedAt: "2025-01-12T02:00:00.000Z",
+      }, randomUUID());
+      assert.equal(cashStart - BigInt(await balance()), 755000n);
+      const cancelKey = randomUUID();
+      assert.equal(await s.cancelPendingInvestmentOrder(cancelOrderId, cancelKey), cancelOrderId);
+      assert.equal(await s.cancelPendingInvestmentOrder(cancelOrderId, cancelKey), cancelOrderId);
+      assert.equal(BigInt(await balance()), cashStart);
+      assert.equal(BigInt((await financeSnapshot()).currencies.find((c) => c.currency === "IDR").netWorthMinor), wealthStart);
+      const cancelledRow = (await investmentSnapshot()).pendingOrders.find((o) => o.id === cancelOrderId);
+      assert.equal(cancelledRow.status, "cancelled");
+      assert.ok(cancelledRow.cancelledAt);
+      await assert.rejects(s.cancelPendingInvestmentOrder(cancelOrderId, randomUUID()), /tidak aktif/);
+    });
     await t.test("lean summary matches full replay after corrections, voids, archives and missing prices", async () => {
       const full = await investmentSnapshot(), summary = await financeSnapshot();
       const sorted = (rows) => [...rows].sort((a, b) => a.currency.localeCompare(b.currency));
@@ -296,6 +412,9 @@ test("P4 isolated disposable PostgreSQL investment engine", { skip: !enabled }, 
       await assert.rejects(investmentSnapshot(), /Unauthorized/); await assert.rejects(s.postInvestmentTrade(draft("buy", "1", "100"), randomUUID()), /Unauthorized/);
       await assert.rejects(s.createPortfolio({ displayName: "Synthetic unauthorized", currency: "IDR" }), /Unauthorized/);
       await assert.rejects(s.saveMarketPrice({ instrumentId, price: "100", asOf: time }, randomUUID()), /Unauthorized/);
+      await assert.rejects(s.createPendingInvestmentOrder({ kind: "buy", portfolioId, instrumentId, cashAssetId: source, grossMinor: "1000", feeMinor: "0", orderedAt: time }, randomUUID()), /Unauthorized/);
+      await assert.rejects(s.settlePendingInvestmentOrder({ orderId: randomUUID(), settledAt: time, unitPrice: "100" }, randomUUID()), /Unauthorized/);
+      await assert.rejects(s.cancelPendingInvestmentOrder(randomUUID(), randomUUID()), /Unauthorized/);
       globalThis.__investmentTestAuthorized = true;
     });
   } finally {

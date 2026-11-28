@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertRequestOrigin, boundedBody } from "@/lib/auth/http";
 import { currentOwnerSession } from "@/lib/auth/session";
-import { restoreInvestment, deleteInvestment, correctManualPrice, correctInvestmentOpening, archiveInvestment, createInstrument, createInstrumentType, createOpeningPosition, createPortfolio, postInvestmentTrade, refreshMarketPrice, replaceInvestmentTrade, saveMarketPrice, updateInvestmentMetadata, voidInvestmentTrade } from "@/lib/investments/service";
+import { restoreInvestment, deleteInvestment, correctManualPrice, correctInvestmentOpening, archiveInvestment, cancelPendingInvestmentOrder, createInstrument, createInstrumentType, createOpeningPosition, createPendingInvestmentOrder, createPortfolio, postInvestmentTrade, refreshMarketPrice, replaceInvestmentTrade, saveMarketPrice, settlePendingInvestmentOrder, updateInvestmentMetadata, voidInvestmentTrade } from "@/lib/investments/service";
 import { text } from "@/lib/investments/validation";
-import type { OpeningDraft, TradeDraft } from "@/lib/investments/types";
+import type { OpeningDraft, PendingOrderDraft, PendingOrderSettleDraft, TradeDraft } from "@/lib/investments/types";
 import { LifecycleError } from "@/lib/repositories/lifecycle";
 import { InvestmentError } from "@/lib/investments/math";
 import { investmentOpeningHistory } from "@/lib/investments/read";
@@ -43,6 +43,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       case "void": id = await voidInvestmentTrade(text(body.id, 36), text(body.idempotencyKey, 36)); break;
       case "price": id = await saveMarketPrice(body.draft, text(body.idempotencyKey, 36)); break;
       case "price-refresh": id = await refreshMarketPrice(text(body.instrumentId, 36), text(body.idempotencyKey, 36)); break;
+      case "pending-order-create": id = await createPendingInvestmentOrder(body.draft as PendingOrderDraft, text(body.idempotencyKey, 36)); break;
+      case "pending-order-settle": id = await settlePendingInvestmentOrder({ orderId: body.orderId, settledAt: body.settledAt, quantity: body.quantity, unitPrice: body.unitPrice, updateMarketPrice: body.updateMarketPrice } as PendingOrderSettleDraft, text(body.idempotencyKey, 36)); break;
+      case "pending-order-cancel": id = await cancelPendingInvestmentOrder(text(body.orderId, 36), text(body.idempotencyKey, 36)); break;
       default: return json({ error: "Tidak tersedia." }, 404);
     }
     return json({ id });
