@@ -3,7 +3,7 @@
 ## 1. Ringkasan & Stack
 - **moneytor**: aplikasi pencatatan keuangan pribadi satu pemilik (tanpa pendaftaran publik). Bahasa UI & dokumen: Indonesia.
 - **Stack**: Next.js 15 (App Router), React 19, TypeScript, PostgreSQL via `pg` (tanpa ORM), WebAuthn passkey, CSS biasa (tanpa Tailwind), deploy Vercel (`sin1`) + Neon, Node >= 22.15.
-- **Aturan kerja agen**: ikuti [AGENTS.md](agents.md) (aturan operasional universal & format laporan).
+- **Aturan kerja agen**: ikuti [AGENTS.md](AGENTS.md) (aturan operasional universal & format laporan).
 
 ## 2. Struktur Direktori
 - `src/lib/domain/` — aturan bisnis murni (uang `bigint`, ledger, kredit, split bill, perencanaan). Logika keuangan hidup di sini, bukan di komponen UI.
@@ -17,6 +17,7 @@
 ```bash
 npm ci
 npm run dev
+npm run check                     # verifikasi utama: typecheck + lint + test:unit + test:ui
 npm run typecheck                 # tsc --noEmit
 npm run lint                      # eslint . && stylelint "src/**/*.css" (tanpa daftar pengecualian di src/)
 npm run test:unit                 # daftar file tes ditulis manual di package.json
@@ -24,7 +25,7 @@ npm run test:ui                   # daftar file tes UI ditulis manual di package
 npm run build                     # next build
 npm run db:list | db:status | db:migrate   # lihat scripts/migrate.mjs
 ```
-- Tidak ada script `npm test` gabungan dan tidak ada CI. Sebelum menyatakan selesai, jalankan `typecheck`, `lint`, `test:unit`, dan `test:ui`.
+- CI berjalan di `.github/workflows/ci.yml` (`npm run check` pada setiap push ke `main` dan Pull Request). Sebelum menyatakan selesai, jalankan `npm run check` (`typecheck`, `lint`, `test:unit`, dan `test:ui`) secara lokal.
 - File tes baru **wajib** didaftarkan manual di `test:unit` atau `test:ui` pada `package.json`, jika tidak maka tidak akan pernah jalan.
 - 2 tes unit di-skip secara otomatis pada clone bersih karena membaca `references/Monitor_Keuangan_dengan_Reports_revised.xlsx` (folder `references/` di-gitignore). Ini normal dan bukan bug logika.
 - Tes `*-db.test.mjs` butuh PostgreSQL lokal terisolasi dan di-skip kecuali variabel konfirmasi cocok (lihat header tiap file tes, mis. `MONEYTOR_P3_DB_TEST`). Port default `55433` (`MONEYTOR_DB_TEST_PORT`); `test:credit:db` dan beberapa tes di `55434`. Migrasi hanya via `--apply --confirm-db=<nama db>`. **Jangan pernah** arahkan `DATABASE_URL` ke produksi/Neon.

@@ -20,7 +20,7 @@ Panduan cepat lokasi file per fitur tanpa detail fungsi/nomor baris agar tahan l
 | **Ekspor & Migrasi Workbook** | `src/app/settings/data/page.tsx`, `src/components/data-tools-workspace.tsx`, `export-menu-button.tsx` | `api/exports/[operation]` | `exports/{service,format,csv-format,xlsx-format,pdf-format,workbook-accounts-parser,workbook-migration,summary}.ts` | `export-domain.test.mjs`, `audit-batch2.test.mjs` |
 | **Katalog & Pengaturan** | `src/app/settings/**`, `settings.css`, `src/components/catalogs/*`, `inline-catalog-select.tsx` | `api/finance/[operation]` | `repositories/catalogs.ts`, `domain/{catalog,provider-marks}.ts`, `settings/catalog-sections.ts` | `catalog-doc.test.mjs`, `catalog-db.test.mjs`, `catalog-readonly-db.test.mjs` |
 | **Autentikasi & Keamanan** | `src/app/{unlock,enroll,recover,settings/security}/**`, `auth.css`, `auth-*.tsx`, `security-panel.tsx` | `api/auth/[operation]` | `auth/{service,session,store,primitives,http,config}.ts` | `auth.test.mjs`, `auth-http.test.mjs`, `auth-db.test.mjs` |
-| **Operasional & Health** | — | `api/health` | `ops/{production-readiness,observability,backup-integrity}.ts`, `db/{pool,readiness,required-migration}.ts` | `health-migration.test.mjs`, `production-readiness.test.mjs`, `user-migrate-db.test.mjs` |
+| **Operasional & Health** | — | `api/health` | `ops/{production-readiness,observability,backup-integrity}.ts`, `db/{pool,readiness,required-migration}.ts` | `architecture-guard.test.mjs`, `health-migration.test.mjs`, `production-readiness.test.mjs`, `user-migrate-db.test.mjs` |
 
 ---
 
