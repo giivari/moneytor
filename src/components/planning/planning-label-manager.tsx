@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { LoadingIndicator } from "../loading-indicator";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
 import type { PlanKind } from "@/lib/domain/planning";
 import type { PlanningData, PlanningLabel } from "@/lib/planning/repository";
 import { errorMessage, kinds, usePlanningRequest } from "./planning-shared";

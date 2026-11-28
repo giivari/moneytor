@@ -9,10 +9,10 @@ import {
   formatShortDueIso,
   nextMonthlyDueDayIso,
 } from "@/lib/domain/credit";
-import { FinanceOptionsStatus, useFinanceOptions } from "../finance-form-hooks";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { LoadingIndicator } from "../loading-indicator";
-import { ModalDialog } from "../modal-dialog";
+import { FinanceOptionsStatus, useFinanceOptions } from "../shared/ui/finance-form-hooks";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { ModalDialog } from "../shared/ui/modal-dialog";
 
 export function CreateCreditFacilityDialog({ onClose }: { onClose: () => void }) {
   const { refresh, notify } = useFinanceFeedback();

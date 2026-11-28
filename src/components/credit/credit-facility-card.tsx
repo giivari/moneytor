@@ -6,12 +6,12 @@ import { formatMinor } from "@/lib/finance/format";
 import { creditUtilizationPercent } from "@/lib/domain/credit";
 import { billPayment, type CreditFacility } from "@/lib/domain/credit-overview";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
-import { ProviderBrandMark } from "../provider-brand-mark";
-import { CreditDetail, creditStatusLabel } from "../entity-details";
-import { Amount, Card, Chip, shortDate } from "../ui";
-import { InspectorRow, InspectorRowButton } from "../inspector";
+import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
+import { CreditDetail, creditStatusLabel } from "../shared/ui/entity-details";
+import { Amount, Card, Chip, shortDate } from "../shared/ui/ui";
+import { InspectorRow, InspectorRowButton } from "../shared/ui/inspector";
 import { PayBillButton, RepayDebtButton } from "../pay-bill-button";
-import { ICON_SM } from "../icon-size";
+import { ICON_SM } from "../shared/ui/icon-size";
 
 const provider = (asset: FinanceAsset) => asset.providerName ?? asset.assetTypeName;
 

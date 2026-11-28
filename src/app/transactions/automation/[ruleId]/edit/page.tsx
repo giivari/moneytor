@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { AutomationBuilder } from "@/components/automation-builder";
+import { AutomationBuilder } from "@/components/automation/automation-builder";
 import { unifyAutomation } from "@/lib/automation/composable-facade";
 import { readGeneralAutomation } from "@/lib/automation/composable-service";
 import { readAutomation } from "@/lib/automation/service";

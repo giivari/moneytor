@@ -1,8 +1,8 @@
 import type { DimensionRow } from "@/lib/analytics/types";
 import { signedMoney } from "@/lib/analytics/presentation";
 import { formatMinor } from "@/lib/finance/format";
-import { FinancialAmount } from "../../financial-amount";
-import { useInsightsViewport } from "../../use-insights-viewport";
+import { FinancialAmount } from "../../shared/ui/financial-amount";
+import { useInsightsViewport } from "../use-insights-viewport";
 
 export function ReportMoney({
   value,

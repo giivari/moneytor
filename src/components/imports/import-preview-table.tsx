@@ -3,10 +3,10 @@
 import { CheckCircle, FileArrowUp, WarningCircle } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
 import type { ImportPreviewResult, StagedPreviewRow } from "@/lib/imports/types";
-import { FinancialDataTable } from "../financial-data-table";
-import { ListToolbar } from "../list-toolbar";
-import { LoadingIndicator } from "../loading-indicator";
-import { SectionHeading } from "../section-heading";
+import { FinancialDataTable } from "../shared/list/financial-data-table";
+import { ListToolbar } from "../shared/list/list-toolbar";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { SectionHeading } from "../shared/ui/section-heading";
 import { IMPORT_KIND_LABELS } from "./import-mapping-panel";
 
 export const IMPORT_PAGE_SIZE = 25;

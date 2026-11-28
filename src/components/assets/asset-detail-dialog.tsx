@@ -23,11 +23,11 @@ import { resolveProviderMark } from "@/lib/domain/provider-marks";
 import { requestJson } from "@/lib/finance/client";
 import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
 import type { AssetClass, AssetDetailInfo, FinanceAsset } from "@/lib/finance/types";
-import { AppLink } from "../app-link";
-import { ProviderBrandMark } from "../provider-brand-mark";
-import { useFinanceDialog } from "../finance-form-hooks";
-import { FinancialAmount } from "../financial-amount";
-import { monthLabel } from "../ui";
+import { AppLink } from "../shared/layout/app-link";
+import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
+import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
+import { FinancialAmount } from "../shared/ui/financial-amount";
+import { monthLabel } from "../shared/ui/ui";
 
 export const ASSET_CLASS_LABEL: Record<AssetClass, string> = {
   asset: "Aset",

@@ -49,7 +49,7 @@ test("save keeps the same request, idempotent replay and credit/split handling",
 });
 
 test("Catat with a kind opens the editor on that kind", () => {
-  const quick = read("src/components/quick-add.tsx");
+  const quick = read("src/components/shared/layout/quick-add.tsx");
   assert.match(quick, /preset=\{kind \? \{ kind \} : undefined\}/);
 });
 

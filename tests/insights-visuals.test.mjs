@@ -12,10 +12,10 @@ registerHooks({resolve(specifier,context,next){
 },load(url,context,next){if(url.endsWith('.tsx'))return {shortCircuit:true,format:'module',source:ts.transpileModule(fs.readFileSync(new URL(url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText};return next(url,context);}});
 const {visualTrend,initialVisualInterval,visualIntervalState,visualIntervalAxis,spendingShares,carouselPosition}=await import('../src/lib/analytics/visuals.ts');
 const {reportingPeriod}=await import('../src/lib/analytics/periods.ts');
-const {InsightsCarousel}=await import('../src/components/insights-carousel.tsx');
-const {InsightsVisualTrend}=await import('../src/components/insights-visuals.tsx');
-const {InsightsDisclosure}=await import('../src/components/insights-disclosure.tsx');
-const {InsightsDetailPair}=await import('../src/components/insights-detail-pair.tsx');
+const {InsightsCarousel}=await import('../src/components/insights/insights-carousel.tsx');
+const {InsightsVisualTrend}=await import('../src/components/insights/insights-visuals.tsx');
+const {InsightsDisclosure}=await import('../src/components/insights/insights-disclosure.tsx');
+const {InsightsDetailPair}=await import('../src/components/insights/insights-detail-pair.tsx');
 const now=new Date('2026-10-11T08:00:00Z');
 const row=(key,extra={})=>({key,currency:'IDR',exponent:0,incomeMinor:'0',spendingMinor:'0',netMinor:'0',activityCount:'0',...extra});
 const report=(period={kind:'current_month'})=>({generatedAt:now.toISOString(),period:reportingPeriod(period,now),daily:[],monthly:[]});
@@ -105,7 +105,7 @@ test('carousel restores selected slide after loading and stays a grid without sc
 });
 test('responsive carousel CSS uses full-width snap columns and local bounds, preserving dock and wrapping',()=>{
  const css=fs.readFileSync(new URL('../src/app/insights/insights.css',import.meta.url),'utf8');assert.match(css,/@media \(max-width: 767px\)/);assert.match(css,/grid-auto-columns: 100%/);assert.match(css,/scroll-snap-type: x mandatory/);assert.match(css,/insight-slide:last-child \{ grid-column: auto; margin: 0/);assert.match(css,/minmax\(min\(100%, max\(8rem, calc\(\(100% - 12px\) \/ 2\)\)\), 1fr\)/);assert.match(css,/overflow-wrap: anywhere/);assert.doesNotMatch(css,/flex: 0 0 90%|margin-right: 10%|body|\.bottom-dock|\.app-header|\.main-content/);
- const code=fs.readFileSync(new URL('../src/components/insights-carousel.tsx',import.meta.url),'utf8');assert.doesNotMatch(code,/setInterval|scrollIntoView|scrollTop|fetch\(|smooth/);assert.match(code,/event.target !== event.currentTarget/);
+ const code=fs.readFileSync(new URL('../src/components/insights/insights-carousel.tsx',import.meta.url),'utf8');assert.doesNotMatch(code,/setInterval|scrollIntoView|scrollTop|fetch\(|smooth/);assert.match(code,/event.target !== event.currentTarget/);
 });
 test('annual mobile chart has four exact quarterly groups, readable labels and full monthly data',()=>{
  const r=report({kind:'current_year'});r.monthly=Array.from({length:12},(_,i)=>row(`2026-${String(i+1).padStart(2,'0')}`,{incomeMinor:String(BigInt(i)*9007199254740993n),spendingMinor:String(i*11000),netMinor:String(BigInt(i)*9007199254740993n-BigInt(i*11000)),activityCount:'1'}));

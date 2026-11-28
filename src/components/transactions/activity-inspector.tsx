@@ -5,12 +5,12 @@ import { isReceivableAsset } from "@/lib/domain/credit";
 import { financeRequest } from "@/lib/finance/client";
 import { formatMinor } from "@/lib/finance/format";
 import type { FinanceActivity } from "@/lib/finance/types";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { useFinanceOptions } from "../finance-form-hooks";
-import { useInspector } from "../inspector";
-import { InspectorFacts } from "../inspector-facts";
-import { LoadingIndicator } from "../loading-indicator";
-import { Amount, Chip } from "../ui";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { useFinanceOptions } from "../shared/ui/finance-form-hooks";
+import { useInspector } from "../shared/ui/inspector";
+import { InspectorFacts } from "../shared/ui/inspector-facts";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { Amount, Chip } from "../shared/ui/ui";
 import {
   ACTIVITY_KIND_TONES,
   ACTIVITY_LABELS,

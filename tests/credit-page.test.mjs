@@ -23,7 +23,7 @@ registerHooks({
  load(url, context, next) {
   if (/\/src\/lib\/(db|auth)\//.test(url) || url.endsWith('/finance/summary.ts')) throw new Error('Credit presentation must not load DB or auth');
   if (url.endsWith('.css')) return stub('');
-  if (url.endsWith('/components/app-link.tsx')) return stub('import React from "react"; export function AppLink(props){ return React.createElement("a",props); }');
+  if (url.endsWith('/components/shared/layout/app-link.tsx')) return stub('import React from "react"; export function AppLink(props){ return React.createElement("a",props); }');
   if (/\.tsx?$/.test(url)) return stub(ts.transpileModule(fs.readFileSync(new URL(url),'utf8'), {compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   return next(url, context);
  }

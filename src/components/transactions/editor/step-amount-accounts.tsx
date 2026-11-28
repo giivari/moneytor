@@ -3,7 +3,7 @@
 import type { calculateCreditInstallmentPlan } from "@/lib/domain/credit";
 import { formatMinor } from "@/lib/finance/format";
 import type { AdjustmentReason, AnyActivityKind, CatalogRecord, FinanceActivity, FinanceAsset } from "@/lib/finance/types";
-import { InlineCatalogSelect } from "../../inline-catalog-select";
+import { InlineCatalogSelect } from "../../shared/ui/inline-catalog-select";
 import { CreditInstallmentFields } from "./credit-installment-fields";
 import { formatAssetOptionLabel, type SplitBreakdown, type SplitFriendRow } from "./payload-builders";
 import { SplitBillFields } from "./split-bill-fields";

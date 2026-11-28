@@ -1,9 +1,9 @@
-import { AppLink as Link } from "@/components/app-link";
+import { AppLink as Link } from "@/components/shared/layout/app-link";
 import { ChartLineUp, Buildings, CreditCard, Database, Devices, Key, Lifebuoy, ListBullets, Receipt, SquaresFour, Wallet } from "@phosphor-icons/react/dist/ssr";
 import { requireOwnerSession } from "@/lib/auth/session";
 import { securityOverview } from "@/lib/auth/service";
 import { catalogSections } from "@/lib/settings/catalog-sections";
-import { SettingsLinkStatus } from "@/components/settings-link-status";
+import { SettingsLinkStatus } from "@/components/settings/settings-link-status";
 
 export const dynamic = "force-dynamic";
 const catalogIcons = [ListBullets, Receipt, Wallet, SquaresFour, Buildings, CreditCard, ChartLineUp];

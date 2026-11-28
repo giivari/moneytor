@@ -4,9 +4,9 @@ import { Archive, ArrowCounterClockwise, PencilSimple } from "@phosphor-icons/re
 import { formatMinor } from "@/lib/finance/format";
 import type { PlanKind } from "@/lib/domain/planning";
 import type { PlanningItem } from "@/lib/planning/repository";
-import type { InspectorEntry } from "../inspector";
-import { InspectorFacts } from "../inspector-facts";
-import { Amount, Chip } from "../ui";
+import type { InspectorEntry } from "../shared/ui/inspector";
+import { InspectorFacts } from "../shared/ui/inspector-facts";
+import { Amount, Chip } from "../shared/ui/ui";
 import { fmtDay, kinds, purposeNames, safeDailyAllowance } from "./planning-shared";
 
 export interface PlanInspectorActions {

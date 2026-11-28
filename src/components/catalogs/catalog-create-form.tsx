@@ -2,8 +2,8 @@
 
 import { Plus } from "@phosphor-icons/react";
 import type { CURATED_PROVIDERS } from "@/lib/domain/provider-marks";
-import { LoadingIndicator } from "../loading-indicator";
-import { ProviderBrandMark } from "../provider-brand-mark";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 
 export type CreationContext = {
   parentId?: string;

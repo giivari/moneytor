@@ -2,8 +2,8 @@
 
 import { compactAxisMoney, inclusiveEndDay, plotPercent } from "@/lib/analytics/presentation";
 import { visualIntervalAxis, visualIntervalState } from "@/lib/analytics/visuals";
-import { FinancialAmount } from "../../financial-amount";
-import { SectionHeading } from "../../section-heading";
+import { FinancialAmount } from "../../shared/ui/financial-amount";
+import { SectionHeading } from "../../shared/ui/section-heading";
 import { clampSpendingMinor } from "./helpers";
 import { InsightsIntervalDetails } from "./interval-details";
 import { useInsightsVisualTrend, type VisualTrendModel, type VisualTrendProps } from "./use-visual-trend";

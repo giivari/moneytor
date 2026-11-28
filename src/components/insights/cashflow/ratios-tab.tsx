@@ -3,7 +3,7 @@
 import type { CashflowMetrics, FinancialHealthRatios } from "@/lib/analytics/cashflow-metrics";
 import type { FinancialMeasures } from "@/lib/analytics/types";
 import { percentageLabel } from "@/lib/analytics/presentation";
-import { FinancialAmount } from "../../financial-amount";
+import { FinancialAmount } from "../../shared/ui/financial-amount";
 
 type RatiosTabProps = {
   summary: FinancialMeasures;

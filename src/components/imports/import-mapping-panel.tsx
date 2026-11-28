@@ -1,9 +1,9 @@
 "use client";
 
-import { AppLink as Link } from "@/components/app-link";
+import { AppLink as Link } from "@/components/shared/layout/app-link";
 import type { CatalogRecord, FinanceAsset } from "@/lib/finance/types";
 import type { ImportColumnMapping, ImportPreviewResult } from "@/lib/imports/types";
-import { SectionHeading } from "../section-heading";
+import { SectionHeading } from "../shared/ui/section-heading";
 
 export const IMPORT_KIND_LABELS = {
   income: "Pemasukan",

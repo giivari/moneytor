@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CompactChoice } from "./compact-choice";
-import { useFinanceFeedback, useMutationPending } from "./finance-feedback";
-import { useFinanceOptions } from "./finance-form-hooks";
-import { LoadingIndicator } from "./loading-indicator";
-import { ModalDialog } from "./modal-dialog";
+import { CompactChoice } from "./shared/ui/compact-choice";
+import { useFinanceFeedback, useMutationPending } from "./shared/ui/finance-feedback";
+import { useFinanceOptions } from "./shared/ui/finance-form-hooks";
+import { LoadingIndicator } from "./shared/ui/loading-indicator";
+import { ModalDialog } from "./shared/ui/modal-dialog";
 import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
 import { planReceivableSettlement, type SettlementMode } from "@/lib/domain/receivable-settlement";
 import { financeRequest } from "@/lib/finance/client";

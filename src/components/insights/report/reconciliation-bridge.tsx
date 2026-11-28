@@ -2,7 +2,7 @@ import type { FinancialMeasures, InvestmentFlows } from "@/lib/analytics/types";
 import { computeReconciliationBridge } from "@/lib/analytics/cashflow-metrics";
 import { signedMoney } from "@/lib/analytics/presentation";
 import { formatMinor } from "@/lib/finance/format";
-import { FinancialAmount } from "../../financial-amount";
+import { FinancialAmount } from "../../shared/ui/financial-amount";
 
 export function InsightsReconciliationBridge({
   summary,

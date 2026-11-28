@@ -15,11 +15,11 @@ registerHooks({resolve(specifier,context,next){
  if(specifier.startsWith('.')&&context.parentURL?.includes('/src/')&&!/\.[a-z]+$/i.test(specifier)){const url=new URL(specifier,context.parentURL);return next(url.href+(fs.existsSync(new URL(url.href+'.tsx'))?'.tsx':'.ts'),context);}
  return next(specifier,context);
 },load(url,context,next){if(url.endsWith('.tsx'))return {format:'module',shortCircuit:true,source:ts.transpileModule(fs.readFileSync(new URL(url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText};return next(url,context);}});
-const {useAutomationHistory}=await import('../src/components/use-automation-history.ts');
+const {useAutomationHistory}=await import('../src/components/automation/use-automation-history.ts');
 const {useActivityPage}=await import('../src/components/activity-page.tsx');
-const {ListContent}=await import('../src/components/list-content.tsx');
-const {useInsightsReport}=await import('../src/components/use-insights-report.ts');
-const {InsightsWorkspace}=await import('../src/components/insights-workspace.tsx');
+const {ListContent}=await import('../src/components/shared/list/list-content.tsx');
+const {useInsightsReport}=await import('../src/components/insights/use-insights-report.ts');
+const {InsightsWorkspace}=await import('../src/components/insights/insights-workspace.tsx');
 
 function harness(hook,args){
  const slots=[],pending=[],requests=[];let cursor=0,currentArgs=args;

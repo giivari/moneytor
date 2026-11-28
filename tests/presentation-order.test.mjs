@@ -8,7 +8,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {orderPlanning} from '../src/lib/planning/list-order.ts';
 import {activityReadOrder} from '../src/lib/finance/activity-order.ts';
 registerHooks({load(url,context,next){if(url.endsWith('.tsx'))return {format:'module',shortCircuit:true,source:ts.transpileModule(fs.readFileSync(new URL(url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText};return next(url,context);}});
-const {FinancialDataTable,FinancialTable}=await import('../src/components/financial-data-table.tsx');
+const {FinancialDataTable,FinancialTable}=await import('../src/components/shared/list/financial-data-table.tsx');
 const today='2026-10-09';
 const common={currency:'IDR',isActive:true,createdAt:'2026-10-08T00:00:00Z'};
 const budget=(id,extra={})=>({...common,id,kind:'budget',limitMinor:'100',spentMinor:'0',periodStart:'2026-10-01',periodEnd:'2026-10-31',...extra});

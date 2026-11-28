@@ -1,4 +1,4 @@
-import { DataToolsWorkspace } from "@/components/data-tools-workspace";
+import { DataToolsWorkspace } from "@/components/settings/data-tools-workspace";
 import { requireOwnerSession } from "@/lib/auth/session";
 import { listActivities } from "@/lib/finance/service";
 import { investmentSnapshot } from "@/lib/investments/read";

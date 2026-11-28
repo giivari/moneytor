@@ -6,8 +6,8 @@ import type { AnalyticsReport } from "@/lib/analytics/types";
 import { inclusiveEndDay } from "@/lib/analytics/presentation";
 import { initialVisualInterval, visualTrend } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
-import type { InsightsMonthSelection } from "../../use-insights-month";
-import { useInsightsViewport } from "../../use-insights-viewport";
+import type { InsightsMonthSelection } from "../use-insights-month";
+import { useInsightsViewport } from "../use-insights-viewport";
 import { clampSpendingMinor } from "./helpers";
 
 const noSubscription = () => () => {};

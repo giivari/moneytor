@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { AppShell } from "@/components/app-shell";
-import { FinanceFeedbackProvider } from "@/components/finance-feedback";
+import { AppShell } from "@/components/shared/layout/app-shell";
+import { FinanceFeedbackProvider } from "@/components/shared/ui/finance-feedback";
 import "./tokens.css";
 import "./globals.css";
 import "./shell-nav.css";

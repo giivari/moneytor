@@ -1,9 +1,9 @@
 import type { AnalyticsReport, FinancialMeasures } from "@/lib/analytics/types";
 import { dayLabel, insightsCurrency } from "@/lib/analytics/presentation";
 import { formatMinor } from "@/lib/finance/format";
-import { InsightsCostBars } from "../../insights-visuals";
-import { InsightsSecondary } from "../../insights-secondary";
-import { SectionHeading } from "../../section-heading";
+import { InsightsCostBars } from "../insights-visuals";
+import { InsightsSecondary } from "../insights-secondary";
+import { SectionHeading } from "../../shared/ui/section-heading";
 import { AccountMutationTable, ReportMetricRow, ReportMoney } from "./account-mutation-table";
 
 type CurrencySlice = ReturnType<typeof insightsCurrency>;

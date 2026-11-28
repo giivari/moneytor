@@ -12,8 +12,8 @@ registerHooks({resolve(specifier,context,next){
 },load(url,context,next){if(url.endsWith('.tsx'))return {format:'module',shortCircuit:true,source:ts.transpileModule(fs.readFileSync(new URL(url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText};return next(url,context);}});
 const p=await import('../src/lib/analytics/presentation.ts');
 const {reportingPeriod,monthKeys}=await import('../src/lib/analytics/periods.ts');
-const {InsightsTrend}=await import('../src/components/insights-trend.tsx');
-const {useInsightsMonth}=await import('../src/components/use-insights-month.ts');
+const {InsightsTrend}=await import('../src/components/insights/insights-trend.tsx');
+const {useInsightsMonth}=await import('../src/components/insights/use-insights-month.ts');
 const now=new Date('2026-10-11T08:00:00Z');
 const row=(key,active=false)=>({key,id:null,name:key,archived:false,currency:'IDR',exponent:0,activityCount:active?'2':'0',incomeMinor:active?'1000000':'0',spendingMinor:active?'1232500':'0',netMinor:active?'-232500':'0'});
 const report=(period={kind:'current_year'})=>({generatedAt:now.toISOString(),period:reportingPeriod(period,now)});

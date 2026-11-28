@@ -4,7 +4,7 @@ import { PencilSimple } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
 import { budgetAlertState } from "@/lib/domain/planning";
 import type { PlanningItem } from "@/lib/planning/repository";
-import { Amount, Chip } from "../ui";
+import { Amount, Chip } from "../shared/ui/ui";
 import { fmtDay, percent, purposeNames, safeDailyAllowance } from "./planning-shared";
 
 export function PlanRow({

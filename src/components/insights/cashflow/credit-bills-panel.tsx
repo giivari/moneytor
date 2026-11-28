@@ -4,8 +4,8 @@ import type { FinancialHealthRatios } from "@/lib/analytics/cashflow-metrics";
 import type { insightsCurrency } from "@/lib/analytics/presentation";
 import { dayLabel, percentageLabel, plotPercent } from "@/lib/analytics/presentation";
 import { formatShortDueIso } from "@/lib/domain/credit";
-import { FinancialAmount } from "../../financial-amount";
-import { SectionHeading } from "../../section-heading";
+import { FinancialAmount } from "../../shared/ui/financial-amount";
+import { SectionHeading } from "../../shared/ui/section-heading";
 
 type CreditAndBillsData = ReturnType<typeof insightsCurrency>["creditAndBills"];
 

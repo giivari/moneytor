@@ -12,9 +12,9 @@ import {
   resolveSettleCalculation,
 } from "@/lib/investments/trade-form";
 import type { InvestmentPendingOrder } from "@/lib/investments/types";
-import { useFinanceDialog } from "../finance-form-hooks";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { LoadingIndicator } from "../loading-indicator";
+import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
 import { investmentRequest as request, type Workspace } from "./investment-shared";
 
 export interface SettlePendingOrderDialogProps {

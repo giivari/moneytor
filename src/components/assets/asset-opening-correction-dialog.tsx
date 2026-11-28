@@ -6,11 +6,11 @@ import { sortTemporal } from "@/lib/list-order";
 import { financeRequest, requestJson } from "@/lib/finance/client";
 import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import type { AssetOpeningHistory, FinanceAsset } from "@/lib/finance/types";
-import { useListSort } from "../use-list-sort";
-import { ListSortControl } from "../list-sort-control";
-import { useFinanceDialog } from "../finance-form-hooks";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { LoadingIndicator } from "../loading-indicator";
+import { useListSort } from "../shared/list/use-list-sort";
+import { ListSortControl } from "../shared/list/list-sort-control";
+import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
 
 export function AssetOpeningCorrection({ asset, onClose }: { asset: FinanceAsset; onClose: () => void }) {
   const dialog = useFinanceDialog(onClose);

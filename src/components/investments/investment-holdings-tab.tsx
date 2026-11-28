@@ -1,14 +1,14 @@
 "use client";
 
 import { ChartLineUp, Check, PencilSimple, Plus } from "@phosphor-icons/react";
-import { AppLink as Link } from "@/components/app-link";
+import { AppLink as Link } from "@/components/shared/layout/app-link";
 import { formatMinor } from "@/lib/finance/format";
 import { formatShortDateId } from "@/lib/format/date";
 import { formatInvestmentPrice, formatQuantity } from "@/lib/investments/display";
 import { priceSourceShortLabel } from "@/lib/investments/trade-form";
 import type { investmentWorkflow } from "@/lib/investments/workflow";
 import type { Holding, InvestmentPendingOrder, InvestmentSnapshot } from "@/lib/investments/types";
-import { Chip } from "../ui";
+import { Chip } from "../shared/ui/ui";
 import { tickerBadgeText, type FormState, type Workspace } from "./investment-shared";
 import { PendingOrdersSection } from "./pending-orders-section";
 

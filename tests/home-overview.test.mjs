@@ -32,7 +32,7 @@ registerHooks({
   if (url.endsWith('/automation/composable-service.ts')) return stub('export async function reconcileGeneralAutomation(){ globalThis.homeReadProbe.calls.push("composable"); }');
   if (url.endsWith('/auth/session.ts')) return stub('export async function currentOwnerSession(){ const p=globalThis.homeReadProbe; p.calls.push("auth"); if(p.failure) throw new Error("secret database error"); return p.session ? {} : null; }');
   if (url.endsWith('/auth/store.ts')) return stub('export function deny(){throw new Error("Denied");}');
-  if (url.endsWith('/components/app-link.tsx')) return stub('import React from "react"; export function AppLink(props){ return React.createElement("a",props); }');
+  if (url.endsWith('/components/shared/layout/app-link.tsx')) return stub('import React from "react"; export function AppLink(props){ return React.createElement("a",props); }');
   if (url.includes('/server-only/')) return stub('');
   if (/\.tsx?$/.test(url)) return stub(ts.transpileModule(fs.readFileSync(new URL(url),'utf8'), {compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   return next(url, context);
@@ -40,8 +40,8 @@ registerHooks({
 });
 process.env.MONETA_ORIGIN = 'http://localhost:3000';
 process.env.MONETA_RP_ID = 'localhost';
-const {HomeOverview} = await import('../src/components/home-overview.tsx');
-const {FinancialAmount} = await import('../src/components/financial-amount.tsx');
+const {HomeOverview} = await import('../src/components/home/home-overview.tsx');
+const {FinancialAmount} = await import('../src/components/shared/ui/financial-amount.tsx');
 const {reportingPeriod, previousPeriod, monthKeys} = await import('../src/lib/analytics/periods.ts');
 const {default: HomePage} = await import('../src/app/page.tsx');
 const {GET, POST} = await import('../src/app/api/home/preferences/route.ts');
@@ -224,7 +224,7 @@ test('retired route preserves unauthorized, origin, no-store and safe failure bo
 test('editor, preference client/store/registry are retired; historical migration stays byte-identical', () => {
  for (const path of ['src/components/home-workspace.tsx','src/components/home-customization.tsx','src/components/use-home-preferences.ts','src/lib/home/client.ts','src/lib/home/preferences.ts','src/lib/home/preference-store.ts','src/lib/home/sections.ts']) assert.equal(fs.existsSync(new URL(path,root)),false,path);
  assert.equal(createHash('sha256').update(fs.readFileSync(new URL('db/migrations/013_home_customization.sql',root))).digest('hex'),'a619123f7cf58cb6bf5839a2233d7e334e3a976b17d97f3c35cfb0246b9b7277');
- assert.doesNotMatch(source('src/components/home-overview.tsx'),/use client|preferences|density|refresh\(|fetch\(/);
+ assert.doesNotMatch(source('src/components/home/home-overview.tsx'),/use client|preferences|density|refresh\(|fetch\(/);
 });
 
 test('shared amount preserves exact text with wrapping only between complete groups and no scroll semantics', () => {
@@ -262,7 +262,7 @@ test('shared foundations retain readable type and control targets without maskin
  assert.match(tokens,/--text-xs: 12px/);
  assert.match(tokens,/--type-copy: var\(--text-md\)/);
  assert.match(typography,/financial-amount-group \{ white-space: nowrap/);
- assert.doesNotMatch(source('src/components/financial-amount.tsx'),/useEffect|useState|tabIndex|scrollIntoView|<input|Number\(/);
+ assert.doesNotMatch(source('src/components/shared/ui/financial-amount.tsx'),/useEffect|useState|tabIndex|scrollIntoView|<input|Number\(/);
  const emptyOutput = html(fixture());
  assert.doesNotMatch(emptyOutput, /Konfirmasi transaksi otomatis/);
  const withPending = fixture();

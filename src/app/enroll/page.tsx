@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { AuthFrame } from "@/components/auth-frame";
-import { AuthPanel } from "@/components/auth-panel";
+import { AuthFrame } from "@/components/auth/auth-frame";
+import { AuthPanel } from "@/components/auth/auth-panel";
 import { cookieName } from "@/lib/auth/config";
 
 export const dynamic = "force-dynamic";

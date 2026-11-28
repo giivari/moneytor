@@ -72,7 +72,7 @@ test("batas enkapsulasi antar-fitur UI: fitur tidak boleh mengimpor sub-file int
   const featureDirs = new Set(
     fs
       .readdirSync(componentsRoot, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
+      .filter((entry) => entry.isDirectory() && entry.name !== "shared")
       .map((entry) => entry.name),
   );
   const files = walkFiles(componentsRoot, (_, name) => /\.(?:ts|tsx|js|jsx|mjs)$/.test(name));

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { InlineCatalogSelect } from "../inline-catalog-select";
-import { useFinanceDialog } from "../finance-form-hooks";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { LoadingIndicator } from "../loading-indicator";
+import { InlineCatalogSelect } from "../shared/ui/inline-catalog-select";
+import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
 import { inputToMinor, minorToInput } from "@/lib/finance/format";
 import { isDedicatedCategory } from "@/lib/domain/catalog";
 import type { PlanKind, ReservePurpose } from "@/lib/domain/planning";

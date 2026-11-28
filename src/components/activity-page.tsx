@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import type { FinanceActivity } from "@/lib/finance/types";
 import type { SortDirection } from "@/lib/list-order";
 import { requestJson } from "@/lib/finance/client";
-import { useListRequest } from './use-list-request';
+import { useListRequest } from './shared/list/use-list-request';
 
 type Boundary={at:string;id:string};
 type Page={items:FinanceActivity[];next:Boundary|null};

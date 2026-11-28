@@ -1,10 +1,10 @@
 "use client";
 
 import type { AnalyticsExpenseItem } from "@/lib/analytics/types";
-import { AppLink } from "../../app-link";
-import { FinancialAmount } from "../../financial-amount";
-import { clampSpendingMinor } from "../../insights-visuals";
-import { SectionHeading } from "../../section-heading";
+import { AppLink } from "../../shared/layout/app-link";
+import { FinancialAmount } from "../../shared/ui/financial-amount";
+import { clampSpendingMinor } from "../insights-visuals";
+import { SectionHeading } from "../../shared/ui/section-heading";
 
 function renderExpenseTable(
   items: AnalyticsExpenseItem[],

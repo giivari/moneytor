@@ -1,7 +1,7 @@
 import { financeSnapshot } from "@/lib/finance/summary";
 import { reconcileAutomation } from "@/lib/automation/service";
 import { reconcileGeneralAutomation } from "@/lib/automation/composable-service";
-import { HomeOverview } from "@/components/home-overview";
+import { HomeOverview } from "@/components/home/home-overview";
 import { readAnalytics } from "@/lib/analytics/service";
 import "./insights/insights.css";
 

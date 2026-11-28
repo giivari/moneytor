@@ -3,8 +3,8 @@
 import type { insightsCurrency } from "@/lib/analytics/presentation";
 import { percentageLabel, plotPercent } from "@/lib/analytics/presentation";
 import { incomeShares } from "@/lib/analytics/visuals";
-import { FinancialAmount } from "../../financial-amount";
-import { clampSpendingMinor } from "../../insights-visuals";
+import { FinancialAmount } from "../../shared/ui/financial-amount";
+import { clampSpendingMinor } from "../insights-visuals";
 
 const weekdayNames: Record<string, string> = {
   "1": "Senin",

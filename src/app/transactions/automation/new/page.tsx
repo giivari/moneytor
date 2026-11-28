@@ -1,4 +1,4 @@
-import { AutomationBuilder } from "@/components/automation-builder";
+import { AutomationBuilder } from "@/components/automation/automation-builder";
 import { readGeneralAutomation } from "@/lib/automation/composable-service";
 
 export const dynamic = "force-dynamic";

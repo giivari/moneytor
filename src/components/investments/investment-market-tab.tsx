@@ -2,8 +2,8 @@
 
 import { PencilSimple, Plus } from "@phosphor-icons/react";
 import type { InvestmentSnapshot } from "@/lib/investments/types";
-import { LoadingIndicator } from "../loading-indicator";
-import { SectionHeading } from "../section-heading";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { SectionHeading } from "../shared/ui/section-heading";
 import type { Confirmation, FormState } from "./investment-shared";
 
 export interface InvestmentMarketTabProps {

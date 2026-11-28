@@ -13,16 +13,16 @@ import {
   type PlanKind,
 } from "@/lib/domain/planning";
 import type { PlanningData, PlanningItem } from "@/lib/planning/repository";
-import { ListToolbar } from "../list-toolbar";
-import { useListPreference, useListSort } from "../use-list-sort";
-import { ListOrderControl, ListSortControl } from "../list-sort-control";
-import { ExportMenuButton } from "../export-menu-button";
-import { SectionHeading } from "../section-heading";
-import { PageHeading } from "../ui";
-import { PageTabs } from "../page-tabs";
-import { ExcelStatusBar } from "../excel-status-bar";
-import { useInspector, useInspectorSync, type InspectorEntry } from "../inspector";
-import { useFinanceFeedback } from "../finance-feedback";
+import { ListToolbar } from "../shared/list/list-toolbar";
+import { useListPreference, useListSort } from "../shared/list/use-list-sort";
+import { ListOrderControl, ListSortControl } from "../shared/list/list-sort-control";
+import { ExportMenuButton } from "../shared/ui/export-menu-button";
+import { SectionHeading } from "../shared/ui/section-heading";
+import { PageHeading } from "../shared/ui/ui";
+import { PageTabs } from "../shared/layout/page-tabs";
+import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
+import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
+import { useFinanceFeedback } from "../shared/ui/finance-feedback";
 import { errorMessage, kinds, usePlanningRequest, type Position, type Source } from "./planning-shared";
 import { ConfirmAction, PlanningForm } from "./planning-form-dialog";
 import { LabelManager } from "./planning-label-manager";

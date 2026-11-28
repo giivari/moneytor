@@ -5,10 +5,10 @@ import { investmentCashMinor } from "@/lib/record-values";
 import { formatMinor } from "@/lib/finance/format";
 import { formatInvestmentPrice, formatQuantity } from "@/lib/investments/display";
 import type { InvestmentSnapshot, InvestmentTrade } from "@/lib/investments/types";
-import type { useListSort } from "../use-list-sort";
-import { ListSortControl } from "../list-sort-control";
-import { ExportMenuButton } from "../export-menu-button";
-import { Chip } from "../ui";
+import type { useListSort } from "../shared/list/use-list-sort";
+import { ListSortControl } from "../shared/list/list-sort-control";
+import { ExportMenuButton } from "../shared/ui/export-menu-button";
+import { Chip } from "../shared/ui/ui";
 
 export function InvestmentTradesTab({
   snapshot,

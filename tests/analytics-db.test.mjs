@@ -32,7 +32,7 @@ test('P6A analytics on strictly disposable PostgreSQL',{skip:!/^moneytor_composa
     let renderReport,Page,renderPage;
     if(process.env.MONEYTOR_INSIGHTS_RENDER_TEST==='1'){
       const React=await import('react'),{renderToStaticMarkup}=await import('react-dom/server');
-      const {InsightsReportView}=await import('../src/components/insights-report.tsx');
+      const {InsightsReportView}=await import('../src/components/insights/insights-report.tsx');
       Page=(await import('../src/app/insights/page.tsx')).default;
       renderReport=(report,currency='IDR')=>renderToStaticMarkup(React.createElement(InsightsReportView,{report,currency}));
       renderPage=renderToStaticMarkup;

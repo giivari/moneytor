@@ -3,8 +3,8 @@
 import { LockKey, PencilSimple, Plus, SlidersHorizontal, Tag } from "@phosphor-icons/react";
 import type { CatalogRecord } from "@/lib/finance/types";
 import { sortNamed } from "@/lib/list-order";
-import { CATEGORY_NATURE_LABELS } from "../inline-catalog-select";
-import { LoadingIndicator } from "../loading-indicator";
+import { CATEGORY_NATURE_LABELS } from "../shared/ui/inline-catalog-select";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
 
 type CategoryTreeListProps = {
   visibleItems: CatalogRecord[];

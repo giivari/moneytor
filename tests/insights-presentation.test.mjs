@@ -31,8 +31,8 @@ registerHooks({resolve(specifier,context,next){
 }});
 const p=await import('../src/lib/analytics/presentation.ts');
 const {reportingPeriod,previousPeriod}=await import('../src/lib/analytics/periods.ts');
-const {InsightsReportView}=await import('../src/components/insights-report.tsx');
-const {InsightsWorkspace,InsightsLoadState}=await import('../src/components/insights-workspace.tsx');
+const {InsightsReportView}=await import('../src/components/insights/insights-report.tsx');
+const {InsightsWorkspace,InsightsLoadState}=await import('../src/components/insights/insights-workspace.tsx');
 const now=new Date('2026-10-11T08:00:00Z');
 const measures=(extra={})=>({currency:'IDR',exponent:0,incomeMinor:'1000000',expensePrincipalMinor:'100000',feesMinor:'2000',taxesMinor:'3000',otherChargesMinor:'4000',transferFeesMinor:'1000',chargesMinor:'9000',spendingMinor:'109000',netMinor:'891000',transferPrincipalMinor:'500000',activityCount:'3',incomeCount:'1',expenseCount:'1',transferCount:'1',...extra});
 const row=(key,extra={})=>({...measures(),key,id:key,name:key,archived:false,...extra});

@@ -1,6 +1,6 @@
 "use client";
 
-import { AppLink } from "./app-link";
+import { AppLink } from "./shared/layout/app-link";
 
 export type TransactionsTabKey = "all" | "automation" | "imports";
 

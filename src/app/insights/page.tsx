@@ -2,7 +2,7 @@ import { requireOwnerSession } from "@/lib/auth/session";
 import { analyticsCurrencyOptions, readAnalytics, validateAnalyticsInput } from "@/lib/analytics/service";
 import { analyticsFilters } from "@/lib/analytics/filters";
 import type { AnalyticsReport } from "@/lib/analytics/types";
-import { InsightsWorkspace } from "@/components/insights-workspace";
+import { InsightsWorkspace } from "@/components/insights/insights-workspace";
 import "./insights.css";
 
 export const dynamic = "force-dynamic";

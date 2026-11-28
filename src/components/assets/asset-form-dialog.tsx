@@ -14,10 +14,10 @@ import {
 import { financeRequest } from "@/lib/finance/client";
 import { formatMinor, formatSignedMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import type { AssetClass, FinanceAsset } from "@/lib/finance/types";
-import { InlineCatalogSelect } from "../inline-catalog-select";
-import { FinanceOptionsStatus, useFinanceDialog, useFinanceOptions } from "../finance-form-hooks";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { LoadingIndicator } from "../loading-indicator";
+import { InlineCatalogSelect } from "../shared/ui/inline-catalog-select";
+import { FinanceOptionsStatus, useFinanceDialog, useFinanceOptions } from "../shared/ui/finance-form-hooks";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
 
 const ADMIN_DAY_CHOICES = [
   { value: "0", label: "Akhir bulan" },

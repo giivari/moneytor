@@ -9,7 +9,7 @@ registerHooks({resolve(specifier,context,next){
   if(specifier.startsWith('@/'))return next(new URL(`../src/${specifier.slice(2)}.ts`,import.meta.url).href,context);
   return next(specifier,context);
 },load(url,context,next){if(url.endsWith('.tsx'))return {format:'module',shortCircuit:true,source:ts.transpileModule(fs.readFileSync(new URL(url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText};return next(url,context);}});
-const {AllocationSummaryContent}=await import('../src/components/allocation-summary.tsx');
+const {AllocationSummaryContent}=await import('../src/components/automation/allocation-summary.tsx');
 const value={assessmentId:'private-assessment',proposalId:'private-proposal',storage:'general',instanceId:'private-instance',state:'additional',currency:'IDR',exponent:0,percentageBps:1000,
  sourceMinor:'1300000',targetMinor:'130000',recognizedMinor:'100000',differenceMinor:'30000',sourceVoided:false,reason:null,actionKind:'expense',sourceName:'BNI',destinationName:null,
  originalMinor:'100000',adjustmentMinor:'0',sourceAt:'2026-10-09T00:00:00Z',proposalStatus:'pending',confirmedFees:null};

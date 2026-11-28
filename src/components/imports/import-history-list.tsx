@@ -1,8 +1,8 @@
 "use client";
 
 import type { ImportBatchSummary } from "@/lib/imports/types";
-import { FinancialDataTable } from "../financial-data-table";
-import { SectionHeading } from "../section-heading";
+import { FinancialDataTable } from "../shared/list/financial-data-table";
+import { SectionHeading } from "../shared/ui/section-heading";
 
 export function ImportHistoryList({ batches }: { batches: ImportBatchSummary[] }) {
   return (

@@ -2,7 +2,7 @@
 
 import type { ChangeEvent } from "react";
 import type { ImportPreviewResult } from "@/lib/imports/types";
-import { SectionHeading } from "../section-heading";
+import { SectionHeading } from "../shared/ui/section-heading";
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);

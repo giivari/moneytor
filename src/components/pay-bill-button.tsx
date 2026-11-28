@@ -4,7 +4,7 @@ import { useState } from "react";
 import { TransactionEditor } from "./transaction-editor";
 import { SettleReceivableDialog } from "./settle-receivable-dialog";
 import { minorToInput } from "@/lib/finance/format";
-import { shortDate } from "./ui";
+import { shortDate } from "./shared/ui/ui";
 
 /** Opens the Transfer editor with the credit account as destination and the bill amount filled in. */
 export function PayBillButton({ assetId, name, exponent, amountMinor, dueIso }: {

@@ -7,9 +7,9 @@ import { formatInvestmentPrice, formatQuantity } from "@/lib/investments/display
 import { decimal } from "@/lib/investments/math";
 import { priceSourceDetailLabel } from "@/lib/investments/trade-form";
 import type { Holding, InvestmentSnapshot } from "@/lib/investments/types";
-import type { InspectorEntry } from "../inspector";
-import { InspectorFacts } from "../inspector-facts";
-import { Amount, Chip } from "../ui";
+import type { InspectorEntry } from "../shared/ui/inspector";
+import { InspectorFacts } from "../shared/ui/inspector-facts";
+import { Amount, Chip } from "../shared/ui/ui";
 import { OpeningHistory } from "./opening-history";
 import { Pnl, tickerBadgeText, type FormState, type Workspace } from "./investment-shared";
 

@@ -6,9 +6,9 @@ import { computeCreditBills, formatShortDueIso } from "@/lib/domain/credit";
 import { financeRequest } from "@/lib/finance/client";
 import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import type { ActivityDraft, FinanceAsset } from "@/lib/finance/types";
-import { useFinanceDialog } from "../finance-form-hooks";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { LoadingIndicator } from "../loading-indicator";
+import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
 
 export function PayCreditBillDialog({
   creditAsset,

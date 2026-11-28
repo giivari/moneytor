@@ -5,8 +5,8 @@ import { CURATED_PAYMENT_NETWORKS, CURATED_PROVIDERS, resolveProviderMark } from
 import { financeRequest } from "@/lib/finance/client";
 import type { Catalog, CatalogRecord, CategoryNature } from "@/lib/finance/types";
 import { sortNamed } from "@/lib/list-order";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { LifecycleConfirmation } from "../lifecycle-confirmation";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { LifecycleConfirmation } from "../shared/ui/lifecycle-confirmation";
 import { CatalogCreateForm, type CreationContext } from "./catalog-create-form";
 import { CatalogFlatList } from "./catalog-flat-list";
 import { CategoryTreeList } from "./category-tree-list";

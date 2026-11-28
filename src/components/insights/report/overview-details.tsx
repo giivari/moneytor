@@ -1,7 +1,7 @@
 import type { AnalyticsReport, DimensionRow, FinancialMeasures } from "@/lib/analytics/types";
 import { insightsCurrency, originLabel, percentageLabel, periodLabel, signedMoney } from "@/lib/analytics/presentation";
 import { formatMinor } from "@/lib/finance/format";
-import { clampSpendingMinor } from "../../insights-visuals";
+import { clampSpendingMinor } from "../insights-visuals";
 import { ReportMetricRow, ReportMoney } from "./account-mutation-table";
 
 type CurrencySlice = ReturnType<typeof insightsCurrency>;

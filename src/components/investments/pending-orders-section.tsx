@@ -5,7 +5,7 @@ import { formatDateTimeWib } from "@/lib/format/date";
 import { formatMinor } from "@/lib/finance/format";
 import { formatQuantity } from "@/lib/investments/display";
 import type { InvestmentPendingOrder } from "@/lib/investments/types";
-import { Chip } from "../ui";
+import { Chip } from "../shared/ui/ui";
 import { tickerBadgeText, type Workspace } from "./investment-shared";
 
 export interface PendingOrdersSectionProps {

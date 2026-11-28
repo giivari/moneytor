@@ -21,11 +21,11 @@ registerHooks({
   return next(url,context);
  }
 });
-const {CompactFinancialRow} = await import('../src/components/compact-financial-row.tsx');
-const {MoneyMovementRow} = await import('../src/components/money-movement-row.tsx');
-const {ListFilterControl} = await import('../src/components/list-filter-control.tsx');
-const {ListToolbar} = await import('../src/components/list-toolbar.tsx');
-const {ListSortControl} = await import('../src/components/list-sort-control.tsx');
+const {CompactFinancialRow} = await import('../src/components/shared/list/compact-financial-row.tsx');
+const {MoneyMovementRow} = await import('../src/components/shared/list/money-movement-row.tsx');
+const {ListFilterControl} = await import('../src/components/shared/list/list-filter-control.tsx');
+const {ListToolbar} = await import('../src/components/shared/list/list-toolbar.tsx');
+const {ListSortControl} = await import('../src/components/shared/list/list-sort-control.tsx');
 const {AutomationConfirmButton} = await import('../src/components/automation-confirm-button.tsx');
 const html = (component,props) => readableMoneyMarkup(renderToStaticMarkup(React.createElement(component,props)));
 

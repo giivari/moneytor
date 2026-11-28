@@ -23,11 +23,11 @@ import { buildEditorDraft, pickTransferSource, type TransactionPreset } from "@/
 import { financeRequest, requestJson } from "@/lib/finance/client";
 import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import type { ActivityDraft, AdjustmentReason, AnyActivityKind, FinanceActivity } from "@/lib/finance/types";
-import { useFinanceFeedback, useMutationPending } from "../../finance-feedback";
-import { FinanceOptionsStatus, invalidateFinanceOptions, useFinanceDialog, useFinanceOptions } from "../../finance-form-hooks";
-import { ICON_SM } from "../../icon-size";
-import { LoadingIndicator } from "../../loading-indicator";
-import { OptionalChargesEditor, type ChargeEditorRow } from "../../optional-charges-editor";
+import { useFinanceFeedback, useMutationPending } from "../../shared/ui/finance-feedback";
+import { FinanceOptionsStatus, invalidateFinanceOptions, useFinanceDialog, useFinanceOptions } from "../../shared/ui/finance-form-hooks";
+import { ICON_SM } from "../../shared/ui/icon-size";
+import { LoadingIndicator } from "../../shared/ui/loading-indicator";
+import { OptionalChargesEditor, type ChargeEditorRow } from "../../shared/ui/optional-charges-editor";
 import {
   computeSplitBreakdown,
   computeTransferFeeAmounts,

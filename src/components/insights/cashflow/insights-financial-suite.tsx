@@ -11,7 +11,7 @@ import {
 import { insightsCurrency } from "@/lib/analytics/presentation";
 import { visualTrend } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
-import { useInsightsViewport } from "../../use-insights-viewport";
+import { useInsightsViewport } from "../use-insights-viewport";
 import { CashflowTab } from "./cashflow-tab";
 import { BillsObligationsCard, CreditFacilityCard } from "./credit-bills-panel";
 import { PatternsTab } from "./patterns-tab";

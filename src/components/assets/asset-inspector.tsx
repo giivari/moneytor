@@ -11,9 +11,9 @@ import {
 import type { TransactionPreset } from "@/lib/domain/transaction-preset";
 import { formatMinor, formatSignedMinor, shortRefCode } from "@/lib/finance/format";
 import type { FinanceAsset } from "@/lib/finance/types";
-import type { InspectorEntry } from "../inspector";
-import { InspectorFacts } from "../inspector-facts";
-import { Amount, Chip } from "../ui";
+import type { InspectorEntry } from "../shared/ui/inspector";
+import { InspectorFacts } from "../shared/ui/inspector-facts";
+import { Amount, Chip } from "../shared/ui/ui";
 
 function shortAccountRef(id: string) {
   return shortRefCode("AKN", id);

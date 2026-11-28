@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireOwnerSession } from "@/lib/auth/session";
 import { securityOverview } from "@/lib/auth/service";
-import { SecurityPanel } from "@/components/security-panel";
-import { SettingsDetailHeader } from "@/components/settings-detail-header";
+import { SecurityPanel } from "@/components/auth/security-panel";
+import { SettingsDetailHeader } from "@/components/settings/settings-detail-header";
 
 export const dynamic = "force-dynamic";
 const details = {

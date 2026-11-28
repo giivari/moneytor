@@ -2,10 +2,10 @@
 
 import { Plus } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
-import { ExcelStatusBar } from "../excel-status-bar";
-import { ExportMenuButton } from "../export-menu-button";
-import { PageTabs } from "../page-tabs";
-import { PageHeading } from "../ui";
+import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
+import { ExportMenuButton } from "../shared/ui/export-menu-button";
+import { PageTabs } from "../shared/layout/page-tabs";
+import { PageHeading } from "../shared/ui/ui";
 import { InvestmentForm } from "./investment-form-dialog";
 import { InvestmentHoldingsTab } from "./investment-holdings-tab";
 import { InvestmentMarketTab } from "./investment-market-tab";

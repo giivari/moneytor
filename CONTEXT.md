@@ -9,8 +9,8 @@
 - `src/lib/domain/` — aturan bisnis murni (uang `bigint`, ledger, kredit, split bill, perencanaan). Logika keuangan hidup di sini, bukan di komponen UI.
 - `src/lib/finance/` — layanan posting transaksi & `summary.ts` (`financeSnapshot`); `src/lib/repositories/` — query SQL terparameterisasi.
 - `src/lib/{auth,automation,analytics,investments,planning,imports,exports,ops}/` — modul per domain fitur.
-- `src/components/` (termasuk subfolder domain seperti `onboarding/`, `credit/`, `insights/`, `assets/`, `investments/`, `planning/`, `transactions/`, `imports/`, `catalogs/`) & `src/app/*.css` — komponen UI dan stylesheet CSS biasa. Alias import `@/*` → `src/*`.
-- `db/migrations/001..025_*.sql` — skema SQL berurutan dengan checksum SHA-256 (`REQUIRED_MIGRATION = 025_read_path_indexes.sql`).
+- `src/components/` (terdiri dari 13 folder domain fitur `assets/`, `auth/`, `automation/`, `catalogs/`, `credit/`, `home/`, `imports/`, `insights/`, `investments/`, `onboarding/`, `planning/`, `settings/`, `transactions/`, folder bersama `shared/{layout,list,ui}/`, serta barrel entry lintas-fitur di root) & `src/app/*.css` — komponen UI dan stylesheet CSS biasa. Alias import `@/*` → `src/*`.
+- `db/migrations/001..026_*.sql` — skema SQL berurutan dengan checksum SHA-256 (`REQUIRED_MIGRATION = 026_investment_pending_orders.sql`).
 - `tests/` — pengujian dengan `node --test`.
 
 ## 3. Perintah & Verifikasi

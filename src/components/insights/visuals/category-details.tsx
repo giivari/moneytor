@@ -4,7 +4,7 @@ import type { ChargeReport, DimensionRow } from "@/lib/analytics/types";
 import { feePartition, percentageLabel, plotPercent } from "@/lib/analytics/presentation";
 import { compositionShares } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
-import { FinancialAmount } from "../../financial-amount";
+import { FinancialAmount } from "../../shared/ui/financial-amount";
 import { clampCategoryRows, clampSpendingMinor } from "./helpers";
 
 export function InsightsCategoryDetails({

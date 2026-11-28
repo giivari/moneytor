@@ -2,9 +2,9 @@
 
 import { formatMinor } from "@/lib/finance/format";
 import { installmentContracts, type CreditFacility } from "@/lib/domain/credit-overview";
-import { CreditDetail } from "../entity-details";
-import { Amount, Card, Chip, monthLabel } from "../ui";
-import { InspectorRow, InspectorRowButton } from "../inspector";
+import { CreditDetail } from "../shared/ui/entity-details";
+import { Amount, Card, Chip, monthLabel } from "../shared/ui/ui";
+import { InspectorRow, InspectorRowButton } from "../shared/ui/inspector";
 
 export function Installments({ facilities }: { facilities: CreditFacility[] }) {
   const contracts = facilities.flatMap((facility) =>

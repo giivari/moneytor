@@ -6,10 +6,10 @@ import { formatMinor } from "@/lib/finance/format";
 import { formatQuantity } from "@/lib/investments/display";
 import { investmentWorkflow } from "@/lib/investments/workflow";
 import type { Holding, InvestmentPendingOrder, InvestmentTrade } from "@/lib/investments/types";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { useInspector, useInspectorSync, type InspectorEntry } from "../inspector";
-import { useListSort } from "../use-list-sort";
-import { useMobileViewport } from "../use-mobile-viewport";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
+import { useListSort } from "../shared/list/use-list-sort";
+import { useMobileViewport } from "../shared/list/use-mobile-viewport";
 import { openHoldingInspectorEntry } from "./holding-inspector";
 import {
   investmentRequest as request,

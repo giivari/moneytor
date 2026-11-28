@@ -1,5 +1,5 @@
-import { AuthFrame } from "@/components/auth-frame";
-import { AuthPanel, BootstrapForm } from "@/components/auth-panel";
+import { AuthFrame } from "@/components/auth/auth-frame";
+import { AuthPanel, BootstrapForm } from "@/components/auth/auth-panel";
 import { ownerState } from "@/lib/auth/store";
 
 export const dynamic = "force-dynamic";

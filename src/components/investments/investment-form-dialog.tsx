@@ -15,9 +15,9 @@ import {
   type TradeSettlementMode,
 } from "@/lib/investments/trade-form";
 import type { PendingOrderDraft, TradeDraft } from "@/lib/investments/types";
-import { useFinanceDialog } from "../finance-form-hooks";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { LoadingIndicator } from "../loading-indicator";
+import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
 import { OpeningHistory } from "./opening-history";
 import { TradeFormFields } from "./trade-form-fields";
 import { decimalInput, investmentRequest as request, localDate, type FormMode, type FormState, type Workspace } from "./investment-shared";

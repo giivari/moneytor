@@ -3,8 +3,8 @@
 import { PencilSimple } from "@phosphor-icons/react";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
 import type { CatalogRecord } from "@/lib/finance/types";
-import { LoadingIndicator } from "../loading-indicator";
-import { ProviderBrandMark } from "../provider-brand-mark";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 
 type CatalogFlatListProps = {
   visibleItems: CatalogRecord[];

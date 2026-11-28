@@ -5,10 +5,10 @@ import { formatMinor } from "@/lib/finance/format";
 import { receivablesSummary } from "@/lib/domain/home-briefing";
 import { receivableAccounts } from "@/lib/domain/credit-overview";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
-import { ProviderBrandMark } from "../provider-brand-mark";
-import { AssetDetail } from "../entity-details";
-import { Amount, Card, Chip, toneOf } from "../ui";
-import { InspectorRow, InspectorRowButton } from "../inspector";
+import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
+import { AssetDetail } from "../shared/ui/entity-details";
+import { Amount, Card, Chip, toneOf } from "../shared/ui/ui";
+import { InspectorRow, InspectorRowButton } from "../shared/ui/inspector";
 import { SettleReceivableButton } from "../pay-bill-button";
 
 const provider = (asset: FinanceAsset) => asset.providerName ?? asset.assetTypeName;

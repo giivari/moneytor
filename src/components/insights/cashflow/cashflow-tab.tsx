@@ -4,7 +4,7 @@ import type { CashflowMetrics } from "@/lib/analytics/cashflow-metrics";
 import type { FinancialMeasures } from "@/lib/analytics/types";
 import { compactAxisMoney, plotPercent, signedMoney } from "@/lib/analytics/presentation";
 import { visualIntervalAxis, type visualTrend } from "@/lib/analytics/visuals";
-import { FinancialAmount } from "../../financial-amount";
+import { FinancialAmount } from "../../shared/ui/financial-amount";
 
 type TrendData = ReturnType<typeof visualTrend>;
 type TrendInterval = TrendData["intervals"][number];

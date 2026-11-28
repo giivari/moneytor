@@ -8,7 +8,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 
 registerHooks({
  resolve(specifier,context,next) {
-  if(specifier==='./finance-feedback' && context.parentURL?.includes('automation-activity-details'))return {shortCircuit:true,url:'data:text/javascript,export function useFinanceFeedback(){return {refresh(){},notify(){}}} export function useMutationPending(){return {pending:false,begin(){return true},finish(){}}}'};
+  if(specifier==='../shared/ui/finance-feedback' && context.parentURL?.includes('automation-activity-details'))return {shortCircuit:true,url:'data:text/javascript,export function useFinanceFeedback(){return {refresh(){},notify(){}}} export function useMutationPending(){return {pending:false,begin(){return true},finish(){}}}'};
   if(specifier==='next/link' || specifier==='next/navigation') return next(specifier+'.js',context);
   const url=specifier.startsWith('@/')?new URL('../src/'+specifier.slice(2),import.meta.url)
    :specifier.startsWith('.') && context.parentURL?new URL(specifier,context.parentURL):null;
@@ -24,8 +24,8 @@ registerHooks({
   return next(url,context);
  }
 });
-const {AutomationActivityDetails,AutomationActivityDetailsContent,AutomationActivityTimeline}=await import('../src/components/automation-activity-details.tsx');
-const {FinancialTable}=await import('../src/components/financial-data-table.tsx');
+const {AutomationActivityDetails,AutomationActivityDetailsContent,AutomationActivityTimeline}=await import('../src/components/automation/automation-activity-details.tsx');
+const {FinancialTable}=await import('../src/components/shared/list/financial-data-table.tsx');
 const item={key:'private-key',id:'private-instance',storage:'general',title:'Alokasi pendapatan',status:'review_required',latestResultStatus:'posted',
  triggerSource:'transaction_posted',categoryId:null,at:'2026-10-08T15:34:00Z',amount:'100000',currency:'IDR',exponent:0,
  context:'Transaksi Pemasukan',sourceAmount:'1000000',sourceCurrency:'IDR',sourceExponent:0,sourceKind:'income',sourceAt:'2026-10-08T15:34:00Z',

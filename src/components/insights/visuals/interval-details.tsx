@@ -4,8 +4,8 @@ import { useId } from "react";
 import { compactAxisMoney, insightsCurrency, plotPercent, signedMoney } from "@/lib/analytics/presentation";
 import { visualIntervalAxis, visualIntervalState } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
-import { FinancialAmount } from "../../financial-amount";
-import { SectionHeading } from "../../section-heading";
+import { FinancialAmount } from "../../shared/ui/financial-amount";
+import { SectionHeading } from "../../shared/ui/section-heading";
 import { clampSpendingMinor, intervalRefundCount } from "./helpers";
 import type { VisualTrendModel } from "./use-visual-trend";
 

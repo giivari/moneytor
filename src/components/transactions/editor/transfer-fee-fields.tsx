@@ -1,6 +1,6 @@
 "use client";
 
-import { OptionalFormSection } from "../../optional-form-section";
+import { OptionalFormSection } from "../../shared/ui/optional-form-section";
 import type { TransferFeeMode } from "./payload-builders";
 
 type TransferFeeFieldsProps = {

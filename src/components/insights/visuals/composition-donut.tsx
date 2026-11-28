@@ -5,8 +5,8 @@ import type { ChargeReport, DimensionRow } from "@/lib/analytics/types";
 import { percentageLabel, plotPercent } from "@/lib/analytics/presentation";
 import { compositionShares, type CompositionEntry } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
-import { FinancialAmount } from "../../financial-amount";
-import { SectionHeading } from "../../section-heading";
+import { FinancialAmount } from "../../shared/ui/financial-amount";
+import { SectionHeading } from "../../shared/ui/section-heading";
 import { InsightsCategoryDetails } from "./category-details";
 import { CHART_COLORS, clampCategoryRows, clampSpendingMinor } from "./helpers";
 

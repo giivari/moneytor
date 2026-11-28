@@ -9,9 +9,9 @@ import type {
   ImportPreviewResult,
   StagedPreviewRow,
 } from "@/lib/imports/types";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { TransactionsTabs } from "../transactions-tabs";
-import { PageHeading } from "../ui";
+import { PageHeading } from "../shared/ui/ui";
 import { ImportHistoryList } from "./import-history-list";
 import { ImportMappingPanel } from "./import-mapping-panel";
 import {

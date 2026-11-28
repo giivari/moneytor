@@ -7,8 +7,8 @@ import { formatMinor } from "@/lib/finance/format";
 import { requestJson } from "@/lib/finance/client";
 import { formatQuantity } from "@/lib/investments/display";
 import type { OpeningCorrection, RecordedOpening } from "@/lib/investments/types";
-import { useListSort } from "../use-list-sort";
-import { ListSortControl } from "../list-sort-control";
+import { useListSort } from "../shared/list/use-list-sort";
+import { ListSortControl } from "../shared/list/list-sort-control";
 import type { OpeningHistoryState } from "./investment-shared";
 
 export function OpeningHistory({ opening, currency, exponent }: { opening: RecordedOpening; currency: string; exponent: number }) {

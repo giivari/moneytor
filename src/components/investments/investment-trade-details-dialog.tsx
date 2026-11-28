@@ -6,9 +6,9 @@ import { investmentCashMinor } from "@/lib/record-values";
 import { formatMinor } from "@/lib/finance/format";
 import { formatInvestmentPrice, formatQuantity } from "@/lib/investments/display";
 import type { InvestmentTrade } from "@/lib/investments/types";
-import { useFinanceDialog } from "../finance-form-hooks";
-import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
-import { LoadingIndicator } from "../loading-indicator";
+import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
 import { investmentRequest as request, Pnl, type Confirmation, type Workspace } from "./investment-shared";
 
 export function InvestmentConfirmation({ action, onClose }: { action: Confirmation; onClose: () => void }) {
