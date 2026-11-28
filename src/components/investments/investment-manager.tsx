@@ -423,12 +423,23 @@ export function InvestmentManager(workspace: Workspace) {
         onCancel={(order) => {
           const inst = snapshot.instruments.find((i) => i.id === order.instrumentId);
           const cashAsset = workspace.assets.find((a) => a.id === order.cashAssetId);
+          if (order.kind === "sell") {
+            setConfirmation({
+              operation: "pending-order-cancel",
+              id: order.id,
+              title: `Batalkan order jual ${inst?.displayName ?? "instrumen"}?`,
+              description: `Kunci sebesar ${order.quantity ? formatQuantity(order.quantity) : "0"} unit akan dilepas kembali. Tidak ada perubahan saldo kas karena dana pencairan belum masuk.`,
+              successMessage: "Order jual dibatalkan dan unit kembali tersedia.",
+            });
+            return;
+          }
           const totalRefund = BigInt(order.grossMinor ?? "0") + BigInt(order.feeMinor);
           setConfirmation({
             operation: "pending-order-cancel",
             id: order.id,
-            title: `Batalkan order ${inst?.displayName ?? "beli"}?`,
+            title: `Batalkan order beli ${inst?.displayName ?? "instrumen"}?`,
             description: `Dana sebesar ${formatMinor(totalRefund, order.currency, inst?.exponent ?? 0)} akan dikembalikan ke ${cashAsset?.displayName ?? "rekening asal"} melalui jurnal pembalik (reversal).`,
+            successMessage: "Order beli dibatalkan dan dana dikembalikan ke rekening asal.",
           });
         }}
       />

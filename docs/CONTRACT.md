@@ -673,3 +673,40 @@ Contoh `pending-order-cancel`:
 }
 ```
 Respons: `{ "id": "<orderId>" }`.
+
+### Ekstensi: Pending Jual / Redemption (tanpa migrasi DB baru)
+
+Menggunakan tabel `investment_pending_orders` (`kind = "sell"`):
+- **`Holding` (`InvestmentSnapshot.holdings[]`):** ditambah field `pendingSellQuantity` (string desimal, total unit yang sedang dikunci order jual `pending`) dan `availableQuantity` (`quantity - pendingSellQuantity`). Semua mutasi yang mengurangi unit (jual langsung, koreksi, void beli, koreksi posisi awal, dan order jual pending baru) ditolak bila akan menurunkan posisi di bawah `pendingSellQuantity`.
+- **`POST /api/investments/pending-order-create` (`kind: "sell"`):** body `{ draft: { kind: "sell", portfolioId, instrumentId, cashAssetId, quantity, feeMinor, orderedAt, note? }, idempotencyKey }` → `{ "id": "<orderId>" }`. Mengunci `quantity` unit tanpa menyentuh `ledger_movements` (kas belum masuk sebelum pencairan selesai).
+- **`POST /api/investments/pending-order-settle` (untuk order `sell`):** body `{ orderId, settledAt, grossMinor?, unitPrice?, feeMinor?, updateMarketPrice?, idempotencyKey }` → `{ "id": "<settledTransactionId>" }`. Minimal satu dari `grossMinor` (nominal cair final) atau `unitPrice` (NAB final) wajib diisi; `feeMinor` opsional menimpa estimasi biaya order. Membuat baris `sell` di `investment_transactions` (+ `investment_trade_fees` bila biaya > 0), menghitung *realized gain/loss*, dan **baru mem-posting kas masuk (`+grossMinor`, `-feeMinor`) ke `ledger_movements`** pada rekening tujuan.
+- **`POST /api/investments/pending-order-cancel` (untuk order `sell`):** menandai status `cancelled` dan langsung melepas kunci unit tanpa reversal kas.
+
+Contoh `pending-order-create` (`sell`):
+```json
+{
+  "draft": {
+    "kind": "sell",
+    "portfolioId": "<uuid>",
+    "instrumentId": "<uuid>",
+    "cashAssetId": "<uuid>",
+    "quantity": "60",
+    "feeMinor": "0",
+    "orderedAt": "2026-11-28T02:00:00.000Z",
+    "note": "Redemption RDPU"
+  },
+  "idempotencyKey": "<uuid>"
+}
+```
+Contoh `pending-order-settle` (`sell`):
+```json
+{
+  "orderId": "<orderId>",
+  "settledAt": "2026-11-28T05:00:00.000Z",
+  "grossMinor": "72000",
+  "feeMinor": "2000",
+  "updateMarketPrice": true,
+  "idempotencyKey": "<uuid>"
+}
+```
+Respons: `{ "id": "<settledTransactionId>" }`.

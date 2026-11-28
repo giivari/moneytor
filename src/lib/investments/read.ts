@@ -168,6 +168,13 @@ async function read(client: PoolClient, { priceHistory = false }: InvestmentRead
   const currentPrices = new Map<string, PricePoint>();
   const now = new Date().toISOString();
   for (const price of prices) if (price.asOf <= now && !currentPrices.has(price.instrumentId)) currentPrices.set(price.instrumentId, price);
+  const pendingSellByPair = new Map<string, bigint>();
+  for (const order of pendingOrders) {
+    if (order.status === "pending" && order.kind === "sell" && order.quantity !== null) {
+      const key = `${order.portfolioId}/${order.instrumentId}`;
+      pendingSellByPair.set(key, (pendingSellByPair.get(key) ?? 0n) + decimal(order.quantity));
+    }
+  }
   const totals = new Map<string, InvestmentTotal>();
   const portfolioTotals = new Map<string, InvestmentTotal>();
   const instrumentTotals = new Map<string, InvestmentTotal>();
@@ -181,7 +188,19 @@ async function read(client: PoolClient, { priceHistory = false }: InvestmentRead
     // Future-dated points are retained as history but never presented as a current quote.
     const price = currentPrices.get(pair.instrumentId) ?? null;
     const value = valuation(position.quantity, position.costBasisMinor, price?.price ?? null, instrument.exponent);
-    const holding = { ...pair, ...position, ...value, price, stale: Boolean(price && Date.now() - new Date(price.asOf).getTime() > 86400000), opening };
+    const heldScaled = decimal(position.quantity, true);
+    const pendingSellScaled = pendingSellByPair.get(key) ?? 0n;
+    const availableScaled = heldScaled > pendingSellScaled ? heldScaled - pendingSellScaled : 0n;
+    const holding = {
+      ...pair,
+      ...position,
+      pendingSellQuantity: decimalString(pendingSellScaled),
+      availableQuantity: decimalString(availableScaled),
+      ...value,
+      price,
+      stale: Boolean(price && Date.now() - new Date(price.asOf).getTime() > 86400000),
+      opening,
+    };
     holdings.push(holding);
     totals.set(instrument.currency, accumulate(totals.get(instrument.currency), holding, instrument));
     portfolioTotals.set(pair.portfolioId, accumulate(portfolioTotals.get(pair.portfolioId), holding, instrument));

@@ -41,7 +41,8 @@ export function openHoldingInspectorEntry(
       portfolio.isActive &&
       instrument.isActive &&
       workspace.assets.some((a) => a.currency === instrument.currency);
-    const canSellInstrument = canTradeInstrument && decimal(holding.quantity, true) > 0n;
+    const canSellInstrument = canTradeInstrument && decimal(holding.availableQuantity ?? holding.quantity, true) > 0n;
+    const hasPendingSell = (holding.pendingSellQuantity ?? "0") !== "0";
     const pnlBig = holding.unrealizedMinor !== null ? BigInt(holding.unrealizedMinor) : null;
     const pnlSign = pnlBig !== null ? (pnlBig > 0n ? "+" : pnlBig < 0n ? "−" : "") : "";
     const pnlAbs =
@@ -92,6 +93,14 @@ export function openHoldingInspectorEntry(
                     {formatQuantity(holding.quantity)} unit
                   </strong>
                 </div>
+                {hasPendingSell && (
+                  <div>
+                    <span className="inspector-meta-label">Tersedia Dijual (Dikunci Jual)</span>
+                    <strong className="inspector-meta-value">
+                      {formatQuantity(holding.availableQuantity)} unit ({formatQuantity(holding.pendingSellQuantity)} terkunci)
+                    </strong>
+                  </div>
+                )}
               </div>
             </section>
 

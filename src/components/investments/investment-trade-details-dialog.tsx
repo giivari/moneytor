@@ -26,13 +26,14 @@ export function InvestmentConfirmation({ action, onClose }: { action: Confirmati
       await request(action.operation, payload);
       refresh();
       notify(
-        action.operation === "pending-order-cancel"
-          ? "Order dalam proses dibatalkan dan dana dikembalikan ke rekening asal."
+        action.successMessage ??
+        (action.operation === "pending-order-cancel"
+          ? "Order dalam proses dibatalkan."
           : action.operation === "void"
           ? "Transaksi investasi dibatalkan."
           : action.operation === "delete"
           ? "Data investasi dihapus permanen."
-          : "Data diarsipkan; dapat dipulihkan nanti."
+          : "Data diarsipkan; dapat dipulihkan nanti.")
       );
       onClose();
     }

@@ -44,7 +44,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       case "price": id = await saveMarketPrice(body.draft, text(body.idempotencyKey, 36)); break;
       case "price-refresh": id = await refreshMarketPrice(text(body.instrumentId, 36), text(body.idempotencyKey, 36)); break;
       case "pending-order-create": id = await createPendingInvestmentOrder(body.draft as PendingOrderDraft, text(body.idempotencyKey, 36)); break;
-      case "pending-order-settle": id = await settlePendingInvestmentOrder({ orderId: body.orderId, settledAt: body.settledAt, quantity: body.quantity, unitPrice: body.unitPrice, updateMarketPrice: body.updateMarketPrice } as PendingOrderSettleDraft, text(body.idempotencyKey, 36)); break;
+      case "pending-order-settle": id = await settlePendingInvestmentOrder({ orderId: body.orderId, settledAt: body.settledAt, quantity: body.quantity, grossMinor: body.grossMinor, unitPrice: body.unitPrice, feeMinor: body.feeMinor, updateMarketPrice: body.updateMarketPrice } as PendingOrderSettleDraft, text(body.idempotencyKey, 36)); break;
       case "pending-order-cancel": id = await cancelPendingInvestmentOrder(text(body.orderId, 36), text(body.idempotencyKey, 36)); break;
       default: return json({ error: "Tidak tersedia." }, 404);
     }

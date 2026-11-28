@@ -33,28 +33,47 @@ export function tradeDraft(raw: TradeDraft): TradeDraft {
 }
 export function pendingOrderDraft(raw: PendingOrderDraft): PendingOrderDraft {
   if (!raw || typeof raw !== "object") throw new InvestmentError("Order tertunda tidak valid.");
-  if (raw.kind === "sell") throw new InvestmentError("Order jual tertunda belum tersedia.");
-  if (raw.kind !== "buy") throw new InvestmentError("Jenis order tertunda tidak valid.");
-  return {
-    kind: "buy",
-    portfolioId: uuid(raw.portfolioId),
-    instrumentId: uuid(raw.instrumentId),
-    cashAssetId: uuid(raw.cashAssetId),
-    grossMinor: storedMoney(raw.grossMinor, false).toString(),
-    feeMinor: storedMoney(raw.feeMinor).toString(),
-    orderedAt: eventTimestamp(raw.orderedAt),
-    note: optionalText(raw.note) ?? undefined,
-  };
+  if (raw.kind === "buy") {
+    return {
+      kind: "buy",
+      portfolioId: uuid(raw.portfolioId),
+      instrumentId: uuid(raw.instrumentId),
+      cashAssetId: uuid(raw.cashAssetId),
+      grossMinor: storedMoney(raw.grossMinor, false).toString(),
+      feeMinor: storedMoney(raw.feeMinor).toString(),
+      orderedAt: eventTimestamp(raw.orderedAt),
+      note: optionalText(raw.note) ?? undefined,
+    };
+  }
+  if (raw.kind === "sell") {
+    return {
+      kind: "sell",
+      portfolioId: uuid(raw.portfolioId),
+      instrumentId: uuid(raw.instrumentId),
+      cashAssetId: uuid(raw.cashAssetId),
+      quantity: decimalString(decimal(raw.quantity)),
+      feeMinor: storedMoney(raw.feeMinor).toString(),
+      orderedAt: eventTimestamp(raw.orderedAt),
+      note: optionalText(raw.note) ?? undefined,
+    };
+  }
+  throw new InvestmentError("Jenis order tertunda tidak valid.");
 }
 export function pendingOrderSettleDraft(raw: PendingOrderSettleDraft): PendingOrderSettleDraft {
   if (!raw || typeof raw !== "object") throw new InvestmentError("Data finalisasi order tidak valid.");
   const quantity = raw.quantity !== undefined && raw.quantity !== null && raw.quantity !== ""
     ? decimalString(decimal(raw.quantity))
     : undefined;
+  const grossMinor = raw.grossMinor !== undefined && raw.grossMinor !== null && raw.grossMinor !== ""
+    ? storedMoney(raw.grossMinor, false).toString()
+    : undefined;
   const unitPrice = raw.unitPrice !== undefined && raw.unitPrice !== null && raw.unitPrice !== ""
     ? decimalString(decimal(raw.unitPrice))
     : undefined;
-  if (!quantity && !unitPrice) throw new InvestmentError("Masukkan jumlah unit atau harga per unit (NAB) untuk finalisasi.");
+  const feeMinor = raw.feeMinor !== undefined && raw.feeMinor !== null && raw.feeMinor !== ""
+    ? storedMoney(raw.feeMinor).toString()
+    : undefined;
+  if (!quantity && !grossMinor && !unitPrice) throw new InvestmentError("Masukkan jumlah unit, nominal cair, atau harga per unit (NAB) untuk finalisasi.");
   if (raw.updateMarketPrice !== undefined && typeof raw.updateMarketPrice !== "boolean") {
     throw new InvestmentError("Opsi pembaruan harga pasar tidak valid.");
   }
@@ -62,7 +81,9 @@ export function pendingOrderSettleDraft(raw: PendingOrderSettleDraft): PendingOr
     orderId: uuid(raw.orderId),
     settledAt: eventTimestamp(raw.settledAt),
     ...(quantity !== undefined ? { quantity } : {}),
+    ...(grossMinor !== undefined ? { grossMinor } : {}),
     ...(unitPrice !== undefined ? { unitPrice } : {}),
+    ...(feeMinor !== undefined ? { feeMinor } : {}),
     ...(raw.updateMarketPrice !== undefined ? { updateMarketPrice: raw.updateMarketPrice } : {}),
   };
 }

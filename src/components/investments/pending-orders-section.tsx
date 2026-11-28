@@ -3,6 +3,7 @@
 import { ClockCountdown } from "@phosphor-icons/react";
 import { formatDateTimeWib } from "@/lib/format/date";
 import { formatMinor } from "@/lib/finance/format";
+import { formatQuantity } from "@/lib/investments/display";
 import type { InvestmentPendingOrder } from "@/lib/investments/types";
 import { Chip } from "../ui";
 import { tickerBadgeText, type Workspace } from "./investment-shared";
@@ -25,8 +26,13 @@ export function PendingOrdersSection({
   if (!activeOrders.length) return null;
 
   const totalsByCurrency = new Map<string, { exponent: number; grossMinor: bigint }>();
+  let pendingSellCount = 0;
   for (const order of activeOrders) {
-    if (order.kind !== "buy" || order.grossMinor === null) continue;
+    if (order.kind === "sell") {
+      pendingSellCount++;
+      continue;
+    }
+    if (order.grossMinor === null) continue;
     const instrument = snapshot.instruments.find((i) => i.id === order.instrumentId);
     const exponent = instrument?.exponent ?? 0;
     const current = totalsByCurrency.get(order.currency) ?? { exponent, grossMinor: 0n };
@@ -45,7 +51,7 @@ export function PendingOrdersSection({
               {activeOrders.length} order menunggu konfirmasi NAB
               {totalsByCurrency.size > 0 && (
                 <>
-                  {" · Total dana "}
+                  {" · Beli "}
                   <strong>
                     {[...totalsByCurrency.entries()]
                       .map(([currency, info]) => formatMinor(info.grossMinor, currency, info.exponent))
@@ -53,10 +59,10 @@ export function PendingOrdersSection({
                   </strong>
                 </>
               )}
+              {pendingSellCount > 0 && ` · ${pendingSellCount} pencairan jual`}
             </p>
           </div>
         </div>
-        <Chip tone="warning">Kas sudah terpotong</Chip>
       </div>
 
       <div className="inv-pending-list" role="list" aria-label="Daftar order dalam proses">
@@ -67,6 +73,7 @@ export function PendingOrdersSection({
           const exponent = instrument?.exponent ?? 0;
           const ticker = tickerBadgeText(instrument?.symbol, instrument?.displayName);
           const hasFee = BigInt(order.feeMinor) > 0n;
+          const isSell = order.kind === "sell";
 
           return (
             <div key={order.id} role="listitem" className="inv-pending-row">
@@ -77,23 +84,38 @@ export function PendingOrdersSection({
                     {instrument?.displayName ?? "Instrumen"}
                   </strong>
                   <span className="inv-sub-truncate">
-                    {portfolio?.displayName ?? "Portofolio"} · {cashAsset?.displayName ?? "Aset kas"} · {formatDateTimeWib(order.orderedAt)}
+                    {portfolio?.displayName ?? "Portofolio"} · {isSell ? "Tujuan" : "Sumber"}{" "}
+                    {cashAsset?.displayName ?? "Aset kas"} · {formatDateTimeWib(order.orderedAt)}
                   </span>
                   {order.note && <span className="inv-sub-truncate">{order.note}</span>}
                 </div>
               </div>
 
               <div className="inv-pending-right">
+                <Chip tone={isSell ? "warning" : "info"}>
+                  {isSell ? "Jual · Unit terkunci" : "Beli · Kas terpotong"}
+                </Chip>
                 <div className="inv-pending-amount inv-tabular">
-                  <strong>
-                    {order.grossMinor !== null
-                      ? formatMinor(order.grossMinor, order.currency, exponent)
-                      : "—"}
-                  </strong>
-                  {hasFee && (
-                    <span className="inv-sub-truncate">
-                      Biaya {formatMinor(order.feeMinor, order.currency, exponent)}
-                    </span>
+                  {isSell ? (
+                    <>
+                      <strong>
+                        {order.quantity !== null ? `${formatQuantity(order.quantity)} unit` : "—"}
+                      </strong>
+                      <span className="inv-sub-truncate">Menunggu cair</span>
+                    </>
+                  ) : (
+                    <>
+                      <strong>
+                        {order.grossMinor !== null
+                          ? formatMinor(order.grossMinor, order.currency, exponent)
+                          : "—"}
+                      </strong>
+                      {hasFee && (
+                        <span className="inv-sub-truncate">
+                          Biaya {formatMinor(order.feeMinor, order.currency, exponent)}
+                        </span>
+                      )}
+                    </>
                   )}
                 </div>
                 <div className="inv-pending-actions">

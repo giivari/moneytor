@@ -60,9 +60,14 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
   const portfolio = snapshot.portfolios.find((p) => p.id === portfolioId);
   const currencyLabel = currency === "IDR" ? "Rp" : currency;
   const isPendingBuy = !isCorrection && kind === "buy" && settlement === "pending";
+  const isPendingSell = !isCorrection && kind === "sell" && settlement === "pending";
+  const isPending = isPendingBuy || isPendingSell;
+  const availableQty = holding?.availableQuantity ?? holding?.quantity ?? "0";
+  const pendingSellQty = holding?.pendingSellQuantity ?? "0";
+  const hasPendingSellLock = pendingSellQty !== "0";
 
   let effectiveQuantity = quantity;
-  if (!isPendingBuy && inputMode === "gross" && !quantityOverridden) {
+  if (!isPending && inputMode === "gross" && !quantityOverridden) {
     try {
       const grossMinor = inputToMinor(grossInput, exponent);
       effectiveQuantity = deriveUnitsForGross(grossMinor, unitPrice, exponent) ?? "";
@@ -77,7 +82,7 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
     try {
       preview = pendingCashPreview(inputToMinor(grossInput, exponent), inputToMinor(fee || "0", exponent));
     } catch { /* Incomplete input while typing. */ }
-  } else {
+  } else if (!isPendingSell) {
     try {
       const grossMinor = inputMode === "gross" ? inputToMinor(grossInput, exponent) : undefined;
       preview = tradeCash(kind, decimalInput(effectiveQuantity), decimalInput(unitPrice), inputToMinor(fee || "0", exponent), exponent, grossMinor);
@@ -87,6 +92,14 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
       }
     }
   }
+
+  const sellAvailabilityHint = (
+    <p className="finance-hint">
+      Tersedia untuk dijual: {formatQuantity(availableQty)} unit
+      {hasPendingSellLock ? ` (${formatQuantity(pendingSellQty)} unit sedang dikunci order jual)` : ""}.
+      {!isPendingSell ? " Riwayat pada tanggal transaksi juga harus mencukupi." : ""}
+    </p>
+  );
 
   return (
     <>
@@ -132,10 +145,10 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
         </select>
       </label>
 
-      {!isCorrection && kind === "buy" && (
+      {!isCorrection && (
         <div className="field">
           <span>Penyelesaian</span>
-          <div className="segmented" role="group" aria-label="Penyelesaian order beli">
+          <div className="segmented" role="group" aria-label="Penyelesaian transaksi">
             <button
               type="button"
               aria-pressed={settlement === "settled"}
@@ -156,7 +169,7 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
         </div>
       )}
 
-      {!isPendingBuy && (
+      {!isPending && (
         <div className="field">
           <span>Cara input</span>
           <div className="segmented" role="group" aria-label="Cara input nominal atau unit">
@@ -180,7 +193,34 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
         </div>
       )}
 
-      {(isPendingBuy || inputMode === "gross") && (
+      {isPendingSell && (
+        <>
+          <label className="field">
+            <span className="inv-field-label-row">
+              <span>Jumlah unit yang dijual</span>
+              {availableQty !== "0" && (
+                <button
+                  type="button"
+                  className="text-link inv-inline-reset"
+                  onClick={() => props.onQuantityChange(availableQty)}
+                >
+                  Jual semua ({formatQuantity(availableQty)})
+                </button>
+              )}
+            </span>
+            <input
+              inputMode="decimal"
+              required
+              value={quantity}
+              onChange={(e) => props.onQuantityChange(e.target.value)}
+              placeholder="0"
+            />
+          </label>
+          {sellAvailabilityHint}
+        </>
+      )}
+
+      {(isPendingBuy || (!isPending && inputMode === "gross")) && (
         <label className="field">
           <span>Nominal pokok ({currencyLabel})</span>
           <input
@@ -193,7 +233,7 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
         </label>
       )}
 
-      {!isPendingBuy && inputMode === "gross" && (
+      {!isPending && inputMode === "gross" && (
         <>
           <label className="field">
             <span>Harga / NAB per unit ({currency})</span>
@@ -236,15 +276,11 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
               ? "Jumlah unit disesuaikan manual; nominal pokok eksak tetap dipertahankan agar kas tidak meleset."
               : "Dihitung otomatis dari Nominal ÷ NAB (tetap dapat disesuaikan persis seperti bukti transaksi)."}
           </p>
-          {kind === "sell" && (
-            <p className="finance-hint">
-              Tersedia saat ini: {formatQuantity(holding?.quantity ?? "0")} unit. Riwayat pada tanggal transaksi juga harus mencukupi.
-            </p>
-          )}
+          {kind === "sell" && sellAvailabilityHint}
         </>
       )}
 
-      {!isPendingBuy && inputMode === "unit" && (
+      {!isPending && inputMode === "unit" && (
         <>
           <label className="field">
             <span>Jumlah unit</span>
@@ -256,11 +292,7 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
               placeholder="0"
             />
           </label>
-          {kind === "sell" && (
-            <p className="finance-hint">
-              Tersedia saat ini: {formatQuantity(holding?.quantity ?? "0")} unit. Riwayat pada tanggal transaksi juga harus mencukupi.
-            </p>
-          )}
+          {kind === "sell" && sellAvailabilityHint}
           <label className="field">
             <span>Harga eksekusi per unit ({currency})</span>
             <input
@@ -287,10 +319,10 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
       </label>
 
       <label className="field">
-        <span>Biaya transaksi ({currency})</span>
+        <span>{isPendingSell ? `Estimasi biaya pencairan (${currency}, opsional)` : `Biaya transaksi (${currency})`}</span>
         <input
           inputMode="decimal"
-          required
+          required={!isPendingSell}
           value={fee}
           onChange={(e) => props.onFeeChange(e.target.value)}
           placeholder="0"
@@ -321,13 +353,15 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
       <p className="finance-hint">
         {isPendingBuy
           ? "Kas langsung terpotong sekarang agar saldo rekening tetap akurat; jumlah unit dan NAB diisi saat konfirmasi transaksi keluar."
+          : isPendingSell
+          ? "Unit akan dikunci agar tidak terjual ganda. Saldo kas rekening tujuan belum bertambah sampai pencairan selesai."
           : `Pokok ${kind === "buy" ? "pembelian" : "penjualan"} bukan ${kind === "buy" ? "pengeluaran" : "pemasukan"} biasa. Harga eksekusi tidak otomatis menjadi harga pasar.`}
       </p>
 
       <details className="investment-optional" open={isCorrection}>
         <summary>Waktu &amp; catatan <span>opsional</span></summary>
         <label className="field">
-          <span>{isPendingBuy ? "Waktu order" : "Waktu transaksi"}</span>
+          <span>{isPending ? "Waktu order" : "Waktu transaksi"}</span>
           <input required type="datetime-local" value={occurredAt} onChange={(e) => props.onOccurredAtChange(e.target.value)} />
         </label>
         <label className="field">

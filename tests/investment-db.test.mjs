@@ -306,7 +306,6 @@ test("P4 isolated disposable PostgreSQL investment engine", { skip: !enabled }, 
       const orderId = await s.createPendingInvestmentOrder(orderDraft, createKey);
       assert.equal(await s.createPendingInvestmentOrder(orderDraft, createKey), orderId);
       await assert.rejects(s.createPendingInvestmentOrder({ ...orderDraft, grossMinor: "1000001" }, createKey), /Kunci/);
-      await assert.rejects(s.createPendingInvestmentOrder({ ...orderDraft, kind: "sell" }, randomUUID()), /belum tersedia/);
 
       assert.equal(cashStart - BigInt(await balance()), 1002500n);
       const snapWhilePending = await investmentSnapshot();
@@ -389,6 +388,79 @@ test("P4 isolated disposable PostgreSQL investment engine", { skip: !enabled }, 
       assert.equal(cancelledRow.status, "cancelled");
       assert.ok(cancelledRow.cancelledAt);
       await assert.rejects(s.cancelPendingInvestmentOrder(cancelOrderId, randomUUID()), /tidak aktif/);
+    });
+    await t.test("pending sell orders (redemption): reserve units without cash inflow, guard double-sell, settle with cash inflow & realized P/L, cancel releases units", async () => {
+      const sellInst = await s.createInstrument({ displayName: "Synthetic redemption fund", currency: "IDR", typeId });
+      await s.saveMarketPrice({ instrumentId: sellInst, price: "1000", asOf: time }, randomUUID());
+      const buyId = await s.postInvestmentTrade(draft("buy", "100", "1000", "0", time, sellInst), randomUUID());
+      const cashAfterBuy = BigInt(await balance());
+      const movementsAfterBuy = (await counts()).movements;
+      const wealthAfterBuy = BigInt((await financeSnapshot()).currencies.find((c) => c.currency === "IDR").netWorthMinor);
+
+      // 1) Create Pending Sell for 60 units -> cash NOT credited, units reserved
+      const sellKey = randomUUID();
+      const sellOrderDraft = {
+        kind: "sell", portfolioId, instrumentId: sellInst, cashAssetId: source,
+        quantity: "60", feeMinor: "0", orderedAt: "2025-01-13T02:00:00.000Z", note: "Redemption 60 unit",
+      };
+      const sellOrderId = await s.createPendingInvestmentOrder(sellOrderDraft, sellKey);
+      assert.equal(await s.createPendingInvestmentOrder(sellOrderDraft, sellKey), sellOrderId);
+      assert.equal(BigInt(await balance()), cashAfterBuy);
+      assert.equal((await counts()).movements, movementsAfterBuy);
+      assert.equal(BigInt((await financeSnapshot()).currencies.find((c) => c.currency === "IDR").netWorthMinor), wealthAfterBuy);
+      const hReserved = await holding(sellInst);
+      assert.equal(hReserved.quantity, "100");
+      assert.equal(hReserved.pendingSellQuantity, "60");
+      assert.equal(hReserved.availableQuantity, "40");
+
+      // 2) Anti double-sell guards across pending sell, direct sell, and void buy
+      await assert.rejects(s.createPendingInvestmentOrder({ ...sellOrderDraft, quantity: "41" }, randomUUID()), /mencukupi/);
+      await assert.rejects(s.postInvestmentTrade(draft("sell", "41", "1000", "0", "2025-01-13T03:00:00.000Z", sellInst), randomUUID()), /dikunci/);
+      await assert.rejects(s.voidInvestmentTrade(buyId, randomUUID()), /dikunci/);
+
+      // 3) Settle Pending Sell with grossMinor + feeMinor + updateMarketPrice=true -> cash enters & realized P/L computed
+      const settleKey = randomUUID();
+      const settleReq = { orderId: sellOrderId, settledAt: "2025-01-14T00:00:00.000Z", grossMinor: "72000", feeMinor: "2000", updateMarketPrice: true };
+      const settledSellTx = await s.settlePendingInvestmentOrder(settleReq, settleKey);
+      assert.equal(await s.settlePendingInvestmentOrder(settleReq, settleKey), settledSellTx);
+      // Net cash inflow = 72.000 - 2.000 = 70.000
+      assert.equal(BigInt(await balance()) - cashAfterBuy, 70000n);
+      const hAfterFirstSell = await holding(sellInst);
+      assert.equal(hAfterFirstSell.quantity, "40");
+      assert.equal(hAfterFirstSell.pendingSellQuantity, "0");
+      assert.equal(hAfterFirstSell.availableQuantity, "40");
+      assert.equal(hAfterFirstSell.realizedMinor, "10000"); // 72.000 - 2.000 - 60.000 basis
+      assert.equal(hAfterFirstSell.price.price, "1200");
+
+      // 4) Second Pending Sell settled via unitPrice only
+      const sellOrder2 = await s.createPendingInvestmentOrder({
+        kind: "sell", portfolioId, instrumentId: sellInst, cashAssetId: source,
+        quantity: "20", feeMinor: "0", orderedAt: "2025-01-15T02:00:00.000Z",
+      }, randomUUID());
+      const settledSellTx2 = await s.settlePendingInvestmentOrder({
+        orderId: sellOrder2, settledAt: "2025-01-15T00:00:00.000Z", unitPrice: "1300", updateMarketPrice: false,
+      }, randomUUID());
+      assert.equal(BigInt(await balance()) - cashAfterBuy, 96000n); // +26.000
+
+      // 5) Third Pending Sell cancelled -> releases units with ZERO ledger movements
+      const sellOrder3 = await s.createPendingInvestmentOrder({
+        kind: "sell", portfolioId, instrumentId: sellInst, cashAssetId: source,
+        quantity: "10", feeMinor: "0", orderedAt: "2025-01-16T02:00:00.000Z",
+      }, randomUUID());
+      assert.equal((await holding(sellInst)).availableQuantity, "10");
+      const movementsBeforeCancel = (await counts()).movements;
+      const cashBeforeCancel = BigInt(await balance());
+      await s.cancelPendingInvestmentOrder(sellOrder3, randomUUID());
+      assert.equal((await counts()).movements, movementsBeforeCancel);
+      assert.equal(BigInt(await balance()), cashBeforeCancel);
+      assert.equal((await holding(sellInst)).availableQuantity, "20");
+      assert.equal((await holding(sellInst)).pendingSellQuantity, "0");
+
+      // 6) Voiding settled pending sells reverses cash cleanly
+      await s.voidInvestmentTrade(settledSellTx2, randomUUID());
+      await s.voidInvestmentTrade(settledSellTx, randomUUID());
+      await s.voidInvestmentTrade(buyId, randomUUID());
+      assert.equal(BigInt(await balance()), cashAfterBuy + 100000n);
     });
     await t.test("lean summary matches full replay after corrections, voids, archives and missing prices", async () => {
       const full = await investmentSnapshot(), summary = await financeSnapshot();

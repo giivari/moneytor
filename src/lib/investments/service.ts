@@ -130,6 +130,20 @@ async function validateReplay(client: PoolClient, portfolioId: string, instrumen
     rows.rows.map((r) => ({ id: r.id, kind: r.kind, quantity: r.quantity, grossMinor: r.gross_minor, feeMinor: r.fee_minor,
       occurredAt: r.occurred_at.toISOString(), order: r.replay_order })), exponent);
 }
+async function pendingSellReserved(client: PoolClient, portfolioId: string, instrumentId: string): Promise<bigint> {
+  const row = (await client.query<{ reserved: string }>(
+    `SELECT COALESCE(SUM(quantity),0)::text AS reserved FROM investment_pending_orders
+     WHERE portfolio_id=$1 AND instrument_id=$2 AND status='pending' AND kind='sell'`,
+    [portfolioId, instrumentId],
+  )).rows[0];
+  return decimal(row?.reserved ?? "0", true);
+}
+async function assertPendingSellCapacity(client: PoolClient, portfolioId: string, instrumentId: string, currentQuantity: string) {
+  const reserved = await pendingSellReserved(client, portfolioId, instrumentId);
+  if (reserved > 0n && decimal(currentQuantity, true) < reserved) {
+    throw new InvestmentError("Unit sedang dikunci oleh order jual dalam proses. Batalkan atau selesaikan order jual tertunda terlebih dahulu.");
+  }
+}
 async function insertPrice(client: PoolClient, instrumentId: string, currency: string, price: string, asOf: string, sourceId: string | null) {
   const id = randomUUID();
   await client.query("INSERT INTO investment_price_points (id,instrument_id,currency_code,price,as_of,source_type,source_id) VALUES ($1,$2,$3,$4,$5,$6,$7)", [id, instrumentId, currency, price, asOf, sourceId ? "provider" : "manual", sourceId]);
@@ -179,7 +193,8 @@ export async function correctInvestmentOpening(raw: { openingId: string; expecte
     await client.query(`INSERT INTO investment_opening_corrections
       (id,opening_id,previous_quantity,corrected_quantity,previous_cost_basis_minor,corrected_cost_basis_minor,note,idempotency_key,request_hash)
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id,draft.openingId,currentQuantity,draft.quantity,currentCost,draft.costBasisMinor,draft.note ?? null,key,hash]);
-    await validateReplay(client, opening.portfolio_id, opening.instrument_id, pair.exponent);
+    const pos = await validateReplay(client, opening.portfolio_id, opening.instrument_id, pair.exponent);
+    await assertPendingSellCapacity(client, opening.portfolio_id, opening.instrument_id, pos.quantity);
     return id;
   });
 }
@@ -200,7 +215,8 @@ async function insertTrade(client: PoolClient, draft: TradeDraft, replacesId: st
     await client.query(`INSERT INTO ledger_movements (id,investment_transaction_id,investment_fee_id,asset_id,currency_code,component,amount_minor)
       VALUES ($1,$2,$3,$4,$5,'investment_fee',$6)`, [randomUUID(), id, feeId, draft.cashAssetId, pair.currency, (-fee).toString()]);
   }
-  await validateReplay(client, draft.portfolioId, draft.instrumentId, pair.exponent);
+  const pos = await validateReplay(client, draft.portfolioId, draft.instrumentId, pair.exponent);
+  await assertPendingSellCapacity(client, draft.portfolioId, draft.instrumentId, pos.quantity);
   return id;
 }
 export async function postInvestmentTrade(raw: TradeDraft, key: string) {
@@ -232,7 +248,8 @@ export async function replaceInvestmentTrade(id: string, raw: TradeDraft, key: s
     const old = await reverseTrade(client, id, "superseded");
     const replacement = await insertTrade(client, draft, id, old.replay_order);
     // Also replay the original pair if the replacement moves to another position.
-    await validateReplay(client, old.portfolio_id, old.instrument_id, old.exponent);
+    const oldPos = await validateReplay(client, old.portfolio_id, old.instrument_id, old.exponent);
+    await assertPendingSellCapacity(client, old.portfolio_id, old.instrument_id, oldPos.quantity);
     return replacement;
   });
 }
@@ -240,69 +257,138 @@ export async function voidInvestmentTrade(id: string, key: string) {
   uuid(id);
   return idempotent("void", key, { id }, async (client) => {
     const old = await reverseTrade(client, id, "voided");
-    await validateReplay(client, old.portfolio_id, old.instrument_id, old.exponent); return id;
+    const pos = await validateReplay(client, old.portfolio_id, old.instrument_id, old.exponent);
+    await assertPendingSellCapacity(client, old.portfolio_id, old.instrument_id, pos.quantity);
+    return id;
   });
+}
+async function maybeUpdateManualPriceOnSettle(client: PoolClient, instrumentId: string, currency: string, unitPrice: string, settledAt: string) {
+  const latest = (await client.query(`SELECT as_of,inserted_at FROM investment_price_points WHERE instrument_id=$1 AND as_of<=now()
+    ORDER BY as_of DESC,inserted_at DESC,id DESC LIMIT 1`, [instrumentId])).rows[0];
+  if (!latest || settledAt >= latest.as_of.toISOString()) {
+    if (latest && settledAt === latest.as_of.toISOString()) {
+      await client.query(`INSERT INTO investment_price_points (id,instrument_id,currency_code,price,as_of,source_type,inserted_at)
+        VALUES ($1,$2,$3,$4,$5,'manual',GREATEST(clock_timestamp(),$6::timestamptz + interval '1 microsecond'))`,
+        [randomUUID(), instrumentId, currency, unitPrice, settledAt, latest.inserted_at]);
+    } else {
+      await insertPrice(client, instrumentId, currency, unitPrice, settledAt, null);
+    }
+  }
 }
 export async function createPendingInvestmentOrder(raw: PendingOrderDraft, key: string) {
   const draft = pendingOrderDraft(raw);
-  const totalOutflow = storedMoney(draft.grossMinor, false) + storedMoney(draft.feeMinor);
-  if (totalOutflow > 2n ** 63n - 1n) throw new InvestmentError("Jumlah uang di luar batas.");
+  if (draft.kind === "buy") {
+    const totalOutflow = storedMoney(draft.grossMinor, false) + storedMoney(draft.feeMinor);
+    if (totalOutflow > 2n ** 63n - 1n) throw new InvestmentError("Jumlah uang di luar batas.");
+    return idempotent("pending_create", key, draft, async (client) => {
+      const pair = await activePair(client, draft.portfolioId, draft.instrumentId);
+      const asset = (await client.query("SELECT currency_code FROM assets WHERE id=$1 AND is_active FOR SHARE", [draft.cashAssetId])).rows[0];
+      if (!asset || asset.currency_code !== pair.currency) throw new InvestmentError("Aset kas harus aktif dan memiliki mata uang yang sama.");
+      const id = randomUUID();
+      await client.query(`INSERT INTO investment_pending_orders (id,portfolio_id,instrument_id,currency_code,cash_asset_id,kind,status,gross_minor,fee_minor,ordered_at,note)
+        VALUES ($1,$2,$3,$4,$5,'buy','pending',$6,$7,$8,$9)`, [id, draft.portfolioId, draft.instrumentId, pair.currency, draft.cashAssetId,
+        draft.grossMinor, draft.feeMinor, draft.orderedAt, draft.note ?? null]);
+      await client.query(`INSERT INTO ledger_movements (id,investment_pending_order_id,asset_id,currency_code,component,amount_minor)
+        VALUES ($1,$2,$3,$4,'investment_pending',$5)`, [randomUUID(), id, draft.cashAssetId, pair.currency, (-totalOutflow).toString()]);
+      return id;
+    });
+  }
   return idempotent("pending_create", key, draft, async (client) => {
     const pair = await activePair(client, draft.portfolioId, draft.instrumentId);
     const asset = (await client.query("SELECT currency_code FROM assets WHERE id=$1 AND is_active FOR SHARE", [draft.cashAssetId])).rows[0];
     if (!asset || asset.currency_code !== pair.currency) throw new InvestmentError("Aset kas harus aktif dan memiliki mata uang yang sama.");
+    const position = await validateReplay(client, draft.portfolioId, draft.instrumentId, pair.exponent);
+    const held = decimal(position.quantity, true);
+    const reserved = await pendingSellReserved(client, draft.portfolioId, draft.instrumentId);
+    const available = held > reserved ? held - reserved : 0n;
+    if (decimal(draft.quantity) > available) {
+      throw new InvestmentError(`Unit tidak mencukupi untuk order jual tertunda. Tersedia ${decimalString(available)} unit.`);
+    }
     const id = randomUUID();
-    await client.query(`INSERT INTO investment_pending_orders (id,portfolio_id,instrument_id,currency_code,cash_asset_id,kind,status,gross_minor,fee_minor,ordered_at,note)
-      VALUES ($1,$2,$3,$4,$5,'buy','pending',$6,$7,$8,$9)`, [id, draft.portfolioId, draft.instrumentId, pair.currency, draft.cashAssetId,
-      draft.grossMinor, draft.feeMinor, draft.orderedAt, draft.note ?? null]);
-    await client.query(`INSERT INTO ledger_movements (id,investment_pending_order_id,asset_id,currency_code,component,amount_minor)
-      VALUES ($1,$2,$3,$4,'investment_pending',$5)`, [randomUUID(), id, draft.cashAssetId, pair.currency, (-totalOutflow).toString()]);
+    await client.query(`INSERT INTO investment_pending_orders (id,portfolio_id,instrument_id,currency_code,cash_asset_id,kind,status,quantity,fee_minor,ordered_at,note)
+      VALUES ($1,$2,$3,$4,$5,'sell','pending',$6,$7,$8,$9)`, [id, draft.portfolioId, draft.instrumentId, pair.currency, draft.cashAssetId,
+      draft.quantity, draft.feeMinor, draft.orderedAt, draft.note ?? null]);
     return id;
   });
 }
 export async function settlePendingInvestmentOrder(raw: PendingOrderSettleDraft, key: string) {
   const draft = pendingOrderSettleDraft(raw);
   return idempotent("pending_settle", key, draft, async (client) => {
-    const order = (await client.query(`SELECT o.*,o.gross_minor::text AS gross_text,o.fee_minor::text AS fee_text,c.minor_unit_exponent AS exponent
+    const order = (await client.query(`SELECT o.*,o.gross_minor::text AS gross_text,o.quantity::text AS qty_text,o.fee_minor::text AS fee_text,c.minor_unit_exponent AS exponent
       FROM investment_pending_orders o JOIN currencies c ON c.code=o.currency_code WHERE o.id=$1 FOR UPDATE OF o`, [draft.orderId])).rows[0];
     if (!order || order.status !== "pending") throw new InvestmentError("Order tertunda ini sudah tidak aktif.");
-    if (order.kind !== "buy" || order.gross_text === null) throw new InvestmentError("Order jual tertunda belum tersedia.");
     await activePair(client, order.portfolio_id, order.instrument_id);
-    let quantity: string;
+    if (order.kind === "buy") {
+      if (order.gross_text === null) throw new InvestmentError("Nominal pokok order beli tidak valid.");
+      if (draft.feeMinor !== undefined && draft.feeMinor !== order.fee_text) {
+        throw new InvestmentError("Biaya transaksi order beli sudah terkunci saat order dibuat.");
+      }
+      if (!draft.quantity && !draft.unitPrice) {
+        throw new InvestmentError("Masukkan jumlah unit atau harga per unit (NAB) untuk finalisasi.");
+      }
+      let quantity: string;
+      let unitPrice: string;
+      if (draft.quantity && draft.unitPrice) {
+        tradeCash("buy", draft.quantity, draft.unitPrice, order.fee_text, order.exponent, order.gross_text);
+        quantity = draft.quantity;
+        unitPrice = draft.unitPrice;
+      } else if (draft.unitPrice) {
+        unitPrice = draft.unitPrice;
+        quantity = unitsFromGross(order.gross_text, unitPrice, order.exponent);
+      } else {
+        quantity = draft.quantity!;
+        unitPrice = unitPriceFromGross(order.gross_text, quantity, order.exponent);
+      }
+      const txId = randomUUID();
+      await client.query(`INSERT INTO investment_transactions (id,portfolio_id,instrument_id,currency_code,cash_asset_id,kind,quantity,unit_price,gross_minor,occurred_at,note)
+        VALUES ($1,$2,$3,$4,$5,'buy',$6,$7,$8,$9,$10)`, [txId, order.portfolio_id, order.instrument_id, order.currency_code, order.cash_asset_id,
+        quantity, unitPrice, order.gross_text, draft.settledAt, order.note ?? null]);
+      if (BigInt(order.fee_text) > 0n) {
+        await client.query("INSERT INTO investment_trade_fees (id,transaction_id,amount_minor) VALUES ($1,$2,$3)", [randomUUID(), txId, order.fee_text]);
+      }
+      await client.query("UPDATE investment_pending_orders SET status='settled',settled_at=$2,settled_transaction_id=$3 WHERE id=$1", [order.id, draft.settledAt, txId]);
+      const pos = await validateReplay(client, order.portfolio_id, order.instrument_id, order.exponent);
+      await assertPendingSellCapacity(client, order.portfolio_id, order.instrument_id, pos.quantity);
+      if (draft.updateMarketPrice) await maybeUpdateManualPriceOnSettle(client, order.instrument_id, order.currency_code, unitPrice, draft.settledAt);
+      return txId;
+    }
+    if (order.qty_text === null) throw new InvestmentError("Jumlah unit order jual tidak valid.");
+    const asset = (await client.query("SELECT currency_code FROM assets WHERE id=$1 AND is_active FOR SHARE", [order.cash_asset_id])).rows[0];
+    if (!asset || asset.currency_code !== order.currency_code) throw new InvestmentError("Aset kas tujuan harus aktif dan memiliki mata uang yang sama.");
+    if (!draft.grossMinor && !draft.unitPrice) {
+      throw new InvestmentError("Masukkan nominal cair final atau harga per unit (NAB) untuk finalisasi.");
+    }
+    const quantity = decimalString(decimal(order.qty_text));
+    const feeText = draft.feeMinor ?? order.fee_text;
     let unitPrice: string;
-    if (draft.quantity && draft.unitPrice) {
-      tradeCash("buy", draft.quantity, draft.unitPrice, order.fee_text, order.exponent, order.gross_text);
-      quantity = draft.quantity;
+    let gross: bigint;
+    let fee: bigint;
+    if (draft.grossMinor && draft.unitPrice) {
+      ({ gross, fee } = tradeCash("sell", quantity, draft.unitPrice, feeText, order.exponent, draft.grossMinor));
       unitPrice = draft.unitPrice;
-    } else if (draft.unitPrice) {
-      unitPrice = draft.unitPrice;
-      quantity = unitsFromGross(order.gross_text, unitPrice, order.exponent);
+    } else if (draft.grossMinor) {
+      unitPrice = unitPriceFromGross(draft.grossMinor, quantity, order.exponent);
+      ({ gross, fee } = tradeCash("sell", quantity, unitPrice, feeText, order.exponent, draft.grossMinor));
     } else {
-      quantity = draft.quantity!;
-      unitPrice = unitPriceFromGross(order.gross_text, quantity, order.exponent);
+      unitPrice = draft.unitPrice!;
+      ({ gross, fee } = tradeCash("sell", quantity, unitPrice, feeText, order.exponent));
     }
     const txId = randomUUID();
     await client.query(`INSERT INTO investment_transactions (id,portfolio_id,instrument_id,currency_code,cash_asset_id,kind,quantity,unit_price,gross_minor,occurred_at,note)
-      VALUES ($1,$2,$3,$4,$5,'buy',$6,$7,$8,$9,$10)`, [txId, order.portfolio_id, order.instrument_id, order.currency_code, order.cash_asset_id,
-      quantity, unitPrice, order.gross_text, draft.settledAt, order.note ?? null]);
-    if (BigInt(order.fee_text) > 0n) {
-      await client.query("INSERT INTO investment_trade_fees (id,transaction_id,amount_minor) VALUES ($1,$2,$3)", [randomUUID(), txId, order.fee_text]);
+      VALUES ($1,$2,$3,$4,$5,'sell',$6,$7,$8,$9,$10)`, [txId, order.portfolio_id, order.instrument_id, order.currency_code, order.cash_asset_id,
+      quantity, unitPrice, gross.toString(), draft.settledAt, order.note ?? null]);
+    await client.query(`INSERT INTO ledger_movements (id,investment_transaction_id,asset_id,currency_code,component,amount_minor)
+      VALUES ($1,$2,$3,$4,'investment_principal',$5)`, [randomUUID(), txId, order.cash_asset_id, order.currency_code, gross.toString()]);
+    if (fee > 0n) {
+      const feeId = randomUUID();
+      await client.query("INSERT INTO investment_trade_fees (id,transaction_id,amount_minor) VALUES ($1,$2,$3)", [feeId, txId, fee.toString()]);
+      await client.query(`INSERT INTO ledger_movements (id,investment_transaction_id,investment_fee_id,asset_id,currency_code,component,amount_minor)
+        VALUES ($1,$2,$3,$4,$5,'investment_fee',$6)`, [randomUUID(), txId, feeId, order.cash_asset_id, order.currency_code, (-fee).toString()]);
     }
     await client.query("UPDATE investment_pending_orders SET status='settled',settled_at=$2,settled_transaction_id=$3 WHERE id=$1", [order.id, draft.settledAt, txId]);
-    await validateReplay(client, order.portfolio_id, order.instrument_id, order.exponent);
-    if (draft.updateMarketPrice) {
-      const latest = (await client.query(`SELECT as_of,inserted_at FROM investment_price_points WHERE instrument_id=$1 AND as_of<=now()
-        ORDER BY as_of DESC,inserted_at DESC,id DESC LIMIT 1`, [order.instrument_id])).rows[0];
-      if (!latest || draft.settledAt >= latest.as_of.toISOString()) {
-        if (latest && draft.settledAt === latest.as_of.toISOString()) {
-          await client.query(`INSERT INTO investment_price_points (id,instrument_id,currency_code,price,as_of,source_type,inserted_at)
-            VALUES ($1,$2,$3,$4,$5,'manual',GREATEST(clock_timestamp(),$6::timestamptz + interval '1 microsecond'))`,
-            [randomUUID(), order.instrument_id, order.currency_code, unitPrice, draft.settledAt, latest.inserted_at]);
-        } else {
-          await insertPrice(client, order.instrument_id, order.currency_code, unitPrice, draft.settledAt, null);
-        }
-      }
-    }
+    const pos = await validateReplay(client, order.portfolio_id, order.instrument_id, order.exponent);
+    await assertPendingSellCapacity(client, order.portfolio_id, order.instrument_id, pos.quantity);
+    if (draft.updateMarketPrice) await maybeUpdateManualPriceOnSettle(client, order.instrument_id, order.currency_code, unitPrice, draft.settledAt);
     return txId;
   });
 }
@@ -311,11 +397,13 @@ export async function cancelPendingInvestmentOrder(orderId: string, key: string)
   return idempotent("pending_cancel", key, { orderId: id }, async (client) => {
     const order = (await client.query("SELECT * FROM investment_pending_orders WHERE id=$1 FOR UPDATE", [id])).rows[0];
     if (!order || order.status !== "pending") throw new InvestmentError("Order tertunda ini sudah tidak aktif.");
-    const movements = await client.query("SELECT id,asset_id,currency_code,amount_minor::text FROM ledger_movements WHERE investment_pending_order_id=$1 AND component<>'reversal'", [id]);
-    if (!movements.rowCount) throw new InvestmentError("Ledger order tertunda tidak lengkap.");
-    for (const movement of movements.rows) {
-      await client.query(`INSERT INTO ledger_movements (id,investment_pending_order_id,asset_id,currency_code,component,amount_minor,reverses_movement_id)
-        VALUES ($1,$2,$3,$4,'reversal',$5,$6)`, [randomUUID(), id, movement.asset_id, movement.currency_code, (-BigInt(movement.amount_minor)).toString(), movement.id]);
+    if (order.kind === "buy") {
+      const movements = await client.query("SELECT id,asset_id,currency_code,amount_minor::text FROM ledger_movements WHERE investment_pending_order_id=$1 AND component<>'reversal'", [id]);
+      if (!movements.rowCount) throw new InvestmentError("Ledger order tertunda tidak lengkap.");
+      for (const movement of movements.rows) {
+        await client.query(`INSERT INTO ledger_movements (id,investment_pending_order_id,asset_id,currency_code,component,amount_minor,reverses_movement_id)
+          VALUES ($1,$2,$3,$4,'reversal',$5,$6)`, [randomUUID(), id, movement.asset_id, movement.currency_code, (-BigInt(movement.amount_minor)).toString(), movement.id]);
+      }
     }
     await client.query("UPDATE investment_pending_orders SET status='cancelled',cancelled_at=now() WHERE id=$1", [id]);
     return id;

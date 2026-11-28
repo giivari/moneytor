@@ -28,11 +28,11 @@ export function defaultTradeInputMode(
 }
 
 export function defaultTradeSettlement(
-  kind: "buy" | "sell",
+  _kind: "buy" | "sell",
   instrument?: Pick<Instrument, "typeId" | "typeName" | "priceSymbol"> | null,
   isCorrection = false,
 ): TradeSettlementMode {
-  if (isCorrection || kind !== "buy") return "settled";
+  if (isCorrection) return "settled";
   return isMutualFundInstrument(instrument) ? "pending" : "settled";
 }
 
@@ -141,4 +141,63 @@ export function pendingCashPreview(grossMinor: string, feeMinor: string): { gros
   const cash = gross + fee;
   if (cash > 2n ** 63n - 1n) throw new InvestmentError("Jumlah uang di luar batas.");
   return { gross, fee, cash };
+}
+
+export type SellSettleCalculation = {
+  grossMinor: string;
+  unitPrice: string;
+  feeMinor: string;
+  netCashMinor: string;
+  derivedField: "grossMinor" | "unitPrice" | null;
+  payload: { grossMinor?: string; unitPrice?: string; feeMinor: string };
+};
+
+export function resolveSellSettleCalculation(input: {
+  quantity: string;
+  feeMinor: string;
+  exponent: number;
+  grossMinor?: string;
+  unitPriceRaw: string;
+}): SellSettleCalculation {
+  const hasGross = input.grossMinor !== undefined && input.grossMinor !== "";
+  const hasPrice = input.unitPriceRaw.trim() !== "";
+  if (!hasGross && !hasPrice) {
+    throw new InvestmentError("Masukkan nominal cair final atau NAB final per unit.");
+  }
+  const qty = normalizeDecimalInput(input.quantity);
+  const feeStr = storedMoney(input.feeMinor).toString();
+  if (hasGross && hasPrice) {
+    const unitPrice = normalizeDecimalInput(input.unitPriceRaw);
+    const { gross, fee, cash } = tradeCash("sell", qty, unitPrice, feeStr, input.exponent, input.grossMinor);
+    return {
+      grossMinor: gross.toString(),
+      unitPrice,
+      feeMinor: fee.toString(),
+      netCashMinor: cash.toString(),
+      derivedField: null,
+      payload: { grossMinor: gross.toString(), unitPrice, feeMinor: fee.toString() },
+    };
+  }
+  if (hasGross) {
+    const unitPrice = unitPriceFromGross(input.grossMinor!, qty, input.exponent);
+    const { gross, fee, cash } = tradeCash("sell", qty, unitPrice, feeStr, input.exponent, input.grossMinor);
+    return {
+      grossMinor: gross.toString(),
+      unitPrice,
+      feeMinor: fee.toString(),
+      netCashMinor: cash.toString(),
+      derivedField: "unitPrice",
+      payload: { grossMinor: gross.toString(), feeMinor: fee.toString() },
+    };
+  }
+  const unitPrice = normalizeDecimalInput(input.unitPriceRaw);
+  const { gross, fee, cash } = tradeCash("sell", qty, unitPrice, feeStr, input.exponent);
+  return {
+    grossMinor: gross.toString(),
+    unitPrice,
+    feeMinor: fee.toString(),
+    netCashMinor: cash.toString(),
+    derivedField: "grossMinor",
+    payload: { unitPrice, feeMinor: fee.toString() },
+  };
 }

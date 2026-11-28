@@ -27,9 +27,11 @@ test("auto-defaults: Reksa dana defaults to Nominal + Pending on buy; non-fund d
   assert.equal(tf.defaultTradeInputMode(fundInst, true), "unit");
 
   assert.equal(tf.defaultTradeSettlement("buy", fundInst), "pending");
-  assert.equal(tf.defaultTradeSettlement("sell", fundInst), "settled");
+  assert.equal(tf.defaultTradeSettlement("sell", fundInst), "pending");
   assert.equal(tf.defaultTradeSettlement("buy", stockInst), "settled");
+  assert.equal(tf.defaultTradeSettlement("sell", stockInst), "settled");
   assert.equal(tf.defaultTradeSettlement("buy", fundInst, true), "settled");
+  assert.equal(tf.defaultTradeSettlement("sell", fundInst, true), "settled");
 });
 
 test("exact bigint unit derivation and settle calculation (unit only, price only, both)", () => {
@@ -86,4 +88,39 @@ test("priceSource labels and pending cash preview", () => {
   assert.equal(tf.priceSourceDetailLabel({ sourceType: "manual", sourceId: null }), "Manual");
   assert.equal(tf.priceSourceDetailLabel({ sourceType: "provider", sourceId: "reksadana" }), "Otomatis (reksadana)");
   assert.deepEqual(tf.pendingCashPreview("1000000", "2500"), { gross: 1000000n, fee: 2500n, cash: 1002500n });
+});
+
+test("resolveSellSettleCalculation handles gross only, NAB only, both, fees, and rejects invalid inputs", () => {
+  const byGross = tf.resolveSellSettleCalculation({
+    quantity: "60", feeMinor: "2000", exponent: 0, grossMinor: "72000", unitPriceRaw: "",
+  });
+  assert.equal(byGross.derivedField, "unitPrice");
+  assert.equal(byGross.unitPrice, "1200");
+  assert.equal(byGross.netCashMinor, "70000");
+  assert.deepEqual(byGross.payload, { grossMinor: "72000", feeMinor: "2000" });
+
+  const byPrice = tf.resolveSellSettleCalculation({
+    quantity: "20", feeMinor: "0", exponent: 0, unitPriceRaw: "1300",
+  });
+  assert.equal(byPrice.derivedField, "grossMinor");
+  assert.equal(byPrice.grossMinor, "26000");
+  assert.equal(byPrice.netCashMinor, "26000");
+  assert.deepEqual(byPrice.payload, { unitPrice: "1300", feeMinor: "0" });
+
+  const byBoth = tf.resolveSellSettleCalculation({
+    quantity: "66.3512", feeMinor: "1000", exponent: 0, grossMinor: "100000", unitPriceRaw: "1507.13",
+  });
+  assert.equal(byBoth.derivedField, null);
+  assert.equal(byBoth.netCashMinor, "99000");
+  assert.deepEqual(byBoth.payload, { grossMinor: "100000", unitPrice: "1507.13", feeMinor: "1000" });
+
+  assert.throws(() => tf.resolveSellSettleCalculation({
+    quantity: "10", feeMinor: "0", exponent: 0, unitPriceRaw: "",
+  }), /Masukkan/);
+  assert.throws(() => tf.resolveSellSettleCalculation({
+    quantity: "10", feeMinor: "20000", exponent: 0, grossMinor: "10000", unitPriceRaw: "",
+  }), /melebihi/);
+  assert.throws(() => tf.resolveSellSettleCalculation({
+    quantity: "10", feeMinor: "0", exponent: 0, grossMinor: "50000", unitPriceRaw: "1000",
+  }), /menyimpang/);
 });

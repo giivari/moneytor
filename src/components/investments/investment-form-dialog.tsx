@@ -63,10 +63,11 @@ export function InvestmentForm({ workspace, state, onClose }: { workspace: Works
   const holding = snapshot.holdings.find((h) => h.portfolioId === portfolioId && h.instrumentId === instrumentId);
   const titles: Record<FormMode, string> = { portfolio: "Portofolio baru", instrument: "Instrumen baru", type: "Jenis instrumen baru", opening: "Investasi yang sudah dimiliki", "opening-correct": "Koreksi posisi awal", trade: initial ? "Koreksi transaksi investasi" : "Catat beli / jual", price: "Harga pasar manual", "price-correct": "Koreksi harga manual", rename: state.rename?.kind === "instrument" ? "Ubah instrumen" : "Ubah nama" };
   const isPendingBuy = state.mode === "trade" && !initial && kind === "buy" && settlement === "pending";
+  const isPendingSell = state.mode === "trade" && !initial && kind === "sell" && settlement === "pending";
+  const isPendingOrder = isPendingBuy || isPendingSell;
   function handleKindChange(nextKind: "buy" | "sell") {
     setKind(nextKind);
-    if (nextKind === "sell") setSettlement("settled");
-    else if (!initial) setSettlement(defaultTradeSettlement("buy", instrument, false));
+    if (!initial) setSettlement(defaultTradeSettlement(nextKind, instrument, false));
   }
   function handlePortfolioChange(nextPortfolioId: string) {
     setPortfolioId(nextPortfolioId);
@@ -116,6 +117,11 @@ export function InvestmentForm({ workspace, state, onClose }: { workspace: Works
         const draft: PendingOrderDraft = { kind: "buy", portfolioId, instrumentId, cashAssetId, grossMinor: inputToMinor(grossInput, exponent), feeMinor: inputToMinor(fee || "0", exponent), orderedAt: instant(), note: note || undefined };
         body = { draft };
       }
+      else if (isPendingSell) {
+        operation = "pending-order-create";
+        const draft: PendingOrderDraft = { kind: "sell", portfolioId, instrumentId, cashAssetId, quantity: decimalInput(quantity), feeMinor: inputToMinor(fee || "0", exponent), orderedAt: instant(), note: note || undefined };
+        body = { draft };
+      }
       else {
         operation = initial ? "replace" : "trade";
         const grossMinor = inputMode === "gross" ? inputToMinor(grossInput, exponent) : undefined;
@@ -129,7 +135,7 @@ export function InvestmentForm({ workspace, state, onClose }: { workspace: Works
       const payload = JSON.stringify({ operation, body });
       if (replay.current?.payload !== payload) replay.current = { payload, key: crypto.randomUUID() };
       await request(operation, { ...body, idempotencyKey: replay.current.key });
-      refresh(); notify(["price", "price-correct"].includes(state.mode) ? "Harga pasar berhasil disimpan." : isPendingBuy ? "Order beli tertunda berhasil dicatat. Saldo kas langsung terpotong." : state.mode === "trade" ? "Transaksi investasi berhasil disimpan." : "Data investasi berhasil disimpan."); onClose();
+      refresh(); notify(["price", "price-correct"].includes(state.mode) ? "Harga pasar berhasil disimpan." : isPendingBuy ? "Order beli tertunda berhasil dicatat. Saldo kas langsung terpotong." : isPendingSell ? "Order jual tertunda berhasil dicatat. Unit dikunci sampai pencairan selesai." : state.mode === "trade" ? "Transaksi investasi berhasil disimpan." : "Data investasi berhasil disimpan."); onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Perubahan gagal disimpan."); }
     finally { finish(); }
   }
@@ -195,7 +201,7 @@ export function InvestmentForm({ workspace, state, onClose }: { workspace: Works
       {state.mode === "portfolio" && <label className="field"><span>Catatan (opsional)</span><textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></label>}
       {initial && <p className="finance-hint">Koreksi mempertahankan catatan lama dan memeriksa ulang semua transaksi berikutnya. Laba/rugi penjualan berikutnya dapat berubah.</p>}
       {error && <p className="finance-error" role="alert">{error}</p>}
-      <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button><button className="button-primary" type="submit" disabled={pending || (state.mode === "opening-correct" && (!openingPreview || (quantity === state.opening?.quantity && inputToMinor(costBasis, exponent) === state.opening?.costBasisMinor)))} aria-busy={pending}>{pending ? <LoadingIndicator>{isPendingBuy ? "Menyimpan order..." : state.mode === "trade" ? "Mencatat transaksi..." : ["price", "price-correct"].includes(state.mode) ? "Menyimpan harga..." : "Menyimpan..."}</LoadingIndicator> : isPendingBuy ? "Simpan order pending" : state.mode === "trade" ? "Catat transaksi" : "Simpan"}</button></div>
+      <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button><button className="button-primary" type="submit" disabled={pending || (state.mode === "opening-correct" && (!openingPreview || (quantity === state.opening?.quantity && inputToMinor(costBasis, exponent) === state.opening?.costBasisMinor)))} aria-busy={pending}>{pending ? <LoadingIndicator>{isPendingOrder ? "Menyimpan order..." : state.mode === "trade" ? "Mencatat transaksi..." : ["price", "price-correct"].includes(state.mode) ? "Menyimpan harga..." : "Menyimpan..."}</LoadingIndicator> : isPendingSell ? "Simpan order jual pending" : isPendingBuy ? "Simpan order beli pending" : state.mode === "trade" ? "Catat transaksi" : "Simpan"}</button></div>
     </fieldset></form>
   </dialog>;
 }
