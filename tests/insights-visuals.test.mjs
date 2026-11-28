@@ -66,7 +66,7 @@ test('category and origin shares use spending only; zeros, one category and mixe
 });
 test('compact chart is bounded and keyboard/dropdown interval selection remains stable on rerender',()=>{
  const r=report();r.daily=[row('2026-10-05',{spendingMinor:'140000',netMinor:'-140000',activityCount:'1'})];let month='2026-10';const selection={get month(){return month;},select(value){month=value;}};
- const h=harness(InsightsVisualTrend,[{report:r,currency:'IDR',exponent:0,selection}]);let tree=h.render();assert.match(active(tree).props['aria-label'],/Rp140\.000/);assert.equal(nodes(tree,n=>n.props?.className?.includes('insight-chart-scroll')).length,0);
+ const h=harness(InsightsVisualTrend,[{report:r,currency:'IDR',exponent:0,selection}]);let tree=h.render();assert.match(active(tree).props['aria-label'],/Rp140\.000/);assert.equal(nodes(tree,n=>n.props?.className?.includes('insight-chart-scroll')).length,0);assert.equal(nodes(tree,n=>n.props?.className==='insight-chart-plot').length,1);
  picker(tree).props.onChange({target:{value:'2026-10-19'}});tree=h.render();assert.equal(picker(tree).props.value,'2026-10-19');tree=h.render();assert.equal(picker(tree).props.value,'2026-10-19');
  let prevented=false;const first=nodes(tree,n=>n.props?.role==='button')[0];first.props.onKeyDown({key:'Enter',preventDefault(){prevented=true;}});assert.equal(prevented,true);tree=h.render();assert.equal(picker(tree).props.value,'2026-10-01');
  let stopped=false,focused=false;first.props.onKeyDown({key:'ArrowRight',preventDefault(){},stopPropagation(){stopped=true;},currentTarget:{parentElement:{querySelectorAll(){return [null,{focus(options){assert.equal(options.preventScroll,true);focused=true;}}];}}}});

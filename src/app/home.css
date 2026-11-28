@@ -28,7 +28,7 @@
 .home-composition > div { padding: var(--space-3) var(--space-4) var(--space-4); }
 .home-page .home-composition .section-heading { display: none; }
 .home-page .home-composition .insight-composition svg { width: 108px; }
-.home-page .home-composition .insight-visual-ranking li { padding-block: var(--space-1); font-size: var(--text-sm); }
+.home-page .home-composition .insight-visual-ranking li { gap: var(--space-1); padding-block: var(--space-2); font-size: var(--text-sm); }
 .home-chart-selection {
   margin-top: var(--space-3);
   padding-top: var(--space-3);

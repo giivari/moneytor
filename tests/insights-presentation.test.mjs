@@ -268,8 +268,16 @@ test('generalized Kredit & Tagihan (multi-facility ready), 4+ categories, Transf
  assert.doesNotMatch(deskOut,/insight-mobile-gatekeep/);
 
  // 8 active items (4 categories + 4 fees): summary card stays neat at 5 single-line rows using Lainnya
+ // and the donut ring stays synced 1-to-1 with 5 slices (+1 track = 6 circles) and proportion bars.
  assert.match(deskOut,/Lainnya \(4 pos\)/);
  assert.doesNotMatch(deskOut,/insight-entry-sub/);
+ const donutSvg=deskOut.match(/<div class="insight-composition"><svg[\s\S]*?<\/svg>/)?.[0]??'';
+ assert.equal((donutSvg.match(/<circle /g)||[]).length,6);
+ assert.match(donutSvg,/stroke="var\(--chart-muted\)"/);
+ assert.equal((deskOut.match(/class="insight-comp-bar"/g)||[]).length,5);
+ assert.match(deskOut,/class="insight-chart-plot"/);
+ assert.match(deskOut,/>\+•••<\/text>/);
+ assert.match(deskOut,/>−•••<\/text>/);
  const expandedCat=desktopHtml(r,{'Grafik pemasukan dan kategori':'categories'});
  assert.match(expandedCat,/class="u-table"/);
  assert.match(expandedCat,/class="u-cell-sub"/);

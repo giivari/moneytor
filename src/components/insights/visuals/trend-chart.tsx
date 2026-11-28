@@ -88,8 +88,8 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
       })}
       {rows.map((row, index) => {
         const x = axisLeft + step * (index + 0.5);
-        const size = dashboard ? Math.min(20, Math.max(6, step * 0.24)) : Math.min(18, step * 0.3);
-        const barGap = dashboard && step >= 60 ? 3 : 2;
+        const size = Math.min(20, Math.max(6, step * 0.24));
+        const barGap = step >= 60 ? 3 : 2;
         const income = (plotPercent(row.incomeMinor, scale.ceiling) / 100) * plotHeight;
         const clampedSpend = clampSpendingMinor(row.spendingMinor);
         const spending = (plotPercent(clampedSpend, scale.ceiling) / 100) * plotHeight;
@@ -151,11 +151,11 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
             {income === 0 && spending === 0 && (
               <rect className="insight-zero-marker" x={x - size - barGap} y={bottom - 2} width={size * 2 + barGap * 2} height={2} rx="1" />
             )}
-            <text className="insight-axis" textAnchor="middle" x={x} y={bottom + (dashboard ? (viewport ? 18 : 20) : 22)}>
+            <text className="insight-axis" textAnchor="middle" x={x} y={bottom + (dashboard ? (viewport ? 18 : 20) : mobile ? 18 : 20)}>
               {axisLabel}
             </text>
             {mobile && data.granularity === "month" && (
-              <text className="insight-axis insight-axis-year" textAnchor="middle" x={x} y="220">
+              <text className="insight-axis insight-axis-year" textAnchor="middle" x={x} y={bottom + 34}>
                 {visualIntervalAxis(row, false).year}
               </text>
             )}
@@ -185,13 +185,9 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
         </p>
       )}
       {maximum === 0n && <p className="insight-empty">Pemasukan dan belanja nol. Transfer tetap dilaporkan terpisah.</p>}
-      {dashboard ? (
-        <div className="home-chart-plot" ref={containerRef}>
-          {chartSvg}
-        </div>
-      ) : (
-        chartSvg
-      )}
+      <div className={dashboard ? "home-chart-plot" : "insight-chart-plot"} ref={containerRef}>
+        {chartSvg}
+      </div>
       {dashboard ? (
         <div className="home-chart-selection" aria-live="polite">
           <dl>

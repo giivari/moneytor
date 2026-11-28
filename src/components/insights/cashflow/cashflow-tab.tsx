@@ -1,8 +1,9 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CashflowMetrics } from "@/lib/analytics/cashflow-metrics";
 import type { FinancialMeasures } from "@/lib/analytics/types";
-import { compactAxisMoney, plotPercent, signedMoney } from "@/lib/analytics/presentation";
+import { compactAxisMoney, niceAxisScale, plotPercent, signedMoney } from "@/lib/analytics/presentation";
 import { visualIntervalAxis, type visualTrend } from "@/lib/analytics/visuals";
 import { FinancialAmount } from "../../shared/ui/financial-amount";
 
@@ -53,15 +54,48 @@ export function CashflowTab({
     netCashFlow,
   } = metrics;
 
-  const svgWidth = mobile ? 360 : Math.max(920, cashSeries.length * 76 + 96);
-  const yZero = 100;
-  const halfSpan = 64;
-  const stepX = (svgWidth - 80) / Math.max(1, cashSeries.length);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const syncWidth = () => {
+      const next = Math.round(el.clientWidth);
+      if (next >= 240) setMeasuredWidth((prev) => (prev === next ? prev : next));
+    };
+    syncWidth();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(syncWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const svgWidth = measuredWidth ?? (mobile ? 340 : 920);
+  const svgHeight = 228;
+  const yZero = 106;
+  const halfSpan = 90;
+  const scale = niceAxisScale(maxAbsFlow, exponent, 2);
+  const ceiling = scale.ceiling;
+  const posTicks = scale.ticks.filter((t) => t > 0n);
+  const signedTicks = ceiling === 0n ? [0n] : [...[...posTicks].reverse(), 0n, ...posTicks.map((t) => -t)];
+  const tickLabels = signedTicks.map((tick) =>
+    tick > 0n
+      ? `+${compactAxisMoney(tick, currency, exponent)}`
+      : tick < 0n
+        ? `−${compactAxisMoney(-tick, currency, exponent)}`
+        : money(0n),
+  );
+  const maxLabelChars = tickLabels.reduce((max, label) => Math.max(max, label.length), 0);
+  const axisLeft = Math.min(80, Math.max(48, maxLabelChars * 7 + 10));
+  const plotRight = svgWidth;
+  const stepX = (plotRight - axisLeft) / Math.max(1, cashSeries.length);
   const polylinePoints = cashSeries
     .map((item, idx) => {
-      const cx = 68 + stepX * (idx + 0.5);
-      const ratio = maxAbsFlow > 0n ? Number((item.cumulativeBig * 1000n) / maxAbsFlow) / 1000 : 0;
-      const cy = Math.round((yZero - ratio * halfSpan) * 10) / 10;
+      const cx = axisLeft + stepX * (idx + 0.5);
+      const absCum = item.cumulativeBig < 0n ? -item.cumulativeBig : item.cumulativeBig;
+      const pct = ceiling > 0n ? plotPercent(absCum, ceiling) / 100 : 0;
+      const signedPct = item.cumulativeBig < 0n ? -pct : pct;
+      const cy = Math.round((yZero - signedPct * halfSpan) * 10) / 10;
       return `${cx},${cy}`;
     })
     .join(" ");
@@ -130,65 +164,90 @@ export function CashflowTab({
               Kas kumulatif ({granularityLabel})
             </span>
           </div>
-          <svg
-            className="insight-fit-chart insight-cashflow-svg"
-            viewBox={`0 0 ${svgWidth} 204`}
-            role="img"
-            aria-labelledby={`${chartId}-cf-title`}
-          >
-            <title id={`${chartId}-cf-title`}>
-              {`Grafik arus kas bersih dan saldo kas kumulatif ${granularityLabel}.`}
-            </title>
-            <line x1="64" x2={svgWidth - 10} y1={yZero - halfSpan} y2={yZero - halfSpan} className="insight-gridline" />
-            <line x1="64" x2={svgWidth - 10} y1={yZero} y2={yZero} className="insight-zero-line" />
-            <line x1="64" x2={svgWidth - 10} y1={yZero + halfSpan} y2={yZero + halfSpan} className="insight-gridline" />
-            <text x="58" y={yZero - halfSpan + 4} textAnchor="end" className="insight-axis">
-              {maxAbsFlow > 0n ? `+${compactAxisMoney(maxAbsFlow, currency, exponent)}` : money(0n)}
-            </text>
-            <text x="58" y={yZero + 4} textAnchor="end" className="insight-axis">
-              {money(0n)}
-            </text>
-            <text x="58" y={yZero + halfSpan + 4} textAnchor="end" className="insight-axis">
-              {maxAbsFlow > 0n ? `−${compactAxisMoney(maxAbsFlow, currency, exponent)}` : money(0n)}
-            </text>
-            {cashSeries.map((item, idx) => {
-              const cx = 68 + stepX * (idx + 0.5);
-              const barWidth = Math.min(22, Math.max(8, stepX * 0.42));
-              const absNet = item.netBig < 0n ? -item.netBig : item.netBig;
-              const barHeight = maxAbsFlow > 0n ? (plotPercent(absNet, maxAbsFlow) / 100) * halfSpan : 0;
-              const barY = item.netBig >= 0n ? yZero - barHeight : yZero;
-              const axisLabel =
-                mobile || trendData.granularity === "day" || trendData.weekly
-                  ? `${Number(item.startDay.slice(8))}/${Number(item.startDay.slice(5, 7))}`
-                  : visualIntervalAxis(item, trendData.weekly, trendData.granularity).label;
-              return (
-                <g key={item.key}>
-                  <title>{`${item.label}: net ${signedMoney(item.netBig.toString(), currency, exponent)}, kumulatif ${signedMoney(item.cumulativeBig.toString(), currency, exponent)}`}</title>
-                  <rect
-                    x={cx - barWidth / 2}
-                    y={barY}
-                    width={barWidth}
-                    height={barHeight}
-                    rx="3"
-                    className={item.netBig >= 0n ? "insight-income-bar" : "insight-spending-bar"}
-                  />
-                  <text x={cx} y={yZero + halfSpan + 22} textAnchor="middle" className="insight-axis">
-                    {axisLabel}
-                  </text>
-                </g>
-              );
-            })}
-            {maxAbsFlow > 0n && cashSeries.length > 1 && (
-              <polyline points={polylinePoints} fill="none" className="insight-cumulative-line" />
-            )}
-            {maxAbsFlow > 0n &&
-              cashSeries.map((item, idx) => {
-                const cx = 68 + stepX * (idx + 0.5);
-                const ratio = Number((item.cumulativeBig * 1000n) / maxAbsFlow) / 1000;
-                const cy = Math.round((yZero - ratio * halfSpan) * 10) / 10;
-                return <circle key={`${item.key}-pt`} cx={cx} cy={cy} r="3.5" className="insight-cumulative-point" />;
+          <div className="insight-chart-plot" ref={containerRef}>
+            <svg
+              className="insight-fit-chart insight-cashflow-svg"
+              viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+              role="img"
+              aria-labelledby={`${chartId}-cf-title`}
+            >
+              <title id={`${chartId}-cf-title`}>
+                {`Grafik arus kas bersih dan saldo kas kumulatif ${granularityLabel}.`}
+              </title>
+              {signedTicks.map((tick, idx) => {
+                const absTick = tick < 0n ? -tick : tick;
+                const pct = ceiling > 0n ? plotPercent(absTick, ceiling) / 100 : 0;
+                const signedPct = tick < 0n ? -pct : pct;
+                const y = Math.round((yZero - signedPct * halfSpan) * 10) / 10;
+                const maskLabel = tick > 0n ? "+•••" : tick < 0n ? "−•••" : "•••";
+                return (
+                  <g key={tick.toString()}>
+                    <line
+                      x1={axisLeft}
+                      x2={plotRight}
+                      y1={y}
+                      y2={y}
+                      className={tick === 0n ? "insight-zero-line" : "insight-gridline"}
+                    />
+                    <text
+                      x={axisLeft - 8}
+                      y={y + 4}
+                      textAnchor="end"
+                      className="insight-axis insight-axis--value"
+                      data-privacy-exempt="true"
+                    >
+                      {tickLabels[idx]}
+                    </text>
+                    <text x={axisLeft - 8} y={y + 4} textAnchor="end" className="insight-axis insight-axis--mask" aria-hidden="true">
+                      {maskLabel}
+                    </text>
+                  </g>
+                );
               })}
-          </svg>
+              {cashSeries.map((item, idx) => {
+                const cx = axisLeft + stepX * (idx + 0.5);
+                const barWidth = Math.min(24, Math.max(8, stepX * 0.34));
+                const absNet = item.netBig < 0n ? -item.netBig : item.netBig;
+                const barHeight = ceiling > 0n ? (plotPercent(absNet, ceiling) / 100) * halfSpan : 0;
+                const barY = item.netBig >= 0n ? yZero - barHeight : yZero;
+                const axisLabel =
+                  mobile || trendData.granularity === "day" || trendData.weekly
+                    ? `${Number(item.startDay.slice(8))}/${Number(item.startDay.slice(5, 7))}`
+                    : visualIntervalAxis(item, trendData.weekly, trendData.granularity).label;
+                return (
+                  <g key={item.key}>
+                    <title>{`${item.label}: net ${signedMoney(item.netBig.toString(), currency, exponent)}, kumulatif ${signedMoney(item.cumulativeBig.toString(), currency, exponent)}`}</title>
+                    <rect
+                      x={cx - barWidth / 2}
+                      y={barY}
+                      width={barWidth}
+                      height={barHeight}
+                      rx="3"
+                      className={item.netBig >= 0n ? "insight-income-bar" : "insight-spending-bar"}
+                    />
+                    {item.netBig === 0n && (
+                      <rect x={cx - barWidth / 2} y={yZero - 1} width={barWidth} height={2} rx="1" className="insight-zero-marker" />
+                    )}
+                    <text x={cx} y={yZero + halfSpan + 20} textAnchor="middle" className="insight-axis">
+                      {axisLabel}
+                    </text>
+                  </g>
+                );
+              })}
+              {ceiling > 0n && cashSeries.length > 1 && (
+                <polyline points={polylinePoints} fill="none" className="insight-cumulative-line" />
+              )}
+              {ceiling > 0n &&
+                cashSeries.map((item, idx) => {
+                  const cx = axisLeft + stepX * (idx + 0.5);
+                  const absCum = item.cumulativeBig < 0n ? -item.cumulativeBig : item.cumulativeBig;
+                  const pct = plotPercent(absCum, ceiling) / 100;
+                  const signedPct = item.cumulativeBig < 0n ? -pct : pct;
+                  const cy = Math.round((yZero - signedPct * halfSpan) * 10) / 10;
+                  return <circle key={`${item.key}-pt`} cx={cx} cy={cy} r="3.5" className="insight-cumulative-point" />;
+                })}
+            </svg>
+          </div>
         </div>
       )}
     </div>

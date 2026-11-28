@@ -42,7 +42,7 @@ export function useInsightsVisualTrend({
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = containerRef.current;
-    if (!dashboard || !el) return;
+    if (!el) return;
     const syncWidth = () => {
       const next = Math.round(el.clientWidth);
       if (next >= 240) setMeasuredWidth((prev) => (prev === next ? prev : next));
@@ -71,18 +71,18 @@ export function useInsightsVisualTrend({
       [BigInt(row.incomeMinor), BigInt(clampSpendingMinor(row.spendingMinor))].reduce((a, b) => (a > b ? a : b), max),
     0n,
   );
-  // Beranda (dashboard) matches the actual container width after hydration so 1 SVG unit = 1 CSS px with zero side gaps.
-  const width = dashboard ? (measuredWidth ?? (viewport ? 340 : 600)) : mobile ? 340 : Math.max(600, rows.length * 54 + 84);
-  const height = dashboard ? (viewport ? 140 : 168) : 224;
-  const top = dashboard ? (viewport ? 12 : 14) : 16;
-  const bottom = dashboard ? (viewport ? 114 : 140) : 180;
+  // Both Beranda and Analitik match the actual container width after hydration so 1 SVG unit = 1 CSS px with zero side gaps.
+  const width = measuredWidth ?? (dashboard ? (viewport ? 340 : 600) : mobile ? 340 : Math.max(600, rows.length * 54 + 84));
+  const height = dashboard ? (viewport ? 140 : 168) : mobile ? 196 : 216;
+  const top = dashboard ? (viewport ? 12 : 14) : 14;
+  const bottom = dashboard ? (viewport ? 114 : 140) : mobile ? 156 : 184;
   const plotHeight = bottom - top;
-  const maxIntervals = dashboard && viewport ? 3 : 4;
+  const maxIntervals = (dashboard ? viewport : mobile) ? 3 : 4;
   const scale = niceAxisScale(maximum, exponent, maxIntervals);
   const tickLabels = scale.ticks.map((tick) => compactAxisMoney(tick, currency, exponent));
   const maxLabelChars = tickLabels.reduce((max, label) => Math.max(max, label.length), 0);
-  const axisLeft = dashboard ? Math.min(72, Math.max(44, maxLabelChars * 7 + 10)) : 68;
-  const plotRight = dashboard ? width : width - 8;
+  const axisLeft = Math.min(72, Math.max(44, maxLabelChars * 7 + 10));
+  const plotRight = width;
   const step = (plotRight - axisLeft) / Math.max(1, rows.length);
   const money = (amount: string) => formatMinor(amount, currency, exponent);
   return {

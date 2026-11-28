@@ -253,6 +253,7 @@ test('Home reuses real P6A trend/category report with visible scope and exact, i
  assert.match(output,/Rp1,5 jt/);
  assert.match(output,/pemasukan Rp1\.000\.000, belanja Rp1\.232\.500, net −Rp232\.500/i);
  assert.match(output,/total Rp1\.232\.500/); assert.match(output,/Biaya admin pada transaksi Transfer/);
+ assert.match(output,/class="insight-comp-bar"/);
  assert.match(output,/role="button" tabindex="0"/); // only chart selection is interactive
  assert.doesNotMatch(output,/home-mobile-access|insight-interval-picker|<table/);
  assert.deepEqual({snapshot,report},before);
