@@ -56,5 +56,6 @@ npm run db:list | db:status | db:migrate   # lihat scripts/migrate.mjs
 | `docs/FRONTEND.md` | **Wajib baca** sebelum mengubah `src/components/**`, `src/app/**/*.css`, `**/page.tsx`, atau tes UI. |
 | `docs/CATALOG.md` | Sumber tunggal katalog bawaan; baca sebelum mengubah kategori, jenis aset, biaya, atau penyedia. |
 | `docs/DEPLOY.md` | Saat menyiapkan deployment Vercel + Neon, migrasi produksi, `local-data/mapping.sql`, atau cron. |
+| `docs/MAINTENANCE.md` | Panduan checklist maintenance rutin (perubahan kode, pra-migrasi DB, bulanan, dan upgrade 3–6 bulanan). |
 | `docs/LOCAL-PROD-COPY.md` | Saat menguji migrasi data pengguna di container Postgres 18 lokal (`127.0.0.1:55435`). |
 | `docs/CHANGELOG.md` | Untuk melihat ringkasan perkembangan fitur per tahap. |
