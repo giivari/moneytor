@@ -115,6 +115,50 @@ test("(c) split bill atomik (PostgreSQL terisolasi)", { skip: !enabled }, async 
       await assert.rejects(() => postSplitBill({ ...base(), reimbursedMinor: "0" }, randomUUID()));
       await assert.rejects(() => postSplitBill({ ...base(), reimbursedMinor: "300001" }, randomUUID()));
     });
+
+    await t.test("split bill multi-teman atomik: 1 pengeluaran + N transfer + akun piutang per teman + idempoten + rollback penuh", async () => {
+      const key = randomUUID(), before = await counts();
+      const multiReq = {
+        sourceAssetId: wallet,
+        totalMinor: "300000",
+        occurredAt: "2026-03-02T05:00:00.000Z",
+        note: "Makan tim",
+        splits: [
+          { person: "Ani", reimbursedMinor: "90000" },
+          { person: "Citra", reimbursedMinor: "60000" },
+        ],
+      };
+      const first = await postSplitBill(multiReq, key);
+      assert.equal(first.receivableCreated, true);
+      assert.equal(first.transfers.length, 2);
+      assert.notEqual(first.transfers[0].receivableAssetId, first.transfers[1].receivableAssetId);
+      const after = await counts();
+      assert.deepEqual([after.activities - before.activities, after.assets - before.assets, after.operations - before.operations], [3, 2, 1]);
+      const replay = await postSplitBill(multiReq, key);
+      assert.equal(replay.personalActivityId, first.personalActivityId);
+      assert.deepEqual(
+        replay.transfers.map((x) => [x.transferActivityId, x.receivableAssetId]),
+        first.transfers.map((x) => [x.transferActivityId, x.receivableAssetId]),
+      );
+      assert.deepEqual(await counts(), after);
+
+      // Kegagalan pada teman ke-2 membatalkan pengeluaran, transfer ke-1, dan akun piutang baru teman ke-1.
+      await admin.query(`CREATE OR REPLACE FUNCTION fail_second_split() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+        IF NEW.kind='transfer' AND NEW.note LIKE 'Talangan GagalKedua%' THEN RAISE EXCEPTION 'injected second failure'; END IF; RETURN NEW; END $$`);
+      await admin.query("CREATE TRIGGER fail_second_split BEFORE INSERT ON financial_activities FOR EACH ROW EXECUTE FUNCTION fail_second_split()");
+      const beforeFail = await counts();
+      await assert.rejects(() => postSplitBill({
+        sourceAssetId: wallet,
+        totalMinor: "200000",
+        occurredAt: "2026-03-03T05:00:00.000Z",
+        splits: [
+          { person: "TemanBaruRollback", reimbursedMinor: "70000" },
+          { person: "GagalKedua", reimbursedMinor: "50000" },
+        ],
+      }, randomUUID()), /injected second failure/);
+      assert.deepEqual(await counts(), beforeFail);
+      await admin.query("DROP TRIGGER fail_second_split ON financial_activities");
+    });
     hooks.deregister();
   } finally {
     globalThis.__splitTestAuthorized = false;

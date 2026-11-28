@@ -80,3 +80,14 @@ test("semantic and text colors meet WCAG AA contrast (>= 4.5:1) in light and dar
     assert.ok(onPrimaryRatio >= 4.5, `${mode} --on-primary on --primary = ${onPrimaryRatio.toFixed(2)}`);
   }
 });
+
+test("no component TSX hardcodes hex colors outside CSS tokens", () => {
+  const walkTsx = (dir) =>
+    fs.readdirSync(new URL(dir, root), { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? walkTsx(`${dir}${entry.name}/`) : entry.name.endsWith(".tsx") ? [`${dir}${entry.name}`] : [],
+    );
+  for (const file of walkTsx("src/components/")) {
+    const content = read(file);
+    assert.doesNotMatch(content, /["'`]#[0-9a-fA-F]{3,8}["'`]/, `${file} hardcodes a hex color; use a CSS token in tokens.css`);
+  }
+});

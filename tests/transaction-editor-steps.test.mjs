@@ -5,12 +5,22 @@ import fs from "node:fs";
 import { buildEditorDraft } from "../src/lib/domain/transaction-preset.ts";
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const editor = read("src/components/transaction-editor.tsx");
+const editor = read("src/components/transactions/editor/transaction-editor.tsx");
 const stepBody = (n) => {
   const start = editor.indexOf(`{step === ${n} && <>`);
   assert.ok(start > 0, `step ${n} exists`);
   const end = editor.indexOf("</>}", start);
-  return editor.slice(start, end);
+  const block = editor.slice(start, end);
+  if (n === 1) return [block, read("src/components/transactions/editor/step-kind.tsx")].join("\n");
+  if (n === 2) {
+    return [
+      block,
+      read("src/components/transactions/editor/step-amount-accounts.tsx"),
+      read("src/components/transactions/editor/credit-installment-fields.tsx"),
+      read("src/components/transactions/editor/split-bill-fields.tsx"),
+    ].join("\n");
+  }
+  return [block, read("src/components/transactions/editor/transfer-fee-fields.tsx")].join("\n");
 };
 
 test("three steps with a stepper, and a preset kind or a correction starts at step 2", () => {

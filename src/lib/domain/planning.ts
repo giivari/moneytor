@@ -88,3 +88,52 @@ export function horizonDay(today: string, days: number) {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
+
+/** Exact integer progress ratio (0..100+ text, clamped 0..100 bar width) for budgets and goals. */
+export function progressRatioPercent(valueMinor: string | bigint, targetMinor: string | bigint): { text: string; width: number } {
+  const target = BigInt(targetMinor);
+  if (target <= 0n) return { text: "0", width: 0 };
+  const value = BigInt(valueMinor);
+  const ratio = (value * 100n) / target;
+  const clamped = ratio < 0n ? 0n : ratio > 100n ? 100n : ratio;
+  return { text: ratio.toString(), width: Number(clamped) };
+}
+
+/** Daily safe spending allowance from remaining budget over remaining days (>= 1 day). */
+export function safeDailyAllowanceMinor(input: {
+  limitMinor: string | bigint;
+  spentMinor: string | bigint;
+  today: string;
+  periodEnd: string;
+}): bigint {
+  const remaining = BigInt(input.limitMinor) - BigInt(input.spentMinor);
+  if (remaining <= 0n) return 0n;
+  const startMs = new Date(`${input.today}T00:00:00+07:00`).getTime();
+  const endMs = new Date(`${input.periodEnd}T00:00:00+07:00`).getTime();
+  const diffDays = Math.max(1, Math.ceil((endMs - startMs) / 86_400_000));
+  return remaining / BigInt(diffDays);
+}
+
+/** Alert state for a budget: over (>100%), near (>=80%), or normal. */
+export function budgetAlertState(spentMinor: string | bigint, limitMinor: string | bigint): "over" | "near" | "normal" {
+  const spent = BigInt(spentMinor);
+  const limit = BigInt(limitMinor);
+  if (spent > limit) return "over";
+  if (spent * 10n >= limit * 8n) return "near";
+  return "normal";
+}
+
+/** Sum active budget limits, spending, and remaining allowance for a single currency. */
+export function summarizeBudgets(
+  budgets: readonly { isActive: boolean; currency: string; limitMinor: string; spentMinor: string }[],
+  currency: string,
+): { limitMinor: bigint; spentMinor: bigint; remainingMinor: bigint } {
+  let limitMinor = 0n;
+  let spentMinor = 0n;
+  for (const b of budgets) {
+    if (!b.isActive || b.currency !== currency) continue;
+    limitMinor += BigInt(b.limitMinor);
+    spentMinor += BigInt(b.spentMinor);
+  }
+  return { limitMinor, spentMinor, remainingMinor: limitMinor - spentMinor };
+}

@@ -9,6 +9,18 @@ export type ActivityTotals = Readonly<{ total: number; counts: Readonly<Record<s
 
 const FLOW_KINDS = new Set(["transfer", "borrow", "repay"]);
 
+export function isFlowActivityKind(kind: string): boolean {
+  return FLOW_KINDS.has(kind);
+}
+
+export function activityChargeTotalMinor(item: { charges: readonly { amountMinor: string }[] }): bigint {
+  return item.charges.reduce((sum, charge) => sum + BigInt(charge.amountMinor), 0n);
+}
+
+export function activityGrossTotalMinor(item: { baseAmountMinor: string; charges: readonly { amountMinor: string }[] }): bigint {
+  return BigInt(item.baseAmountMinor) + activityChargeTotalMinor(item);
+}
+
 export function summarizeActivityTotals(rows: readonly ActivityKindRow[]): ActivityTotals {
   const counts: Record<string, number> = {};
   const byCurrency = new Map<string, { exponent: number; inMinor: bigint; outMinor: bigint; feeMinor: bigint }>();

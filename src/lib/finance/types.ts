@@ -73,3 +73,7 @@ export type FinanceActivity = {
 };
 /** Per-month terms of an installment purchase; month 1 also takes the principal remainder. */
 export type InstallmentTerms = { count: number; principalMinor: string; interestMinor: string };
+
+/** UI-safe type contracts re-exported from repositories so components never import from @/lib/repositories/*. */
+export type { AssetDetailInfo, AssetOpeningHistory } from "@/lib/repositories/assets";
+export type { Catalog, CatalogRecord, CategoryNature } from "@/lib/repositories/catalogs";

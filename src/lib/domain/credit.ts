@@ -562,12 +562,14 @@ export function creditStateForDesiredBills(input: {
 }
 
 /** True when a planning obligation is a reminder for an amount already inside a credit account's bills. */
-export function isCreditReminderNote(note?: string | null): boolean {
-  return (note ?? "").startsWith(CREDIT_REMINDER_NOTE_PREFIX);
+/** Credit utilization percentage rounded to 1 decimal place (e.g. 42.5), or null when no limit is set. */
+export function creditUtilizationPercent(totalUnpaidMinor: bigint, limitMinor: bigint): number | null {
+  if (limitMinor <= 0n) return null;
+  return Number((totalUnpaidMinor * 1000n) / limitMinor) / 10;
 }
 
-export function creditBillMinor(balanceMinor: string, note?: string | null): bigint {
-  return computeCreditBills({ balanceMinor, note: note ?? null }).totalUnpaidMinor;
+export function isCreditReminderNote(note?: string | null): boolean {
+  return (note ?? "").startsWith(CREDIT_REMINDER_NOTE_PREFIX);
 }
 
 /**

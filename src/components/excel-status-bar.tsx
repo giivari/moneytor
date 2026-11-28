@@ -78,6 +78,3 @@ export function ExcelStatusBar({
     </footer>
   );
 }
-
-export const StatusBar = ExcelStatusBar;
-export type StatusBarProps = ExcelStatusBarProps;

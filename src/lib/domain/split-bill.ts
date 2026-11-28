@@ -23,3 +23,31 @@ export function planSplitBill(input: { totalMinor: bigint; reimbursedMinor: bigi
   }
   return { personalMinor, reimbursedMinor: input.reimbursedMinor, sourceOutflowMinor: personalMinor + charges + input.reimbursedMinor };
 }
+
+export const MAX_SPLIT_BILL_ENTRIES = 50;
+
+/**
+ * Splits a paid bill across one or more fronted shares in a single atomic plan.
+ * Each entry must carry a positive reimbursed amount; total fronted shares cannot exceed totalMinor.
+ */
+export function planMultiSplitBill(input: {
+  totalMinor: bigint;
+  splits: readonly { reimbursedMinor: bigint }[];
+  chargesMinor?: bigint;
+}): SplitBillPlan {
+  if (input.splits.length === 0 || input.splits.length > MAX_SPLIT_BILL_ENTRIES) {
+    throw new Error(`Jumlah teman split bill harus antara 1 dan ${MAX_SPLIT_BILL_ENTRIES}.`);
+  }
+  let totalReimbursedMinor = 0n;
+  for (const entry of input.splits) {
+    if (entry.reimbursedMinor <= 0n) {
+      throw new Error("Nominal talangan setiap teman harus lebih dari nol.");
+    }
+    totalReimbursedMinor += entry.reimbursedMinor;
+  }
+  return planSplitBill({
+    totalMinor: input.totalMinor,
+    reimbursedMinor: totalReimbursedMinor,
+    chargesMinor: input.chargesMinor,
+  });
+}

@@ -59,6 +59,26 @@ function splitBillRequest(body: Record<string, unknown>) {
     const charge = object(item);
     return { typeId: str(charge.typeId, 36), amountMinor: str(charge.amountMinor, 24) };
   });
+  if (body.splits !== undefined) {
+    if (!Array.isArray(body.splits) || body.splits.length === 0 || body.splits.length > 50) throw new Error("Invalid splits");
+    const splits = body.splits.map((item) => {
+      const entry = object(item);
+      return {
+        reimbursedMinor: str(entry.reimbursedMinor, 24),
+        person: optional(entry.person, 120),
+        receivableAssetId: optional(entry.receivableAssetId, 36),
+      };
+    });
+    return {
+      sourceAssetId: str(body.sourceAssetId, 36),
+      totalMinor: str(body.totalMinor, 24),
+      occurredAt: str(body.occurredAt, 40),
+      categoryId: optional(body.categoryId, 36),
+      charges,
+      note: optional(body.note, 1000),
+      splits,
+    };
+  }
   return { sourceAssetId: str(body.sourceAssetId, 36), totalMinor: str(body.totalMinor, 24), reimbursedMinor: str(body.reimbursedMinor, 24),
     occurredAt: str(body.occurredAt, 40), categoryId: optional(body.categoryId, 36), charges, person: optional(body.person, 120),
     note: optional(body.note, 1000), receivableAssetId: optional(body.receivableAssetId, 36) };
@@ -92,12 +112,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 export async function POST(request: NextRequest, { params }: { params: Promise<{ operation: string }> }) {
+  let mutated = false;
   try {
     assertRequestOrigin(request);
     if (!await currentOwnerSession()) return json({ error: "Sesi berakhir" }, 401);
     if (!request.headers.get("content-type")?.startsWith("application/json")) throw new Error("Invalid content type");
     const body = object(JSON.parse(await boundedBody(request)));
     const { operation } = await params;
+    const ok = (value: unknown) => { mutated = true; return json(value); };
     if (operation === "asset-create") {
       const opening = assertStoredMinor(parseMinor(str(body.openingAmountMinor, 25)));
       if (opening < 0n) throw new Error("Negative opening");
@@ -105,63 +127,63 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const id = await insertAssetWithOpening({ ...fields, assetClass: fields.assetClass ?? "asset", currency: str(body.currency, 3),
         openingAmountMinor: opening, openingEffectiveAt: new Date(str(body.openingEffectiveAt, 40)) },
         body.idempotencyKey === undefined ? undefined : str(body.idempotencyKey, 36));
-      return json({ id });
+      return ok({ id });
     }
     if (operation === "asset-update") {
-      await updateAsset(str(body.id, 36), assetFields(body)); return json({ ok: true });
+      await updateAsset(str(body.id, 36), assetFields(body)); return ok({ ok: true });
     }
     if (operation === "asset-opening-correct") {
       const id = await correctAssetOpening({ assetId: str(body.assetId, 36), expectedMinor: str(body.expectedMinor, 25),
         correctedMinor: str(body.correctedMinor, 25), note: optional(body.note, 1000), idempotencyKey: str(body.idempotencyKey, 36) });
-      return json({ id });
+      return ok({ id });
     }
-    if (operation === "asset-class-change") return json(await changeAssetClass(str(body.id, 36), body.assetClass, str(body.idempotencyKey, 36)));
-    if (operation === "split-bill") return json(await postSplitBill(splitBillRequest(body), str(body.idempotencyKey, 36)));
-    if (operation === "settle-receivable") return json(await postReceivableSettlement(settleReceivableRequest(body), str(body.idempotencyKey, 36)));
+    if (operation === "asset-class-change") return ok(await changeAssetClass(str(body.id, 36), body.assetClass, str(body.idempotencyKey, 36)));
+    if (operation === "split-bill") return ok(await postSplitBill(splitBillRequest(body), str(body.idempotencyKey, 36)));
+    if (operation === "settle-receivable") return ok(await postReceivableSettlement(settleReceivableRequest(body), str(body.idempotencyKey, 36)));
     if (operation === "asset-restore") {
-      await restoreAsset(str(body.id, 36)); return json({ ok: true });
+      await restoreAsset(str(body.id, 36)); return ok({ ok: true });
     }
     if (operation === "asset-archive") {
-      await archiveAsset(str(body.id, 36)); return json({ ok: true });
+      await archiveAsset(str(body.id, 36)); return ok({ ok: true });
     }
     if (operation === "catalog-create") {
       const which = catalog(body.catalog);
       const item = which === "transactionCategories"
         ? await insertCustomCategory(str(body.displayName), str(body.appliesTo, 7) as "income" | "expense", optional(body.parentId, 36))
         : await insertCustomCatalogItem(which, str(body.displayName));
-      return json({ item });
+      return ok({ item });
     }
     if (operation === "category-nature") {
       const nature = body.nature === null ? null : str(body.nature, 12);
       if (nature !== null && !(CATEGORY_NATURES as readonly string[]).includes(nature)) throw new Error("Invalid nature");
-      await setCategoryNature(str(body.id, 36), nature as Parameters<typeof setCategoryNature>[1]); return json({ ok: true });
+      await setCategoryNature(str(body.id, 36), nature as Parameters<typeof setCategoryNature>[1]); return ok({ ok: true });
     }
     if (operation === "catalog-rename") {
-      await renameCustomCatalogItem(catalog(body.catalog), str(body.id, 36), str(body.displayName)); return json({ ok: true });
+      await renameCustomCatalogItem(catalog(body.catalog), str(body.id, 36), str(body.displayName)); return ok({ ok: true });
     }
     if (operation === "catalog-restore" || operation === "catalog-delete") {
-      await (operation === "catalog-restore" ? restoreCustomCatalogItem : deleteCustomCatalogItem)(catalog(body.catalog), str(body.id, 36)); return json({ ok: true });
+      await (operation === "catalog-restore" ? restoreCustomCatalogItem : deleteCustomCatalogItem)(catalog(body.catalog), str(body.id, 36)); return ok({ ok: true });
     }
     if (operation === "catalog-archive") {
-      await archiveCustomCatalogItem(catalog(body.catalog), str(body.id, 36)); return json({ ok: true });
+      await archiveCustomCatalogItem(catalog(body.catalog), str(body.id, 36)); return ok({ ok: true });
     }
-    if (operation === "post") return json({ id: await postActivity(body.draft as ActivityDraft, str(body.idempotencyKey, 36),
+    if (operation === "post") return ok({ id: await postActivity(body.draft as ActivityDraft, str(body.idempotencyKey, 36),
       {
         creditCycle: body.creditCycle === "next" || body.creditCycle === "current" ? body.creditCycle : undefined,
         creditInstallments: installmentTerms(body.creditInstallments),
       }) });
-    if (operation === "replace") return json({ id: await replaceActivity(str(body.id, 36), body.draft as ActivityDraft, str(body.idempotencyKey, 36),
+    if (operation === "replace") return ok({ id: await replaceActivity(str(body.id, 36), body.draft as ActivityDraft, str(body.idempotencyKey, 36),
       {
         creditCycle: body.creditCycle === "next" || body.creditCycle === "current" ? body.creditCycle : undefined,
         creditInstallments: installmentTerms(body.creditInstallments),
       }) });
-    if (operation === "void") return json({ id: await voidActivity(str(body.id, 36), str(body.idempotencyKey, 36)) });
+    if (operation === "void") return ok({ id: await voidActivity(str(body.id, 36), str(body.idempotencyKey, 36)) });
     return json({ error: "Tidak tersedia" }, 404);
   } catch (error) {
     if (error instanceof LifecycleError || error instanceof OpeningCorrectionError) return json({ error: error.message }, 400);
     return json({ error: "Perubahan tidak dapat disimpan. Periksa data dan coba lagi." }, 400);
   } finally {
-    // Mutations change what automation must reconcile; the next page navigation must not be throttled away.
-    resetReconcileThrottle();
+    // Only reset reconcile throttle when a mutation succeeded, never on rejected/unauthenticated requests.
+    if (mutated) resetReconcileThrottle();
   }
 }

@@ -1,4 +1,4 @@
-# Katalog bawaan (DRAF 2, menunggu persetujuan pemilik)
+# Katalog bawaan (aktif, diterapkan di migrasi 019)
 
 Sumber tunggal isi migrasi seed 019. Seed tidak boleh berisi entri yang tidak ada di sini (dijaga `tests/catalog-doc.test.mjs`).
 Aturan: `system_key` unik dan tidak pernah diubah; entri yang sudah ada di migrasi 002 memakai `system_key` yang sama dan nama lamanya tetap.

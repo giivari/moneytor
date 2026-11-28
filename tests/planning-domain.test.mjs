@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planningPosition,goalProgress,horizonDay } from "../src/lib/domain/planning.ts";
+import {
+  budgetAlertState,
+  goalProgress,
+  horizonDay,
+  planningPosition,
+  progressRatioPercent,
+  safeDailyAllowanceMinor,
+  summarizeBudgets,
+} from "../src/lib/domain/planning.ts";
 
 const reserve = (amountMinor,extra={}) => ({ currency:"IDR",amountMinor,isActive:true,...extra });
 const obligation = (id,amountMinor,dueOn,status="open") => ({ id,currency:"IDR",amountMinor,dueOn,status });
@@ -40,4 +48,24 @@ test("negative results, exact bigint, inactive reserve and currency separation",
   assert.equal(result.spendableMinor,"-1"); assert.equal(result.availableMinor,"-21");
   assert.throws(() => planningPosition("100","IDR",[{currency:"USD",amountMinor:"10",isActive:true}],[],horizonDay(today,30)),/Currency mismatch/);
   assert.throws(() => planningPosition("0","IDR",[reserve("-1")],[],horizonDay(today,30)),/positive/);
+});
+
+test("budget summary, alert threshold, progress ratio, and safe daily allowance", () => {
+  assert.deepEqual(progressRatioPercent("80", "100"), { text: "80", width: 80 });
+  assert.deepEqual(progressRatioPercent("150", "100"), { text: "150", width: 100 });
+  assert.deepEqual(progressRatioPercent("10", "0"), { text: "0", width: 0 });
+  assert.equal(budgetAlertState("799", "1000"), "normal");
+  assert.equal(budgetAlertState("800", "1000"), "near");
+  assert.equal(budgetAlertState("1001", "1000"), "over");
+  assert.equal(safeDailyAllowanceMinor({ limitMinor: "1000000", spentMinor: "400000", today: "2026-10-01", periodEnd: "2026-10-11" }), 60000n);
+  assert.equal(safeDailyAllowanceMinor({ limitMinor: "1000000", spentMinor: "1200000", today: "2026-10-01", periodEnd: "2026-10-11" }), 0n);
+  assert.deepEqual(
+    summarizeBudgets([
+      { isActive: true, currency: "IDR", limitMinor: "500000", spentMinor: "200000" },
+      { isActive: true, currency: "IDR", limitMinor: "300000", spentMinor: "100000" },
+      { isActive: false, currency: "IDR", limitMinor: "900000", spentMinor: "900000" },
+      { isActive: true, currency: "USD", limitMinor: "100", spentMinor: "50" },
+    ], "IDR"),
+    { limitMinor: 800000n, spentMinor: 300000n, remainingMinor: 500000n },
+  );
 });

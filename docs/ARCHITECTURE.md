@@ -8,7 +8,7 @@ Dokumen ini menjelaskan struktur dan prinsip kerja utama dari aplikasi **moneyto
 
 - **Privasi Pemilik Tunggal (*Single-Owner*)**: Aplikasi dirancang khusus untuk satu pemilik data tanpa halaman pendaftaran publik. Seluruh halaman dan endpoint API dilindungi oleh validasi sesi di sisi server.
 - **Akurasi Nilai Uang (`bigint`)**: Seluruh nominal keuangan disimpan di PostgreSQL sebagai `BIGINT` dalam satuan terkecil mata uang (*minor units*) dan dihitung menggunakan tipe `bigint` di TypeScript untuk mencegah kesalahan pembulatan angka desimal (*floating-point error*).
-- **Buku Besar *Append-Only* (*Double-Entry Ledger*)**: Saldo rekening tidak diubah secara sembarangan melalui kolom angka biasa, melainkan dihitung dari proyeksi **Saldo Awal (*Opening Balance*)** ditambah seluruh pergerakan masuk/keluar pada tabel **`ledger_movements`**. Koreksi atau pembatalan transaksi menghasilkan jurnal pembalik (*reversal*) sehingga riwayat perubahan selalu terjaga.
+- **Buku Besar (*Single-Entry Append-Only Ledger*)**: Saldo rekening tidak diubah secara sembarangan melalui kolom angka biasa, melainkan dihitung dari proyeksi **Saldo Awal (*Opening Balance*)** ditambah seluruh pergerakan masuk/keluar pada tabel **`ledger_movements`**. Koreksi atau pembatalan transaksi menghasilkan jurnal pembalik (*reversal*) sehingga riwayat perubahan selalu terjaga.
 - **Antarmuka Responsif Desktop & Mobile**: Tata letak beradaptasi secara otomatis—menampilkan tabel dan grafik berdampingan di layar desktop, serta tampilan kartu ringkas dengan navigasi bawah (*bottom dock*) di layar ponsel.
 
 ---
@@ -17,7 +17,7 @@ Dokumen ini menjelaskan struktur dan prinsip kerja utama dari aplikasi **moneyto
 
 ```text
 ├── db/
-│   └── migrations/       # Skema SQL berurutan (001 s/d 014)
+│   └── migrations/       # Skema SQL berurutan (001 s/d 025)
 ├── docs/                 # Dokumentasi umum arsitektur & catatan rilis
 ├── scripts/              # Utilitas migrasi database, kesiapan produksi & setup cloud
 ├── src/

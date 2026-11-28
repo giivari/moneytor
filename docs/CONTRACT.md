@@ -113,7 +113,8 @@ Request:
 ```
 - `totalMinor` = pokok yang keluar dari akun sumber (porsi pribadi + talangan), tanpa biaya tambahan; `charges` menempel pada pengeluaran pribadi (wajib ada porsi pribadi).
 - `receivableAssetId` opsional: harus akun `receivable` aktif, mata uang sama. Jika kosong: pakai akun receivable aktif pertama di mata uang itu, atau buat "Piutang & Talangan" (`assetClass: "receivable"`).
-Respons: `{ "personalActivityId": "<uuid>|null", "transferActivityId": "<uuid>", "receivableAssetId": "<uuid>", "receivableCreated": true }`.
+Respons: `{ "personalActivityId": "<uuid>|null", "transferActivityId": "<uuid>", "receivableAssetId": "<uuid>", "receivableCreated": true, "transfers": [{ "transferActivityId": "<uuid>", "receivableAssetId": "<uuid>", "receivableCreated": true, "person": "Budi?" }] }`.
+Mode multi-teman (1–50 teman dalam satu transaksi DB & satu `idempotencyKey`): kirim `splits: [{ "reimbursedMinor": "100000", "person": "Budi?", "receivableAssetId": "<uuid>?" }, ...]` menggantikan `reimbursedMinor`/`person`/`receivableAssetId` di root; bila `person` diisi tanpa `receivableAssetId`, server memakai atau membuat akun `receivable` bernama `"Piutang · <person>"` di dalam transaksi yang sama, dan menyertakan array `transfers` di respons.
 Ulangan dengan kunci dan isi sama mengembalikan respons yang sama tanpa posting ganda. Gagal di tengah = tidak ada yang tersimpan. Jalur lama (`asset-create` + dua `post`) tetap tersedia.
 
 ### POST `/api/finance/settle-receivable` (migrasi 024)

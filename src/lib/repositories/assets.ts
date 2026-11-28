@@ -4,14 +4,21 @@ import { createHash, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { inDatabaseTransaction, database } from "@/lib/db/pool";
 import { hasOpeningCorrections } from "@/lib/db/opening-capability";
-import { addDays, jakartaToday, occursOn, scheduledAt, type Frequency, type Schedule } from "@/lib/automation/schedule";
-import { saveRule, setRuleStatus } from "@/lib/automation/service";
-import { encodeAssetTermsNote, parseAssetTerms } from "@/lib/domain/asset-terms";
+import { parseAssetTerms } from "@/lib/domain/asset-terms";
 import { assertUuid, requireActive, validateCatalogName } from "@/lib/domain/catalog";
-import { parseCreditMeta } from "@/lib/domain/credit";
 import { assertCurrencyCode, assertStoredMinor, money, parseMinor, type Money } from "@/lib/domain/money";
 import { LifecycleError } from "./lifecycle";
 import { ASSET_CLASSES, type AssetClass, type CreditInstallment, type FinanceAsset } from "@/lib/finance/types";
+import { pauseAdminRuleIfPresent, syncAssetAdminAutomation } from "./asset-admin-sync";
+import { OpeningCorrectionError } from "./asset-detail";
+
+export { syncAssetAdminAutomation } from "./asset-admin-sync";
+export {
+  OpeningCorrectionError,
+  readAssetDetail,
+  type AssetDetailInfo,
+  type AssetRecentActivity,
+} from "./asset-detail";
 
 export type NewAsset = Readonly<{
   displayName: string;
@@ -275,7 +282,6 @@ export async function restoreAsset(id: string): Promise<void> {
   }
 }
 
-export class OpeningCorrectionError extends Error {}
 export type AssetOpeningHistory = { originalMinor: string; effectiveMinor: string; currency: string; exponent: number;
   corrections: { id: string; previousMinor: string; correctedMinor: string; note: string | null; createdAt: string }[] };
 
@@ -324,305 +330,6 @@ export async function correctAssetOpening(input: { assetId: string; expectedMino
       VALUES ($1,$2,$3,$4,$5,$6,$7)`, [id,input.assetId,expected.toString(),corrected.toString(),note,input.idempotencyKey,hash]);
     return id;
   });
-}
-
-async function hasRecurringRulesTable(): Promise<boolean> {
-  try {
-    const res = await database().query<{ ready: boolean }>(
-      "SELECT to_regclass('recurring_transaction_rules') IS NOT NULL AS ready",
-    );
-    return Boolean(res.rows[0]?.ready);
-  } catch {
-    return false;
-  }
-}
-
-async function pauseAdminRuleIfPresent(ruleId: string): Promise<void> {
-  try {
-    if (!(await hasRecurringRulesTable())) return;
-    const row = await database().query<{ status: string }>(
-      "SELECT status FROM recurring_transaction_rules WHERE id=$1",
-      [ruleId],
-    );
-    if (row.rows[0] && row.rows[0].status === "active") {
-      await setRuleStatus(ruleId, "paused");
-    }
-  } catch {
-    // Non-fatal: asset mutation itself already succeeded.
-  }
-}
-
-/** Kategori biaya admin = entri bawaan hasil seed migrasi 019 (system_key); tidak pernah mengambil alih kategori milik pemilik. */
-async function adminExpenseCategoryId(): Promise<string | undefined> {
-  const found = await database().query<{ id: string }>(
-    `SELECT id FROM transaction_categories
-     WHERE applies_to = 'expense' AND is_active AND system_key IN ('fees_bank_admin', 'bank_admin_fee')
-     ORDER BY (system_key = 'fees_bank_admin') DESC, created_at ASC, id ASC LIMIT 1`,
-  );
-  return found.rows[0]?.id;
-}
-
-export async function syncAssetAdminAutomation(
-  assetId: string,
-  previousNote?: string | null,
-): Promise<void> {
-  await requireOwnerSession();
-  assertUuid(assetId);
-  if (!(await hasRecurringRulesTable())) return;
-
-  const assetRow = (
-    await database().query<{
-      id: string;
-      display_name: string;
-      note: string | null;
-      is_active: boolean;
-    }>("SELECT id, display_name, note, is_active FROM assets WHERE id=$1", [assetId])
-  ).rows[0];
-  if (!assetRow) return;
-
-  const prevTerms = parseAssetTerms(previousNote);
-  const terms = parseAssetTerms(assetRow.note);
-  const isCredit = parseCreditMeta(assetRow.note).isCreditFlagged;
-  const candidateRuleId = terms.adminRuleId ?? prevTerms.adminRuleId;
-
-  if (isCredit || !assetRow.is_active || terms.adminFeeMinor <= 0n || !terms.autoPostAdminFee) {
-    if (candidateRuleId) {
-      await pauseAdminRuleIfPresent(candidateRuleId);
-    }
-    return;
-  }
-
-  try {
-    const frequency: Frequency = terms.adminDay === 0 ? "monthly_last_day" : "monthly_day";
-    const monthDay = terms.adminDay === 0 ? undefined : terms.adminDay;
-    const localTime = "08:00";
-    const today = jakartaToday();
-    const probeSchedule: Schedule = {
-      frequency,
-      monthDay: monthDay ?? null,
-      weekday: null,
-      localTime,
-      startOn: today,
-      endOn: null,
-    };
-    const startOn =
-      occursOn(probeSchedule, today) && new Date(scheduledAt(today, localTime)) <= new Date()
-        ? addDays(today, 1)
-        : today;
-
-    const categoryId = await adminExpenseCategoryId();
-    const ruleInput = {
-      title: `Biaya admin ${assetRow.display_name}`.slice(0, 120),
-      kind: "expense" as const,
-      amountMode: "fixed" as const,
-      amountMinor: terms.adminFeeMinor.toString(),
-      executionMode: "auto_post" as const,
-      sourceAssetId: assetId,
-      categoryId,
-      note: `Biaya admin bulanan · ${assetRow.display_name}`,
-      frequency,
-      monthDay,
-      localTime,
-      startOn,
-    };
-
-    let existingRuleId: string | undefined;
-    if (candidateRuleId) {
-      const check = await database().query<{ id: string; status: string }>(
-        "SELECT id, status FROM recurring_transaction_rules WHERE id=$1",
-        [candidateRuleId],
-      );
-      if (check.rows[0]) {
-        existingRuleId = check.rows[0].id;
-      }
-    }
-
-    const savedRuleId = await saveRule(ruleInput, existingRuleId);
-    if (existingRuleId) {
-      await setRuleStatus(savedRuleId, "active");
-    }
-
-    if (savedRuleId !== terms.adminRuleId) {
-      const updatedNote = encodeAssetTermsNote(terms.cleanNote, {
-        adminFeeMinor: terms.adminFeeMinor,
-        adminDay: terms.adminDay,
-        autoPostAdminFee: terms.autoPostAdminFee,
-        interestRateBps: terms.interestRateBps,
-        interestTaxBps: terms.interestTaxBps,
-        interestCycle: terms.interestCycle,
-        interestDay: terms.interestDay,
-        adminRuleId: savedRuleId,
-      });
-      if (!updatedNote || updatedNote.length <= 1000) {
-        await database().query("UPDATE assets SET note=$2 WHERE id=$1", [assetId, updatedNote ?? null]);
-      }
-    }
-  } catch {
-    // Non-fatal if automation subsystem is unavailable; asset terms remain stored in note.
-  }
-}
-
-export type AssetRecentActivity = Readonly<{
-  id: string;
-  kind: "income" | "expense" | "transfer";
-  direction: "in" | "out";
-  amountMinor: string;
-  chargesMinor: string;
-  categoryName: string | null;
-  counterpartyName: string | null;
-  note: string | null;
-  occurredAt: string;
-}>;
-
-export type AssetDetailInfo = Readonly<{
-  assetId: string;
-  paymentNetworkName: string | null;
-  openingEffectiveAt: string | null;
-  createdAt: string;
-  adminAutomationStatus: "active" | "paused" | "archived" | null;
-  activitySummary: {
-    activityCount: number;
-    incomeMinor: string;
-    /** Net spending paid from this account: expense + charges (also transfer fees, loan interest) - refunds. */
-    expenseMinor: string;
-    /** Refunds received against expenses paid from this account (already subtracted from expenseMinor). */
-    refundMinor: string;
-    transferInMinor: string;
-    transferOutMinor: string;
-  };
-  recentActivities: AssetRecentActivity[];
-}>;
-
-export async function readAssetDetail(assetId: string): Promise<AssetDetailInfo> {
-  await requireOwnerSession();
-  assertUuid(assetId);
-
-  const metaRes = await database().query<{
-    id: string;
-    note: string | null;
-    created_at: Date;
-    effective_at: Date | null;
-    network_name: string | null;
-  }>(
-    `SELECT a.id, a.note, a.created_at, o.effective_at, pn.display_name AS network_name
-     FROM assets a
-     LEFT JOIN asset_opening_states o ON o.asset_id = a.id
-     LEFT JOIN payment_networks pn ON pn.id = a.payment_network_id
-     WHERE a.id = $1`,
-    [assetId],
-  );
-  const metaRow = metaRes.rows[0];
-  if (!metaRow) throw new OpeningCorrectionError("Aset tidak ditemukan.");
-
-  const terms = parseAssetTerms(metaRow.note);
-  let adminAutomationStatus: "active" | "paused" | "archived" | null = null;
-  if (terms.adminRuleId && (await hasRecurringRulesTable())) {
-    const ruleRes = await database().query<{ status: "active" | "paused" | "archived" }>(
-      "SELECT status FROM recurring_transaction_rules WHERE id = $1",
-      [terms.adminRuleId],
-    );
-    adminAutomationStatus = ruleRes.rows[0]?.status ?? null;
-  }
-
-  const summaryRes = await database().query<{
-    activity_count: string;
-    income_minor: string;
-    expense_minor: string;
-    refund_minor: string;
-    transfer_in_minor: string;
-    transfer_out_minor: string;
-  }>(
-    `SELECT
-       COUNT(*)::text AS activity_count,
-       COALESCE(SUM(CASE WHEN f.kind = 'income' AND f.destination_asset_id = $1 THEN f.base_amount_minor ELSE 0 END), 0)::text AS income_minor,
-       COALESCE((SELECT sum(s.amount_minor) FROM spending_effects s WHERE s.asset_id = $1), 0)::text AS expense_minor,
-       COALESCE((SELECT -sum(s.amount_minor) FROM spending_effects s WHERE s.asset_id = $1 AND s.effect = 'refund'), 0)::text AS refund_minor,
-       COALESCE(SUM(CASE WHEN f.kind = 'transfer' AND f.destination_asset_id = $1 THEN f.base_amount_minor ELSE 0 END), 0)::text AS transfer_in_minor,
-       COALESCE(SUM(CASE WHEN f.kind = 'transfer' AND f.source_asset_id = $1 THEN f.base_amount_minor ELSE 0 END), 0)::text AS transfer_out_minor
-     FROM financial_activities f
-     WHERE f.status = 'posted'
-       AND (f.source_asset_id = $1 OR f.destination_asset_id = $1)`,
-    [assetId],
-  );
-
-  const recentRes = await database().query<{
-    id: string;
-    kind: "income" | "expense" | "transfer";
-    base_amount_minor: string;
-    charges_minor: string;
-    source_asset_id: string | null;
-    source_name: string | null;
-    destination_asset_id: string | null;
-    destination_name: string | null;
-    category_name: string | null;
-    note: string | null;
-    occurred_at: Date;
-  }>(
-    `SELECT
-       f.id,
-       f.kind,
-       f.base_amount_minor::text,
-       COALESCE(ch.charges_minor, 0)::text AS charges_minor,
-       f.source_asset_id,
-       s.display_name AS source_name,
-       f.destination_asset_id,
-       d.display_name AS destination_name,
-       cat.display_name AS category_name,
-       f.note,
-       f.occurred_at
-     FROM financial_activities f
-     LEFT JOIN assets s ON s.id = f.source_asset_id
-     LEFT JOIN assets d ON d.id = f.destination_asset_id
-     LEFT JOIN transaction_categories cat ON cat.id = f.category_id
-     LEFT JOIN (
-       SELECT activity_id, SUM(amount_minor)::numeric AS charges_minor
-       FROM activity_charges
-       GROUP BY activity_id
-     ) ch ON ch.activity_id = f.id
-     WHERE f.status = 'posted'
-       AND (f.source_asset_id = $1 OR f.destination_asset_id = $1)
-     ORDER BY f.occurred_at DESC, f.id DESC
-     LIMIT 6`,
-    [assetId],
-  );
-
-  const sumRow = summaryRes.rows[0];
-  return {
-    assetId,
-    paymentNetworkName: metaRow.network_name,
-    openingEffectiveAt: metaRow.effective_at ? metaRow.effective_at.toISOString() : null,
-    createdAt: metaRow.created_at.toISOString(),
-    adminAutomationStatus,
-    activitySummary: {
-      activityCount: Number(sumRow?.activity_count ?? "0"),
-      incomeMinor: sumRow?.income_minor ?? "0",
-      expenseMinor: sumRow?.expense_minor ?? "0",
-      refundMinor: sumRow?.refund_minor ?? "0",
-      transferInMinor: sumRow?.transfer_in_minor ?? "0",
-      transferOutMinor: sumRow?.transfer_out_minor ?? "0",
-    },
-    recentActivities: recentRes.rows.map((row) => {
-      const isInflow = row.destination_asset_id === assetId && row.source_asset_id !== assetId;
-      const totalOutflow = (BigInt(row.base_amount_minor) + BigInt(row.charges_minor)).toString();
-      const counterpartyName =
-        row.kind === "transfer"
-          ? isInflow
-            ? row.source_name
-            : row.destination_name
-          : null;
-      return {
-        id: row.id,
-        kind: row.kind,
-        direction: isInflow ? "in" : "out",
-        amountMinor: isInflow ? row.base_amount_minor : totalOutflow,
-        chargesMinor: isInflow ? "0" : row.charges_minor,
-        categoryName: row.category_name,
-        counterpartyName,
-        note: row.note,
-        occurredAt: row.occurred_at.toISOString(),
-      };
-    }),
-  };
 }
 
 export type AssetClassChange = Readonly<{ assetId: string; assetClass: AssetClass; changed: boolean }>;

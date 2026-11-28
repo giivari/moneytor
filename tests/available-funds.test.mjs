@@ -70,7 +70,8 @@ test("horizons change the credit debt, the 30-day figure is the Beranda one, and
 
 test("both pages call the shared functions and keep no second definition", () => {
   const summary = fs.readFileSync(new URL("../src/lib/finance/summary.ts", import.meta.url), "utf8");
-  const manager = fs.readFileSync(new URL("../src/components/planning-manager.tsx", import.meta.url), "utf8");
+  const planningDir = new URL("../src/components/planning/", import.meta.url);
+  const manager = fs.readdirSync(planningDir).filter((f) => f.endsWith(".tsx") || f.endsWith(".ts")).map((f) => fs.readFileSync(new URL(f, planningDir), "utf8")).join("\n");
   const page = fs.readFileSync(new URL("../src/app/planning/page.tsx", import.meta.url), "utf8");
   assert.match(summary, /availableFunds\(/);
   assert.doesNotMatch(summary, /planningTotals/);

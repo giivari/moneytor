@@ -4,6 +4,13 @@ Dokumen ini merangkum perkembangan fitur **moneytor** secara umum dari tahap awa
 
 ---
 
+## Tahap 8 — Kredit & Cicilan, 7 Jenis Aktivitas, Split Bill Atomik, Cron Harga Pasar & Modularisasi
+- **Kredit, Cicilan & Piutang**: Klasifikasi eksplisit `assets.asset_class` (`asset`/`liability`/`receivable`), modul khusus `/credit` (Kredit & Talangan), jadwal cicilan bulanan (`credit_installments`), pelunasan tagihan kredit, dan pelunasan piutang/talangan.
+- **7 Jenis Aktivitas & Split Bill Atomik**: Penambahan jenis `borrow`, `repay`, `refund`, dan `adjustment`, serta pencatatan Split Bill 1–N teman dalam satu transaksi database atomik (`POST /api/finance/split-bill`).
+- **Katalog Dua Tingkat & Analitik Sifat Pengeluaran**: Hirarki kategori induk–anak dengan sifat efektif (`need`/`want`/`obligation`/`social`/`saving`) yang dapat di-override pengguna, serta pengelompokan analitik per induk kategori dan per sifat.
+- **Harga Pasar Otomatis (Vercel Cron)**: Endpoint `/api/cron/refresh-prices` terjadwal harian dengan adapter multi-aset (`reksadana`, `yahoo`, `gold`, `coingecko`, `twelvedata`, `alphavantage`, `http`).
+- **Modularisasi Kode & Stylesheet**: Pemisahan komponen besar ke subfolder domain (`assets/`, `investments/`, `planning/`, `insights/`, `transactions/`, `imports/`, `catalogs/`, `credit/`, `onboarding/`), pemecahan `shell.css`, serta pemisahan modul ekspor (`csv`/`xlsx`/`pdf`/`workbook-migration`) dan repositori aset (`asset-admin-sync`/`asset-detail`).
+
 ## Tahap 7 — Kesiapan Produksi, Ekspor Multi-Format & Impor Data
 - **Ekspor Laporan Multi-Format**: Penambahan tombol ekspor langsung pada tabel Transaksi, Aset, Investasi, dan Perencanaan, serta halaman pusat ekspor (`/settings/data`) yang mendukung format **PDF e-Statement (`.pdf`)**, **Excel Workbook (`.xlsx`)**, **CSV (`.csv`)**, dan **Snapshot JSON**.
 - **Impor Riwayat Transaksi**: Penambahan alur impor file `.csv` dan buku kerja Excel (`.xlsx`) dengan fitur pemetaan akun/kategori, penyaringan baris, dan deteksi duplikasi otomatis.

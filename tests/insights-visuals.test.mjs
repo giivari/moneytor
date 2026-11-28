@@ -5,7 +5,7 @@ import {registerHooks} from 'node:module';
 import ts from 'typescript';
 
 registerHooks({resolve(specifier,context,next){
- if(specifier==='react'&&/\/(insights-carousel|insights-visuals|insights-disclosure|insights-detail-pair|use-insights-viewport)\.tsx?$/.test(context.parentURL??''))return {shortCircuit:true,url:'data:text/javascript,export const useState=(...args)=>globalThis.visualHarness.state(...args);export const useLayoutEffect=(...args)=>globalThis.visualHarness.effect(...args);export const useRef=(...args)=>globalThis.visualHarness.ref(...args);export const useId=()=>globalThis.visualHarness.id();export const useSyncExternalStore=()=>globalThis.visualHarness.mobile;'};
+ if(specifier==='react'&&(/\/(insights-carousel|insights-visuals|insights-disclosure|insights-detail-pair|use-insights-viewport)\.tsx?$/.test(context.parentURL??'')||/\/insights\/visuals\/[^/]+\.tsx?$/.test(context.parentURL??'')))return {shortCircuit:true,url:'data:text/javascript,export const useState=(...args)=>globalThis.visualHarness.state(...args);export const useLayoutEffect=(...args)=>globalThis.visualHarness.effect(...args);export const useRef=(...args)=>globalThis.visualHarness.ref(...args);export const useId=()=>globalThis.visualHarness.id();export const useSyncExternalStore=()=>globalThis.visualHarness.mobile;'};
  if(specifier.startsWith('@/')){const base=new URL('../src/'+specifier.slice(2),import.meta.url);return next(base.href+(fs.existsSync(new URL(base.href+'.tsx'))?'.tsx':'.ts'),context);}
  if(context.parentURL?.includes('/src/')&&specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier)){const base=new URL(specifier,context.parentURL);return next(base.href+(fs.existsSync(new URL(base.href+'.tsx'))?'.tsx':'.ts'),context);}
  return next(specifier,context);

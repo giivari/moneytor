@@ -419,44 +419,6 @@
   color: var(--subtle);
 }
 
-.mutasi-tab-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  box-shadow: var(--shadow-1);
-}
-
-.mutasi-tab-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line-soft);
-  margin-bottom: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.mutasi-tab-card-title {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  color: var(--ink);
-}
-
-.mutasi-tab-card-desc {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.mutasi-tab-card-body {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-}
-
 .mutasi-empty-state {
   text-align: center;
   padding: var(--space-6) var(--space-4);

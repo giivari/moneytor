@@ -18,6 +18,7 @@ export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
 function json(value: unknown, status = 200) { return NextResponse.json(value, { status, headers }); }
 export async function POST(request: NextRequest) {
+  let mutated = false;
   try {
     assertRequestOrigin(request);
     if (!await currentOwnerSession()) return json({ error: "Sesi berakhir." },401);
@@ -25,54 +26,55 @@ export async function POST(request: NextRequest) {
     const body = JSON.parse(await boundedBody(request)) as Record<string, unknown>;
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new AutomationError("Permintaan tidak valid.");
     const id = typeof body.id === "string" ? body.id : "";
+    const ok = (value: unknown, status = 200) => { if (status < 400) mutated = true; return json(value, status); };
     switch (body.action) {
       case "activity-review": {
         const result=await acknowledgeAutomationActivity(body.storage as Storage,id,typeof body.revision==='string'?body.revision:'',body.decision as ReviewDecision);
-        return json(result.stale?{...result,error:'Sumber atau hasil berubah. Muat ulang rincian dan tinjau revisi terbaru.'}:result,result.stale?409:200);
+        return ok(result.stale?{...result,error:'Sumber atau hasil berubah. Muat ulang rincian dan tinjau revisi terbaru.'}:result,result.stale?409:200);
       }
-      case "allocation-assess": return json(await assessAllocation(body.storage as AllocationStorage,id));
+      case "allocation-assess": return ok(await assessAllocation(body.storage as AllocationStorage,id));
       case "allocation-confirm": {
         const result = await confirmAllocation(id, (body.fees ?? {}) as Parameters<typeof confirmAllocation>[1]);
-        return json(result,result.stale ? 409 : result.failed ? 400 : 200);
+        return ok(result,result.stale ? 409 : result.failed ? 400 : 200);
       }
-      case "general-save": return json({ id: await saveGeneralRule(body.rule as GeneralRuleInput, id || undefined,
+      case "general-save": return ok({ id: await saveGeneralRule(body.rule as GeneralRuleInput, id || undefined,
         typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined) });
       case "general-pause": await setGeneralRuleStatus(id, "paused"); break;
       case "general-resume": case "general-restore": await setGeneralRuleStatus(id, "active"); break;
       case "general-archive": await setGeneralRuleStatus(id, "archived"); break;
       case "general-skip": await skipGeneralInstance(id); break;
-      case "general-post": return json({ id: await confirmGeneralInstance(id, typeof body.amountMinor === "string" ? body.amountMinor : undefined) });
-      case "general-reconcile": return json(await reconcileGeneralAutomation());
-      case "category-save": return json({ id: await saveAutomationCategory(body.name as string, id || undefined) });
+      case "general-post": return ok({ id: await confirmGeneralInstance(id, typeof body.amountMinor === "string" ? body.amountMinor : undefined) });
+      case "general-reconcile": return ok(await reconcileGeneralAutomation());
+      case "category-save": return ok({ id: await saveAutomationCategory(body.name as string, id || undefined) });
       case "category-archive": await setAutomationCategoryStatus(id, "archived"); break;
       case "category-restore": await setAutomationCategoryStatus(id, "active"); break;
-      case "event-save": return json({id:await saveIncomeEventRule(body.rule as IncomeEventRuleInput,id || undefined,
+      case "event-save": return ok({id:await saveIncomeEventRule(body.rule as IncomeEventRuleInput,id || undefined,
         typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined)});
       case "event-pause": await setIncomeEventRuleStatus(id,"paused"); break;
       case "event-resume": await setIncomeEventRuleStatus(id,"active"); break;
       case "event-archive": await setIncomeEventRuleStatus(id,"archived"); break;
       case "event-restore": await setIncomeEventRuleStatus(id,"active"); break;
       case "event-skip": await skipIncomeEvent(id); break;
-      case "event-post": return json({id:await postIncomeEvent(id)});
-      case "event-reconcile": return json(await reconcileIncomeEvents());
-      case "save": return json({ id: await saveRule(body.rule as RuleInput, id || undefined,
+      case "event-post": return ok({id:await postIncomeEvent(id)});
+      case "event-reconcile": return ok(await reconcileIncomeEvents());
+      case "save": return ok({ id: await saveRule(body.rule as RuleInput, id || undefined,
         typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined) });
       case "pause": await setRuleStatus(id,"paused"); break;
       case "resume": await setRuleStatus(id,"active"); break;
       case "archive": await setRuleStatus(id,"archived"); break;
       case "restore": await setRuleStatus(id,"active"); break;
       case "skip": await skipOccurrence(id); break;
-      case "post": return json({ id: await processOccurrence(id,typeof body.amountMinor === "string" ? body.amountMinor : undefined) });
+      case "post": return ok({ id: await processOccurrence(id,typeof body.amountMinor === "string" ? body.amountMinor : undefined) });
       case "void": await voidOccurrence(id); break;
-      case "reconcile": return json(await reconcileAutomation());
-      case "reconcile-all": return json(await reconcileAllAutomation());
+      case "reconcile": return ok(await reconcileAutomation());
+      case "reconcile-all": return ok(await reconcileAllAutomation());
       default: return json({ error: "Tindakan tidak tersedia." },404);
     }
-    return json({ ok:true });
+    return ok({ ok:true });
   } catch (error) {
     return json({ error: error instanceof AutomationReviewError || error instanceof AllocationError || error instanceof AutomationError || error instanceof IncomeEventError || error instanceof ComposableError ? error.message : "Perubahan otomatisasi gagal. Periksa data dan coba lagi." },400);
   } finally {
-    // Mutations change what automation must reconcile; the next page navigation must not be throttled away.
-    resetReconcileThrottle();
+    // Only reset reconcile throttle when a mutation succeeded, never on rejected/unauthenticated requests.
+    if (mutated) resetReconcileThrottle();
   }
 }

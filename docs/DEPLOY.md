@@ -9,7 +9,7 @@ diterapkan bila variabel `DATABASE_URL` disetel pada environment build Vercel.
 ## 2. Urutan Penerapan
 1. **Branch Staging**: Buat branch Neon baru dari produksi (mis. `staging-redesign`).
 2. **Konfigurasi Preview**: Pasang `DATABASE_URL` Preview Vercel ke branch staging (bukan produksi).
-3. **Push Cabang Fitur**: Push branch memicu build preview dan migrasi 015–020 otomatis ke staging.
+3. **Push Cabang Fitur**: Push branch memicu build preview dan migrasi tertunda (saat ini hingga 025) otomatis ke staging.
 4. **SQL Pemetaan Staging**: Eksekusi `local-data/mapping.sql` secara manual ke staging.
 5. **Uji Preview**: Verifikasi Beranda, Mutasi, Aset, Kredit, Analitik, dan Katalog pada branch staging.
 6. **Cadangan Produksi**: Buat branch Neon cadangan dari produksi tepat sebelum merge ke `main`.
@@ -20,7 +20,7 @@ diterapkan bila variabel `DATABASE_URL` disetel pada environment build Vercel.
 ## 3. Aturan Pemetaan Kategori (`local-data/mapping.sql`)
 Kueri pemetaan tersimpan di `local-data/mapping.sql` (lokal, diabaikan git):
 1. **Pratinjau Wajib 8 Baris**: Bagian pratinjau wajib menghasilkan tepat 8 baris sebelum update.
-2. **Urutan Eksekusi**: Penerapan hanya boleh dijalankan setelah migrasi 015–020 selesai.
+2. **Urutan Eksekusi**: Penerapan hanya boleh dijalankan setelah migrasi katalog (015–020) dan seluruh migrasi aktif hingga 025 selesai.
 3. **Integritas Relasi**: Nilai `parent_id` terkunci setelah terisi agar hierarki katalog konsisten.
 
 ## 4. Harga Pasar Otomatis (Vercel Cron)

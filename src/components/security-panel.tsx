@@ -5,6 +5,7 @@ import { useListSort } from "./use-list-sort";
 import { ListSortControl } from "./list-sort-control";
 
 import { useEffect, useRef, useState } from "react";
+import { formatDateId } from "@/lib/format/date";
 import { AppLink as Link } from "@/components/app-link";
 import { ArrowClockwise, CheckCircle, Devices, Key, Lifebuoy, Plus, SignOut, Trash, WarningCircle } from "@phosphor-icons/react";
 import { authRequest, registerPasskey, RecoveryCodes } from "./auth-panel";
@@ -90,7 +91,7 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
         <div className="security-group-heading"><div><h3 id="passkey-title">Passkeys</h3><p>Kunci yang dapat membuka moneytor.</p></div><span className="security-count">{overview.credentials.length} aktif</span></div>
         <ListSortControl {...credentialSort} /><ul className="credential-list">{sortTemporal(overview.credentials, credentialSort.direction, item => item.createdAt, item => item.id).map(item => <li key={item.id}>
           <span className="credential-icon"><Key size={20} aria-hidden="true" /></span>
-          <div className="credential-details"><strong>{item.label}</strong><small>Ditambahkan {new Date(item.createdAt).toLocaleDateString("id-ID", { timeZone: "UTC" })}</small></div>
+          <div className="credential-details"><strong>{item.label}</strong><small>Ditambahkan {formatDateId(item.createdAt)}</small></div>
           <button type="button" className="security-button security-button-danger" disabled={busy || overview.credentials.length <= 1} title={overview.credentials.length <= 1 ? "Passkey terakhir tidak dapat dicabut" : undefined} onClick={event => ask({ operation: "revoke", body: { id: item.id }, title: `Cabut passkey “${item.label}”?`, description: "Passkey ini tidak dapat dipakai lagi. Sesi yang dibuat dengannya juga akan berakhir.", confirmLabel: "Cabut passkey", tone: "danger" }, event.currentTarget)}><Trash size={17} aria-hidden="true" />Cabut passkey</button>
         </li>)}</ul>
         <p className="security-help">Passkey terakhir dilindungi. Tambahkan cadangan sebelum mencabutnya.</p>

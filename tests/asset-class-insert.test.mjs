@@ -30,3 +30,19 @@ test("jalur split bill atomik membuat akun piutang dengan kelas receivable, buka
   const text = await readFile(new URL("../src/lib/finance/split-bill-service.ts", import.meta.url), "utf8");
   assert.match(text, /assetClass:\s*"receivable"/);
 });
+
+test("syncAssetAdminAutomation memeriksa asset_class via isCreditAsset, bukan tag note isCreditFlagged", async () => {
+  const text = await readFile(new URL("../src/lib/repositories/asset-admin-sync.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(text, /isCreditFlagged/);
+  assert.match(text, /SELECT\s+id,\s*display_name,\s*note,\s*is_active,\s*asset_class\s+FROM\s+assets/);
+  assert.match(text, /isCreditAsset\(\{\s*assetClass:\s*assetRow\.asset_class\s*\}\)/);
+});
+
+test("komponen UI di src/components/ tidak mengimpor langsung dari @/lib/repositories/*", async () => {
+  const offenders = [];
+  for (const file of await sources(new URL("../src/components/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"))) {
+    const text = await readFile(file, "utf8");
+    if (/from\s+["']@\/lib\/repositories\//.test(text)) offenders.push(file);
+  }
+  assert.deepEqual(offenders, []);
+});

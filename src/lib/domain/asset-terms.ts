@@ -217,3 +217,36 @@ export function formatInterestCycleLabel(cycle: InterestCycle, day: number): str
   return day === 0 ? "Bulanan (akhir bulan)" : `Bulanan (tgl ${day})`;
 }
 
+export type AssetCarrySummary = Readonly<{
+  totalBalanceMinor: bigint;
+  totalEstInterestMinor: bigint;
+  totalAdminMinor: bigint;
+  netMonthlyCarryMinor: bigint;
+}>;
+
+/** Aggregates regular account balances, estimated monthly net interest, and monthly admin fees for one currency. */
+export function summarizeAssetCarry(
+  assets: readonly { currency: string; balanceMinor: string; note: string | null }[],
+  currency: string,
+): AssetCarrySummary {
+  let totalBalanceMinor = 0n;
+  let totalEstInterestMinor = 0n;
+  let totalAdminMinor = 0n;
+  for (const asset of assets) {
+    if (asset.currency !== currency) continue;
+    const balance = BigInt(asset.balanceMinor);
+    totalBalanceMinor += balance;
+    const terms = parseAssetTerms(asset.note);
+    if (terms.interestRateBps > 0) {
+      totalEstInterestMinor += estimateAssetMonthlyYield(balance, terms).netInterestMonthlyMinor;
+    }
+    totalAdminMinor += terms.adminFeeMinor;
+  }
+  return {
+    totalBalanceMinor,
+    totalEstInterestMinor,
+    totalAdminMinor,
+    netMonthlyCarryMinor: totalEstInterestMinor - totalAdminMinor,
+  };
+}
+

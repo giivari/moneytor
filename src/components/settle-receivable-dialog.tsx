@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { X } from "@phosphor-icons/react";
 import { CompactChoice } from "./compact-choice";
 import { useFinanceFeedback, useMutationPending } from "./finance-feedback";
-import { useFinanceDialog, useFinanceOptions } from "./finance-form-hooks";
+import { useFinanceOptions } from "./finance-form-hooks";
 import { LoadingIndicator } from "./loading-indicator";
+import { ModalDialog } from "./modal-dialog";
 import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
 import { planReceivableSettlement, type SettlementMode } from "@/lib/domain/receivable-settlement";
 import { financeRequest } from "@/lib/finance/client";
@@ -26,25 +26,9 @@ export function SettleReceivableDialog({ receivableAssetId, assets, onClose }: {
   const receivable = all?.find((item) => item.id === receivableAssetId);
   return receivable
     ? <SettleForm receivable={receivable} assets={all ?? []} onClose={onClose} />
-    : <SettleShell title="Terima pelunasan" onClose={onClose}>
+    : <ModalDialog title="Terima pelunasan" eyebrow="PELUNASAN PIUTANG & TALANGAN" titleId="settle-receivable-title" onClose={onClose}>
         {() => optionsError ? <p className="finance-error" role="alert">{optionsError}</p> : <LoadingIndicator>Memuat akun…</LoadingIndicator>}
-      </SettleShell>;
-}
-
-function SettleShell({ title, onClose, pending = false, children }: { title: string; onClose: () => void; pending?: boolean; children: (close: () => void) => React.ReactNode }) {
-  const dialog = useFinanceDialog(onClose);
-  return (
-    <dialog ref={dialog} className="finance-dialog" aria-labelledby="settle-receivable-title" onCancel={(event) => { if (pending) event.preventDefault(); }}>
-      <div className="dialog-heading">
-        <div>
-          <span className="eyebrow">PELUNASAN PIUTANG &amp; TALANGAN</span>
-          <h2 id="settle-receivable-title">{title}</h2>
-        </div>
-        <button type="button" className="icon-button" aria-label="Tutup" disabled={pending} onClick={() => dialog.current?.close()}><X size={20} /></button>
-      </div>
-      {children(() => dialog.current?.close())}
-    </dialog>
-  );
+      </ModalDialog>;
 }
 
 function SettleForm({ receivable, assets, onClose }: { receivable: FinanceAsset; assets: FinanceAsset[]; onClose: () => void }) {
@@ -90,7 +74,7 @@ function SettleForm({ receivable, assets, onClose }: { receivable: FinanceAsset;
   }
 
   return (
-    <SettleShell title={`Terima pelunasan ${receivable.displayName}`} onClose={onClose} pending={pending}>
+    <ModalDialog title={`Terima pelunasan ${receivable.displayName}`} eyebrow="PELUNASAN PIUTANG & TALANGAN" titleId="settle-receivable-title" onClose={onClose} pending={pending}>
       {(close) => remainingMinor <= 0n ? (
         <p className="finance-error" role="alert">Piutang ini tidak memiliki sisa saldo untuk dilunasi.</p>
       ) : !destinations.length ? (
@@ -140,6 +124,6 @@ function SettleForm({ receivable, assets, onClose }: { receivable: FinanceAsset;
           </fieldset>
         </form>
       )}
-    </SettleShell>
+    </ModalDialog>
   );
 }

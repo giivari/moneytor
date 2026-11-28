@@ -1,13 +1,27 @@
 export type CurrencyOption = { code: string; minorUnitExponent: number };
 
+const idNumberFormatter = new Intl.NumberFormat("id-ID");
+
 export function formatMinor(value: string | bigint, currency: string, exponent = 0): string {
   const amount = BigInt(value);
   const negative = amount < 0n;
   const absolute = negative ? -amount : amount;
   const scale = 10n ** BigInt(exponent);
-  const whole = new Intl.NumberFormat("id-ID").format(absolute / scale);
+  const whole = idNumberFormatter.format(absolute / scale);
   const fraction = exponent ? `,${(absolute % scale).toString().padStart(exponent, "0")}` : "";
   return `${negative ? "−" : ""}${currency === "IDR" ? "Rp" : currency + " "}${whole}${fraction}`;
+}
+
+export function formatSignedMinor(value: string | bigint, currency: string, exponent = 0): string {
+  const amount = BigInt(value);
+  if (amount > 0n) return `+${formatMinor(amount, currency, exponent)}`;
+  if (amount < 0n) return `−${formatMinor(-amount, currency, exponent)}`;
+  return formatMinor(0n, currency, exponent);
+}
+
+export function shortRefCode(prefix: string, id: string): string {
+  const clean = id.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  return `${prefix}-${clean.slice(0, 4)}-${clean.slice(-4)}`;
 }
 
 export function inputToMinor(raw: string, exponent: number): string {

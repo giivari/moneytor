@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import type { IconProps } from "@phosphor-icons/react";
+import { formatMonthLabelId, formatShortDateId } from "@/lib/format/date";
 import { FinancialAmount } from "./financial-amount";
 import { ICON_SM } from "./icon-size";
 
@@ -7,9 +8,9 @@ import { ICON_SM } from "./icon-size";
 
 export type Tone = "positive" | "negative" | "";
 export const toneOf = (value: bigint): Tone => (value < 0n ? "negative" : "");
-export const shortDate = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00+07:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
+export const shortDate = (iso: string) => formatShortDateId(iso.slice(0, 10));
 /** "2027-02" -> "Feb 2027" */
-export const monthLabel = (period: string) => new Date(`${period}-01T00:00:00+07:00`).toLocaleDateString("id-ID", { month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
+export const monthLabel = (period: string) => formatMonthLabelId(period);
 
 export function Amount({ value, level = "row", tone = "" }: { value: string; level?: "summary" | "entity" | "row" | "supporting"; tone?: Tone }) {
   return <FinancialAmount value={value} level={level} className={`ui-amount${tone ? ` pnl-${tone}` : ""}`} />;

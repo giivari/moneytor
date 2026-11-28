@@ -190,7 +190,7 @@ test('responsive contracts: container-driven KPI and column grids, no hidden mod
  assert.match(css,/home-recent-copy strong \{[^}]*-webkit-line-clamp: 2/);
  assert.match(css,/home-recent-copy small \{[^}]*text-overflow: ellipsis; white-space: nowrap/);
  assert.match(ui,/\.ui-row-copy small \{[^}]*text-overflow: ellipsis; white-space: nowrap/);
- assert.match(source('src/app/shell.css'),/\.main-content \{ padding: var\(--space-4\) var\(--space-4\) var\(--dock-clearance\)/);
+ assert.match(source('src/app/shell-nav.css'),/\.main-content \{ padding: var\(--space-4\) var\(--space-4\) var\(--dock-clearance\)/);
  assert.doesNotMatch(html(fixture()),/home-desktop-only/);
  let hides=false;
  for (const parsed of [sheet, postcss.parse(ui)]) parsed.walkDecls('display', decl => { if (decl.value==='none' && /(home|ui)-(investments|accounts|recent|due|kpi)(?![-\w])/.test(decl.parent.selector)) hides=true; });
@@ -253,7 +253,7 @@ test('Home reuses real P6A trend/category report with visible scope and exact, i
 });
 
 test('shared foundations retain readable type and control targets without masking money overflow', () => {
- const tokens=source('src/app/tokens.css'), typography=source('src/app/typography.css'), shell=source('src/app/shell.css');
+ const tokens=source('src/app/tokens.css'), typography=source('src/app/typography.css'), shell=source('src/app/shell-nav.css');
  assert.equal((tokens.match(/^:root \{/gm)||[]).length,1);
  assert.match(tokens,/--content-max-width: 1680px/);
  assert.match(tokens,/--control-target: 44px/);

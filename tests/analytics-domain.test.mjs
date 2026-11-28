@@ -72,3 +72,50 @@ test('refund mengurangi pengeluaran, borrow bukan pemasukan, adjustment terpisah
   assert.equal(adj.adjustmentInMinor,'700');assert.equal(adj.incomeMinor,'0');assert.equal(adj.netMinor,'0');
   assert.equal(financialAmounts('adjustment','700','0','out').adjustmentOutMinor,'700');
 });
+test('computeCashflowMetrics preserves negative net spending (refund > expense) in netCashFlow and savingsRateBps', async () => {
+  const { computeCashflowMetrics } = await import('../src/lib/analytics/cashflow-metrics.ts');
+  const m = computeCashflowMetrics({
+    summary: { incomeMinor: '1000000', spendingMinor: '-290000', transferFeesMinor: '10000', expenseCount: '2' },
+    flows: { purchasePrincipalMinor: '100000', saleProceedsMinor: '0', feesMinor: '5000' },
+    daysElapsed: 10n,
+  });
+  assert.equal(m.rawOpSpending, -290000n);
+  assert.equal(m.displayOpSpending, 0n);
+  assert.equal(m.totalOutflow, 105000n);
+  assert.equal(m.netCashFlow, 1185000n); // 1_000_000 - (-290_000) - 105_000
+  assert.equal(m.savingsRateBps, '12900'); // (1_000_000 - (-290_000)) / 1_000_000 = 129%
+  assert.equal(m.expenseRatioBps, '0');
+  assert.equal(m.avgExpenseMinor, 0n); // never negative when refund exceeds expense
+  const normal = computeCashflowMetrics({
+    summary: { incomeMinor: '1000000', spendingMinor: '410000', transferFeesMinor: '10000', expenseCount: '4' },
+    daysElapsed: 10n,
+  });
+  assert.equal(normal.netCashFlow, 590000n);
+  assert.equal(normal.savingsRateBps, '5900');
+  assert.equal(normal.expenseRatioBps, '4100');
+  assert.equal(normal.avgExpenseMinor, 100000n);
+});
+test('computeFinancialHealthRatios & computeReconciliationBridge compute exact bigint metrics', async () => {
+  const { computeFinancialHealthRatios, computeReconciliationBridge } = await import('../src/lib/analytics/cashflow-metrics.ts');
+  const ratios = computeFinancialHealthRatios({
+    opIncome: 10_000_000n,
+    dailyBurnMinor: 200_000n,
+    liquidMinor: 20_000_000n,
+    totalCreditUnpaid: 2_500_000n,
+    currentCycleBills: 1_000_000n,
+    nextCycleBills: 500_000n,
+  });
+  assert.equal(ratios.runwayDays, 100n);
+  assert.equal(ratios.totalDebt, 2_500_000n);
+  assert.equal(ratios.debtToIncomeBps, 2500n);
+  assert.equal(ratios.debtToLiquidBps, 1250n);
+  assert.equal(ratios.cashCoverageBps, 80000n);
+
+  const bridge = computeReconciliationBridge(
+    { incomeMinor: '5000000', spendingMinor: '2000000', netMinor: '3000000', transferPrincipalMinor: '1000000', debtBorrowedMinor: '500000', debtRepaidMinor: '300000' },
+    { purchasePrincipalMinor: '1000000', saleProceedsMinor: '200000', feesMinor: '10000' },
+  );
+  assert.equal(bridge.totalKasMasukBruto, 6_700_000n);
+  assert.equal(bridge.totalKasKeluarBruto, 4_310_000n);
+  assert.equal(bridge.selisihKasRekening, 2_390_000n);
+});

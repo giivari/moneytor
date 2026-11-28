@@ -1,7 +1,8 @@
 import { AppLink as Link } from "./app-link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import type { FinanceActivity, FinanceAsset } from "@/lib/finance/types";
-import { formatMinor } from "@/lib/finance/format";
+import { formatMinor, shortRefCode } from "@/lib/finance/format";
+import { activityGrossTotalMinor, isFlowActivityKind } from "@/lib/domain/activity-totals";
 import { computeCreditBills, isReceivableAsset } from "@/lib/domain/credit";
 import { installmentContracts, type CreditStatus } from "@/lib/domain/credit-overview";
 import { formatBpsRate, parseAssetTerms } from "@/lib/domain/asset-terms";
@@ -33,20 +34,14 @@ const activityKindTone: Record<FinanceActivity["kind"], "positive" | "negative" 
 };
 
 export function activityParts(item: FinanceActivity) {
-  const isFlow = item.kind === "transfer" || item.kind === "borrow" || item.kind === "repay";
-  const charges = item.charges.reduce((sum, charge) => sum + BigInt(charge.amountMinor), 0n);
-  const total = isFlow ? BigInt(item.baseAmountMinor) : BigInt(item.baseAmountMinor) + charges;
+  const isFlow = isFlowActivityKind(item.kind);
+  const total = isFlow ? BigInt(item.baseAmountMinor) : activityGrossTotalMinor(item);
   const sign = item.kind === "expense" ? "−" : item.kind === "income" ? "+" : "";
   const kind = activityKindLabels[item.kind];
   const accounts = item.sourceName && item.destinationName
     ? `${item.sourceName} → ${item.destinationName}`
     : (item.sourceName || item.destinationName || "");
   return { total, sign, kind, accounts };
-}
-
-function shortRefCode(prefix: string, id: string) {
-  const clean = id.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-  return `${prefix}-${clean.slice(0, 4)}-${clean.slice(-4)}`;
 }
 
 export function ActivityDetail({ item }: { item: FinanceActivity }) {

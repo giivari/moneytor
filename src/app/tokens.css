@@ -64,6 +64,16 @@
   --accent-planning: #107c41;
   --accent-insights: #9e3600;
 
+  /* Chart series (SVG composition & trend) */
+  --chart-series-1: #526f99;
+  --chart-series-2: #6c5b98;
+  --chart-series-3: #357c85;
+  --chart-series-4: #8c6943;
+  --chart-series-5: #747b86;
+  --chart-series-6: #44535f;
+  --chart-muted: #94a3b1;
+  --chart-track: #e8edf1;
+
   /* Typography */
   --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --text-xs: 12px;
@@ -216,6 +226,16 @@ html[data-theme="dark"] {
   --accent-investments: #4ba3f5;
   --accent-planning: #54b07b;
   --accent-insights: #f59f42;
+
+  /* Chart series dark */
+  --chart-series-1: #7da1d4;
+  --chart-series-2: #a592d6;
+  --chart-series-3: #56b3be;
+  --chart-series-4: #c99d6b;
+  --chart-series-5: #9aa3b0;
+  --chart-series-6: #768896;
+  --chart-muted: #7a8694;
+  --chart-track: #333840;
 
   --shadow-1: 0 1px 3px rgb(0 0 0 / 28%);
   --shadow-2: 0 4px 16px rgb(0 0 0 / 40%);

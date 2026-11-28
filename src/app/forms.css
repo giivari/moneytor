@@ -275,3 +275,11 @@
 .transaction-step-group h3 { margin: var(--space-4) 0 0; color: var(--ink-soft); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
 .transaction-step-group h3 span { color: var(--subtle); font-weight: var(--weight-regular); }
 .transaction-kind-summary .text-link { min-height: var(--control-md); padding: 0 var(--space-2); border: 0; background: transparent; font-family: inherit; font-size: inherit; cursor: pointer; }
+
+/* Dialog primitives shared by editors */
+.dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

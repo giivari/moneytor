@@ -1,0 +1,79 @@
+/* Fixed bottom Excel-style StatusBar */
+.excel-status-bar {
+  position: fixed;
+  inset: auto 0 0 var(--rail-width);
+  z-index: var(--z-header);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control-md);
+  margin: 0;
+  padding: var(--space-1) var(--page-gutter);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  user-select: all;
+}
+.status-bar-left {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.status-bar-divider {
+  color: var(--line-strong);
+}
+.status-bar-bold {
+  font-weight: var(--weight-semibold);
+  color: var(--ink);
+}
+.status-bar-in {
+  font-weight: var(--weight-semibold);
+  color: var(--positive);
+}
+.status-bar-out {
+  font-weight: var(--weight-semibold);
+  color: var(--negative);
+}
+.status-bar-right {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--primary);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  flex: none;
+}
+.status-bar-calc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.status-bar-icon {
+  flex: none;
+}
+@media (max-width: 1279px) {
+  .excel-status-bar {
+    inset-inline-start: var(--rail-width-collapsed);
+  }
+}
+@media (min-width: 1280px) {
+  .app-shell[data-inspector="open"] .excel-status-bar {
+    inset-inline-end: var(--inspector-width);
+  }
+}
+
+@media (max-width: 767px) {
+  .status-bar-desktop-only {
+    display: none;
+  }
+  .excel-status-bar {
+    display: none;
+  }
+}

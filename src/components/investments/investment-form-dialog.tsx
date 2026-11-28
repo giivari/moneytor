@@ -1,0 +1,122 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { X } from "@phosphor-icons/react";
+import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
+import { investmentWorkflow } from "@/lib/investments/workflow";
+import { replayPosition, tradeCash } from "@/lib/investments/math";
+import { formatInvestmentPrice, formatQuantity } from "@/lib/investments/display";
+import type { TradeDraft } from "@/lib/investments/types";
+import { useFinanceDialog } from "../finance-form-hooks";
+import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
+import { LoadingIndicator } from "../loading-indicator";
+import { OpeningHistory } from "./opening-history";
+import { decimalInput, investmentRequest as request, localDate, type FormMode, type FormState, type Workspace } from "./investment-shared";
+
+export function InvestmentForm({ workspace, state, onClose }: { workspace: Workspace; state: FormState; onClose: () => void }) {
+  const { snapshot, assets, providers, currencies } = workspace;
+  const { refresh, notify } = useFinanceFeedback();
+  const dialog = useFinanceDialog(onClose);
+  const { pending, begin, finish } = useMutationPending();
+  const [error, setError] = useState("");
+  const replay = useRef<{ payload: string; key: string } | null>(null);
+  const initial = state.trade;
+  const defaultPortfolio = state.instrumentId
+    ? snapshot.portfolios.find((p) => p.isActive && p.currency === snapshot.instruments.find((i) => i.id === state.instrumentId)?.currency)
+    : investmentWorkflow(snapshot, assets.map((asset) => asset.currency)).portfolio;
+  const [kind, setKind] = useState<"buy" | "sell">(initial?.kind ?? state.kind ?? "buy");
+  const [portfolioId, setPortfolioId] = useState(initial?.portfolioId ?? state.portfolioId ?? defaultPortfolio?.id ?? "");
+  const portfolio = snapshot.portfolios.find((p) => p.id === portfolioId);
+  const [instrumentId, setInstrumentId] = useState(initial?.instrumentId ?? state.instrumentId ?? snapshot.instruments.find((i) => i.isActive && i.currency === portfolio?.currency)?.id ?? "");
+  const instrument = snapshot.instruments.find((i) => i.id === instrumentId);
+  const [currency, setCurrency] = useState(portfolio?.currency ?? currencies[0]?.code ?? "IDR");
+  const currentCurrency = ["trade", "opening", "opening-correct"].includes(state.mode) ? portfolio?.currency ?? currency : ["price", "price-correct"].includes(state.mode) ? instrument?.currency ?? currency : currency;
+  const exponent = currencies.find((c) => c.code === currentCurrency)?.exponent ?? 0;
+  const [displayName, setDisplayName] = useState(state.rename?.displayName ?? "");
+  const [providerId, setProviderId] = useState("");
+  const [typeId, setTypeId] = useState(snapshot.instrumentTypes.find((t) => t.isActive)?.id ?? "");
+  const [symbol, setSymbol] = useState(state.rename?.symbol ?? "");
+  const [market, setMarket] = useState(state.rename?.market ?? "");
+  const [priceSymbol, setPriceSymbol] = useState(state.rename?.priceSymbol ?? "");
+  const [quantity, setQuantity] = useState(state.opening?.quantity ?? initial?.quantity ?? "");
+  const [unitPrice, setUnitPrice] = useState(state.price?.price ?? initial?.unitPrice ?? "");
+  const [costBasis, setCostBasis] = useState(state.opening ? minorToInput(state.opening.costBasisMinor, exponent) : "");
+  const [fee, setFee] = useState(initial ? minorToInput(initial.feeMinor, exponent) : "0");
+  const [cashAssetId, setCashAssetId] = useState(initial?.cashAssetId ?? "");
+  const [occurredAt, setOccurredAt] = useState(localDate(state.price?.asOf ?? initial?.occurredAt));
+  const [note, setNote] = useState(initial?.note ?? "");
+  const holding = snapshot.holdings.find((h) => h.portfolioId === portfolioId && h.instrumentId === instrumentId);
+  const titles: Record<FormMode, string> = { portfolio: "Portofolio baru", instrument: "Instrumen baru", type: "Jenis instrumen baru", opening: "Investasi yang sudah dimiliki", "opening-correct": "Koreksi posisi awal", trade: initial ? "Koreksi transaksi investasi" : "Catat beli / jual", price: "Harga pasar manual", "price-correct": "Koreksi harga manual", rename: state.rename?.kind === "instrument" ? "Ubah instrumen" : "Ubah nama" };
+  let preview: { gross: bigint; fee: bigint; cash: bigint } | null = null;
+  if (state.mode === "trade") try { preview = tradeCash(kind, decimalInput(quantity), decimalInput(unitPrice), inputToMinor(fee || "0", exponent), exponent); } catch { /* Incomplete input is expected while typing. */ }
+  let openingPreview: ReturnType<typeof replayPosition> | null = null;
+  let openingPreviewError = "";
+  if (state.mode === "opening-correct" && state.opening) try {
+    const candidate = { quantity: decimalInput(quantity), costBasisMinor: inputToMinor(costBasis, exponent), occurredAt: state.opening.occurredAt };
+    const events = snapshot.trades.filter((trade) => trade.status === "posted" && trade.portfolioId === state.opening!.portfolioId && trade.instrumentId === state.opening!.instrumentId)
+      .map((trade) => ({ id: trade.id, kind: trade.kind, quantity: trade.quantity, grossMinor: trade.grossMinor, feeMinor: trade.feeMinor, occurredAt: trade.occurredAt, order: trade.order }));
+    openingPreview = replayPosition(candidate, events, exponent);
+  } catch (cause) { openingPreviewError = cause instanceof Error ? cause.message : "Pratinjau belum tersedia."; }
+  async function save(event: React.FormEvent) {
+    event.preventDefault(); if (!begin()) return; setError("");
+    try {
+      let operation: string = state.mode;
+      let body: Record<string, unknown>;
+      const instant = () => new Date(occurredAt).toISOString();
+      if (state.mode === "portfolio") { operation = "portfolio-create"; body = { displayName, currency, providerId: providerId || undefined, note }; }
+      else if (state.mode === "instrument") { operation = "instrument-create"; body = { displayName, currency, typeId, symbol, market, priceSymbol }; }
+      else if (state.mode === "type") { operation = "type-create"; body = { displayName }; }
+      else if (state.mode === "rename") { body = state.rename?.kind === "instrument" ? { ...state.rename, displayName, symbol, market, priceSymbol } : { ...state.rename, displayName }; }
+      else if (state.mode === "opening") { body = { draft: { portfolioId, instrumentId, quantity: decimalInput(quantity), costBasisMinor: inputToMinor(costBasis, exponent), occurredAt: instant(), initialPrice: unitPrice ? decimalInput(unitPrice) : undefined } }; }
+      else if (state.mode === "opening-correct") { body = { draft: { openingId: state.opening!.id,
+        expectedQuantity: state.opening!.quantity, expectedCostBasisMinor: state.opening!.costBasisMinor,
+        quantity: decimalInput(quantity), costBasisMinor: inputToMinor(costBasis, exponent), note } }; }
+      else if (state.mode === "price-correct") { body = { id: state.price!.id, price: decimalInput(unitPrice) }; }
+      else if (state.mode === "price") { body = { draft: { instrumentId, price: decimalInput(unitPrice), asOf: instant() } }; }
+      else {
+        operation = initial ? "replace" : "trade";
+        const draft: TradeDraft = { kind, portfolioId, instrumentId, cashAssetId, quantity: decimalInput(quantity), unitPrice: decimalInput(unitPrice), feeMinor: inputToMinor(fee || "0", exponent), occurredAt: instant(), note };
+        body = { id: initial?.id, draft };
+      }
+      const payload = JSON.stringify({ operation, body });
+      if (replay.current?.payload !== payload) replay.current = { payload, key: crypto.randomUUID() };
+      await request(operation, { ...body, idempotencyKey: replay.current.key });
+      refresh(); notify(["price", "price-correct"].includes(state.mode) ? "Harga pasar berhasil disimpan." : state.mode === "trade" ? "Transaksi investasi berhasil disimpan." : "Data investasi berhasil disimpan."); onClose();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Perubahan gagal disimpan."); }
+    finally { finish(); }
+  }
+  const moneyField = (title: string, value: string, change: (value: string) => void, required = true) => <label className="field"><span>{title}</span><input inputMode="decimal" required={required} value={value} onChange={(e) => change(e.target.value)} placeholder="0" /></label>;
+  const providerHint = snapshot.providerConfigured
+    ? "Gunakan format penyedia (mis. coingecko:bitcoin, twelvedata:BBCA, atau simbol penyedia aktif) untuk memuat harga otomatis."
+    : "Referensi simbol untuk penyedia harga otomatis bila dikonfigurasi di server.";
+  return <dialog ref={dialog} className="finance-dialog investment-dialog" aria-labelledby="investment-form-title" onCancel={(e) => { if (pending) e.preventDefault(); }}>
+    <div className="dialog-heading"><div><span className="eyebrow">INVESTASI TERCATAT</span><h2 id="investment-form-title">{titles[state.mode]}</h2></div><button type="button" className="icon-button" disabled={pending} aria-label="Tutup" onClick={() => dialog.current?.close()}><X size={20} /></button></div>
+    <form onSubmit={save} aria-busy={pending}><fieldset className="finance-fieldset" disabled={pending}>
+      {["portfolio", "instrument", "type", "rename"].includes(state.mode) && <label className="field"><span>Nama</span><input autoFocus required maxLength={120} value={displayName} onChange={(e) => setDisplayName(e.target.value)} /></label>}
+      {state.mode === "instrument" && <p className="finance-hint">Instrumen adalah aset yang unit dan harganya Anda pantau, misalnya saham atau reksa dana.</p>}
+      {["portfolio", "instrument"].includes(state.mode) && <label className="field"><span>Mata uang</span><select value={currency} onChange={(e) => setCurrency(e.target.value)}>{currencies.map((c) => <option key={c.code}>{c.code}</option>)}</select></label>}
+      {state.mode === "portfolio" && <><label className="field"><span>Penyedia (opsional)</span><select value={providerId} onChange={(e) => setProviderId(e.target.value)}><option value="">Tanpa penyedia</option>{providers.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}</select></label><p className="finance-hint">Portofolio adalah tempat mengelompokkan investasi, misalnya akun broker. Saldo kas dicatat terpisah di Assets.</p></>}
+      {state.mode === "instrument" && <><label className="field"><span>Jenis instrumen</span><select value={typeId} onChange={(e) => setTypeId(e.target.value)}>{snapshot.instrumentTypes.filter((t) => t.isActive).map((t) => <option key={t.id} value={t.id}>{t.displayName}</option>)}</select></label><details className="investment-optional"><summary>Detail tambahan <span>opsional</span></summary><div className="field-grid"><label className="field"><span>Simbol / kode (opsional)</span><input maxLength={80} value={symbol} onChange={(e) => setSymbol(e.target.value)} /></label><label className="field"><span>Pasar (opsional)</span><input maxLength={80} value={market} onChange={(e) => setMarket(e.target.value)} /></label></div><label className="field"><span>Referensi penyedia harga (opsional)</span><input maxLength={120} value={priceSymbol} onChange={(e) => setPriceSymbol(e.target.value)} placeholder="mis. reksadana:RD1669, yahoo:BBCA.JK, coingecko:bitcoin, gold:gram" /></label><p className="finance-hint">{providerHint}</p></details></>}
+      {state.mode === "rename" && state.rename?.kind === "instrument" && <><div className="field-grid"><label className="field"><span>Simbol / kode (opsional)</span><input maxLength={80} value={symbol} onChange={(e) => setSymbol(e.target.value)} /></label><label className="field"><span>Pasar (opsional)</span><input maxLength={80} value={market} onChange={(e) => setMarket(e.target.value)} /></label></div><label className="field"><span>Referensi penyedia harga (opsional)</span><input maxLength={120} value={priceSymbol} onChange={(e) => setPriceSymbol(e.target.value)} placeholder="mis. reksadana:RD1669, yahoo:BBCA.JK, coingecko:bitcoin, gold:gram" /></label><p className="finance-hint">{providerHint}</p></>}
+      {state.mode === "trade" && <div className="field"><span>Jenis transaksi</span><div className="segmented investment-kind" data-kind={kind} role="group" aria-label="Beli atau jual">{(["buy", "sell"] as const).map((k) => <button type="button" key={k} aria-pressed={kind === k} className={kind === k ? "selected" : ""} onClick={() => setKind(k)}>{k === "buy" ? "Beli" : "Jual"}</button>)}</div></div>}
+      {state.mode === "trade" && <p className="finance-hint">Beli memindahkan kas menjadi unit investasi. Jual melepas unit dan mengembalikan hasil ke aset kas.</p>}
+      {["trade", "opening"].includes(state.mode) && <label className="field"><span>Portofolio</span><select required value={portfolioId} onChange={(e) => { setPortfolioId(e.target.value); setInstrumentId(""); setCashAssetId(""); }}><option value="">Pilih portofolio</option>{snapshot.portfolios.filter((p) => p.isActive).map((p) => <option key={p.id} value={p.id}>{p.displayName} · {p.currency}</option>)}</select></label>}
+      {["trade", "opening", "price"].includes(state.mode) && <label className="field"><span>Instrumen</span><select required value={instrumentId} onChange={(e) => setInstrumentId(e.target.value)}><option value="">Pilih instrumen</option>{snapshot.instruments.filter((i) => i.isActive && (state.mode === "price" || i.currency === portfolio?.currency)).map((i) => <option key={i.id} value={i.id}>{i.displayName} · {i.currency}</option>)}</select></label>}
+      {["trade", "opening"].includes(state.mode) && <>{moneyField("Jumlah unit", quantity, setQuantity)}{state.mode === "trade" && kind === "sell" && <p className="finance-hint">Tersedia saat ini: {formatQuantity(holding?.quantity ?? "0")} unit. Riwayat pada tanggal transaksi juga harus mencukupi.</p>}</>}
+      {state.mode === "opening" && <>{moneyField(`Total biaya pembelian dulu (${currentCurrency})`, costBasis, setCostBasis)}{moneyField(`Harga pasar awal (${currentCurrency}, opsional)`, unitPrice, setUnitPrice, false)}<p className="finance-hint">Posisi awal dipakai untuk investasi yang sudah Anda miliki, bukan pembelian baru. Tidak ada kas yang dipindahkan. Jangan catat nilai investasi ini lagi sebagai saldo kas.</p></>}
+      {state.mode === "opening-correct" && <><dl className="investment-preview"><div><dt>Posisi awal asli</dt><dd>{formatQuantity(state.opening!.originalQuantity)} unit · {formatMinor(state.opening!.originalCostBasisMinor, currentCurrency, exponent)}</dd></div><div><dt>Posisi awal saat ini</dt><dd>{formatQuantity(state.opening!.quantity)} unit · {formatMinor(state.opening!.costBasisMinor, currentCurrency, exponent)}</dd></div></dl>{moneyField("Jumlah unit yang benar", quantity, setQuantity)}{moneyField(`Biaya perolehan awal yang benar (${currentCurrency})`, costBasis, setCostBasis)}{openingPreview ? <dl className="investment-preview"><div><dt>Perkiraan unit sesudah koreksi</dt><dd>{formatQuantity(openingPreview.quantity)}</dd></div><div><dt>Perkiraan biaya perolehan tersisa</dt><dd>{formatMinor(openingPreview.costBasisMinor, currentCurrency, exponent)}</dd></div></dl> : openingPreviewError && <p className="finance-error" role="status">{openingPreviewError}</p>}<p className="finance-hint">Seluruh transaksi berikutnya akan diperiksa ulang. Kas dan harga pasar tidak berubah; posisi serta laba/rugi dapat berubah.</p><label className="field"><span>Alasan koreksi (opsional)</span><textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></label></>}
+      {state.mode === "opening-correct" && <OpeningHistory opening={state.opening!} currency={currentCurrency} exponent={exponent} />}
+      {["trade", "price", "price-correct"].includes(state.mode) && moneyField(`${state.mode === "trade" ? "Harga eksekusi" : "Harga pasar"} per unit (${currentCurrency})`, unitPrice, setUnitPrice)}
+      {state.mode === "price-correct" && <p className="finance-hint">Harga {formatInvestmentPrice(state.price!.price, currentCurrency, exponent)} pada {new Date(state.price!.asOf).toLocaleString("id-ID")} akan digantikan oleh catatan baru pada waktu yang sama. Versi lama tetap tersimpan. Transaksi dan biaya perolehan tidak berubah.</p>}
+      {state.mode === "trade" && <><label className="field"><span>{kind === "buy" ? "Aset kas pembayar" : "Aset kas penerima"}</span><select required value={cashAssetId} onChange={(e) => setCashAssetId(e.target.value)}><option value="">Pilih aset kas</option>{assets.filter((a) => a.currency === currentCurrency).map((a) => <option key={a.id} value={a.id}>{a.displayName} · {formatMinor(a.balanceMinor, a.currency, a.exponent)}</option>)}</select></label>{moneyField(`Biaya transaksi (${currentCurrency})`, fee, setFee)}
+        {preview && <dl className="investment-preview"><div><dt>{kind === "buy" ? "Nilai pembelian" : "Nilai penjualan"}</dt><dd>{formatMinor(preview.gross, currentCurrency, exponent)}</dd></div><div><dt>Biaya</dt><dd>{formatMinor(preview.fee, currentCurrency, exponent)}</dd></div><div><dt>{kind === "buy" ? "Total kas keluar" : "Kas diterima"}</dt><dd>{formatMinor(preview.cash, currentCurrency, exponent)}</dd></div></dl>}
+        <p className="finance-hint">Pokok {kind === "buy" ? "pembelian" : "penjualan"} bukan {kind === "buy" ? "pengeluaran" : "pemasukan"} biasa. Harga eksekusi tidak otomatis menjadi harga pasar.</p></>}
+      {state.mode === "trade" && <details className="investment-optional" open={Boolean(initial)}><summary>Waktu & catatan <span>opsional</span></summary><label className="field"><span>Waktu transaksi</span><input required type="datetime-local" value={occurredAt} onChange={(e) => setOccurredAt(e.target.value)} /></label><label className="field"><span>Catatan (opsional)</span><textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></label></details>}
+      {["opening", "price"].includes(state.mode) && <label className="field"><span>{["price", "price-correct"].includes(state.mode) ? "Harga per tanggal" : "Waktu pencatatan"}</span><input required type="datetime-local" value={occurredAt} onChange={(e) => setOccurredAt(e.target.value)} /></label>}
+      {state.mode === "portfolio" && <label className="field"><span>Catatan (opsional)</span><textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></label>}
+      {initial && <p className="finance-hint">Koreksi mempertahankan catatan lama dan memeriksa ulang semua transaksi berikutnya. Laba/rugi penjualan berikutnya dapat berubah.</p>}
+      {error && <p className="finance-error" role="alert">{error}</p>}
+      <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button><button className="button-primary" type="submit" disabled={pending || (state.mode === "opening-correct" && (!openingPreview || (quantity === state.opening?.quantity && inputToMinor(costBasis, exponent) === state.opening?.costBasisMinor)))} aria-busy={pending}>{pending ? <LoadingIndicator>{state.mode === "trade" ? "Mencatat transaksi..." : ["price", "price-correct"].includes(state.mode) ? "Menyimpan harga..." : "Menyimpan..."}</LoadingIndicator> : state.mode === "trade" ? "Catat transaksi" : "Simpan"}</button></div>
+    </fieldset></form>
+  </dialog>;
+}

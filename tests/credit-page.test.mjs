@@ -105,13 +105,14 @@ test('Bayar tagihan appears only on active cards with an open bill', () => {
 test('the editor accepts a preset and the card passes credit account, amount and a note', () => {
  const button=fs.readFileSync(new URL('src/components/pay-bill-button.tsx',root),'utf8');
  assert.match(button,/kind: "transfer", destinationId: assetId, amount: minorToInput\(amountMinor, exponent\)/);
- const editor=fs.readFileSync(new URL('src/components/transaction-editor.tsx',root),'utf8');
+ const editor=fs.readFileSync(new URL('src/components/transactions/editor/transaction-editor.tsx',root),'utf8');
  assert.match(editor,/preset\?: TransactionPreset/);
  assert.match(editor,/preset\?\.destinationId/);
 });
 
 test('Fase 3: pembuatan akun wajib memilih kelas, ubah kelas lewat asset-class-change, dan detail menampilkan jadwal cicilan serta activitySummary apa adanya', () => {
- const manager=fs.readFileSync(new URL('src/components/assets-manager.tsx',root),'utf8');
+ const assetsDir=new URL('src/components/assets/',root);
+ const manager=fs.readdirSync(assetsDir).filter((f)=>f.endsWith('.tsx')).map((f)=>fs.readFileSync(new URL(f,assetsDir),'utf8')).join('\n');
  assert.match(manager,/useState<AssetClass \| "">\(initial\?\.assetClass \?\? ""\)/);
  assert.match(manager,/Kelas akun wajib dipilih/);
  assert.match(manager,/financeRequest\("asset-class-change"/);
@@ -134,13 +135,15 @@ test('Fase 4: ringkasan piutang & utang menampilkan alur pelunasan (repay & teri
  assert.match(buttons,/kind: "repay", destinationId: assetId/);
  assert.match(buttons,/<SettleReceivableDialog receivableAssetId={assetId}/);
  assert.match(buttons,/kind: "refund", refundOfActivityId: activityId/);
- const txView=fs.readFileSync(new URL('src/components/transactions-view.tsx',root),'utf8');
+ const txDir=new URL('src/components/transactions/',root);
+ const txView=fs.readdirSync(txDir).filter((f)=>/\.tsx?$/.test(f)).map((f)=>fs.readFileSync(new URL(f,txDir),'utf8')).join('\n');
  assert.match(txView,/Catat refund/);
  assert.match(txView,/refundOfActivityId:\s*item\.id/);
 });
 
 test('Fase 6: katalog menampilkan pohon induk & anak, tambah anak & alias, nonaktifkan bawaan, ganti sifat category-nature, dan entri bawaan terkunci', () => {
- const manager=fs.readFileSync(new URL('src/components/catalog-manager.tsx',root),'utf8');
+ const catalogsDir=new URL('src/components/catalogs/',root);
+ const manager=fs.readdirSync(catalogsDir).filter((f)=>/\.tsx?$/.test(f)).map((f)=>fs.readFileSync(new URL(f,catalogsDir),'utf8')).join('\n');
  assert.match(manager,/renderCategoryTree/);
  assert.match(manager,/settings-catalog-tree/);
  assert.match(manager,/settings-catalog-children/);

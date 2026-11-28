@@ -2,7 +2,7 @@
 
 **moneytor** adalah aplikasi web pemantauan dan pencatatan keuangan pribadi (*single-owner*) yang dirancang untuk memberikan gambaran menyeluruh atas posisi aset, dana likuid, dana siap pakai (*spendable*), komitmen anggaran, portofolio investasi, hingga analitik arus kas secara akurat dan privat.
 
-Aplikasi ini dibangun menggunakan **Next.js (App Router)**, **React**, **TypeScript**, dan **PostgreSQL**, dengan sistem pencatatan buku besar (*double-entry ledger*) berbasis bilangan bulat eksak (`bigint`) serta autentikasi modern tanpa kata sandi menggunakan **WebAuthn Passkeys**.
+Aplikasi ini dibangun menggunakan **Next.js (App Router)**, **React**, **TypeScript**, dan **PostgreSQL**, dengan sistem pencatatan buku besar (*single-entry append-only ledger*) berbasis bilangan bulat eksak (`bigint`) serta autentikasi modern tanpa kata sandi menggunakan **WebAuthn Passkeys**.
 
 ---
 
@@ -13,7 +13,7 @@ Aplikasi ini dibangun menggunakan **Next.js (App Router)**, **React**, **TypeScr
 - Visualisasi tren arus kas dan daftar aktivitas transaksi terbaru yang adaptif untuk layar desktop maupun *mobile*.
 
 ### 2. Pencatatan Transaksi & Otomatisasi
-- Mendukung pencatatan **Pemasukan (*Income*)**, **Pengeluaran (*Expense*)**, dan **Transfer Antar-Rekening (*Transfer*)**.
+- Mendukung pencatatan 7 jenis aktivitas: **Pemasukan (*Income*)**, **Pengeluaran (*Expense*)**, **Transfer Antar-Rekening (*Transfer*)**, **Pinjaman (*Borrow*)**, **Pelunasan Kredit/Pinjaman (*Repay*)**, **Refund**, dan **Koreksi Saldo (*Adjustment*)**, serta **Split Bill / Talangan** atomik untuk 1–N teman.
 - Memisahkan nominal pokok transaksi dengan rincian biaya tambahan (seperti biaya admin bank, pajak, atau biaya layanan).
 - Menjaga keutuhan riwayat pencatatan (*audit trail*) melalui mekanisme koreksi (*supersede*) dan pembatalan (*void*) tanpa menghapus jejak mutasi secara paksa.
 - Mendukung **Otomatisasi Transaksi Terjadwal** (tagihan/pemasukan rutin) serta **Aturan Alokasi Otomatis** berbasis persentase saat pemasukan baru tercatat.
@@ -47,7 +47,7 @@ Aplikasi ini dibangun menggunakan **Next.js (App Router)**, **React**, **TypeScr
 
 ## Teknologi yang Digunakan
 
-- **Frontend & Framework**: Next.js 15 (App Router), React 19, TypeScript, CSS Modules / Custom Tokens, Phosphor Icons.
+- **Frontend & Framework**: Next.js 15 (App Router), React 19, TypeScript, CSS biasa + Custom Design Tokens (`tokens.css`, diawasi Stylelint), Phosphor Icons.
 - **Database & Penyimpanan**: PostgreSQL (`pg`) dengan skema migrasi terurut dan pengujian integritas transaksi.
 - **Keamanan**: `@simplewebauthn/server` & `@simplewebauthn/browser`, sesi terenkripsi `SHA-256` dengan cookie `HttpOnly` / `SameSite=Strict`.
 

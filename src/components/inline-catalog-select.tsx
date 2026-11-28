@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { financeRequest } from "@/lib/finance/client";
-import type { Catalog, CatalogRecord, CategoryNature } from "@/lib/repositories/catalogs";
+import type { Catalog, CatalogRecord, CategoryNature } from "@/lib/finance/types";
 import { useFinanceFeedback } from "./finance-feedback";
 import { LoadingIndicator } from "./loading-indicator";
 

@@ -1,8 +1,10 @@
+const idNumberFormatter = new Intl.NumberFormat("id-ID");
+
 /** Presentation only. The exact decimal string remains authoritative for calculations. */
 export function formatQuantity(raw: string): string {
   if (!/^-?\d+(?:\.\d{1,18})?$/.test(raw)) throw new Error("Invalid decimal display value");
   const [whole, fraction = ""] = raw.split(".");
-  const grouped = new Intl.NumberFormat("id-ID").format(BigInt(whole));
+  const grouped = idNumberFormatter.format(BigInt(whole));
   const digits = fraction.replace(/0+$/, "");
   return grouped + (digits ? `,${digits}` : "");
 }
@@ -18,7 +20,7 @@ export function formatInvestmentPrice(raw: string, currency: string, exponent: n
   while (precision < 18 && scaled > 0n && (scaled + 10n ** BigInt(18 - precision) / 2n) / 10n ** BigInt(18 - precision) === 0n) precision++;
   const divisor = 10n ** BigInt(18 - precision);
   const rounded = (scaled + divisor / 2n) / divisor;
-  const formattedWhole = new Intl.NumberFormat("id-ID").format(rounded / 10n ** BigInt(precision));
+  const formattedWhole = idNumberFormatter.format(rounded / 10n ** BigInt(precision));
   const formattedFraction = (rounded % 10n ** BigInt(precision)).toString().padStart(precision, "0");
   return `${currency === "IDR" ? "Rp" : `${currency} `}${formattedWhole},${formattedFraction}`;
 }

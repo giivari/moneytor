@@ -171,7 +171,7 @@ test("receivable accounts are identified by asset class, not by name or note (mi
 // Credit / PayLater monthly bill schedule, installments, void/replace, split bill, reserve sources
 // ---------------------------------------------------------------------------------------------
 const credit = await import("../src/lib/domain/credit.ts");
-const { planSplitBill } = await import("../src/lib/domain/split-bill.ts");
+const { planSplitBill, planMultiSplitBill } = await import("../src/lib/domain/split-bill.ts");
 // Due day 1, cutoff 20. On Nov 25 (Jakarta) the nearest bill is due Dec 1 (closed Nov 20), the next Jan 1.
 const NOV_25 = new Date("2026-11-25T05:00:00Z");
 const DEC_03 = new Date("2026-12-03T05:00:00Z");
@@ -369,7 +369,7 @@ test("credit installment reminders are excluded from planning totals so creditDe
   const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   assert.match(source("../src/lib/planning/repository.ts"), /o\.note NOT LIKE \$2[\s\S]*\[throughDay,creditReminderPattern\]/);
   assert.match(source("../src/lib/analytics/queries.ts"), /o\.note NOT LIKE \$4[\s\S]*CREDIT_REMINDER_NOTE_PREFIX/);
-  assert.match(source("../src/components/transaction-editor.tsx"), /note: `\$\{CREDIT_REMINDER_NOTE_PREFIX\}/);
+  assert.match(source("../src/components/transactions/editor/transaction-editor.tsx"), /note: `\$\{CREDIT_REMINDER_NOTE_PREFIX\}/);
 });
 
 test("credit deferral counts every charge on the credit account", () => {
@@ -387,6 +387,17 @@ test("split bill keeps personal spending, fronted share, and charges apart", () 
   assert.throws(() => planSplitBill({ totalMinor: 300000n, reimbursedMinor: 300000n, chargesMinor: 5000n }), /porsi pribadi/);
   assert.throws(() => planSplitBill({ totalMinor: 300000n, reimbursedMinor: 300001n }), /talangan/);
   assert.throws(() => planSplitBill({ totalMinor: 300000n, reimbursedMinor: 0n }), /talangan/);
+  assert.deepEqual(
+    planMultiSplitBill({
+      totalMinor: 300000n,
+      splits: [{ reimbursedMinor: 90000n }, { reimbursedMinor: 60000n }],
+      chargesMinor: 5000n,
+    }),
+    { personalMinor: 150000n, reimbursedMinor: 150000n, sourceOutflowMinor: 305000n },
+  );
+  assert.throws(() => planMultiSplitBill({ totalMinor: 300000n, splits: [] }), /Jumlah teman/);
+  assert.throws(() => planMultiSplitBill({ totalMinor: 300000n, splits: [{ reimbursedMinor: 0n }] }), /lebih dari nol/);
+  assert.throws(() => planMultiSplitBill({ totalMinor: 300000n, splits: [{ reimbursedMinor: 200000n }, { reimbursedMinor: 150000n }] }), /talangan/);
 });
 
 test("receivables and credit lines are never reserve sources", () => {
@@ -398,6 +409,48 @@ test("receivables and credit lines are never reserve sources", () => {
   assert.equal(credit.isReserveSourceAsset({ ...base, displayName: "SPayLater", assetClass: "liability" }), false);
   assert.equal(credit.isReserveSourceAsset({ ...base, displayName: "Dana Cicilan Motor" }), true);
   assert.equal(credit.isReserveSourceAsset({ ...base, displayName: "BCA Utama", normallySpendable: false }), false);
+});
+
+test("asset classification & date/money formatters remain consistent", async () => {
+  const cls = await import("../src/lib/domain/asset-classification.ts");
+  const dateFmt = await import("../src/lib/format/date.ts");
+  const moneyFmt = await import("../src/lib/finance/format.ts");
+  const base = { assetTypeName: "Rekening bank", displayName: "BCA Utama", providerName: "BCA", assetGroupName: null, note: null };
+  assert.equal(cls.classifyRegularAssetGroup(base), "kas_bank");
+  assert.equal(cls.isTopUpAccount(base), false);
+  const flazz = { ...base, displayName: "Flazz BCA", assetTypeName: "Uang elektronik" };
+  assert.equal(cls.isEmoneyAccount(flazz), true);
+  assert.equal(cls.isTopUpAccount(flazz), true);
+  assert.equal(cls.classifyRegularAssetGroup(flazz), "emoney");
+  const gopay = { ...base, displayName: "GoPay", assetTypeName: "Dompet digital" };
+  assert.equal(cls.isEmoneyAccount(gopay), false);
+  assert.equal(cls.isTopUpAccount(gopay), true);
+  const deposito = { ...base, displayName: "Deposito 3B", note: "[TERMS:rate=500,tax=2000]" };
+  assert.equal(cls.isSavingsOrDepositAccount(deposito), true);
+  assert.equal(cls.classifyRegularAssetGroup(deposito), "tabungan");
+  assert.match(dateFmt.formatDateTimeWib("2026-11-28T05:30:00Z"), /WIB$/);
+  assert.equal(moneyFmt.formatSignedMinor(1000n, "IDR", 0), "+Rp1.000");
+  assert.equal(moneyFmt.formatSignedMinor(-1000n, "IDR", 0), "−Rp1.000");
+  assert.equal(moneyFmt.formatSignedMinor(0n, "IDR", 0), "Rp0");
+  assert.equal(moneyFmt.shortRefCode("AKN", "1234-abcd-5678"), "AKN-1234-5678");
+
+  const assetTerms = await import("../src/lib/domain/asset-terms.ts");
+  const carry = assetTerms.summarizeAssetCarry([
+    { currency: "IDR", balanceMinor: "12000000", note: "[ACCT:adm=10000,aday=1,aauto=0,rate=600,tax=2000,icyc=monthly,iday=1]" },
+    { currency: "USD", balanceMinor: "500", note: null },
+  ], "IDR");
+  assert.equal(carry.totalBalanceMinor, 12000000n);
+  assert.equal(carry.totalAdminMinor, 10000n);
+  assert.equal(carry.totalEstInterestMinor, 48000n);
+  assert.equal(carry.netMonthlyCarryMinor, 38000n);
+
+  const actTotals = await import("../src/lib/domain/activity-totals.ts");
+  assert.equal(actTotals.isFlowActivityKind("transfer"), true);
+  assert.equal(actTotals.isFlowActivityKind("expense"), false);
+  assert.equal(actTotals.activityChargeTotalMinor({ charges: [{ amountMinor: "2500" }, { amountMinor: "1500" }] }), 4000n);
+  assert.equal(actTotals.activityGrossTotalMinor({ baseAmountMinor: "50000", charges: [{ amountMinor: "2500" }] }), 52500n);
+  assert.equal(credit.creditUtilizationPercent(250000n, 1000000n), 25);
+  assert.equal(credit.creditUtilizationPercent(250000n, 0n), null);
 });
 
 const liability = { id: "kartu", currency: "IDR", isActive: true, assetClass: "liability" };
