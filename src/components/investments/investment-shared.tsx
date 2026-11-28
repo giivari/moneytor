@@ -9,7 +9,7 @@ import type { InvestmentSnapshot, InvestmentTrade, OpeningCorrection, PricePoint
 export type Workspace = { snapshot: InvestmentSnapshot; assets: FinanceAsset[]; providers: { id: string; displayName: string }[]; currencies: { code: string; exponent: number }[] };
 export type FormMode = "portfolio" | "instrument" | "type" | "opening" | "opening-correct" | "trade" | "price" | "price-correct" | "rename";
 export type FormState = { mode: FormMode; price?: PricePoint; opening?: RecordedOpening; kind?: "buy" | "sell"; portfolioId?: string; instrumentId?: string; trade?: InvestmentTrade; rename?: { kind: "portfolio" | "instrument"; id: string; displayName: string; symbol?: string; market?: string; priceSymbol?: string } };
-export type Confirmation = { operation: "void" | "archive" | "delete"; id: string; kind?: "portfolio" | "instrument"; title: string; description: string };
+export type Confirmation = { operation: "void" | "archive" | "delete" | "pending-order-cancel"; id: string; kind?: "portfolio" | "instrument"; title: string; description: string };
 export type OpeningHistoryState = { status: "idle" } | { status: "pending"; showLoader: boolean } | { status: "loaded"; rows: OpeningCorrection[] } | { status: "error"; message: string };
 export const localDate = (value?: string) => {
   const date = value ? new Date(value) : new Date();

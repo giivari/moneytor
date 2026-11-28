@@ -42,3 +42,14 @@ test("archived options are excluded from setup and a funded pair is suggested fo
   assert.equal(investmentWorkflow(snapshot, ["IDR"]).stage, "instrument");
   assert.equal(investmentWorkflow(snapshot, ["IDR"]).canTrade, false);
 });
+test("active pending buy order advances onboarding past ownership stage", () => {
+  const snapshot = {
+    ...base(),
+    portfolios: [portfolio("p")],
+    instruments: [instrument("i")],
+    pendingOrders: [{ status: "pending" }],
+  };
+  const flow = investmentWorkflow(snapshot, ["IDR"]);
+  assert.equal(flow.recorded, true);
+  assert.equal(flow.stage, "ready");
+});

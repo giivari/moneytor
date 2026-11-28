@@ -189,7 +189,7 @@
   width: 125px;
 }
 .inv-col-price {
-  width: 125px;
+  width: 165px;
 }
 .inv-col-market {
   width: 135px;
@@ -299,6 +299,142 @@
   color: var(--warning);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
+}
+
+.inv-price-cell {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.inv-price-top {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.inv-price-meta {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.inv-price-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.inv-price-edit-btn:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+}
+
+.inv-field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.inv-inline-reset {
+  font-size: var(--text-xs);
+  padding: 0;
+}
+
+.inv-settle-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.inv-pending-section {
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.inv-pending-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.inv-pending-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--warning);
+}
+
+.inv-pending-title-wrap h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--ink);
+}
+
+.inv-pending-summary {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.inv-pending-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.inv-pending-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line-soft);
+  flex-wrap: wrap;
+}
+
+.inv-pending-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.inv-pending-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.inv-pending-amount {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: right;
+}
+
+.inv-pending-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 /* Collapse Secondary Columns When Inspector is Open or on Medium Desktop (< 1280px) */
@@ -608,5 +744,20 @@
   .inv-mobile-pnl {
     font-size: var(--text-xs);
     font-weight: var(--weight-semibold);
+  }
+
+  .inv-pending-section {
+    padding: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+
+  .inv-pending-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .inv-pending-amount {
+    justify-items: start;
+    text-align: left;
   }
 }

@@ -15,9 +15,11 @@ import { useInspector, useInspectorSync, type InspectorEntry } from "../inspecto
 import { useFinanceFeedback, useMutationPending } from "../finance-feedback";
 import { LoadingIndicator } from "../loading-indicator";
 import { formatMinor } from "@/lib/finance/format";
+import { formatShortDateId } from "@/lib/format/date";
 import { investmentWorkflow } from "@/lib/investments/workflow";
 import { formatInvestmentPrice, formatQuantity } from "@/lib/investments/display";
-import type { Holding, InvestmentTrade } from "@/lib/investments/types";
+import { priceSourceShortLabel } from "@/lib/investments/trade-form";
+import type { Holding, InvestmentPendingOrder, InvestmentTrade } from "@/lib/investments/types";
 import {
   investmentRequest as request,
   tickerBadgeText,
@@ -29,6 +31,8 @@ import { InvestmentForm } from "./investment-form-dialog";
 import { InvestmentConfirmation, InvestmentTradeDetails } from "./investment-trade-details-dialog";
 import { openHoldingInspectorEntry } from "./holding-inspector";
 import { InvestmentTradesTab } from "./investment-trades-tab";
+import { PendingOrdersSection } from "./pending-orders-section";
+import { SettlePendingOrderDialog } from "./settle-pending-order-dialog";
 
 export function InvestmentManager(workspace: Workspace) {
   const { snapshot } = workspace;
@@ -38,6 +42,7 @@ export function InvestmentManager(workspace: Workspace) {
   const [form, setForm] = useState<FormState | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [selectedTrade, setSelectedTrade] = useState<InvestmentTrade | null>(null);
+  const [settlingOrder, setSettlingOrder] = useState<InvestmentPendingOrder | null>(null);
   const [history, setHistory] = useState(false);
   const tradeSort = useListSort("investments.history");
   const [showMoreTrades, setShowMoreTrades] = useState(false);
@@ -240,7 +245,10 @@ export function InvestmentManager(workspace: Workspace) {
                   <span className="inv-summary-label">Nilai Pasar Saat Ini</span>
                   <strong className="inv-summary-val">{money(total.marketMinor)}</strong>
                   <small className="inv-summary-sub">
-                    {snapshot.holdings.length} posisi instrumen aktif
+                    {snapshot.holdings.length} posisi aktif
+                    {BigInt(total.pendingBuyMinor ?? "0") > 0n
+                      ? ` · +${money(total.pendingBuyMinor)} dalam proses`
+                      : ""}
                   </small>
                 </div>
                 <div className="inv-summary-cell">
@@ -408,6 +416,23 @@ export function InvestmentManager(workspace: Workspace) {
         </section>
       )}
 
+      <PendingOrdersSection
+        workspace={workspace}
+        refreshing={refreshing}
+        onSettle={setSettlingOrder}
+        onCancel={(order) => {
+          const inst = snapshot.instruments.find((i) => i.id === order.instrumentId);
+          const cashAsset = workspace.assets.find((a) => a.id === order.cashAssetId);
+          const totalRefund = BigInt(order.grossMinor ?? "0") + BigInt(order.feeMinor);
+          setConfirmation({
+            operation: "pending-order-cancel",
+            id: order.id,
+            title: `Batalkan order ${inst?.displayName ?? "beli"}?`,
+            description: `Dana sebesar ${formatMinor(totalRefund, order.currency, inst?.exponent ?? 0)} akan dikembalikan ke ${cashAsset?.displayName ?? "rekening asal"} melalui jurnal pembalik (reversal).`,
+          });
+        }}
+      />
+
       <div className="inv-toolbar-bar">
         <span className="inv-toolbar-caption">
           Klik baris instrumen untuk membuka rincian valuasi, ubah harga pasar, atau mencatat beli/jual.
@@ -507,13 +532,35 @@ export function InvestmentManager(workspace: Workspace) {
                       </td>
                       <td className="inv-col-price inv-text-right inv-tabular">
                         {holding.price ? (
-                          <span className="inv-price-val">
-                            {formatInvestmentPrice(
-                              holding.price.price,
-                              instrument.currency,
-                              instrument.exponent
-                            )}
-                          </span>
+                          <div className="inv-price-cell">
+                            <span className="inv-price-top">
+                              <span className="inv-price-val">
+                                {formatInvestmentPrice(
+                                  holding.price.price,
+                                  instrument.currency,
+                                  instrument.exponent
+                                )}
+                              </span>
+                              {instrument.isActive && (
+                                <button
+                                  type="button"
+                                  className="inv-price-edit-btn"
+                                  aria-label={`Ubah NAB manual ${instrument.displayName}`}
+                                  title="Ubah harga / NAB manual"
+                                  disabled={refreshing}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setForm({ mode: "price", instrumentId: instrument.id });
+                                  }}
+                                >
+                                  <PencilSimple size={12} aria-hidden="true" />
+                                </button>
+                              )}
+                            </span>
+                            <span className="inv-price-meta">
+                              {formatShortDateId(holding.price.asOf)} · {priceSourceShortLabel(holding.price)}
+                            </span>
+                          </div>
                         ) : (
                           <span className="inv-unpriced-tag">Set Harga</span>
                         )}
@@ -603,7 +650,12 @@ export function InvestmentManager(workspace: Workspace) {
                           instrument.exponent
                         )}
                       </span>
-                      <span className="inv-sub-truncate">{portfolio.displayName}</span>
+                      <span className="inv-sub-truncate">
+                        {portfolio.displayName}
+                        {holding.price
+                          ? ` · NAB ${formatShortDateId(holding.price.asOf)} (${priceSourceShortLabel(holding.price)})`
+                          : ""}
+                      </span>
                     </div>
                   </div>
                   <div className="inv-mobile-right">
@@ -626,6 +678,19 @@ export function InvestmentManager(workspace: Workspace) {
                       </span>
                     ) : (
                       <span className="inv-unpriced-tag">Ketuk set harga</span>
+                    )}
+                    {holding.price && instrument.isActive && (
+                      <button
+                        type="button"
+                        className="text-link inv-inline-reset"
+                        disabled={refreshing}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setForm({ mode: "price", instrumentId: instrument.id });
+                        }}
+                      >
+                        Ubah NAB
+                      </button>
                     )}
                   </div>
                 </div>
@@ -942,6 +1007,15 @@ export function InvestmentManager(workspace: Workspace) {
           workspace={workspace}
           state={form}
           onClose={() => setForm(null)}
+        />
+      )}
+
+      {settlingOrder && (
+        <SettlePendingOrderDialog
+          key={settlingOrder.id}
+          workspace={workspace}
+          order={settlingOrder}
+          onClose={() => setSettlingOrder(null)}
         />
       )}
 

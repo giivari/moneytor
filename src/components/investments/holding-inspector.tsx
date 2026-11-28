@@ -5,6 +5,7 @@ import { formatDateId } from "@/lib/format/date";
 import { formatMinor } from "@/lib/finance/format";
 import { formatInvestmentPrice, formatQuantity } from "@/lib/investments/display";
 import { decimal } from "@/lib/investments/math";
+import { priceSourceDetailLabel } from "@/lib/investments/trade-form";
 import type { Holding, InvestmentSnapshot } from "@/lib/investments/types";
 import type { InspectorEntry } from "../inspector";
 import { InspectorFacts } from "../inspector-facts";
@@ -124,12 +125,8 @@ export function openHoldingInspectorEntry(
                   ...(holding.price
                     ? [
                         {
-                          label: "Sumber & waktu harga",
-                          value: `${
-                            holding.price.sourceType === "manual"
-                              ? "Manual"
-                              : holding.price.sourceId
-                          } · ${formatDateId(holding.price.asOf)}`,
+                          label: "Sumber & tanggal NAB / harga",
+                          value: `${priceSourceDetailLabel(holding.price)} · ${formatDateId(holding.price.asOf)}`,
                         },
                       ]
                     : []),
@@ -214,8 +211,21 @@ export function openHoldingInspectorEntry(
                     setForm({ mode: "price", instrumentId: instrument.id });
                   }}
                 >
-                  {holding.price ? "Ubah Harga" : "Tambah Harga"}
+                  {holding.price ? "Ubah Harga / NAB" : "Tambah Harga"}
                 </button>
+                {holding.price?.sourceType === "manual" && instrument.isActive && (
+                  <button
+                    type="button"
+                    className="finance-secondary"
+                    disabled={refreshing}
+                    onClick={() => {
+                      close();
+                      setForm({ mode: "price-correct", instrumentId: instrument.id, price: holding.price! });
+                    }}
+                  >
+                    Koreksi NAB Manual
+                  </button>
+                )}
                 {snapshot.providerConfigured &&
                   instrument.isActive &&
                   Boolean(instrument.priceSymbol || instrument.symbol) && (

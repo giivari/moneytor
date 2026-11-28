@@ -19,10 +19,28 @@ export function InvestmentConfirmation({ action, onClose }: { action: Confirmati
   const key = useRef<string | null>(null);
   async function confirm() {
     if (!begin()) return; setError(""); key.current ??= crypto.randomUUID();
-    try { await request(action.operation, { id: action.id, kind: action.kind, idempotencyKey: key.current }); refresh(); notify(action.operation === "void" ? "Transaksi investasi dibatalkan." : action.operation === "delete" ? "Data investasi dihapus permanen." : "Data diarsipkan; dapat dipulihkan nanti."); onClose(); }
+    try {
+      const payload = action.operation === "pending-order-cancel"
+        ? { orderId: action.id, idempotencyKey: key.current }
+        : { id: action.id, kind: action.kind, idempotencyKey: key.current };
+      await request(action.operation, payload);
+      refresh();
+      notify(
+        action.operation === "pending-order-cancel"
+          ? "Order dalam proses dibatalkan dan dana dikembalikan ke rekening asal."
+          : action.operation === "void"
+          ? "Transaksi investasi dibatalkan."
+          : action.operation === "delete"
+          ? "Data investasi dihapus permanen."
+          : "Data diarsipkan; dapat dipulihkan nanti."
+      );
+      onClose();
+    }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Perubahan gagal."); } finally { finish(); }
   }
-  return <dialog ref={dialog} className="security-confirm" aria-labelledby="investment-confirm-title" aria-describedby="investment-confirm-copy" onCancel={(e) => { if (pending) e.preventDefault(); }}><h2 id="investment-confirm-title">{action.title}</h2><p id="investment-confirm-copy">{action.description}</p>{error && <p role="alert" className="finance-error">{error}</p>}<div className="security-confirm-actions"><button autoFocus type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button><button type="button" className="finance-danger" disabled={pending} aria-busy={pending} onClick={() => void confirm()}>{pending ? <LoadingIndicator>{action.operation === "void" ? "Membatalkan..." : action.operation === "delete" ? "Menghapus..." : "Mengarsipkan..."}</LoadingIndicator> : action.operation === "void" ? "Batalkan transaksi" : action.operation === "delete" ? "Hapus permanen" : "Arsipkan"}</button></div></dialog>;
+  const pendingLabel = action.operation === "pending-order-cancel" || action.operation === "void" ? "Membatalkan..." : action.operation === "delete" ? "Menghapus..." : "Mengarsipkan...";
+  const confirmLabel = action.operation === "pending-order-cancel" ? "Batalkan order" : action.operation === "void" ? "Batalkan transaksi" : action.operation === "delete" ? "Hapus permanen" : "Arsipkan";
+  return <dialog ref={dialog} className="security-confirm" aria-labelledby="investment-confirm-title" aria-describedby="investment-confirm-copy" onCancel={(e) => { if (pending) e.preventDefault(); }}><h2 id="investment-confirm-title">{action.title}</h2><p id="investment-confirm-copy">{action.description}</p>{error && <p role="alert" className="finance-error">{error}</p>}<div className="security-confirm-actions"><button autoFocus type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button><button type="button" className="finance-danger" disabled={pending} aria-busy={pending} onClick={() => void confirm()}>{pending ? <LoadingIndicator>{pendingLabel}</LoadingIndicator> : confirmLabel}</button></div></dialog>;
 }
 export function InvestmentTradeDetails({ workspace, trade, refreshing, onClose, onCorrect, onVoid }: {
   workspace: Workspace; trade: InvestmentTrade; refreshing: boolean;
