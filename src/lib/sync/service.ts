@@ -9,6 +9,12 @@ import { assertStoredMinor, parseMinor } from "@/lib/domain/money";
 import { postActivity, postActivityInTransaction } from "@/lib/finance/service";
 import type { ActivityDraft } from "@/lib/finance/types";
 import { listAssets } from "@/lib/repositories/assets";
+import {
+  extractMerchantSearchTokens,
+  normalizeMerchantSignature,
+  parentCategorySystemKey,
+  suggestCategoryKeyFromMerchant,
+} from "./category-suggest";
 import { buildDynamicGmailQuery, normalizeSenderDomain, resolveProviderDefaultDomain } from "./domain-config";
 import { buildMergedEnrichment, planWalletRecap, shouldAutoMergeShopee } from "./merge";
 import { parseSyncEmail } from "./parsers";
@@ -172,24 +178,54 @@ async function resolveSuggestedCategoryId(
   client: PoolClient,
   kind: SyncDraftKind,
   merchantName: string,
+  extraText?: string | null,
 ): Promise<string | null> {
   if (kind === "transfer") return null;
-  const keyword = merchantName
-    .replace(/^Shopee\s*·\s*/i, "")
-    .split(/\s+/)
-    .find((w) => w.length >= 4);
-  if (!keyword) return null;
-  const res = await client.query<{ category_id: string }>(
-    `SELECT f.category_id
-     FROM financial_activities f
-     JOIN transaction_categories c ON c.id = f.category_id
-     WHERE f.status = 'posted' AND f.kind = $1 AND c.is_active = true
-       AND f.note ILIKE $2
-     ORDER BY f.occurred_at DESC
+  const signature = normalizeMerchantSignature(merchantName);
+  if (signature.length >= 4) {
+    const exactMatch = await client.query<{ category_id: string }>(
+      `SELECT f.category_id
+       FROM financial_activities f
+       JOIN transaction_categories c ON c.id = f.category_id
+       WHERE f.status = 'posted' AND f.kind = $1 AND c.is_active = true
+         AND f.note ILIKE $2
+       ORDER BY f.occurred_at DESC
+       LIMIT 1`,
+      [kind, `%${signature}%`],
+    );
+    if (exactMatch.rows[0]) return exactMatch.rows[0].category_id;
+  }
+
+  const tokens = extractMerchantSearchTokens(merchantName);
+  if (tokens.length > 0) {
+    const tokenMatch = await client.query<{ category_id: string }>(
+      `SELECT f.category_id
+       FROM financial_activities f
+       JOIN transaction_categories c ON c.id = f.category_id
+       WHERE f.status = 'posted' AND f.kind = $1 AND c.is_active = true
+         AND f.note ILIKE ANY($2::text[])
+       ORDER BY f.occurred_at DESC
+       LIMIT 1`,
+      [kind, tokens.map((token) => `%${token}%`)],
+    );
+    if (tokenMatch.rows[0]) return tokenMatch.rows[0].category_id;
+  }
+
+  const suggestedKey = suggestCategoryKeyFromMerchant(kind, merchantName, extraText);
+  if (!suggestedKey) return null;
+  const fallbackParentKey = parentCategorySystemKey(suggestedKey);
+  const keyCandidates = fallbackParentKey ? [suggestedKey, fallbackParentKey] : [suggestedKey];
+  const catalogMatch = await client.query<{ id: string }>(
+    `SELECT id
+     FROM transaction_categories
+     WHERE is_active = true
+       AND applies_to = $1
+       AND system_key = ANY($2::text[])
+     ORDER BY CASE WHEN system_key = $3 THEN 0 ELSE 1 END
      LIMIT 1`,
-    [kind, `%${keyword}%`],
+    [kind, keyCandidates, suggestedKey],
   );
-  return res.rows[0]?.category_id ?? null;
+  return catalogMatch.rows[0]?.id ?? null;
 }
 
 export type IngestResult =
@@ -263,7 +299,12 @@ export async function ingestSyncEmail(
         if (!matched) continue;
 
         const enriched = buildMergedEnrichment(parsed.merchantName, parsed.note);
-        const suggestedCategory = await resolveSuggestedCategoryId(client, "expense", enriched.merchantName);
+        const suggestedCategory = await resolveSuggestedCategoryId(
+          client,
+          "expense",
+          enriched.merchantName,
+          enriched.enrichmentNote,
+        );
         await client.query(
           `UPDATE sync_drafts
            SET merchant_name = $2,
@@ -343,7 +384,7 @@ export async function ingestSyncEmail(
     const finalEnrichment = mergedShopee ? mergedShopee.enrichmentNote : null;
     const [suggestedAssetId, suggestedCategoryId] = await Promise.all([
       resolveSuggestedAssetId(client, parsed.provider, parsed.accountHint, parsed.senderDomain),
-      resolveSuggestedCategoryId(client, parsed.kind, finalMerchant),
+      resolveSuggestedCategoryId(client, parsed.kind, finalMerchant, finalEnrichment),
     ]);
 
     const newId = randomUUID();
@@ -480,6 +521,31 @@ export async function readSyncWorkspace(): Promise<SyncWorkspaceData> {
   ]);
 
   const pending = pendingRes.rows.map(toDraftRecord);
+  if (pending.some((d) => !d.suggestedCategoryId && d.kind !== "transfer")) {
+    const categoryKeyRows = await db.query<{
+      id: string;
+      system_key: string;
+      applies_to: "income" | "expense";
+    }>(
+      `SELECT id, system_key, applies_to
+       FROM transaction_categories
+       WHERE is_active = true AND system_key IS NOT NULL`,
+    );
+    const categoryByKey = new Map<string, string>();
+    for (const row of categoryKeyRows.rows) {
+      categoryByKey.set(`${row.applies_to}:${row.system_key}`, row.id);
+    }
+    for (const draft of pending) {
+      if (draft.suggestedCategoryId || draft.kind === "transfer") continue;
+      const suggestedKey = suggestCategoryKeyFromMerchant(draft.kind, draft.merchantName, draft.enrichmentNote);
+      if (!suggestedKey) continue;
+      const fallbackParentKey = parentCategorySystemKey(suggestedKey);
+      draft.suggestedCategoryId =
+        categoryByKey.get(`${draft.kind}:${suggestedKey}`) ??
+        (fallbackParentKey ? categoryByKey.get(`${draft.kind}:${fallbackParentKey}`) : undefined) ??
+        null;
+    }
+  }
   const resolved = resolvedRes.rows.map(toDraftRecord);
   const mappings: SyncSourceMapping[] = mappingRes.rows.map((row) => ({
     id: row.id,
@@ -529,8 +595,12 @@ export async function confirmSyncDraft(input: ConfirmSyncInput): Promise<{ activ
   if (fee < 0n) throw new SyncError("Biaya admin tidak boleh negatif.");
 
   return inDatabaseTransaction(async (client) => {
-    const locked = await client.query<{ status: string; confirmed_activity_id: string | null }>(
-      "SELECT status, confirmed_activity_id FROM sync_drafts WHERE id = $1 FOR UPDATE",
+    const locked = await client.query<{
+      status: string;
+      confirmed_activity_id: string | null;
+      merchant_name: string;
+    }>(
+      "SELECT status, confirmed_activity_id, merchant_name FROM sync_drafts WHERE id = $1 FOR UPDATE",
       [input.id],
     );
     const row = locked.rows[0];
@@ -593,6 +663,17 @@ export async function confirmSyncDraft(input: ConfirmSyncInput): Promise<{ activ
        WHERE id = $1`,
       [input.id, activityId],
     );
+    if (input.kind !== "transfer" && input.categoryId) {
+      await client.query(
+        `UPDATE sync_drafts
+         SET suggested_category_id = $4
+         WHERE id <> $1
+           AND status = 'pending'
+           AND kind = $2
+           AND lower(btrim(merchant_name)) = lower(btrim($3))`,
+        [input.id, input.kind, row.merchant_name, input.categoryId],
+      );
+    }
     return { activityId };
   });
 }

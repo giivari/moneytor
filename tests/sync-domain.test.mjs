@@ -38,6 +38,12 @@ const { parseIdrAmountMinor, parseIndonesianDateTime } = await import("../src/li
 const { buildDynamicGmailQuery, extractEmailSenderDomain, normalizeSenderDomain } = await import("../src/lib/sync/domain-config.ts");
 const { shouldAutoMergeShopee, buildMergedEnrichment, planWalletRecap } = await import("../src/lib/sync/merge.ts");
 const { syncIngestAuthorization } = await import("../src/lib/sync/auth.ts");
+const {
+  extractMerchantSearchTokens,
+  normalizeMerchantSignature,
+  parentCategorySystemKey,
+  suggestCategoryKeyFromMerchant,
+} = await import("../src/lib/sync/category-suggest.ts");
 
 test("amount and date helpers parse Livin dot-thousands, Shopee comma-thousands, and WIB timestamps", () => {
   assert.equal(parseIdrAmountMinor("Rp 80.000,00", "id_dot"), 80000n);
@@ -335,4 +341,37 @@ test("generic receipt parser handles custom Indonesian bank/e-wallet emails and 
     { customDomains: ["bca.co.id"] },
   );
   assert.equal(otpOnly, null);
+});
+
+test("category-suggest extracts clean tokens and classifies common Indonesian merchants safely", () => {
+  assert.equal(normalizeMerchantSignature("Shopee · BRICK*3MTIX BY XXI - QRIS"), "brick 3mtix by xxi qris");
+  assert.deepEqual(extractMerchantSearchTokens("QR KF 0348 DRAMAGA"), ["kf", "dramaga"]);
+  assert.deepEqual(extractMerchantSearchTokens("BRICK*3MTIX BY XXI - QRIS"), ["3mtix", "xxi"]);
+
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "BRICK*3MTIX BY XXI - QRIS"), "entertainment_events");
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "QR KF 0348 DRAMAGA"), "health_doctor");
+  assert.equal(
+    suggestCategoryKeyFromMerchant("expense", "Shopee · CETIRIZINE HCL GENERIK HJ 10 MG 1 STRIP @ 10 TABLET SALUT SELAPUT"),
+    "health_doctor",
+  );
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "KANTIN B-1 SIGNATURE GRAN"), "food_dining");
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "Warung Hana , BGR TGH"), "food_dining");
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "Nasi Goreng Mutiara"), "food_dining");
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "GOGOKU BAKERY"), "food_snacks");
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "cireng 2 bidadari"), "food_snacks");
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "Tahu bulat R1"), "food_snacks");
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "SPBU PERTAMINA 34161"), "transport_fuel");
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "GRAB*A-12345"), "transport_ride");
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "PLN PRABAYAR"), "housing_electricity");
+
+  assert.equal(suggestCategoryKeyFromMerchant("income", "Cashback Promo"), "other_cashback");
+  assert.equal(suggestCategoryKeyFromMerchant("income", "Gaji Bulanan"), "salary_main");
+
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "[VM]-Advance Product"), null);
+  assert.equal(suggestCategoryKeyFromMerchant("expense", "Toko ABC 123"), null);
+  assert.equal(suggestCategoryKeyFromMerchant("transfer", "KANTIN B-1 SIGNATURE GRAN"), null);
+
+  assert.equal(parentCategorySystemKey("food_snacks"), "food");
+  assert.equal(parentCategorySystemKey("health_doctor"), "health");
+  assert.equal(parentCategorySystemKey("entertainment_events"), "entertainment");
 });
