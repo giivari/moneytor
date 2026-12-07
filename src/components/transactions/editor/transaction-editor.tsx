@@ -33,6 +33,7 @@ import {
   computeTransferFeeAmounts,
   computeTransferFeeSummaryHint,
   localDate,
+  safeOccurredAtIso,
   type SplitFriendRow,
   type TransferFeeMode,
 } from "./payload-builders";
@@ -168,7 +169,8 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
   const dueDay = creditMeta.dueDay;
   const cutoffDay = creditMeta.cutoffDay;
 
-  const autoAfterCutoff = isAfterCutoffDay(new Date(occurredAt).toISOString(), cutoffDay, dueDay);
+  const previewOccurredAtIso = safeOccurredAtIso(occurredAt) ?? new Date().toISOString();
+  const autoAfterCutoff = isAfterCutoffDay(previewOccurredAtIso, cutoffDay, dueDay);
   const targetCycle: "current" | "next" =
     cycleOverride === "auto" ? (autoAfterCutoff ? "next" : "current") : cycleOverride;
 
@@ -222,6 +224,8 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!begin()) return; setError("");
     try {
+      const occurredAtIso = safeOccurredAtIso(occurredAt);
+      if (!occurredAtIso) throw new Error("Isi waktu transaksi yang valid.");
       if (!account) throw new Error("Buat aset terlebih dahulu.");
       if ((kind === "transfer" || kind === "borrow" || kind === "repay") && !destination) {
         throw new Error("Pilih dua aset aktif dengan mata uang yang sama.");
@@ -300,7 +304,7 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
             idempotencyKey: splitReplay.current.key,
             sourceAssetId: account.id,
             totalMinor: rawPrincipalMinor,
-            occurredAt: new Date(occurredAt).toISOString(),
+            occurredAt: occurredAtIso,
             categoryId: categoryId || undefined,
             charges: splitCharges.length ? splitCharges : undefined,
             note: note.trim() || undefined,
@@ -385,7 +389,7 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
       const draft: ActivityDraft = buildEditorDraft({
         kind,
         amountMinor: postedAmountMinor,
-        occurredAt: new Date(occurredAt).toISOString(),
+        occurredAt: occurredAtIso,
         note: effectiveNote,
         primaryAssetId: account.id,
         destinationAssetId: destination?.id,

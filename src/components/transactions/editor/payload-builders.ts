@@ -14,6 +14,8 @@ export type SplitBreakdown = {
 
 export type TransferFeeMode = "addon" | "deducted" | "both";
 
+export { safeOccurredAtIso } from "@/lib/domain/transaction-preset";
+
 export function localDate(iso?: string) {
   const date = iso ? new Date(iso) : new Date();
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);

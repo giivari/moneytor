@@ -364,11 +364,11 @@ export async function listActivities(includeHistory = false, limit: number | nul
     refund_of_activity_id: string | null; adjustment_reason: AdjustmentReason | null;
     refunded_minor: string | null; net_minor: string | null;
     source_asset_id: string | null; source_name: string | null; destination_asset_id: string | null; destination_name: string | null;
-    category_id: string | null; category_name: string | null; occurred_at: Date; note: string | null;
+    category_id: string | null; category_name: string | null; occurred_at: Date; created_at: Date; note: string | null;
     status: "posted" | "voided" | "superseded"; replaces_activity_id: string | null;
-  }>(`SELECT f.occurred_at::text AS cursor_time,f.id,f.kind,f.base_amount_minor::text,f.currency_code,c.minor_unit_exponent,
+  }>(`SELECT ${ordering.column}::text AS cursor_time,f.id,f.kind,f.base_amount_minor::text,f.currency_code,c.minor_unit_exponent,
     f.source_asset_id,s.display_name AS source_name,f.destination_asset_id,d.display_name AS destination_name,
-    f.category_id,cat.display_name AS category_name,f.occurred_at,f.note,f.status,f.replaces_activity_id,
+    f.category_id,cat.display_name AS category_name,f.occurred_at,f.created_at,f.note,f.status,f.replaces_activity_id,
     f.refund_of_activity_id,f.adjustment_reason,
     CASE WHEN f.kind='expense' AND f.status='posted' THEN refunded_in_chain(f.id)::text END AS refunded_minor,
     CASE WHEN f.kind='expense' AND f.status='posted' THEN (
@@ -378,8 +378,8 @@ export async function listActivities(includeHistory = false, limit: number | nul
     LEFT JOIN assets s ON s.id=f.source_asset_id LEFT JOIN assets d ON d.id=f.destination_asset_id
     LEFT JOIN transaction_categories cat ON cat.id=f.category_id
     WHERE ($1::boolean OR f.status='posted') AND ($3::text IS NULL OR f.kind=$3)
-      AND ($4::timestamptz IS NULL OR (f.occurred_at,f.id) ${ordering.operator} ($4::timestamptz,$5::uuid))
-    ORDER BY ${temporalOrderSql("f.occurred_at", "f.id", ordering.direction)} LIMIT $2`, [includeHistory, limit,ordering.kind,ordering.after?.at??null,ordering.after?.id??null]);
+      AND ($4::timestamptz IS NULL OR (${ordering.column},f.id) ${ordering.operator} ($4::timestamptz,$5::uuid))
+    ORDER BY ${temporalOrderSql(ordering.column, "f.id", ordering.direction)} LIMIT $2`, [includeHistory, limit,ordering.kind,ordering.after?.at??null,ordering.after?.id??null]);
   const ids = result.rows.map((row) => row.id);
   // Query lanjutan saling independen (tiap query memakai koneksi pool sendiri, tidak menahan koneksi sambil menunggu): tumpang-tindih, bukan berurutan.
   const chargesPending = ids.length ? database().query<{ id: string; activity_id: string; charge_type_id: string; display_name: string; system_key: string | null; amount_minor: string }>(
@@ -438,7 +438,7 @@ export async function listActivities(includeHistory = false, limit: number | nul
     cursorTime: row.cursor_time, id: row.id, kind: row.kind as ActivityKind, baseAmountMinor: row.base_amount_minor, currency: row.currency_code, exponent: row.minor_unit_exponent,
     sourceAssetId: row.source_asset_id, sourceName: row.source_name, destinationAssetId: row.destination_asset_id,
     destinationName: row.destination_name, categoryId: row.category_id, categoryName: row.category_name,
-    occurredAt: row.occurred_at.toISOString(), note: row.note, status: row.status, replacesActivityId: row.replaces_activity_id,
+    occurredAt: row.occurred_at.toISOString(), createdAt: row.created_at.toISOString(), note: row.note, status: row.status, replacesActivityId: row.replaces_activity_id,
     refundOfActivityId: row.refund_of_activity_id, adjustmentReason: row.adjustment_reason,
     ...(row.refunded_minor !== null ? { refundedMinor: row.refunded_minor, netMinor: row.net_minor! } : {}),
     recurringRuleName: allocationNames.get(row.id)?.title ?? recurringNames.get(row.id) ?? eventNames.get(row.id)?.title ?? generalNames.get(row.id)?.title,

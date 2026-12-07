@@ -101,7 +101,12 @@ export function InvestmentForm({ workspace, state, onClose }: { workspace: Works
     try {
       let operation: string = state.mode;
       let body: Record<string, unknown>;
-      const instant = () => new Date(occurredAt).toISOString();
+      const instant = () => {
+        const trimmed = occurredAt.trim();
+        const parsed = trimmed ? new Date(trimmed) : null;
+        if (!parsed || !Number.isFinite(parsed.getTime())) throw new Error("Isi tanggal yang valid.");
+        return parsed.toISOString();
+      };
       if (state.mode === "portfolio") { operation = "portfolio-create"; body = { displayName, currency, providerId: providerId || undefined, note }; }
       else if (state.mode === "instrument") { operation = "instrument-create"; body = { displayName, currency, typeId, symbol, market, priceSymbol }; }
       else if (state.mode === "type") { operation = "type-create"; body = { displayName }; }

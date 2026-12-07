@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildEditorDraft } from "../src/lib/domain/transaction-preset.ts";
+import { buildEditorDraft, safeOccurredAtIso } from "../src/lib/domain/transaction-preset.ts";
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const editor = read("src/components/transactions/editor/transaction-editor.tsx");
@@ -155,4 +155,14 @@ test("borrow, repay, refund and adjustment build request drafts matching CONTRAC
     sourceAssetId: "loan-1",
     adjustmentReason: "opening_debt",
   });
+});
+
+test("manual date typing with empty or partial datetime-local values never throws during render", () => {
+  assert.equal(safeOccurredAtIso(""), null);
+  assert.equal(safeOccurredAtIso("   "), null);
+  assert.equal(safeOccurredAtIso("2026-"), null);
+  assert.equal(safeOccurredAtIso("2026-99-99T99:99"), null);
+  const valid = safeOccurredAtIso("2026-12-07T10:30");
+  assert.ok(valid && valid.endsWith("Z") && Number.isFinite(Date.parse(valid)));
+  assert.doesNotMatch(editor, /new Date\(occurredAt\)\.toISOString\(\)/);
 });

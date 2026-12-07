@@ -48,7 +48,7 @@ Fungsi server (bukan route HTTP); wajib sesi pemilik; satu transaksi `REPEATABLE
 
 `FinanceAsset`: `id`, `displayName`, `currency`, `exponent`, `assetTypeId`, `assetTypeName`, `assetGroupId|null`, `assetGroupName|null`, `providerId|null`, `providerName|null`, `paymentNetworkId|null`, `normallyLiquid`, `normallySpendable` (boolean), `safeSuffix|null`, `note|null`, `isActive`, `openingMinor` (string), `balanceMinor` (string), `assetClass` (`"asset"|"liability"|"receivable"`), `creditInstallments?` (`{ activityId, seq, period "YYYY-MM", principalMinor, interestMinor, status "scheduled"|"cancelled", cancelledByActivityId? }[]`).
 
-`FinanceActivity`: `id`, `cursorTime?`, `kind` (`income|expense|transfer|borrow|repay|refund|adjustment`), `baseAmountMinor`, `currency`, `exponent`, `sourceAssetId|null`, `sourceName|null`, `destinationAssetId|null`, `destinationName|null`, `categoryId|null`, `categoryName|null`, `occurredAt`, `note|null`, `status` (`posted|voided|superseded`), `replacesActivityId|null`, `refundOfActivityId?|null`, `adjustmentReason?|null`, `refundedMinor?`, `netMinor?` (pada `expense` berstatus `posted`: total refund rantai dari `refunded_in_chain` dan pengeluaran bersih dari `spending_effects`), `charges[]` (`{ id, typeId, typeName, systemKey?, amountMinor }`), `creditInstallments?` (`{ count, principalMinor, interestMinor }`), serta field opsional otomasi (`recurringRuleName`, `eventInstanceId`, `automationInstanceId`, `eventSource*`, dll.; lihat `types.ts`).
+`FinanceActivity`: `id`, `cursorTime?`, `kind` (`income|expense|transfer|borrow|repay|refund|adjustment`), `baseAmountMinor`, `currency`, `exponent`, `sourceAssetId|null`, `sourceName|null`, `destinationAssetId|null`, `destinationName|null`, `categoryId|null`, `categoryName|null`, `occurredAt`, `createdAt?`, `note|null`, `status` (`posted|voided|superseded`), `replacesActivityId|null`, `refundOfActivityId?|null`, `adjustmentReason?|null`, `refundedMinor?`, `netMinor?` (pada `expense` berstatus `posted`: total refund rantai dari `refunded_in_chain` dan pengeluaran bersih dari `spending_effects`), `charges[]` (`{ id, typeId, typeName, systemKey?, amountMinor }`), `creditInstallments?` (`{ count, principalMinor, interestMinor }`), serta field opsional otomasi (`recurringRuleName`, `eventInstanceId`, `automationInstanceId`, `eventSource*`, dll.; lihat `types.ts`).
 
 `InvestmentTotal`: `currency`, `exponent`, `marketMinor`, `pendingBuyMinor`, `costBasisMinor`, `pricedCostBasisMinor`, `unrealizedMinor`, `realizedMinor` (string), `unpricedCount` (number).
 
@@ -58,7 +58,7 @@ Semua route: respons `Cache-Control: no-store`; tanpa sesi pemilik -> `401 {"err
 
 ### GET `/api/finance/activities`
 
-Query: `history=true|false` (sertakan void/superseded), `direction=desc|asc` (default `desc`), `kind=income|expense|transfer|borrow|repay|refund|adjustment` (opsional), `after=<JSON {"at": timestamp, "id": uuid}>` (kursor, maks 200 karakter).
+Query: `history=true|false` (sertakan void/superseded), `direction=desc|asc` (default `desc`), `orderBy=occurred|created` (default `occurred`; mengurutkan berdasar `occurred_at` vs `created_at` input sistem), `kind=income|expense|transfer|borrow|repay|refund|adjustment` (opsional), `after=<JSON {"at": timestamp, "id": uuid}>` (kursor, maks 200 karakter).
 Respons: `{ items: FinanceActivity[] (maks 50), next: { at: string, id: string } | null }`. Parameter salah -> `400 {"error":"Urutan transaksi tidak valid"}`; gagal baca -> `500`.
 
 ### GET `/api/finance/[operation]`

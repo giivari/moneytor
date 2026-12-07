@@ -149,6 +149,15 @@ test('mobile viewport detection does not restart the initial request when the pa
  h.requests[0].resolve(page(['first']));await tick();assert.equal(h.render().loading,false);h.cleanup();
 });
 
+test('switching transaction orderBy to created immediately enters loading and passes orderBy=created to the API',async()=>{
+ const initial=[{id:'current',occurredAt:'2026-10-09T00:00:00Z'}];
+ const h=harness(useActivityPage,[initial,'all',false,'desc','occurred']);h.render();h.commit();assert.equal(h.requests.length,0);
+ let state=h.render([initial,'all',false,'desc','created']);assert.equal(state.loading,true);assert.equal(state.pageNumber,1);h.commit();
+ assert.equal(new URL(h.requests[0].url,'http://local').searchParams.get('orderBy'),'created');
+ h.requests[0].resolve({items:[{id:'newly-created',occurredAt:'2026-10-01T00:00:00Z',createdAt:'2026-10-10T00:00:00Z'}],next:null});await tick();
+ state=h.render();assert.equal(state.loading,false);assert.equal(state.items[0].id,'newly-created');h.cleanup();
+});
+
 test('a failed additional page preserves rows and retry merges once without leaving a loading message',async()=>{
  const revision={};const h=harness(useAutomationHistory,[true,'','','desc',false,revision]);h.render();h.commit();h.requests[0].resolve(page(['a'],{at:'2026-10-09T00:00:00Z',key:'a'},10));await tick();let state=h.render();state.showMore();h.render();h.commit();h.requests[1].reject(new Error('Halaman berikutnya gagal'));await tick();state=h.render();assert.equal(state.loading,false);assert.equal(state.items[0].key,'a');assert.match(content(state),/Halaman berikutnya gagal/);assert.doesNotMatch(content(state),/Tidak ada hasil|Memuat/);
  state.retry();h.render();h.commit();h.requests[2].resolve(page(['a','b']));await tick();state=h.render();assert.equal(state.loading,false);assert.deepEqual(state.items.map(i=>i.key),['a','b']);assert.equal(state.error,'');h.cleanup();

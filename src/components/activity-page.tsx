@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import type { ActivityOrderBy } from "@/lib/finance/activity-order";
 import type { FinanceActivity } from "@/lib/finance/types";
 import type { SortDirection } from "@/lib/list-order";
 import { requestJson } from "@/lib/finance/client";
@@ -8,9 +9,9 @@ import { useListRequest } from './shared/list/use-list-request';
 
 type Boundary={at:string;id:string};
 type Page={items:FinanceActivity[];next:Boundary|null};
-/** Query keys isolate direction/filter changes; obsolete responses never replace the current page. */
-export function useActivityPage(initial:FinanceActivity[],kind:string,history:boolean,direction:SortDirection) {
-  const queryKey=JSON.stringify([kind,history,direction]);
+/** Query keys isolate direction/filter/orderBy changes; obsolete responses never replace the current page. */
+export function useActivityPage(initial:FinanceActivity[],kind:string,history:boolean,direction:SortDirection,orderBy:ActivityOrderBy="occurred") {
+  const queryKey=JSON.stringify([kind,history,direction,orderBy]);
   const [navigation,setNavigation]=useState<{key:string;trail:(Boundary|null)[]}>({key:queryKey,trail:[null]});
   const trail=navigation.key===queryKey?navigation.trail:[null];
   const [retry,setRetry]=useState(0);
@@ -18,10 +19,11 @@ export function useActivityPage(initial:FinanceActivity[],kind:string,history:bo
   const requestKey=queryKey+JSON.stringify(after);
   const load=useCallback((signal:AbortSignal)=>{
     const params=new URLSearchParams({kind:kind==="all"?"":kind,history:String(history),direction});
+    if(orderBy!=="occurred")params.set("orderBy",orderBy);
     if(after)params.set("after",JSON.stringify(after));
     return requestJson<Page>("/api/finance/activities?"+params,{cache:"no-store",signal});
-  },[kind,history,direction,after]);
-  const initialKey=JSON.stringify(["all",false,"desc"])+"null";
+  },[kind,history,direction,orderBy,after]);
+  const initialKey=JSON.stringify(["all",false,"desc","occurred"])+"null";
   const {data:page,loading,error}=useListRequest<Page>({scope:requestKey,requestKey:JSON.stringify([requestKey,retry]),revision:initial,load,
     initial:{scope:initialKey,requestKey:JSON.stringify([initialKey,0]),value:{items:initial.slice(0,50),next:initial.length>50?{at:initial[49].cursorTime??initial[49].occurredAt,id:initial[49].id}:null}}});
   return {items:page?.items??[],loading,error,pageNumber:trail.length,

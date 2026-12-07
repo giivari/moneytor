@@ -76,6 +76,13 @@ export function ActivityInspector({
     timeStyle: "short",
     timeZone: "Asia/Jakarta",
   });
+  const createdText = item.createdAt
+    ? new Date(item.createdAt).toLocaleString("id-ID", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Jakarta",
+      })
+    : null;
   const statusText =
     item.status === "posted"
       ? "Aktif"
@@ -104,7 +111,7 @@ export function ActivityInspector({
         )}
         <div className="inspector-meta-grid">
           <div>
-            <span className="inspector-meta-label">Tanggal &amp; Waktu</span>
+            <span className="inspector-meta-label">Waktu transaksi</span>
             <strong className="inspector-meta-value">{occurredText}</strong>
           </div>
           <div>
@@ -124,6 +131,7 @@ export function ActivityInspector({
         <InspectorFacts
           items={[
             { label: "Status", value: statusText },
+            ...(createdText ? [{ label: "Dicatat pada", value: createdText }] : []),
             { label: "Jenis", value: ACTIVITY_LABELS[item.kind] },
             ...(item.adjustmentReason
               ? [

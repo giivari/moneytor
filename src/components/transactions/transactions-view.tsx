@@ -66,7 +66,7 @@ export function TransactionsView(props: {
   const [kindFilter, setKindFilter] = useState<"all" | FinanceActivity["kind"]>("all");
   const [accountFilter, setAccountFilter] = useState<string>("ALL");
   const [showVoided, setShowVoided] = useState(false);
-  const [sortBy, setSortBy] = useState<"date" | "amount">("date");
+  const [sortBy, setSortBy] = useState<"occurred" | "created" | "amount">("occurred");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [editing, setEditing] = useState<FinanceActivity | null>(null);
@@ -74,7 +74,8 @@ export function TransactionsView(props: {
   const [settlingReceivableId, setSettlingReceivableId] = useState<string | null>(null);
   const sort = useListSort("transactions");
 
-  const activityPage = useActivityPage(activities, kindFilter, showVoided, sort.direction);
+  const orderBy = sortBy === "created" ? "created" : "occurred";
+  const activityPage = useActivityPage(activities, kindFilter, showVoided, sort.direction, orderBy);
   const rawItems = activityPage.items;
 
   const accountNames = useMemo(() => {
@@ -96,14 +97,15 @@ export function TransactionsView(props: {
       );
     }
     if (sortBy === "amount") {
+      const sign = sort.direction === "asc" ? 1 : -1;
       list = [...list].sort((a, b) => {
         const amtA = BigInt(totalMinor(a));
         const amtB = BigInt(totalMinor(b));
-        return amtB > amtA ? 1 : amtB < amtA ? -1 : 0;
+        return amtA > amtB ? sign : amtA < amtB ? -sign : 0;
       });
     }
     return list;
-  }, [rawItems, accountFilter, sortBy]);
+  }, [rawItems, accountFilter, sortBy, sort.direction]);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
@@ -115,16 +117,17 @@ export function TransactionsView(props: {
 
   function downloadCsv() {
     const headers =
-      "Tanggal,Waktu,Jenis,Akun Sumber,Akun Tujuan,Kategori,Keterangan,Nominal Pokok,Biaya,Total\n";
+      "Tanggal,Waktu,Waktu Input,Jenis,Akun Sumber,Akun Tujuan,Kategori,Keterangan,Nominal Pokok,Biaya,Total\n";
     const rows = filteredItems
       .map((t) => {
         const d = new Date(t.occurredAt);
         const date = d.toISOString().slice(0, 10);
         const time = d.toTimeString().slice(0, 8);
+        const createdIso = t.createdAt ?? "";
         const fee = feeMinor(t);
         const tot = totalMinor(t);
         const noteEscaped = (t.note || "").replace(/"/g, '""');
-        return `${date},${time},${t.kind},"${t.sourceName || ""}","${t.destinationName || ""}","${
+        return `${date},${time},${createdIso},${t.kind},"${t.sourceName || ""}","${t.destinationName || ""}","${
           t.categoryName || ""
         }","${noteEscaped}",${t.baseAmountMinor},${fee},${tot}`;
       })
@@ -267,29 +270,33 @@ export function TransactionsView(props: {
       <div className="mutasi-ribbon-group mutasi-ribbon-actions">
         <button
           type="button"
-          onClick={() => {
-            if (sortBy === "date") {
-              sort.setDirection(sort.direction === "desc" ? "asc" : "desc");
-            } else {
-              setSortBy("date");
-            }
-          }}
+          onClick={() => sort.setDirection(sort.direction === "desc" ? "asc" : "desc")}
           className="mutasi-btn"
-          title="Ubah urutan tanggal"
+          title={sortBy === "amount" ? "Ubah arah urutan nominal" : "Ubah arah urutan waktu"}
         >
           <ArrowsDownUp size={14} aria-hidden="true" />
-          <span>{sort.direction === "desc" ? "Terbaru" : "Terlama"}</span>
+          <span>
+            {sortBy === "amount"
+              ? sort.direction === "desc"
+                ? "Terbesar"
+                : "Terkecil"
+              : sort.direction === "desc"
+                ? "Terbaru"
+                : "Terlama"}
+          </span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setSortBy((prev) => (prev === "date" ? "amount" : "date"))}
-          className="mutasi-btn"
-          data-active={sortBy === "amount"}
-          title="Urutkan berdasarkan nominal terbesar"
+        <select
+          className="mutasi-select"
+          aria-label="Urutkan transaksi"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as "occurred" | "created" | "amount")}
+          title="Pilih dasar pengurutan transaksi"
         >
-          <span>{sortBy === "amount" ? "Urut: Nominal" : "Urut: Tanggal"}</span>
-        </button>
+          <option value="occurred">Urut: Tanggal transaksi</option>
+          <option value="created">Urut: Waktu input</option>
+          <option value="amount">Urut: Nominal</option>
+        </select>
 
         <button
           type="button"
@@ -312,6 +319,7 @@ export function TransactionsView(props: {
         loading={activityPage.loading}
         pageNumber={activityPage.pageNumber}
         hasNext={activityPage.hasNext}
+        timeMode={orderBy}
         onPrevious={activityPage.previous}
         onNext={activityPage.next}
         onOpenDetails={(item, trigger) => openDetails(item, trigger)}

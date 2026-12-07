@@ -10,16 +10,26 @@ type ActivityTableProps = {
   loading: boolean;
   pageNumber: number;
   hasNext: boolean;
+  timeMode?: "occurred" | "created";
   onPrevious: () => void;
   onNext: () => void;
   onOpenDetails: (item: FinanceActivity, trigger: HTMLElement) => void;
 };
+
+function formatCompactTimestamp(iso: string) {
+  return new Date(iso).toLocaleString("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  });
+}
 
 export function ActivityTable({
   items,
   loading,
   pageNumber,
   hasNext,
+  timeMode = "occurred",
   onPrevious,
   onNext,
   onOpenDetails,
@@ -31,7 +41,7 @@ export function ActivityTable({
         <table className="mutasi-table">
           <thead>
             <tr>
-              <th className="mutasi-col-date">Tanggal</th>
+              <th className="mutasi-col-date">{timeMode === "created" ? "Waktu input" : "Tanggal"}</th>
               <th className="mutasi-col-kind">Jenis</th>
               <th className="mutasi-col-route">Akun Sumber → Tujuan</th>
               <th className="mutasi-col-category mutasi-col-secondary">Kategori</th>
@@ -49,7 +59,8 @@ export function ActivityTable({
               </tr>
             ) : (
               items.map((item) => {
-                const d = new Date(item.occurredAt);
+                const displayAt = timeMode === "created" ? (item.createdAt ?? item.occurredAt) : item.occurredAt;
+                const d = new Date(displayAt);
                 const dateStr = d.toLocaleDateString("id-ID", {
                   day: "2-digit",
                   month: "short",
@@ -61,6 +72,12 @@ export function ActivityTable({
                   minute: "2-digit",
                   timeZone: "Asia/Jakarta",
                 });
+                const timeTitle =
+                  timeMode === "created"
+                    ? `Waktu transaksi: ${formatCompactTimestamp(item.occurredAt)}`
+                    : item.createdAt
+                      ? `Dicatat pada: ${formatCompactTimestamp(item.createdAt)}`
+                      : undefined;
                 const feeBig = BigInt(feeMinor(item));
                 const isVoided = item.status === "voided";
                 const title = activityTitle(item, ACTIVITY_LABELS[item.kind]);
@@ -77,7 +94,7 @@ export function ActivityTable({
                     title="Klik untuk membuka rincian transaksi"
                   >
                     <td className="mutasi-col-date">
-                      <div className="mutasi-cell-inline">
+                      <div className="mutasi-cell-inline" title={timeTitle}>
                         <strong className="mutasi-date-main">{dateStr}</strong>
                         <span className="mutasi-time-inline">{timeStr}</span>
                       </div>
@@ -156,12 +173,14 @@ export function ActivityTable({
           </div>
         ) : (
           items.map((item) => {
-            const d = new Date(item.occurredAt);
+            const displayAt = timeMode === "created" ? (item.createdAt ?? item.occurredAt) : item.occurredAt;
+            const d = new Date(displayAt);
             const shortDate = d.toLocaleDateString("id-ID", {
               day: "2-digit",
               month: "short",
               timeZone: "Asia/Jakarta",
             });
+            const mobileDateLabel = timeMode === "created" ? `Input ${shortDate}` : shortDate;
             const feeBig = BigInt(feeMinor(item));
             const title = activityTitle(item, ACTIVITY_LABELS[item.kind]);
             const routeText =
@@ -180,7 +199,7 @@ export function ActivityTable({
                 <div className="mutasi-mobile-left">
                   <div className="mutasi-mobile-title">{title}</div>
                   <div className="mutasi-mobile-route">
-                    {shortDate} · {routeText}
+                    {mobileDateLabel} · {routeText}
                     {item.categoryName && title !== item.categoryName.trim() ? ` · ${item.categoryName}` : ""}
                   </div>
                 </div>

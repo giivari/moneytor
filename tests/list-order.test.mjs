@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { sortTemporal, sortNamed, defaultSortDirection, temporalSortOptions, temporalOrderSql } from "../src/lib/list-order.ts";
+import { activityReadOrder } from "../src/lib/finance/activity-order.ts";
 import { orderAutomationInstances } from "../src/lib/automation/list-order.ts";
 import { unifyAutomation } from "../src/lib/automation/composable-facade.ts";
 
@@ -55,8 +56,12 @@ test("bounded SQL order is explicit and rejects caller-provided SQL",()=>{
 });
 test("bounded transaction reads apply filter and stable order before page limit; Home keeps its fixed recent window",()=>{
  const finance=fs.readFileSync(new URL("../src/lib/finance/service.ts",import.meta.url),"utf8");
- assert.ok(finance.includes('ORDER BY ${temporalOrderSql("f.occurred_at", "f.id", ordering.direction)} LIMIT $2'));
- assert.ok(finance.includes('(f.occurred_at,f.id) ${ordering.operator}'));
+ assert.ok(finance.includes('ORDER BY ${temporalOrderSql(ordering.column, "f.id", ordering.direction)} LIMIT $2'));
+ assert.ok(finance.includes('(${ordering.column},f.id) ${ordering.operator}'));
+ assert.equal(activityReadOrder({}).orderBy,"occurred");
+ assert.equal(activityReadOrder({}).column,"f.occurred_at");
+ assert.equal(activityReadOrder({orderBy:"created",direction:"asc"}).column,"f.created_at");
+ assert.throws(()=>activityReadOrder({orderBy:"updated"}));
  assert.match(fs.readFileSync(new URL("../src/app/transactions/page.tsx",import.meta.url),"utf8"),/listActivities\(false, 51\)/);
  assert.match(fs.readFileSync(new URL("../src/lib/finance/summary.ts",import.meta.url),"utf8"),/listActivities\(false, 6\)/); // Beranda shows six recent rows
 });

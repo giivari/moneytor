@@ -47,7 +47,7 @@ export type FinanceActivity = {
   sourceAssetId: string | null; sourceName: string | null;
   destinationAssetId: string | null; destinationName: string | null;
   categoryId: string | null; categoryName: string | null;
-  occurredAt: string; note: string | null; status: "posted" | "voided" | "superseded";
+  occurredAt: string; createdAt?: string; note: string | null; status: "posted" | "voided" | "superseded";
   replacesActivityId: string | null;
   refundOfActivityId?: string | null;
   adjustmentReason?: AdjustmentReason | null;

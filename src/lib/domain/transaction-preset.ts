@@ -1,6 +1,19 @@
 import type { ActivityDraft, AdjustmentReason, AnyActivityKind, FinanceAsset } from "@/lib/finance/types";
 import { isCreditAsset, isReceivableAsset } from "./credit.ts";
 
+/** Parses datetime-local / ISO string safely without throwing RangeError on partial manual typing. */
+export function safeOccurredAtIso(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed || !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(trimmed)) return null;
+  const date = new Date(trimmed);
+  if (!Number.isFinite(date.getTime())) return null;
+  try {
+    return date.toISOString();
+  } catch {
+    return null;
+  }
+}
+
 /** Values the transaction editor opens with. Amounts are plain input text (not minor units), e.g. "1500000". */
 export type TransactionPreset = Readonly<{
   kind?: AnyActivityKind;
