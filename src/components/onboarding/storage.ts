@@ -1,11 +1,8 @@
-const STORAGE_KEY = "moneytor:feature-onboarding:v1";
+import type { SpotlightRect } from "./geometry";
 
-export interface SpotlightRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
+export type { SpotlightRect };
+
+const STORAGE_KEY = "moneytor:feature-onboarding:v1";
 
 export function readSeenTours(): Record<string, boolean> {
   if (typeof window === "undefined") return {};

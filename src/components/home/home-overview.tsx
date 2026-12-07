@@ -171,7 +171,7 @@ export function HomeOverview({ snapshot, date, analytics = null }: { snapshot: S
 
   const primary = currencies[0];
   const summary = <div className="home-grid">
-    <div className="home-main">
+    <div className="home-main" data-tour="home-activity">
       {primary && <HomeTrend report={analytics} currency={primary.currency} exponent={primary.exponent} expenseMinor={primary.expenseMinor} />}
       <RecentActivity recent={recent} />
     </div>
@@ -212,7 +212,7 @@ export function HomeOverview({ snapshot, date, analytics = null }: { snapshot: S
 
   return <div className="page home-page">
     <PageTabs label="Tampilan Beranda" heading={heading}
-      shared={<div className="home-currencies">{kpis}</div>}
+      shared={<div className="home-currencies" data-tour="home-kpis">{kpis}</div>}
       tabs={[{ id: "ringkasan", label: "Ringkasan", panel: summary }, { id: "rincian", label: "Rincian kalkulasi", panel: details }]} />
   </div>;
 }

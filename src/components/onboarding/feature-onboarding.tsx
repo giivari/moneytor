@@ -12,8 +12,11 @@ import {
   Sparkle,
   X,
 } from "@phosphor-icons/react";
+import { computeCalloutPosition, computeSpotlightRect, type SpotlightRect } from "./geometry";
+import { findVisibleTarget, readSeenTours, writeSeenTours } from "./storage";
 import { resolveFeatureTour } from "./tours";
-import { findVisibleTarget, readSeenTours, writeSeenTours, type SpotlightRect } from "./storage";
+
+const DEFAULT_CARD_SIZE = { width: 420, height: 320 };
 
 export function FeatureOnboarding() {
   const pathname = usePathname();
@@ -23,6 +26,7 @@ export function FeatureOnboarding() {
   const [open, setOpen] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [spotlight, setSpotlight] = useState<SpotlightRect | null>(null);
+  const [cardSize, setCardSize] = useState(DEFAULT_CARD_SIZE);
   const [resetNotice, setResetNotice] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
 
@@ -47,63 +51,94 @@ export function FeatureOnboarding() {
 
   const currentStep = tour?.steps[stepIndex] ?? tour?.steps[0] ?? null;
 
-  const updateSpotlight = useCallback(
-    (shouldScroll: boolean) => {
-      if (!open || !currentStep) {
+  // Measure rendered callout dimensions dynamically so placement adapts to step content length
+  useEffect(() => {
+    if (!open || !cardRef.current) return;
+    const node = cardRef.current;
+    const measureCard = () => {
+      const rect = node.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setCardSize((prev) =>
+          Math.abs(prev.width - rect.width) > 2 || Math.abs(prev.height - rect.height) > 2
+            ? { width: rect.width, height: rect.height }
+            : prev,
+        );
+      }
+    };
+    measureCard();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measureCard);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [open, stepIndex, resetNotice]);
+
+  const measureTarget = useCallback(
+    (el: HTMLElement | null) => {
+      if (!open || !el) {
         setSpotlight(null);
         return;
       }
-      const el = findVisibleTarget(currentStep.targetSelector);
-      if (!el) {
-        setSpotlight(null);
-        return;
-      }
-      const initialRect = el.getBoundingClientRect();
-      const viewportH = window.innerHeight;
-      if (
-        shouldScroll &&
-        (initialRect.top < 72 || initialRect.bottom > viewportH - 96)
-      ) {
-        try {
-          el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-        } catch {
-          // Ignore scrollIntoView errors in older environments
-        }
-      }
-      const measure = () => {
-        const rect = el.getBoundingClientRect();
-        const pad = 6;
-        const minTop = rect.top >= 48 ? 64 : 6;
-        const clampedTop = Math.max(minTop, rect.top - pad);
-        const clampedLeft = Math.max(8, rect.left - pad);
-        const maxWidth = Math.min(rect.width + pad * 2, window.innerWidth - clampedLeft - 8);
-        const maxHeight = Math.min(Math.min(rect.height + pad * 2, 220), window.innerHeight - clampedTop - 80);
-        setSpotlight({
-          top: Math.round(clampedTop),
-          left: Math.round(clampedLeft),
-          width: Math.round(Math.max(24, maxWidth)),
-          height: Math.round(Math.max(24, maxHeight)),
-        });
-      };
-      measure();
-      const settleTimer = window.setTimeout(measure, 320);
-      return () => window.clearTimeout(settleTimer);
+      const next = computeSpotlightRect(
+        el.getBoundingClientRect(),
+        { width: window.innerWidth, height: window.innerHeight },
+        6,
+      );
+      setSpotlight(next);
     },
-    [open, currentStep],
+    [open],
   );
 
   useEffect(() => {
-    if (!open) return;
-    const cleanup = updateSpotlight(true);
-    const onLayoutChange = () => updateSpotlight(false);
+    if (!open || !currentStep) {
+      setSpotlight(null);
+      return;
+    }
+
+    const el = findVisibleTarget(currentStep.targetSelector);
+    if (!el) {
+      setSpotlight(null);
+      return;
+    }
+
+    const initialRect = el.getBoundingClientRect();
+    const viewportH = window.innerHeight;
+    let rafId = 0;
+
+    if (initialRect.top < 68 || initialRect.bottom > viewportH - 88) {
+      try {
+        el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+      } catch {
+        // Ignore scrollIntoView errors in older environments
+      }
+      const started = performance.now();
+      const trackSmoothScroll = () => {
+        measureTarget(el);
+        if (performance.now() - started < 480) {
+          rafId = window.requestAnimationFrame(trackSmoothScroll);
+        }
+      };
+      rafId = window.requestAnimationFrame(trackSmoothScroll);
+    } else {
+      measureTarget(el);
+    }
+
+    const onLayoutChange = () => measureTarget(el);
     window.addEventListener("resize", onLayoutChange, { passive: true });
-    window.addEventListener("scroll", onLayoutChange, { passive: true });
+    window.addEventListener("scroll", onLayoutChange, { capture: true, passive: true });
+
+    let targetObserver: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined") {
+      targetObserver = new ResizeObserver(onLayoutChange);
+      targetObserver.observe(el);
+    }
+
     return () => {
-      cleanup?.();
+      if (rafId) window.cancelAnimationFrame(rafId);
+      targetObserver?.disconnect();
       window.removeEventListener("resize", onLayoutChange);
-      window.removeEventListener("scroll", onLayoutChange);
+      window.removeEventListener("scroll", onLayoutChange, { capture: true });
     };
-  }, [open, stepIndex, updateSpotlight]);
+  }, [open, stepIndex, currentStep, measureTarget]);
 
   const markCompleteAndClose = useCallback(() => {
     if (tour) {
@@ -141,29 +176,22 @@ export function FeatureOnboarding() {
   const totalSteps = tour.steps.length;
   const isLastStep = stepIndex >= totalSteps - 1;
 
-  // Compute callout popover placement relative to spotlight when available
+  // Compute callout popover placement relative to spotlight using live card dimensions
   const popoverStyle = (() => {
     if (typeof window === "undefined" || !spotlight) return undefined;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    if (vw <= 767) {
-      // At the mobile breakpoint (same as the stylesheet), dock the callout cleanly above the bottom navigation or near top
-      const targetInLowerHalf = spotlight.top > vh * 0.48;
-      return targetInLowerHalf
-        ? ({ top: "16px", bottom: "auto" } as React.CSSProperties)
-        : ({ bottom: "calc(var(--mobile-dock-height, 70px) + 26px)", top: "auto" } as React.CSSProperties);
+    const pos = computeCalloutPosition(spotlight, cardSize, {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    });
+    if (pos.placement === "mobile-top") {
+      return { top: "16px", bottom: "auto" } as React.CSSProperties;
     }
-    const cardWidth = Math.min(410, vw - 32);
-    const spaceBelow = vh - (spotlight.top + spotlight.height);
-    const placeBelow = spaceBelow >= 250 || spotlight.top < 220;
-    const top = placeBelow
-      ? Math.min(vh - 260, spotlight.top + spotlight.height + 14)
-      : Math.max(16, spotlight.top - 248);
-    const preferredLeft = spotlight.left + spotlight.width / 2 - cardWidth / 2;
-    const left = Math.max(16, Math.min(vw - cardWidth - 16, preferredLeft));
+    if (pos.placement === "mobile-bottom") {
+      return { bottom: "calc(var(--mobile-dock-height, 70px) + 26px)", top: "auto" } as React.CSSProperties;
+    }
     return {
-      top: `${Math.round(top)}px`,
-      left: `${Math.round(left)}px`,
+      top: `${pos.top}px`,
+      left: `${pos.left}px`,
       transform: "none",
     } as React.CSSProperties;
   })();
@@ -218,7 +246,10 @@ export function FeatureOnboarding() {
               }}
               aria-hidden="true"
             >
-              <span className="onboarding-spotlight-badge">
+              <span
+                className="onboarding-spotlight-badge"
+                data-inside={spotlight.top < 36 ? "true" : "false"}
+              >
                 <Compass size={13} weight="fill" /> Area yang dijelaskan
               </span>
             </div>
@@ -259,6 +290,13 @@ export function FeatureOnboarding() {
                 {currentStep.title}
               </h2>
               <p className="onboarding-callout-copy">{currentStep.description}</p>
+              {currentStep.points && currentStep.points.length > 0 && (
+                <ul className="onboarding-callout-points">
+                  {currentStep.points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+              )}
               {currentStep.tip && (
                 <p className="onboarding-callout-tip">{currentStep.tip}</p>
               )}

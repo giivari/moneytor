@@ -2,6 +2,7 @@ export interface OnboardingStep {
   title: string;
   badge: string;
   description: string;
+  points?: string[];
   tip?: string;
   targetSelector?: string;
 }
@@ -18,261 +19,443 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
     featureName: "Beranda",
     steps: [
       {
-        badge: "Selamat Datang",
-        title: "Kenali Posisi Keuangan Anda dalam Sekejap",
+        badge: "Posisi Keuangan",
+        title: "Pantau Kekayaan Bersih & Dana Siap Pakai",
         description:
-          "Beranda merangkum posisi uang Anda saat ini: Kekayaan bersih, Dana siap pakai setelah cadangan dan kewajiban 30 hari, tagihan kredit terdekat, serta piutang yang belum kembali. Tab Rincian kalkulasi menunjukkan asal setiap angka.",
-        tip: "Jika baru pertama kali memakai moneytor (data masih 0), mulailah dengan membuat rekening atau dompet pertama di menu Aset.",
-        targetSelector: ".home-kpi-carousel, .ui-kpis, .home-empty",
+          "Strip KPI utama ini merangkum posisi uang nyata Anda secara real-time di seluruh rekening aktif dan investasi.",
+        points: [
+          "Kekayaan bersih = total aset kas & investasi dikurangi seluruh kewajiban kredit (termasuk cicilan bulan depan).",
+          "Dana siap pakai = saldo akun belanja yang tersisa setelah menyisihkan cadangan aktif dan kewajiban 30 hari ke depan.",
+          "Klik tab Rincian kalkulasi di atas untuk melihat rumus pembentuk setiap angka.",
+        ],
+        tip: "Jika semua angka masih 0, buka menu Aset untuk mendaftarkan rekening bank atau dompet tunai pertama Anda.",
+        targetSelector: "[data-tour='home-kpis'], .home-currencies, .home-empty",
       },
       {
-        badge: "Navigasi Utama",
-        title: "Berpindah Antar-Modul dengan Cepat",
+        badge: "Navigasi Modul",
+        title: "Akses Seluruh Modul Lewat Menu Utama",
         description:
-          "Gunakan bilah navigasi ini untuk membuka Mutasi, Aset, Kredit & Talangan, Investasi, Rencana (anggaran, cadangan & tagihan), Analitik, serta Pengaturan (ekspor & keamanan).",
-        targetSelector: ".app-rail, .app-dock",
+          "Gunakan bilah navigasi ini untuk berpindah ke seluruh fitur moneytor. Menu Transaksi memiliki dua cabang utama.",
+        points: [
+          "Di desktop, Transaksi (Buku Mutasi) dan Sinkronisasi tampil sebagai dua menu utama terpisah di panel kiri; di ponsel keduanya ada di bawah tombol Transaksi.",
+          "Menu Aset & Kredit memisahkan rekening kas harian dari fasilitas kartu kredit, cicilan, dan piutang talangan.",
+          "Menu Pengaturan (Settings) menyimpan Katalog, Ekspor/Backup Data, Keamanan Passkey, dan Log Aktivitas.",
+        ],
+        targetSelector: "[data-tour='nav-rail'], [data-tour='nav-dock'], .app-rail, .app-dock",
       },
       {
-        badge: "Tombol Aksi Cepat",
-        title: "Tombol 'Catat' dari Mana Saja",
+        badge: "Mutasi & Grafik",
+        title: "Arus Kas 6 Bulan & 6 Transaksi Terakhir",
         description:
-          "Tombol ini selalu tersedia di setiap halaman. Klik kapan saja untuk langsung mencatat Pengeluaran, Pemasukan, atau Transfer antar-rekening lengkap dengan rincian biaya admin/pajak.",
-        targetSelector: ".header-actions .button-primary, .dock-add",
+          "Bagian ini menampilkan tren arus kas 6 bulan terakhir beserta 6 mutasi terbaru. Antrean sinkronisasi email yang menunggu juga muncul otomatis di panel samping.",
+        points: [
+          "Klik judul baris transaksi mana pun untuk membuka panel Rincian di sisi kanan tanpa meninggalkan Beranda.",
+          "Jika muncul kartu Sinkronisasi email (N), klik Tinjau untuk langsung mengonfirmasi draft dari Gmail.",
+        ],
+        targetSelector: "[data-tour='home-activity'], .home-main, .home-grid",
+      },
+      {
+        badge: "Aksi Cepat",
+        title: "Tombol '+ Catat' Selalu Tersedia",
+        description:
+          "Klik tombol Catat kapan saja untuk mencatat Pemasukan, Pengeluaran, Transfer, Pinjam, Bayar Kredit, Refund, atau Koreksi saldo.",
+        points: [
+          "Mendukung Split Bill / talangan teman otomatis ke akun Piutang.",
+          "Waktu transaksi bisa dipilih lewat kalender atau diketik manual secara langsung.",
+        ],
+        targetSelector: "[data-tour='quick-add'], .header-actions .button-primary, .dock-add",
       },
     ],
   },
-  assets: {
-    key: "assets",
-    featureName: "Aset & Rekening (Assets)",
+
+  transactions: {
+    key: "transactions",
+    featureName: "Buku Mutasi",
     steps: [
       {
-        badge: "Langkah Pertama",
-        title: "Tombol '+ Tambah aset' untuk Rekening & Kas",
+        badge: "Filter Mutasi",
+        title: "Saring Transaksi Berdasarkan Akun, Jenis & Status",
         description:
-          "Klik tombol 'Tambah aset' untuk mendaftarkan rekening bank, dompet digital (e-wallet), atau uang tunai beserta Saldo Awal-nya. Centang 'Dana likuid' dan 'Dapat digunakan' bila saldo akun tersebut bisa dipakai belanja harian.",
-        tip: "Saldo rekening tidak diubah manual, melainkan otomatis bertambah/berkurang mengikuti transaksi yang Anda catat.",
-        targetSelector: ".finance-assets-page .page-heading-actions .button-primary, .finance-empty .button-primary",
+          "Gunakan pita filter ini untuk menyaring buku mutasi secara cepat di desktop maupun ponsel.",
+        points: [
+          "Pilih Akun tertentu atau Jenis mutasi (Pengeluaran, Pemasukan, Transfer, Bayar Kredit, Refund, Pinjam, Koreksi).",
+          "Centang 'Termasuk koreksi/void' bila ingin menelusuri transaksi lama yang pernah dikoreksi atau dibatalkan.",
+        ],
+        targetSelector: "[data-tour='transactions-ribbon'], .mutasi-ribbon",
       },
       {
-        badge: "Portofolio Investasi",
-        title: "Kartu Ringkasan & Akses ke Halaman Investasi",
+        badge: "Dua Mode Waktu & Ekspor",
+        title: "Urutkan Berdasarkan Tanggal Transaksi, Waktu Input, atau Nominal",
         description:
-          "Di bagian ini Anda dapat memantau total nilai aset per mata uang dan menekan tautan menuju modul Investasi untuk mengelola saham, reksa dana, emas, maupun aset kripto secara terpisah dari kas harian.",
-        targetSelector: "a[href='/assets/investments'], .asset-overview-grid",
+          "Setiap transaksi menyimpan dua cap waktu sekaligus: waktu kejadian transaksi (manual) dan waktu asli dicatat oleh sistem (otomatis).",
+        points: [
+          "Pilih 'Urut: Tanggal transaksi' untuk urutan kalender transaksi, atau 'Urut: Waktu input' untuk melihat inputan terbaru ke sistem.",
+          "Pilih 'Urut: Nominal' lalu tekan tombol Terbesar/Terkecil untuk mencari pengeluaran atau pemasukan paling besar.",
+          "Klik Ekspor .CSV untuk mengunduh daftar terfilter beserta kolom Waktu Input.",
+        ],
+        targetSelector: "[data-tour='transactions-sort'], .mutasi-ribbon-actions",
       },
       {
-        badge: "Rekonsiliasi & Laporan",
-        title: "Koreksi Saldo Awal & Tombol 'Ekspor Aset'",
+        badge: "Inspektor & Ruang Kerja",
+        title: "Klik Baris untuk Rincian, Koreksi, Refund & Tab Lain",
         description:
-          "Setiap rekening yang terdaftar memiliki tombol 'Koreksi saldo awal' (untuk memperbaiki saldo pembukaan tanpa merusak riwayat transaksi) serta tombol 'Ekspor Aset' untuk mengunduh laporan PDF, Excel (.xlsx), atau CSV.",
-        targetSelector: ".finance-assets-page .export-menu-trigger, .finance-assets-page .page-heading-actions",
+          "Klik baris transaksi mana pun untuk membuka bedah akuntansi, melihat cap waktu 'Dicatat pada', mengoreksi nominal, atau membatalkan (Void).",
+        points: [
+          "Gunakan tab Sinkronisasi, Otomatisasi & Jadwal, serta Impor Mutasi (CSV) di bagian atas untuk mengelola alur masuk mutasi.",
+          "Ledger bersifat append-only: koreksi atau void selalu membuat catatan pembalik yang diaudit.",
+        ],
+        targetSelector: "[data-tour='transactions-table'], .mutasi-workspace",
       },
     ],
   },
+
+  sync: {
+    key: "sync",
+    featureName: "Sinkronisasi Email & Dompet",
+    steps: [
+      {
+        badge: "Draft Email Bank & Shopee",
+        title: "Saring Provider & Tinjau Draft sebelum Masuk Ledger",
+        description:
+          "Email notifikasi Livin' Mandiri, wondr by BNI, dan Shopee diubah menjadi Draft terlebih dahulu agar Anda bisa mengecek akun, kategori, dan nominalnya.",
+        points: [
+          "Email Shopee yang cocok waktu & nominalnya dengan pembayaran bank/QRIS akan otomatis digabung (auto-merge) agar tidak dobel.",
+          "Gunakan tombol 'Tempel email manual' di kanan toolbar bila ada email yang belum ditarik skrip Gmail.",
+          "Klik Konfirmasi & Catat pada draft untuk memposting ke Buku Mutasi, atau Abaikan bila tidak relevan.",
+        ],
+        targetSelector: ".sync-toolbar, .sync-workspace",
+      },
+      {
+        badge: "Rekap Dompet & Skrip Gmail",
+        title: "Rekap Sisa Tunai & Pasang Otomasi Gmail",
+        description:
+          "Gunakan tab di atas untuk berpindah ke Rekap Dompet (Tunai) dan pengaturan Sumber & Skrip Gmail.",
+        points: [
+          "Tab Rekap Dompet (Tunai): hitung uang fisik di dompet, lalu catat selisihnya sekaligus sebagai pengeluaran harian atau penyesuaian.",
+          "Tab Sumber & Skrip Gmail: salin skrip Google Apps Script agar email transaksi baru tertarik tiap 10 menit dan petakan akhiran rekening Anda.",
+        ],
+        tip: "Jangan lupa mengatur environment variable SYNC_INGEST_SECRET di Vercel dan Script Properties Apps Script agar sinkronisasi otomatis aktif.",
+        targetSelector: ".page-tabs, .sync-subtabs",
+      },
+    ],
+  },
+
+  credit: {
+    key: "credit",
+    featureName: "Kredit & Talangan",
+    steps: [
+      {
+        badge: "Ringkasan Kewajiban & Piutang",
+        title: "Pantau Sisa Limit, Tagihan Jatuh Tempo & Piutang",
+        description:
+          "Halaman ini memisahkan seluruh fasilitas kredit/PayLater, jadwal cicilan bulanan, dan akun piutang talangan dari saldo kas Anda.",
+        points: [
+          "Sisa seluruh utang mencakup total pemakaian kredit termasuk pokok cicilan bulan-bulan mendatang.",
+          "Tagihan terdekat hanya menghitung porsi tagihan yang jatuh tempo dalam siklus berjalan (dipakai dalam rumus Dana siap pakai).",
+          "Piutang terbuka melacak dana talangan (mis. dari Split Bill) yang belum dilunasi teman.",
+        ],
+        targetSelector: "[data-tour='credit-summary'], .credit-currencies, .credit-page .page-heading",
+      },
+      {
+        badge: "Tambah & Bayar Tagihan",
+        title: "Daftarkan Kartu Kredit / PayLater & Catat Pelunasan",
+        description:
+          "Klik 'Tambah Kredit / PayLater' untuk mencatat kartu baru beserta batas limit, tanggal cetak tagihan (cutoff), dan tanggal jatuh tempo.",
+        points: [
+          "Setiap kartu memiliki aksi 'Bayar tagihan' yang otomatis memakai akun kas sumber yang sesuai mata uangnya.",
+          "Tab Jadwal Cicilan & Piutang menampilkan rincian cicilan per bulan dan tombol Terima Pelunasan piutang.",
+        ],
+        targetSelector: ".credit-page .page-heading-actions, .credit-page .page-tabs",
+      },
+    ],
+  },
+
+  assets: {
+    key: "assets",
+    featureName: "Rekening & Aset",
+    steps: [
+      {
+        badge: "Langkah Awal",
+        title: "Tambahkan Rekening Bank, E-Wallet, atau Kas Tunai",
+        description:
+          "Klik tombol 'Tambah Rekening' untuk mendaftarkan setiap kantong uang milik Anda beserta saldo awalnya.",
+        points: [
+          "Centang 'Dana likuid' & 'Dapat digunakan' untuk akun yang benar-benar siap dipakai belanja harian.",
+          "Isi 4 digit akhiran rekening (aman/terpotong) agar fitur Sinkronisasi Email bisa mencocokkan akun sumber secara otomatis.",
+        ],
+        tip: "Saldo rekening tidak pernah diedit sembarangan — semua perubahan berasal dari transaksi agar pembukuan tetap akurat.",
+        targetSelector: "[data-tour='assets-add'], .finance-assets-page .page-heading-actions .button-primary",
+      },
+      {
+        badge: "Evaluasi & Koreksi",
+        title: "Kelola Bunga/Biaya Admin, Koreksi Saldo Awal & Ekspor",
+        description:
+          "Klik baris rekening mana pun untuk membuka detail alur kasnya, mengubah informasi akun, mengoreksi saldo awal, atau mengunduh laporan Aset.",
+        points: [
+          "Tab Rekonsiliasi & Bunga membantu mencatat estimasi bunga tabungan serta biaya administrasi bulanan.",
+          "Gunakan menu Ekspor Aset untuk mengunduh posisi rekening ke PDF, Excel (.xlsx), atau CSV.",
+        ],
+        targetSelector: ".finance-assets-page .page-tabs, .finance-assets-page .export-menu-trigger",
+      },
+    ],
+  },
+
   investments: {
     key: "investments",
     featureName: "Portofolio Investasi",
     steps: [
       {
         badge: "Alur 4 Tahap",
-        title: "Susun Portofolio, Instrumen & Kepemilikan",
+        title: "Susun Portofolio, Instrumen, Kepemilikan & Harga Pasar",
         description:
-          "Pencatatan investasi dibagi menjadi 4 langkah terstruktur: (1) Buat Portofolio/Sekuritas, (2) Tambah Instrumen (saham/reksa dana/kripto), (3) Catat Kepemilikan ('Sudah saya miliki' untuk aset lama atau 'Beli baru' yang memotong kas), lalu (4) Masukkan Harga Pasar.",
-        targetSelector: ".investment-onboarding, .investment-holdings, .investment-page .page-heading",
+          "Pencatatan investasi dipisah dari rekening kas harian namun tetap terhitung ke total kekayaan bersih.",
+        points: [
+          "Buat Portofolio (sekuritas/aplikasi) → Tambah Instrumen (saham/reksa dana/emas/kripto) → Catat posisi awal atau Beli baru.",
+          "Pembelian dari order yang belum settlement dapat dicatat lewat Order Pending lalu di-settle saat unit/harga final terbit.",
+          "Perbarui Harga Pasar secara manual atau lewat sinkronisasi cron harga agar nilai pasar & unrealized P/L akurat.",
+        ],
+        targetSelector: ".investment-kpis, .investment-onboarding, .investment-holdings, .investment-page .page-heading",
       },
       {
         badge: "Transaksi & Laporan",
-        title: "Catat Beli/Jual, Harga Pasar & Ekspor Portofolio",
+        title: "Catat Beli/Jual, Pending Order & Ekspor Portofolio",
         description:
-          "Gunakan tombol di bagian atas untuk mencatat transaksi beli/jual berikutnya atau klik 'Ekspor Portofolio' untuk mengunduh rincian unit kepemilikan, rata-rata harga beli, dan laba/rugi (P/L) ke PDF, Excel, atau CSV.",
+          "Gunakan tombol tindakan di kanan atas untuk mencatat order baru dan mengunduh laporan kepemilikan ke PDF, Excel (.xlsx), atau CSV.",
+        points: [
+          "Order Jual Pending otomatis mengunci unit tersedia agar tidak terjadi oversell sebelum pencairan selesai.",
+        ],
         targetSelector: ".investment-page .page-heading-actions",
       },
     ],
   },
-  transactions: {
-    key: "transactions",
-    featureName: "Transaksi & Mutasi",
-    steps: [
-      {
-        badge: "Buku Besar",
-        title: "Filter Riwayat, Rincian Biaya & Jejak Koreksi",
-        description:
-          "Daftar ini menampilkan seluruh mutasi Pemasukan, Pengeluaran, dan Transfer. Klik baris transaksi mana pun untuk melihat rincian biaya admin/pajak, melakukan 'Koreksi' nominal, atau 'Batalkan transaksi' (Void) dengan jejak audit yang tetap tersimpan.",
-        targetSelector: ".list-toolbar, .summary-strip",
-      },
-      {
-        badge: "Migrasi Cepat",
-        title: "Tombol 'Impor CSV/Excel' untuk Mutasi Massal",
-        description:
-          "Punya riwayat transaksi dari e-statement bank atau catatan Excel lama? Klik tombol 'Impor CSV/Excel' ini untuk mengunggah file, memetakan kolom secara interaktif, dan mendeteksi transaksi ganda secara otomatis.",
-        targetSelector: ".transactions-import-trigger",
-      },
-      {
-        badge: "Otomatisasi & e-Statement",
-        title: "Tautan 'Otomatisasi' & Tombol 'Ekspor Mutasi'",
-        description:
-          "Klik 'Otomatisasi' untuk membuat jadwal tagihan/pemasukan berulang serta aturan alokasi otomatis, atau gunakan tombol 'Ekspor Mutasi' untuk mengunduh e-Statement PDF, Excel (.xlsx), maupun CSV.",
-        targetSelector: ".automation-entry, .export-menu-trigger",
-      },
-    ],
-  },
+
   imports: {
     key: "imports",
-    featureName: "Impor CSV / Excel & Migrasi Akun",
+    featureName: "Impor CSV / Excel",
     steps: [
       {
-        badge: "Impor Transaksi",
-        title: "Unggah File CSV atau Excel (.xlsx)",
+        badge: "Impor Mutasi",
+        title: "Unggah e-Statement CSV atau Buku Kerja Excel (.xlsx)",
         description:
-          "Pilih file mutasi CSV atau buku kerja Excel Anda. Sistem akan menampilkan pratinjau baris, membantu mencocokkan nama rekening & kategori, serta menandai kandidat duplikat sebelum disimpan ke buku besar.",
+          "Unggah file mutasi lama, petakan kolom tanggal/nominal/keterangan, lalu sistem akan mendeteksi kandidat duplikat sebelum disimpan ke Buku Mutasi.",
+        points: [
+          "Tanggal impor dibaca pada zona waktu WIB (Asia/Jakarta).",
+          "Setiap impor yang selesai tercatat sebagai batch teraudit sehingga mudah ditelusuri.",
+        ],
         targetSelector: ".import-section:first-of-type, .import-page .page-heading",
       },
       {
-        badge: "Migrasi Rekening",
-        title: "Impor Daftar Rekening & Saldo Awal Sekaligus",
+        badge: "Migrasi Rekening Massal",
+        title: "Buat Rekening & Saldo Awal dari Sheet Excel",
         description:
-          "Bagian kedua di bawah memungkinkan Anda mengunggah lembar daftar akun ('Accounts' sheet) dari buku kerja Excel untuk membuat rekening beserta saldo awalnya secara massal.",
+          "Bagian kedua memungkinkan Anda mengimpor daftar rekening sekaligus beserta saldo pembukaannya dari sheet akun pada buku kerja Excel.",
         targetSelector: ".import-section:nth-of-type(2), .import-page",
       },
     ],
   },
+
   automation: {
     key: "automation",
     featureName: "Otomatisasi & Alokasi",
     steps: [
       {
-        badge: "Jadwal Rutin",
-        title: "Transaksi Terjadwal (Recurring Rules)",
+        badge: "Jadwal Berulang",
+        title: "Tagihan & Pemasukan Rutin Otomatis",
         description:
-          "Buat aturan jadwal harian, mingguan, atau bulanan untuk tagihan rutin maupun gaji. Anda bisa memilih mode 'Catat otomatis saat jatuh tempo' atau 'Konfirmasi sebelum mencatat' agar nominalnya bisa disesuaikan dulu.",
+          "Buat aturan berulang (harian, mingguan, bulanan) untuk gaji, langganan, atau tagihan rutin.",
+        points: [
+          "Pilih mode otomatis penuh saat jatuh tempo atau mode konfirmasi manual jika nominal tagihan sering berubah.",
+        ],
         targetSelector: ".main-content section:first-of-type, .page-heading",
       },
       {
-        badge: "Alokasi Pintar",
-        title: "Aturan Alokasi Otomatis Saat Ada Pemasukan",
+        badge: "Aturan Alokasi",
+        title: "Alokasi Otomatis Saat Pemasukan Masuk",
         description:
-          "Di bagian aturan alokasi, Anda dapat mengatur tindakan otomatis (misalnya menyisihkan persentase tertentu dari pemasukan) setiap kali transaksi pemasukan baru tercatat.",
+          "Siapkan aturan alokasi persentase atau nominal tetap yang otomatis terpicu saat transaksi pemasukan baru dicatat.",
+        points: [
+          "Seluruh eksekusi otomatisasi menuliskan sumber aturan pada catatan mutasi dan menyimpan review trail bila perlu penyesuaian.",
+        ],
         targetSelector: ".automation-rules-section, .main-content",
       },
     ],
   },
+
   planning: {
     key: "planning",
-    featureName: "Perencanaan Keuangan (Planning)",
+    featureName: "Perencanaan Keuangan",
     steps: [
       {
-        badge: "Simulasi Posisi",
-        title: "Jangka Waktu Kewajiban (7 / 30 / 90 Hari)",
+        badge: "Cakrawala & Dana Siap Pakai",
+        title: "Simulasi Kewajiban 7 / 30 / 90 Hari",
         description:
-          "Pilih jangka waktu 7, 30, atau 90 hari untuk melihat berapa dana yang benar-benar siap digunakan setelah dikurangi dana cadangan aktif dan kewajiban tagihan yang akan jatuh tempo.",
-        targetSelector: ".planning-horizon, .planning-position-grid, .planning-first-run",
+          "Pilih rentang 7, 30, atau 90 hari untuk mengukur seberapa aman sisa kas yang bisa dibelanjakan setelah memperhitungkan cadangan dan tagihan jatuh tempo.",
+        points: [
+          "Definisi Dana siap pakai di Rencana identik dengan yang tampil di Beranda.",
+        ],
+        targetSelector: ".planning-horizon, .planning-position-grid, .planning-first-run, .planning-page .page-heading",
       },
       {
         badge: "4 Pilar Rencana",
-        title: "Anggaran, Target Tabungan, Cadangan & Kewajiban",
+        title: "Anggaran, Cadangan, Target Tabungan & Kewajiban",
         description:
-          "Gunakan tombol pembuatan rencana untuk mengatur: (1) Batas pengeluaran bulanan, (2) Target tabungan, (3) Dana cadangan (menyisihkan uang secara virtual tanpa memindah rekening), dan (4) Kewajiban/tagihan.",
-        targetSelector: ".planning-first-actions, .planning-sections",
-      },
-      {
-        badge: "Ekspor Rencana",
-        title: "Tombol 'Ekspor Rencana'",
-        description:
-          "Unduh seluruh daftar batas anggaran, progres target, dana cadangan, dan jadwal kewajiban Anda ke dokumen PDF, Excel (.xlsx), atau CSV.",
-        targetSelector: ".planning-page .export-menu-trigger, .planning-page .page-heading-actions",
+          "Kelola batas anggaran belanja bulanan, dana cadangan darurat virtual, target menabung, serta daftar tagihan mendatang pada empat pilar rencana.",
+        points: [
+          "Gunakan menu Ekspor Rencana untuk mengunduh status anggaran, target, cadangan, dan kewajiban ke PDF, Excel, atau CSV.",
+        ],
+        targetSelector: ".planning-page .page-tabs, .planning-sections, .planning-page .export-menu-trigger",
       },
     ],
   },
+
   insights: {
     key: "insights",
-    featureName: "Analitik Keuangan (Insights)",
+    featureName: "Analitik Keuangan",
     steps: [
       {
-        badge: "Filter Periode",
-        title: "Pilih Rentang Waktu & Mata Uang Analisis",
+        badge: "Filter Periode & Granularitas",
+        title: "Pilih Rentang Waktu, Mata Uang & Resolusi Grafik",
         description:
-          "Klik panel periode laporan ini untuk memilih Bulan ini, Bulan lalu, Tahun ini, Tren bulanan (hingga 36 bulan), atau Rentang tanggal kustom, lalu tekan 'Terapkan'.",
-        targetSelector: ".insight-filter-disclosure, .insight-workspace",
+          "Toolbar analitik memperbarui laporan secara otomatis tanpa perlu menekan tombol terapkan.",
+        points: [
+          "Pilih preset cepat (1 Minggu s.d. 5 Tahun), rentang tanggal kustom, atau tren bulanan.",
+          "Ubah kelompok waktu (Per Hari / Minggu / Bulan / Tahun) serta mata uang analisis bila memiliki lebih dari satu mata uang.",
+        ],
+        targetSelector: ".insight-toolbar, .insight-workspace",
       },
       {
-        badge: "Evaluasi Arus Kas",
-        title: "Perbandingan Periode, Komposisi Kategori & Biaya",
+        badge: "Tab Analisis Mendalam",
+        title: "Ringkasan, Arus Kas & Rasio, serta Bedah Kategori",
         description:
-          "Pantau kenaikan/penurunan pemasukan dan belanja dibanding periode sebelumnya, distribusi pengeluaran per kategori & rekening, total biaya admin/pajak, serta arus kas investasi.",
-        targetSelector: ".insight-workspace, .main-content",
+          "Gunakan tiga tab di atas untuk memantau metrik kesehatan finansial, grafik arus kas penuh, dan komposisi donat belanja per kategori maupun rekening.",
+        points: [
+          "Refund otomatis mengurangi belanja bersih kategori asal, sementara transfer antar-rekening tetap terpisah dari pengeluaran.",
+          "Seluruh nominal mendukung mode privasi (ikon mata di header).",
+        ],
+        targetSelector: ".insight-workspace, .page-tabs",
       },
     ],
   },
+
   settings: {
     key: "settings",
-    featureName: "Pengaturan & Katalog (Settings)",
+    featureName: "Pengaturan & Katalog",
     steps: [
       {
-        badge: "Katalog Keuangan",
-        title: "Kelola Kategori, Mata Uang & Preset Penyedia",
+        badge: "Katalog & Data",
+        title: "Kelola Katalog, Kategori & Ekspor/Cadangan",
         description:
-          "Di bagian Keuangan, Anda dapat menambah atau mengurutkan kategori pemasukan/pengeluaran, jenis biaya tambahan, mata uang, grup aset, jaringan pembayaran (QRIS, BI-FAST, Visa), hingga preset bank & e-wallet.",
+          "Di kolom Keuangan Anda dapat menyesuaikan kategori transaksi, jenis biaya tambahan, penyedia bank/e-wallet, hingga mengakses pusat Ekspor PDF/Excel/CSV & Snapshot JSON.",
+        points: [
+          "Kategori bawaan terkunci agar laporan konsisten, tetapi Anda bebas menambah sub-kategori baru, alias pencarian, atau menonaktifkan yang tidak terpakai.",
+        ],
         targetSelector: ".settings-nav-section:first-of-type",
       },
       {
-        badge: "Pusat Ekspor",
-        title: "Menu 'Ekspor & cadangan data'",
+        badge: "Keamanan & Log Aktivitas",
+        title: "Passkey, Kode Pemulihan, Sesi & Log Aktivitas",
         description:
-          "Buka menu ini untuk mengakses Pusat Ekspor lengkap: unduh e-Statement PDF, Excel (.xlsx), CSV untuk setiap modul, atau simpan Snapshot JSON penuh sebagai cadangan (backup) seluruh database Anda.",
-        targetSelector: "a[href='/settings/data']",
-      },
-      {
-        badge: "Keamanan Pemilik",
-        title: "Passkeys, Kode Pemulihan & Sesi Aktif",
-        description:
-          "Di bagian Keamanan, Anda dapat mendaftarkan Passkey tambahan (misalnya di ponsel atau laptop cadangan), membuat ulang 8 kode pemulihan darurat, serta mencabut sesi perangkat lain.",
+          "Di kolom Keamanan Anda dapat mengelola Passkey login, kode pemulihan darurat, sesi browser aktif, dan membuka Log Aktivitas global.",
+        points: [
+          "Menu Log Aktivitas merekam seluruh jejak aksi di aplikasi (transaksi, sinkronisasi email, impor/ekspor, dan keamanan) secara kronologis.",
+        ],
         targetSelector: ".settings-nav-section:nth-of-type(2)",
       },
     ],
   },
+
   "settings-data": {
     key: "settings-data",
-    featureName: "Pusat Ekspor & Cadangan Data",
+    featureName: "Ekspor & Cadangan Data",
     steps: [
       {
-        badge: "Unduh Laporan",
-        title: "Pilih Format PDF, Excel (.xlsx), atau CSV per Modul",
+        badge: "Ekspor Per Modul",
+        title: "Unduh PDF e-Statement, Excel (.xlsx), atau CSV",
         description:
-          "Setiap kartu mewakili satu koleksi data (Transaksi, Aset, Investasi, dan Perencanaan). Klik tombol PDF untuk e-Statement siap cetak, XLSX untuk lembar kerja Excel, atau CSV untuk pengolahan data.",
+          "Setiap kartu menyediakan unduhan langsung per modul (Mutasi Transaksi, Posisi Aset, Portofolio Investasi, dan Perencanaan) dalam 3 format.",
+        points: [
+          "Seluruh angka uang terformat aman dan sel CSV terlindung dari formula injection.",
+        ],
         targetSelector: ".export-datasets-grid",
       },
       {
-        badge: "Backup Penuh",
+        badge: "Cadangan Penuh",
         title: "Unduh Snapshot JSON Lengkap",
         description:
-          "Gunakan tombol 'Unduh Snapshot (.json)' di bagian bawah untuk menyimpan salinan utuh seluruh data keuangan Anda dalam satu file terstruktur.",
+          "Gunakan kartu cadangan di bagian bawah untuk menyimpan salinan penuh seluruh data keuangan Anda dalam format Snapshot JSON yang tervalidasi integritasnya.",
         targetSelector: ".import-section:nth-of-type(2), .data-tools-page",
       },
     ],
   },
+
   "settings-catalogs": {
     key: "settings-catalogs",
     featureName: "Katalog Keuangan",
     steps: [
       {
         badge: "Kustomisasi Katalog",
-        title: "Tambah Item Baru atau Gunakan Preset Cepat",
+        title: "Tambah Anak Kategori, Alias & Arsipkan Item",
         description:
-          "Tambahkan item katalog sesuai kebutuhan Anda, gunakan tombol preset instan (jika tersedia untuk institusi/jaringan pembayaran), atau ubah nama dan arsipkan item lama tanpa merusak transaksi historis.",
-        targetSelector: ".settings-page .surface, .settings-page",
+          "Tambahkan item katalog baru atau kelola entri bawaan tanpa pernah memutus riwayat transaksi lama.",
+        points: [
+          "Untuk kategori transaksi, Anda juga bisa mengatur sifat pengeluaran/pemasukan (wajib, fleksibel, dll.) untuk memperkaya analitik.",
+        ],
+        targetSelector: ".settings-page .surface, .settings-detail-surface, .settings-page",
       },
     ],
   },
+
   "settings-security": {
     key: "settings-security",
-    featureName: "Keamanan & Akses Perangkat",
+    featureName: "Keamanan & Akses",
     steps: [
       {
-        badge: "Kontrol Keamanan",
-        title: "Kelola Passkey, Kode Pemulihan & Sesi",
+        badge: "Proteksi Pemilik",
+        title: "Kelola Passkey, 8 Kode Pemulihan & Sesi Aktif",
         description:
-          "Halaman ini melindungi akses tunggal ke moneytor Anda. Pastikan Anda memiliki minimal satu Passkey aktif dan menyimpan 8 kode pemulihan di tempat aman di luar perangkat ini.",
-        targetSelector: ".settings-page .surface, .settings-page",
+          "moneytor hanya memiliki satu pemilik sah yang dilindungi WebAuthn Passkey dan sesi HTTP-only terenkripsi.",
+        points: [
+          "Daftarkan minimal 2 Passkey (mis. laptop dan ponsel) serta simpan kode pemulihan di pengelola sandi yang aman.",
+          "Gunakan halaman Sesi untuk mencabut akses browser lain bila login di perangkat baru.",
+        ],
+        targetSelector: ".settings-page .surface, .settings-security-detail, .settings-page",
+      },
+    ],
+  },
+
+  "settings-activity-log": {
+    key: "settings-activity-log",
+    featureName: "Log Aktivitas",
+    steps: [
+      {
+        badge: "Ringkasan Audit",
+        title: "Pantau Total Aktivitas & Modul Aktif 24 Jam Terakhir",
+        description:
+          "Ringkasan atas menunjukkan jumlah seluruh kejadian yang tercatat, aktivitas 24 jam terakhir, dan banyaknya modul yang aktif.",
+        points: [
+          "Tabel audit bersifat append-only di database: riwayat yang sudah terekam tidak bisa diubah ataupun dihapus.",
+        ],
+        targetSelector: "[data-tour='audit-summary'], .audit-summary-card, .audit-workspace",
+      },
+      {
+        badge: "Cari, Filter & Ekspor",
+        title: "Saring per Modul, Aktor (Pemilik / Webhook / Cron) & Urutan",
+        description:
+          "Gunakan toolbar ini untuk mencari ID entitas, kata kunci ringkasan, menyaring modul atau aktor pemicu, dan mengunduh CSV.",
+        points: [
+          "Filter Aktor membedakan aksi manual Anda (Pemilik), tarikan otomatis Gmail (Webhook Gmail), dan pembaruan harga pasar terjadwal (Cron Terjadwal).",
+        ],
+        targetSelector: "[data-tour='audit-toolbar'], .audit-toolbar",
+      },
+      {
+        badge: "Jejak & Metadata Aman",
+        title: "Klik 'Rincian metadata' pada Tiap Baris Log",
+        description:
+          "Setiap entri menampilkan cap waktu WIB hingga detik, lencana modul, nama aksi, ID referensi, serta metadata teknis yang sudah disanitasi.",
+        points: [
+          "Rahasia seperti token, sesi, kode pemulihan, dan isi teks email mentah selalu disaring otomatis agar tidak pernah masuk ke log.",
+        ],
+        targetSelector: "[data-tour='audit-timeline'], .audit-panel",
       },
     ],
   },
@@ -280,16 +463,19 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
 
 export function resolveFeatureTour(pathname: string): FeatureTourDefinition | null {
   if (pathname === "/") return FEATURE_TOURS.home;
-  if (pathname === "/assets") return FEATURE_TOURS.assets;
-  if (pathname.startsWith("/assets/investments")) return FEATURE_TOURS.investments;
-  if (pathname === "/transactions") return FEATURE_TOURS.transactions;
+  if (pathname.startsWith("/transactions/sync")) return FEATURE_TOURS.sync;
   if (pathname.startsWith("/transactions/imports")) return FEATURE_TOURS.imports;
   if (pathname.startsWith("/transactions/automation")) return FEATURE_TOURS.automation;
+  if (pathname === "/transactions") return FEATURE_TOURS.transactions;
+  if (pathname.startsWith("/credit")) return FEATURE_TOURS.credit;
+  if (pathname === "/assets") return FEATURE_TOURS.assets;
+  if (pathname.startsWith("/assets/investments")) return FEATURE_TOURS.investments;
   if (pathname.startsWith("/planning")) return FEATURE_TOURS.planning;
   if (pathname.startsWith("/insights")) return FEATURE_TOURS.insights;
-  if (pathname === "/settings") return FEATURE_TOURS.settings;
+  if (pathname.startsWith("/settings/activity-log")) return FEATURE_TOURS["settings-activity-log"];
   if (pathname.startsWith("/settings/data")) return FEATURE_TOURS["settings-data"];
   if (pathname.startsWith("/settings/catalogs")) return FEATURE_TOURS["settings-catalogs"];
   if (pathname.startsWith("/settings/security")) return FEATURE_TOURS["settings-security"];
+  if (pathname === "/settings") return FEATURE_TOURS.settings;
   return null;
 }

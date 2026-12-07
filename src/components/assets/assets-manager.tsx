@@ -482,7 +482,7 @@ export function AssetsManager({
       actions={
         <>
           <ExportMenuButton dataset="assets" label="Ekspor Aset" />
-          <button className="button-primary" type="button" onClick={openNewAsset}>
+          <button className="button-primary" data-tour="assets-add" type="button" onClick={openNewAsset}>
             <Plus size={16} weight="bold" aria-hidden="true" />
             <span>Tambah Rekening</span>
           </button>

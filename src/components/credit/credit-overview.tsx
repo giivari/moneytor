@@ -75,7 +75,7 @@ export function CreditOverview({ snapshot }: { snapshot: Snapshot }) {
 
   const compactSummaryStrip =
     relevant.length > 0 ? (
-      <div className="credit-currencies">
+      <div className="credit-currencies" data-tour="credit-summary">
         {relevant.map((entry) => {
           const money = (value: string | bigint) =>
             formatMinor(value, entry.currency, entry.exponent);

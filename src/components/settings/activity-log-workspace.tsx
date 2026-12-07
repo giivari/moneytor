@@ -23,16 +23,22 @@ import {
 } from "@/lib/audit/types";
 import { requestJson } from "@/lib/finance/client";
 
-function formatAuditTime(iso: string): string {
-  return `${new Date(iso).toLocaleString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    timeZone: "Asia/Jakarta",
-  })} WIB`;
+function formatAuditTimeParts(iso: string): { date: string; time: string } {
+  const d = new Date(iso);
+  return {
+    date: d.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Jakarta",
+    }),
+    time: `${d.toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZone: "Asia/Jakarta",
+    })} WIB`,
+  };
 }
 
 function formatMetaValue(value: unknown): string {
@@ -157,13 +163,13 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
       {!page.ready && (
         <section className="settings-catalog-banner" role="status">
           <strong>Skema log aktivitas belum terpasang di database.</strong> Jalankan migrasi{" "}
-          <code>028_activity_audit_log.sql</code> melalui <code>npm run db:migrate</code> atau deploy ulang agar
-          seluruh jejak aktivitas terekam.
+          <code>028_activity_audit_log.sql</code> &amp; <code>029_backfill_activity_audit_log.sql</code> melalui{" "}
+          <code>npm run db:migrate</code> atau deploy ulang agar seluruh jejak aktivitas terekam.
         </section>
       )}
 
       {page.stats && (
-        <section className="surface audit-summary-card" aria-label="Ringkasan log aktivitas">
+        <section className="surface audit-summary-card" data-tour="audit-summary" aria-label="Ringkasan log aktivitas">
           <div className="summary-strip audit-summary-strip">
             <div>
               <span>Total tercatat</span>
@@ -181,8 +187,8 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
         </section>
       )}
 
-      <section className="surface audit-panel">
-        <div className="audit-toolbar">
+      <section className="surface audit-panel" data-tour="audit-timeline">
+        <div className="audit-toolbar" data-tour="audit-toolbar">
           <form className="audit-search-form" onSubmit={handleSearchSubmit}>
             <div className="audit-search-input-wrap">
               <MagnifyingGlass size={16} aria-hidden="true" className="audit-search-icon" />
@@ -196,14 +202,14 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
                 maxLength={120}
               />
             </div>
-            <button type="submit" className="mutasi-btn">
+            <button type="submit" className="audit-btn audit-btn--primary">
               Cari
             </button>
           </form>
 
           <div className="audit-filter-controls">
             <select
-              className="mutasi-select"
+              className="audit-select"
               aria-label="Filter modul"
               value={domain}
               onChange={(e) => resetToFirstPage(() => setDomain(e.target.value as "all" | AuditDomain))}
@@ -217,7 +223,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
             </select>
 
             <select
-              className="mutasi-select"
+              className="audit-select"
               aria-label="Filter aktor"
               value={actor}
               onChange={(e) => resetToFirstPage(() => setActor(e.target.value as "all" | AuditActor))}
@@ -232,7 +238,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
 
             <button
               type="button"
-              className="mutasi-btn"
+              className="audit-btn"
               onClick={() => resetToFirstPage(() => setDirection((prev) => (prev === "desc" ? "asc" : "desc")))}
               title="Ubah urutan kronologis log"
             >
@@ -242,7 +248,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
 
             <button
               type="button"
-              className="mutasi-btn"
+              className="audit-btn"
               onClick={() => setRefreshTick((v) => v + 1)}
               disabled={loading}
               title="Muat ulang log"
@@ -253,7 +259,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
 
             <button
               type="button"
-              className="mutasi-btn"
+              className="audit-btn"
               onClick={handleDownloadCsv}
               disabled={page.items.length === 0}
               title="Unduh halaman log saat ini ke CSV"
@@ -267,7 +273,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
         {error && (
           <div className="audit-error" role="alert">
             <span>{error}</span>
-            <button type="button" className="mutasi-btn" onClick={() => setRefreshTick((v) => v + 1)}>
+            <button type="button" className="audit-btn" onClick={() => setRefreshTick((v) => v + 1)}>
               Coba lagi
             </button>
           </div>
@@ -281,73 +287,146 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
             <p>Belum ada catatan aktivitas yang cocok dengan filter ini.</p>
           </div>
         ) : (
-          <ol className="audit-timeline" aria-busy={loading}>
-            {page.items.map((entry: AuditLogEntry) => {
-              const metaEntries = Object.entries(entry.metadata ?? {});
-              const tone = AUDIT_DOMAIN_TONES[entry.domain] ?? "blue";
-              return (
-                <li key={entry.id} className="audit-entry">
-                  <div className="audit-entry-head">
-                    <div className="audit-entry-badges">
-                      <span className="audit-domain-badge" data-tone={tone}>
-                        {AUDIT_DOMAIN_LABELS[entry.domain] ?? entry.domain}
-                      </span>
-                      <span className="audit-actor-pill">
-                        {AUDIT_ACTOR_LABELS[entry.actor] ?? entry.actor}
-                      </span>
-                      <code className="audit-action-code">{entry.action}</code>
-                    </div>
-                    <time className="audit-time" dateTime={entry.createdAt}>
-                      {formatAuditTime(entry.createdAt)}
-                    </time>
-                  </div>
+          <>
+            <div className="audit-table-wrapper" aria-busy={loading}>
+              <table className="audit-table">
+                <thead>
+                  <tr>
+                    <th className="audit-col-time">Waktu (WIB)</th>
+                    <th className="audit-col-domain">Modul</th>
+                    <th className="audit-col-actor">Aktor</th>
+                    <th className="audit-col-action">Aksi</th>
+                    <th className="audit-col-summary">Ringkasan</th>
+                    <th className="audit-col-meta">Metadata</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {page.items.map((entry: AuditLogEntry) => {
+                    const metaEntries = Object.entries(entry.metadata ?? {});
+                    const tone = AUDIT_DOMAIN_TONES[entry.domain] ?? "blue";
+                    const parts = formatAuditTimeParts(entry.createdAt);
+                    return (
+                      <tr key={entry.id}>
+                        <td className="audit-col-time">
+                          <time className="audit-time-cell" dateTime={entry.createdAt}>
+                            <strong>{parts.date}</strong>
+                            <span>{parts.time}</span>
+                          </time>
+                        </td>
+                        <td className="audit-col-domain">
+                          <span className="audit-domain-badge" data-tone={tone}>
+                            {AUDIT_DOMAIN_LABELS[entry.domain] ?? entry.domain}
+                          </span>
+                        </td>
+                        <td className="audit-col-actor">
+                          <span className="audit-actor-pill">
+                            {AUDIT_ACTOR_LABELS[entry.actor] ?? entry.actor}
+                          </span>
+                        </td>
+                        <td className="audit-col-action">
+                          <code className="audit-action-code">{entry.action}</code>
+                        </td>
+                        <td className="audit-col-summary">
+                          <div className="audit-summary-cell">
+                            <p className="audit-summary-text">{entry.summary}</p>
+                            {entry.entityId && (
+                              <span className="audit-entity-ref">
+                                {entry.entityType ? `${entry.entityType}: ` : "Ref: "}
+                                <code>{entry.entityId}</code>
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="audit-col-meta">
+                          {metaEntries.length > 0 ? (
+                            <details className="audit-meta-details">
+                              <summary>Rincian ({metaEntries.length})</summary>
+                              <dl className="audit-meta-list">
+                                {metaEntries.map(([key, value]) => (
+                                  <div key={key} className="audit-meta-pair">
+                                    <dt>{key}</dt>
+                                    <dd>{formatMetaValue(value)}</dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            </details>
+                          ) : (
+                            <span className="audit-dash">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
-                  <p className="audit-summary-text">{entry.summary}</p>
-
-                  {(entry.entityId || metaEntries.length > 0) && (
-                    <div className="audit-entry-foot">
-                      {entry.entityId && (
-                        <span className="audit-entity-ref">
-                          {entry.entityType ? `${entry.entityType}: ` : "Ref: "}
-                          <code>{entry.entityId}</code>
+            <ol className="audit-mobile-list" aria-busy={loading} aria-label="Daftar log aktivitas">
+              {page.items.map((entry: AuditLogEntry) => {
+                const metaEntries = Object.entries(entry.metadata ?? {});
+                const tone = AUDIT_DOMAIN_TONES[entry.domain] ?? "blue";
+                const parts = formatAuditTimeParts(entry.createdAt);
+                return (
+                  <li key={entry.id} className="audit-entry">
+                    <div className="audit-entry-head">
+                      <div className="audit-entry-badges">
+                        <span className="audit-domain-badge" data-tone={tone}>
+                          {AUDIT_DOMAIN_LABELS[entry.domain] ?? entry.domain}
                         </span>
-                      )}
-
-                      {metaEntries.length > 0 && (
-                        <details className="audit-meta-details">
-                          <summary>Rincian metadata ({metaEntries.length})</summary>
-                          <dl className="audit-meta-list">
-                            {metaEntries.map(([key, value]) => (
-                              <div key={key} className="audit-meta-pair">
-                                <dt>{key}</dt>
-                                <dd>{formatMetaValue(value)}</dd>
-                              </div>
-                            ))}
-                          </dl>
-                        </details>
-                      )}
+                        <span className="audit-actor-pill">
+                          {AUDIT_ACTOR_LABELS[entry.actor] ?? entry.actor}
+                        </span>
+                        <code className="audit-action-code">{entry.action}</code>
+                      </div>
+                      <time className="audit-time" dateTime={entry.createdAt}>
+                        {parts.date} · {parts.time}
+                      </time>
                     </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                    <p className="audit-summary-text">{entry.summary}</p>
+                    {(entry.entityId || metaEntries.length > 0) && (
+                      <div className="audit-entry-foot">
+                        {entry.entityId && (
+                          <span className="audit-entity-ref">
+                            {entry.entityType ? `${entry.entityType}: ` : "Ref: "}
+                            <code>{entry.entityId}</code>
+                          </span>
+                        )}
+                        {metaEntries.length > 0 && (
+                          <details className="audit-meta-details">
+                            <summary>Rincian metadata ({metaEntries.length})</summary>
+                            <dl className="audit-meta-list">
+                              {metaEntries.map(([key, value]) => (
+                                <div key={key} className="audit-meta-pair">
+                                  <dt>{key}</dt>
+                                  <dd>{formatMetaValue(value)}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </details>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </>
         )}
 
         {(trail.length > 1 || page.next) && (
-          <div className="mutasi-pager audit-pager">
+          <div className="audit-pager">
             <button
               type="button"
-              className="mutasi-btn"
+              className="audit-btn"
               disabled={loading || trail.length <= 1}
               onClick={() => setTrail((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev))}
             >
               Sebelumnya
             </button>
-            <span className="mutasi-pager-label">Halaman {trail.length}</span>
+            <span className="audit-pager-label">Halaman {trail.length}</span>
             <button
               type="button"
-              className="mutasi-btn"
+              className="audit-btn"
               disabled={loading || !page.next}
               onClick={() => {
                 if (page.next) setTrail((prev) => [...prev, page.next]);

@@ -27,13 +27,14 @@ Panduan cepat lokasi file per fitur tanpa detail fungsi/nomor baris agar tahan l
 
 ## 2. Peta Shared & Primitives
 
-- **Layout & Navigasi:** `src/app/layout.tsx`, `src/components/shared/layout/*` (`app-shell`, `app-link`, `navigation`, `page-tabs`, `excel-status-bar`, `global-search`, `theme-toggle`, `privacy-toggle`, `brand-identity`, `quick-add`, `route-loading`), `src/components/onboarding/*`.
+- **Layout & Navigasi:** `src/app/layout.tsx`, `src/components/shared/layout/*` (`app-shell`, `app-link`, `navigation`, `page-tabs`, `excel-status-bar`, `global-search`, `theme-toggle`, `privacy-toggle`, `brand-identity`, `quick-add`, `route-loading`), `src/components/onboarding/*` (`feature-onboarding`, `geometry`, `storage`, `tours`).
+- **Tes UI & Onboarding:** lihat `package.json` (`test:ui`), termasuk `onboarding-ui.test.mjs`.
 - **List & Data Presentation:** `src/components/shared/list/*` (`financial-data-table`, `compact-financial-row`, `money-movement-row`, `list-{content,filter-control,sort-control,toolbar}`, `use-{list-request,list-sort,mobile-viewport,progressive-list}`).
 - **Primitif UI & Form Bersama:** `src/components/shared/ui/*` (`ui`, `modal-dialog`, `inspector`, `inspector-facts`, `entity-details`, `financial-amount`, `section-heading`, `loading-indicator`, `lifecycle-confirmation`, `optional-charges-editor`, `optional-form-section`, `finance-feedback`, `finance-form-hooks`, `inline-catalog-select`, `export-menu-button`, `provider-brand-mark`, `responsive-{disclosure,label}`, `compact-{choice,form-section}`).
 - **Barrel / Entry Lintas Fitur (root `src/components/`):** `assets-manager`, `investment-manager`, `planning-manager`, `credit-overview`, `catalog-manager`, `import-workspace`, `sync-workspace`, `transaction-editor`, `transactions-{view,tabs}`, `activity-page`, `automation-workspace`, `allocation-review`, `automation-confirm-button`, `insights-visuals`, `feature-onboarding`, `pay-bill-button`, `settle-receivable-dialog`.
 - **Design Tokens & Stylesheet Global:** `src/app/tokens.css` (satu-satunya `:root`), `globals.css`, `shell-nav.css`, `inspector.css`, `page-header.css`, `status-bar.css`, `ui.css`, `forms.css`, `typography.css`, `density.css`, `responsive.css`, `data-presentation.css`, `visual.css`, `interaction.css`, `onboarding.css`.
 - **Uang (`bigint`) & Format:** `src/lib/domain/money.ts`, `src/lib/finance/format.ts`, `src/lib/format/date.ts`, `src/lib/list-order.ts`.
-- **HTTP, DB & Skrip CLI:** `src/lib/http/{bounded-text,public-error}.ts`, `src/lib/db/*`, `db/migrations/001..028_*.sql`, `scripts/{migrate,vercel-db-setup,backup-drill,contract-examples,user-migrate,user-migrate-core,gmail-sync.gs}`.
+- **HTTP, DB & Skrip CLI:** `src/lib/http/{bounded-text,public-error}.ts`, `src/lib/db/*`, `db/migrations/001..029_*.sql`, `scripts/{migrate,vercel-db-setup,backup-drill,contract-examples,user-migrate,user-migrate-core,gmail-sync.gs}`.
 
 ---
 

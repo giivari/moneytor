@@ -762,7 +762,7 @@ Contoh `wallet-recap`:
 ```
 Respons: `{ "balanced": boolean, "activityId"?: "<uuid>", "differenceMinor": "-85000" }`.
 
-## `/api/audit/logs` (migrasi 028)
+## `/api/audit/logs` (migrasi 028 &amp; backfill 029)
 
 ### `GET /api/audit/logs` (Sesi pemilik)
 Query: `domain=transaction|asset|catalog|investment|planning|automation|sync|import|export|security` (opsional), `actor=owner|sync_webhook|cron|system` (opsional), `status=success|failure` (opsional), `q=<pencarian maks 120 karakter>` (opsional), `direction=desc|asc` (default `desc`), `after=<JSON {"at": timestamp, "id": uuid}>` (kursor, maks 200 karakter), `limit=1..100` (default `50`), `stats=true|false` (opsional).

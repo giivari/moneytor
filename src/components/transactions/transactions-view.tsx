@@ -223,7 +223,7 @@ export function TransactionsView(props: {
   }, [monthly, pCurr]);
 
   const commandRibbon = (
-    <div className="mutasi-ribbon" role="region" aria-label="Filter dan kontrol mutasi">
+    <div className="mutasi-ribbon" data-tour="transactions-ribbon" role="region" aria-label="Filter dan kontrol mutasi">
       <div className="mutasi-ribbon-group mutasi-ribbon-filters">
         <span className="mutasi-ribbon-label">
           <Funnel size={14} aria-hidden="true" />
@@ -267,7 +267,7 @@ export function TransactionsView(props: {
         </label>
       </div>
 
-      <div className="mutasi-ribbon-group mutasi-ribbon-actions">
+      <div className="mutasi-ribbon-group mutasi-ribbon-actions" data-tour="transactions-sort">
         <button
           type="button"
           onClick={() => sort.setDirection(sort.direction === "desc" ? "asc" : "desc")}
@@ -312,7 +312,7 @@ export function TransactionsView(props: {
   );
 
   const semuaPanel = (
-    <div className="mutasi-workspace">
+    <div className="mutasi-workspace" data-tour="transactions-table">
       {commandRibbon}
       <ActivityTable
         items={filteredItems}

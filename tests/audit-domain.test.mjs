@@ -92,3 +92,20 @@ test("migration 028 defines append-only trigger protecting activity_audit_logs",
   assert.match(sql, /BEFORE UPDATE OR DELETE ON activity_audit_logs/);
   assert.match(sql, /Activity audit log is append-only/);
 });
+
+test("migration 029 backfills historical activity across core modules idempotently", () => {
+  const sql = fs.readFileSync(new URL("../db/migrations/029_backfill_activity_audit_log.sql", import.meta.url), "utf8");
+  for (const table of [
+    "financial_activities",
+    "assets",
+    "asset_opening_corrections",
+    "asset_class_changes",
+    "investment_transactions",
+    "import_batches",
+    "sync_drafts",
+    "security_events",
+  ]) {
+    assert.match(sql, new RegExp(`FROM ${table}\\b`));
+  }
+  assert.match(sql, /ON CONFLICT \(id\) DO NOTHING/);
+});

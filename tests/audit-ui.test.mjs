@@ -79,11 +79,16 @@ test("ActivityLogWorkspace renders stats, filters, WIB timestamp, domain badge, 
   assert.match(html, /Total tercatat/);
   assert.match(html, /24 jam terakhir/);
   assert.match(html, /Modul aktif/);
+  assert.match(html, /class="audit-table"/);
+  assert.match(html, /<th[^>]*>Waktu \(WIB\)<\/th>/);
+  assert.match(html, /<th[^>]*>Ringkasan<\/th>/);
+  assert.match(html, /class="audit-select"/);
+  assert.doesNotMatch(html, /mutasi-btn|mutasi-select/);
   assert.match(html, /Sinkronisasi/);
   assert.match(html, /Webhook Gmail/);
   assert.match(html, /sync_ingest/);
   assert.match(html, /WIB/);
-  assert.match(html, /Rincian metadata \(3\)/);
+  assert.match(html, /Rincian \(3\)/);
   assert.match(html, /Menerima webhook Gmail/);
 });
 
@@ -97,6 +102,6 @@ test("ActivityLogWorkspace displays migration notice when audit table is not yet
       },
     }),
   );
-  assert.match(html, /028_activity_audit_log\.sql/);
+  assert.match(html, /029_backfill_activity_audit_log\.sql/);
   assert.match(html, /Belum ada catatan aktivitas/);
 });

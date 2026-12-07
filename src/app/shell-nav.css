@@ -341,8 +341,8 @@
 .rail-item[aria-current="page"] svg,
 .rail-item[data-active="true"] svg { color: var(--nav-accent); }
 
-/* Submenu popover for Transaksi (Buku Mutasi / Sinkronisasi) */
-.rail-popover-anchor { position: relative; display: grid; width: 100%; min-width: 0; }
+/* Submenu popover for mobile dock Transaksi (Buku Mutasi / Sinkronisasi) */
+.dock-more { position: relative; display: grid; min-width: 0; }
 .nav-sub-menu {
   z-index: var(--z-dialog);
   display: grid;
@@ -355,10 +355,6 @@
   box-shadow: var(--shadow-2);
 }
 .nav-sub-menu[hidden] { display: none; }
-.nav-sub-menu--rail {
-  position: fixed;
-  left: calc(var(--rail-width) + var(--space-2));
-}
 .nav-sub-item {
   display: flex;
   align-items: center;
@@ -380,6 +376,7 @@
 
 [data-area] { --nav-accent: var(--primary); }
 [data-area="transactions"] { --nav-accent: var(--accent-transactions); }
+[data-area="sync"] { --nav-accent: var(--data-teal); }
 [data-area="assets"] { --nav-accent: var(--accent-assets); }
 [data-area="credit"] { --nav-accent: var(--accent-credit); }
 [data-area="investments"] { --nav-accent: var(--accent-investments); }

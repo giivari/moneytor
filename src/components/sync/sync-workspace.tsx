@@ -5,7 +5,6 @@ import type { CatalogRecord, FinanceAsset } from "@/lib/finance/types";
 import type { SyncWorkspaceData } from "@/lib/sync/types";
 import { PageTabs } from "../shared/layout/page-tabs";
 import { PageHeading } from "../shared/ui/ui";
-import { TransactionsTabs } from "../transactions-tabs";
 import { SyncDraftList } from "./sync-draft-list";
 import { SyncSettingsPanel } from "./sync-settings-panel";
 import { WalletRecapPanel } from "./wallet-recap-panel";
@@ -87,8 +86,7 @@ export function SyncWorkspace({
   }
 
   return (
-    <div className="page">
-      <TransactionsTabs active="sync" />
+    <div className="page sync-page">
       <PageTabs
         label="Ruang kerja Sinkronisasi"
         heading={

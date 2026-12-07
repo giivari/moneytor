@@ -1,4 +1,9 @@
 /* Sinkronisasi: antrean draft email bank/Shopee, rekap sisa dompet tunai, dan pemetaan sumber Gmail */
+.sync-page {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .sync-workspace {
   display: grid;
   gap: var(--space-4);

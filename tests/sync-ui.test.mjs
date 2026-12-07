@@ -63,17 +63,14 @@ registerHooks({
 const { SyncWorkspace } = await import("../src/components/sync-workspace.tsx");
 const { HomeOverview } = await import("../src/components/home/home-overview.tsx");
 const { AppShell } = await import("../src/components/shared/layout/app-shell.tsx");
-const { TransactionsTabs } = await import("../src/components/transactions-tabs.tsx");
 
 const render = (el) => readableMoneyMarkup(renderToStaticMarkup(el));
 
-test("AppShell renders Transaksi navigation button with Buku Mutasi and Sinkronisasi submenu items", () => {
+test("AppShell separates Transaksi and Sinkronisasi on desktop rail while keeping Transaksi submenu on mobile dock", () => {
   const out = render(React.createElement(AppShell, null, React.createElement("div", null, "Konten")));
-  assert.match(out, />Transaksi<\/span>/);
-  assert.match(out, /href="\/transactions"[^>]*>.*Buku Mutasi/);
-  assert.match(out, /href="\/transactions\/sync"[^>]*>.*Sinkronisasi/);
-  const tabsOut = render(React.createElement(TransactionsTabs, { active: "sync" }));
-  assert.match(tabsOut, /href="\/transactions\/sync"[^>]*aria-current="page"[^>]*>Sinkronisasi/);
+  assert.match(out, /<nav class="app-rail"[^>]*>[\s\S]*href="\/transactions"[^>]*>[\s\S]*Transaksi/);
+  assert.match(out, /<nav class="app-rail"[^>]*>[\s\S]*href="\/transactions\/sync"[^>]*>[\s\S]*Sinkronisasi/);
+  assert.match(out, /id="dock-transactions-menu"[\s\S]*Buku Mutasi[\s\S]*Sinkronisasi/);
 });
 
 test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet recap tab, and Gmail setup tab", () => {

@@ -18,7 +18,7 @@ import { activeArea, dockPrimary, modules, settingsModule, transactionSubItems, 
 import { ICON_MD, ICON_SM } from "../ui/icon-size";
 
 const icons: Record<ModuleArea, ComponentType<IconProps>> = {
-  home: House, transactions: Rows, assets: Wallet, credit: CreditCard, investments: TrendUp,
+  home: House, transactions: Rows, sync: ArrowsClockwise, assets: Wallet, credit: CreditCard, investments: TrendUp,
   planning: CalendarCheck, insights: ChartBar, settings: GearSix,
 };
 
@@ -41,7 +41,7 @@ function MoreMenu({ current }: { current: ModuleArea | null }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const items = [...modules.filter((item) => !dockPrimary.includes(item.area)), settingsModule];
+  const items = [...modules.filter((item) => !dockPrimary.includes(item.area) && item.area !== "sync"), settingsModule];
   const activeInMore = items.some((item) => item.area === current);
   useEffect(() => {
     if (!open) return;
@@ -74,19 +74,16 @@ function TransactionsNavMenu({
   item,
   current,
   pathname,
-  variant,
 }: {
   item: NavModule;
   current: ModuleArea | null;
   pathname: string;
-  variant: "rail" | "dock";
 }) {
   const [open, setOpen] = useState(false);
-  const [railTop, setRailTop] = useState<number>(64);
   const anchorRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const active = current === item.area;
-  const menuId = variant === "rail" ? "rail-transactions-menu" : "dock-transactions-menu";
+  const active = current === item.area || current === "sync";
+  const menuId = "dock-transactions-menu";
 
   useEffect(() => {
     if (!open) return;
@@ -126,19 +123,16 @@ function TransactionsNavMenu({
   }
 
   function toggleMenu() {
-    if (!open && variant === "rail" && buttonRef.current) {
-      setRailTop(Math.max(56, Math.round(buttonRef.current.getBoundingClientRect().top)));
-    }
     setOpen((prev) => !prev);
   }
 
   return (
-    <div className={variant === "rail" ? "rail-popover-anchor" : "dock-more"} ref={anchorRef}>
+    <div className="dock-more" ref={anchorRef}>
       <button
         ref={buttonRef}
         type="button"
         data-area={item.area}
-        className={variant === "rail" ? "rail-item" : "dock-item"}
+        className="dock-item"
         data-active={open || active ? "true" : undefined}
         aria-current={active ? "page" : undefined}
         aria-haspopup="menu"
@@ -151,8 +145,7 @@ function TransactionsNavMenu({
       </button>
       <div
         id={menuId}
-        className={variant === "rail" ? "nav-sub-menu nav-sub-menu--rail" : "dock-menu dock-menu--start nav-sub-menu"}
-        style={variant === "rail" ? { top: `${railTop}px` } : undefined}
+        className="dock-menu dock-menu--start nav-sub-menu"
         hidden={!open}
         role="menu"
         aria-label="Pilihan menu Transaksi"
@@ -162,7 +155,7 @@ function TransactionsNavMenu({
           const isSubActive =
             sub.href === "/transactions/sync"
               ? pathname === "/transactions/sync" || pathname.startsWith("/transactions/sync/")
-              : active && !pathname.startsWith("/transactions/sync");
+              : current === "transactions";
           const SubIcon = sub.icon === "sync" ? ArrowsClockwise : Rows;
           return (
             <Link
@@ -199,13 +192,11 @@ function Shell({ children }: { children: React.ReactNode }) {
       <div className="header-actions"><PrivacyAmountToggle /><ThemeToggle /><FeatureOnboarding /><QuickAdd /></div>
     </header>
 
-    <nav className="app-rail" aria-label="Navigasi utama">
+    <nav className="app-rail" data-tour="nav-rail" aria-label="Navigasi utama">
       <div className="rail-modules">
-        {modules.map((item) =>
-          item.area === "transactions"
-            ? <TransactionsNavMenu key={item.href} item={item} current={current} pathname={pathname} variant="rail" />
-            : <NavItem key={item.href} item={item} current={current} className="rail-item" />,
-        )}
+        {modules.map((item) => (
+          <NavItem key={item.href} item={item} current={current} className="rail-item" />
+        ))}
       </div>
       <div className="rail-footer"><NavItem item={settingsModule} current={current} className="rail-item" /></div>
     </nav>
@@ -216,11 +207,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 
     <InspectorPanel />
 
-    <nav className="app-dock" aria-label="Navigasi seluler">
+    <nav className="app-dock" data-tour="nav-dock" aria-label="Navigasi seluler">
       {dockPrimary.slice(0, 2).map((area) => {
         const item = modules.find((m) => m.area === area)!;
         return area === "transactions"
-          ? <TransactionsNavMenu key={area} item={item} current={current} pathname={pathname} variant="dock" />
+          ? <TransactionsNavMenu key={area} item={item} current={current} pathname={pathname} />
           : <NavItem key={area} item={item} current={current} className="dock-item" />;
       })}
       <QuickAdd compact />
