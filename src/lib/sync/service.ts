@@ -9,6 +9,7 @@ import { assertStoredMinor, parseMinor } from "@/lib/domain/money";
 import { postActivity, postActivityInTransaction } from "@/lib/finance/service";
 import type { ActivityDraft } from "@/lib/finance/types";
 import { listAssets } from "@/lib/repositories/assets";
+import { buildDynamicGmailQuery, normalizeSenderDomain, resolveProviderDefaultDomain } from "./domain-config";
 import { buildMergedEnrichment, planWalletRecap, shouldAutoMergeShopee } from "./merge";
 import { parseSyncEmail } from "./parsers";
 import {
@@ -79,29 +80,92 @@ export async function syncSchemaReady(client?: PoolClient): Promise<boolean> {
   }
 }
 
+export async function readActiveSyncDomains(client?: PoolClient): Promise<{
+  domains: string[];
+  customDomains: string[];
+  gmailQuery: string;
+}> {
+  if (!(await syncSchemaReady(client))) {
+    return { ...buildDynamicGmailQuery([]), customDomains: [] };
+  }
+  try {
+    const db = client ?? database();
+    const res = await db.query<{ provider: SyncProvider; sender_domain: string }>(
+      `SELECT DISTINCT m.provider, m.sender_domain
+       FROM sync_source_mappings m
+       JOIN assets a ON a.id = m.asset_id
+       WHERE m.is_enabled = true AND a.is_active = true`,
+    );
+    const activeDomains: string[] = [];
+    const customSet = new Set<string>();
+    for (const row of res.rows) {
+      if (row.provider === "custom") {
+        if (row.sender_domain) {
+          activeDomains.push(row.sender_domain);
+          customSet.add(row.sender_domain);
+        }
+      } else {
+        const domain = row.sender_domain || resolveProviderDefaultDomain(row.provider);
+        if (domain) activeDomains.push(domain);
+      }
+    }
+    // Always include Shopee alongside bank sync so Shopee order auto-merge remains active.
+    if (activeDomains.length > 0 && !activeDomains.includes("shopee.co.id")) {
+      activeDomains.push("shopee.co.id");
+    }
+    return {
+      ...buildDynamicGmailQuery(activeDomains),
+      customDomains: Array.from(customSet).sort(),
+    };
+  } catch {
+    return { ...buildDynamicGmailQuery([]), customDomains: [] };
+  }
+}
+
 async function resolveSuggestedAssetId(
   client: PoolClient,
   provider: SyncProvider,
   accountHint: string | null,
+  senderDomain?: string | null,
 ): Promise<string | null> {
+  const domainKey = senderDomain?.trim().toLowerCase() ?? "";
+
   if (accountHint) {
     const exact = await client.query<{ asset_id: string }>(
       `SELECT m.asset_id FROM sync_source_mappings m
        JOIN assets a ON a.id = m.asset_id
-       WHERE m.provider = $1 AND m.account_hint = $2 AND a.is_active = true
+       WHERE m.provider = $1 AND m.sender_domain = $2 AND m.account_hint = $3
+         AND m.is_enabled = true AND a.is_active = true
        LIMIT 1`,
-      [provider, accountHint],
+      [provider, provider === "custom" ? domainKey : "", accountHint],
     );
     if (exact.rows[0]) return exact.rows[0].asset_id;
   }
+
   const fallback = await client.query<{ asset_id: string }>(
     `SELECT m.asset_id FROM sync_source_mappings m
      JOIN assets a ON a.id = m.asset_id
-     WHERE m.provider = $1 AND m.account_hint = '' AND a.is_active = true
+     WHERE m.provider = $1 AND m.sender_domain = $2 AND m.account_hint = ''
+       AND m.is_enabled = true AND a.is_active = true
      LIMIT 1`,
-    [provider],
+    [provider, provider === "custom" ? domainKey : ""],
   );
-  return fallback.rows[0]?.asset_id ?? null;
+  if (fallback.rows[0]) return fallback.rows[0].asset_id;
+
+  // Fallback otomatis ke safe_suffix rekening aktif jika hanya ada satu akun yang cocok.
+  if (accountHint && /^[0-9]{3,4}$/.test(accountHint)) {
+    const suffixMatch = await client.query<{ id: string }>(
+      `SELECT id FROM assets
+       WHERE is_active = true AND safe_suffix IS NOT NULL
+         AND right(safe_suffix, length($1)) = $1
+       LIMIT 2`,
+      [accountHint],
+    );
+    if (suffixMatch.rows.length === 1) {
+      return suffixMatch.rows[0].id;
+    }
+  }
+  return null;
 }
 
 async function resolveSuggestedCategoryId(
@@ -135,13 +199,20 @@ export type IngestResult =
   | { status: "ignored"; reason: string };
 
 /** Mem-parsing payload email dan memasukkan draft ke sync_drafts (idempoten & auto-merge Shopee). */
-export async function ingestSyncEmail(payload: RawEmailPayload): Promise<IngestResult> {
-  const parsed = parseSyncEmail(payload);
+export async function ingestSyncEmail(
+  payload: RawEmailPayload,
+  options?: { allowAnyCustomDomain?: boolean },
+): Promise<IngestResult> {
+  if (!(await syncSchemaReady())) {
+    throw new SyncError("Skema sinkronisasi belum dimigrasi (jalankan migrasi terbaru).");
+  }
+  const activeConfig = await readActiveSyncDomains();
+  const parsed = parseSyncEmail(payload, {
+    customDomains: activeConfig.customDomains,
+    allowAnyCustomDomain: options?.allowAnyCustomDomain,
+  });
   if (!parsed) {
     return { status: "ignored", reason: "Format email belum dikenali." };
-  }
-  if (!(await syncSchemaReady())) {
-    throw new SyncError("Skema sinkronisasi belum dimigrasi (jalankan migrasi 027).");
   }
 
   return inDatabaseTransaction(async (client) => {
@@ -271,20 +342,21 @@ export async function ingestSyncEmail(payload: RawEmailPayload): Promise<IngestR
     const finalMerchant = mergedShopee ? mergedShopee.merchantName : parsed.merchantName;
     const finalEnrichment = mergedShopee ? mergedShopee.enrichmentNote : null;
     const [suggestedAssetId, suggestedCategoryId] = await Promise.all([
-      resolveSuggestedAssetId(client, parsed.provider, parsed.accountHint),
+      resolveSuggestedAssetId(client, parsed.provider, parsed.accountHint, parsed.senderDomain),
       resolveSuggestedCategoryId(client, parsed.kind, finalMerchant),
     ]);
 
     const newId = randomUUID();
     await client.query(
       `INSERT INTO sync_drafts
-        (id, external_key, provider, kind, status, occurred_at, amount_minor, fee_minor, currency_code,
+        (id, external_key, provider, sender_domain, kind, status, occurred_at, amount_minor, fee_minor, currency_code,
          merchant_name, reference_code, account_hint, suggested_asset_id, suggested_category_id, note, enrichment_note)
-       VALUES ($1,$2,$3,$4,'pending',$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+       VALUES ($1,$2,$3,$4,$5,'pending',$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
       [
         newId,
         parsed.externalKey,
         parsed.provider,
+        parsed.senderDomain ?? null,
         parsed.kind,
         new Date(parsed.occurredAt),
         parsed.amountMinor,
@@ -369,7 +441,7 @@ export async function readSyncWorkspace(): Promise<SyncWorkspaceData> {
     return { ready: false, pendingCount: 0, drafts: [], mappings: [] };
   }
   const db = database();
-  const [pendingRes, resolvedRes, mappingRes] = await Promise.all([
+  const [pendingRes, resolvedRes, mappingRes, domainInfo] = await Promise.all([
     db.query<DraftRow>(
       `SELECT d.*, c.minor_unit_exponent AS exponent
        FROM sync_drafts d
@@ -389,16 +461,22 @@ export async function readSyncWorkspace(): Promise<SyncWorkspaceData> {
     db.query<{
       id: string;
       provider: SyncProvider;
+      sender_domain: string;
+      label: string | null;
+      is_enabled: boolean;
       account_hint: string;
       asset_id: string;
       asset_name: string;
       updated_at: Date;
     }>(
-      `SELECT m.id, m.provider, m.account_hint, m.asset_id, a.display_name AS asset_name, m.updated_at
+      `SELECT m.id, m.provider, m.sender_domain, m.label, m.is_enabled,
+              m.account_hint, m.asset_id, a.display_name AS asset_name, m.updated_at
        FROM sync_source_mappings m
        JOIN assets a ON a.id = m.asset_id
-       ORDER BY m.provider, m.account_hint`,
+       WHERE a.is_active = true
+       ORDER BY m.provider, m.sender_domain, m.account_hint`,
     ),
+    readActiveSyncDomains(),
   ]);
 
   const pending = pendingRes.rows.map(toDraftRecord);
@@ -406,6 +484,9 @@ export async function readSyncWorkspace(): Promise<SyncWorkspaceData> {
   const mappings: SyncSourceMapping[] = mappingRes.rows.map((row) => ({
     id: row.id,
     provider: row.provider,
+    senderDomain: row.sender_domain,
+    label: row.label,
+    isEnabled: row.is_enabled,
     accountHint: row.account_hint,
     assetId: row.asset_id,
     assetName: row.asset_name,
@@ -417,6 +498,8 @@ export async function readSyncWorkspace(): Promise<SyncWorkspaceData> {
     pendingCount: pending.length,
     drafts: [...pending, ...resolved],
     mappings,
+    activeDomains: domainInfo.domains,
+    gmailQuery: domainInfo.gmailQuery,
   };
 }
 
@@ -526,20 +609,32 @@ export async function dismissSyncDraft(id: string): Promise<void> {
   );
 }
 
-export async function saveSyncSourceMapping(
-  provider: string,
-  accountHint: string,
-  assetId: string,
-): Promise<{ id: string }> {
+export async function saveSyncSourceMapping(input: {
+  provider: string;
+  senderDomain?: string;
+  accountHint?: string;
+  assetId: string;
+  label?: string;
+  isEnabled?: boolean;
+}): Promise<{ id: string }> {
   await requireOwnerSession();
+  const { provider, assetId } = input;
   if (!SYNC_PROVIDERS.includes(provider as SyncProvider)) {
     throw new SyncError("Penyedia tidak dikenal.");
   }
   assertUuid(assetId);
-  const cleanHint = accountHint.trim();
+  const cleanHint = (input.accountHint ?? "").trim();
   if (cleanHint.length > 16 || (cleanHint && !/^[a-zA-Z0-9]+$/.test(cleanHint))) {
     throw new SyncError("Petunjuk digit rekening hanya boleh huruf/angka (maks 16 karakter).");
   }
+  const normalizedDomain =
+    provider === "custom" ? normalizeSenderDomain(input.senderDomain ?? "") : "";
+  if (provider === "custom" && !normalizedDomain) {
+    throw new SyncError("Isi domain pengirim email untuk sumber bank/e-wallet lain (contoh: bca.co.id).");
+  }
+  const cleanLabel = input.label?.trim().slice(0, 80) || null;
+  const isEnabled = input.isEnabled ?? true;
+
   if (!(await syncSchemaReady())) throw new SyncError("Skema sinkronisasi belum dimigrasi.");
 
   const db = database();
@@ -548,14 +643,79 @@ export async function saveSyncSourceMapping(
 
   const id = randomUUID();
   const res = await db.query<{ id: string }>(
-    `INSERT INTO sync_source_mappings (id, provider, account_hint, asset_id, updated_at)
-     VALUES ($1, $2, $3, $4, now())
-     ON CONFLICT (provider, account_hint)
-     DO UPDATE SET asset_id = EXCLUDED.asset_id, updated_at = now()
+    `INSERT INTO sync_source_mappings
+       (id, provider, sender_domain, label, is_enabled, account_hint, asset_id, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+     ON CONFLICT (provider, sender_domain, account_hint)
+     DO UPDATE SET asset_id = EXCLUDED.asset_id,
+                   label = EXCLUDED.label,
+                   is_enabled = EXCLUDED.is_enabled,
+                   updated_at = now()
      RETURNING id`,
-    [id, provider, cleanHint, assetId],
+    [id, provider, normalizedDomain, cleanLabel, isEnabled, cleanHint, assetId],
   );
   return { id: res.rows[0].id };
+}
+
+export async function saveAssetSyncPreference(input: {
+  assetId: string;
+  enabled: boolean;
+  provider?: string;
+  senderDomain?: string;
+  accountHint?: string;
+  label?: string;
+}): Promise<{ id: string | null; enabled: boolean }> {
+  await requireOwnerSession();
+  assertUuid(input.assetId);
+  if (!(await syncSchemaReady())) {
+    return { id: null, enabled: false };
+  }
+
+  return inDatabaseTransaction(async (client) => {
+    const assetRow = await client.query<{ id: string; is_active: boolean; safe_suffix: string | null }>(
+      "SELECT id, is_active, safe_suffix FROM assets WHERE id = $1 FOR UPDATE",
+      [input.assetId],
+    );
+    const asset = assetRow.rows[0];
+    if (!asset) throw new SyncError("Rekening tidak ditemukan.");
+
+    await client.query("DELETE FROM sync_source_mappings WHERE asset_id = $1", [input.assetId]);
+
+    if (!input.enabled || !asset.is_active) {
+      return { id: null, enabled: false };
+    }
+
+    const provider = (input.provider || "mandiri_livin") as SyncProvider;
+    if (!SYNC_PROVIDERS.includes(provider)) {
+      throw new SyncError("Penyedia email tidak dikenal.");
+    }
+    const normalizedDomain =
+      provider === "custom" ? normalizeSenderDomain(input.senderDomain ?? "") : "";
+    if (provider === "custom" && !normalizedDomain) {
+      throw new SyncError("Isi domain pengirim email (contoh: bca.co.id).");
+    }
+
+    const hint = ((input.accountHint ?? asset.safe_suffix) || "").trim();
+    if (hint.length > 16 || (hint && !/^[a-zA-Z0-9]+$/.test(hint))) {
+      throw new SyncError("Akhiran rekening hanya boleh huruf/angka.");
+    }
+    const cleanLabel = input.label?.trim().slice(0, 80) || null;
+    const id = randomUUID();
+
+    const res = await client.query<{ id: string }>(
+      `INSERT INTO sync_source_mappings
+         (id, provider, sender_domain, label, is_enabled, account_hint, asset_id, updated_at)
+       VALUES ($1, $2, $3, $4, true, $5, $6, now())
+       ON CONFLICT (provider, sender_domain, account_hint)
+       DO UPDATE SET asset_id = EXCLUDED.asset_id,
+                     label = EXCLUDED.label,
+                     is_enabled = true,
+                     updated_at = now()
+       RETURNING id`,
+      [id, provider, normalizedDomain, cleanLabel, hint, input.assetId],
+    );
+    return { id: res.rows[0].id, enabled: true };
+  });
 }
 
 export async function deleteSyncSourceMapping(id: string): Promise<void> {

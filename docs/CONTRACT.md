@@ -666,31 +666,6 @@ Contoh `pending-order-settle`:
 ```
 Respons: `{ "id": "<settledTransactionId>" }`.
 
-## `/api/sync` & `/api/sync/ingest` (migrasi 027)
-
-### `POST /api/sync/ingest` (Bearer `SYNC_INGEST_SECRET`)
-Tanpa sesi passkey; otorisasi Bearer `SYNC_INGEST_SECRET` (timing-safe). Body JSON satu objek atau `{ items: RawEmailPayload[] }` (maks 25 item, batas 128 KB). Hanya menulis ke `sync_drafts` tanpa menyimpan teks mentah email dan tanpa menyentuh ledger.
-Respons: `{ "ok": true, "results": [{ "status": "created" | "merged" | "duplicate" | "ignored", "draftId"?: "<uuid>", "reason"?: "..." }] }`.
-
-### `GET /api/sync` (Sesi pemilik)
-Respons: `{ "ready": boolean, "pendingCount": number, "drafts": SyncDraftRecord[], "mappings": SyncSourceMapping[] }`.
-
-### `POST /api/sync` (Sesi pemilik + Origin)
-Aksi: `confirm`, `dismiss`, `paste-email`, `mapping-save`, `mapping-delete`, `wallet-recap`.
-Contoh `wallet-recap`:
-```json
-{
-  "action": "wallet-recap",
-  "assetId": "<uuid>",
-  "physicalMinor": "125000",
-  "mode": "expense",
-  "categoryId": "<uuid>",
-  "note": "Rekap sisa dompet",
-  "idempotencyKey": "<uuid>"
-}
-```
-Respons: `{ "balanced": boolean, "activityId"?: "<uuid>", "differenceMinor": "-85000" }`.
-
 Contoh `pending-order-cancel`:
 ```json
 {
@@ -737,17 +712,20 @@ Contoh `pending-order-settle` (`sell`):
 ```
 Respons: `{ "id": "<settledTransactionId>" }`.
 
-## `/api/sync` & `/api/sync/ingest` (migrasi 027)
+## `/api/sync` & `/api/sync/ingest` (migrasi 027 & 030)
+
+### `GET /api/sync/ingest` (Bearer `SYNC_INGEST_SECRET`)
+Mengembalikan daftar domain pengirim aktif dan query pencarian Gmail dinamis untuk Google Apps Script: `{ "ok": true, "domains": string[], "gmailQuery": string }`.
 
 ### `POST /api/sync/ingest` (Bearer `SYNC_INGEST_SECRET`)
 Tanpa sesi passkey; otorisasi Bearer `SYNC_INGEST_SECRET` (timing-safe). Body JSON satu objek atau `{ items: RawEmailPayload[] }` (maks 25 item, batas 128 KB). Hanya menulis ke `sync_drafts` tanpa menyimpan teks mentah email dan tanpa menyentuh ledger.
 Respons: `{ "ok": true, "results": [{ "status": "created" | "merged" | "duplicate" | "ignored", "draftId"?: "<uuid>", "reason"?: "..." }] }`.
 
 ### `GET /api/sync` (Sesi pemilik)
-Respons: `{ "ready": boolean, "pendingCount": number, "drafts": SyncDraftRecord[], "mappings": SyncSourceMapping[] }`.
+Respons: `{ "ready": boolean, "pendingCount": number, "drafts": SyncDraftRecord[], "mappings": SyncSourceMapping[], "activeDomains"?: string[], "gmailQuery"?: string }`.
 
 ### `POST /api/sync` (Sesi pemilik + Origin)
-Aksi: `confirm`, `dismiss`, `paste-email`, `mapping-save`, `mapping-delete`, `wallet-recap`.
+Aksi: `confirm`, `dismiss`, `paste-email`, `mapping-save` (mendukung `provider: "custom"` & `senderDomain`), `mapping-delete`, `asset-sync-save` (pantauan Gmail langsung per rekening), `wallet-recap`.
 Contoh `wallet-recap`:
 ```json
 {

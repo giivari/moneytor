@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { publicMessage } from "@/lib/http/public-error";
 import { syncIngestAuthorization } from "@/lib/sync/auth";
-import { ingestSyncEmail } from "@/lib/sync/service";
+import { ingestSyncEmail, readActiveSyncDomains } from "@/lib/sync/service";
 import { SyncError, type RawEmailPayload } from "@/lib/sync/types";
 import { recordAuditLog } from "@/lib/audit/service";
 
@@ -54,6 +54,25 @@ function asPayload(raw: unknown): RawEmailPayload {
     bodyText: pickStr("bodyText", 32000),
     bodyHtml: pickStr("bodyHtml", 48000),
   };
+}
+
+/** Endpoint konfigurasi dinamis untuk Apps Script: mengembalikan daftar domain pengirim & gmailQuery aktif. */
+export async function GET(request: Request) {
+  const auth = syncIngestAuthorization(request.headers.get("authorization"), process.env.SYNC_INGEST_SECRET);
+  if (auth === 503) return NextResponse.json({ error: "SYNC_INGEST_SECRET belum dikonfigurasi." }, { status: 503, headers });
+  if (auth === 401) return NextResponse.json({ error: "Tidak berwenang." }, { status: 401, headers });
+  try {
+    const config = await readActiveSyncDomains();
+    return NextResponse.json(
+      { ok: true, domains: config.domains, gmailQuery: config.gmailQuery },
+      { status: 200, headers },
+    );
+  } catch (error) {
+    return NextResponse.json(
+      { error: publicMessage(error, "Gagal memuat konfigurasi sinkronisasi.") },
+      { status: 500, headers },
+    );
+  }
 }
 
 /** Endpoint khusus Google Apps Script. Tanpa sesi passkey: diotorisasi Bearer SYNC_INGEST_SECRET (timing-safe); hanya menulis ke sync_drafts. */

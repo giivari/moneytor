@@ -66,10 +66,10 @@ const { AppShell } = await import("../src/components/shared/layout/app-shell.tsx
 
 const render = (el) => readableMoneyMarkup(renderToStaticMarkup(el));
 
-test("AppShell separates Transaksi and Sinkronisasi on desktop rail while keeping Transaksi submenu on mobile dock", () => {
+test("AppShell separates Transaksi and Sinkron on desktop rail while keeping Transaksi submenu on mobile dock", () => {
   const out = render(React.createElement(AppShell, null, React.createElement("div", null, "Konten")));
   assert.match(out, /<nav class="app-rail"[^>]*>[\s\S]*href="\/transactions"[^>]*>[\s\S]*Transaksi/);
-  assert.match(out, /<nav class="app-rail"[^>]*>[\s\S]*href="\/transactions\/sync"[^>]*>[\s\S]*Sinkronisasi/);
+  assert.match(out, /<nav class="app-rail"[^>]*>[\s\S]*href="\/transactions\/sync"[^>]*>[\s\S]*Sinkron/);
   assert.match(out, /id="dock-transactions-menu"[\s\S]*Buku Mutasi[\s\S]*Sinkronisasi/);
 });
 
@@ -163,12 +163,17 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet 
   assert.match(out, /Draft Email \(1\)/);
   assert.match(out, /Rekap Dompet \(Tunai\)/);
   assert.match(out, /Sumber &amp; Skrip Gmail/);
+  assert.match(out, /Bank \/ E-Wallet Lain/);
+  assert.match(out, /fetchDynamicGmailQuery/);
   assert.match(out, /Shopee · Produk Contoh/);
   assert.match(out, /Digabung otomatis dengan rincian Shopee/);
   assert.match(out, /Rp269\.827/);
   assert.match(out, /Konfirmasi &amp; Catat/);
   assert.match(out, /Rekap Sisa Dompet \(Tunai\)/);
   assert.match(out, /SYNC_INGEST_SECRET/);
+  const assetFormSource = fs.readFileSync(new URL("../src/components/assets/asset-form-dialog.tsx", import.meta.url), "utf8");
+  assert.match(assetFormSource, /Pantau transaksi otomatis dari Gmail untuk rekening ini/);
+  assert.match(assetFormSource, /asset-sync-save/);
 });
 
 test("HomeOverview displays pendingSync alert card linking to /transactions/sync when drafts wait", () => {

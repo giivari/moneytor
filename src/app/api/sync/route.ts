@@ -8,6 +8,7 @@ import {
   dismissSyncDraft,
   ingestSyncEmail,
   readSyncWorkspace,
+  saveAssetSyncPreference,
   saveSyncSourceMapping,
   submitWalletRecap,
 } from "@/lib/sync/service";
@@ -82,11 +83,14 @@ export async function POST(request: NextRequest) {
       case "paste-email": {
         const bodyText = typeof body.bodyText === "string" ? body.bodyText.slice(0, 32000) : "";
         if (!bodyText.trim()) throw new SyncError("Tempel isi teks email terlebih dahulu.");
-        const result = await ingestSyncEmail({
-          subject: typeof body.subject === "string" ? body.subject.slice(0, 300) : undefined,
-          from: typeof body.from === "string" ? body.from.slice(0, 300) : undefined,
-          bodyText,
-        });
+        const result = await ingestSyncEmail(
+          {
+            subject: typeof body.subject === "string" ? body.subject.slice(0, 300) : undefined,
+            from: typeof body.from === "string" ? body.from.slice(0, 300) : undefined,
+            bodyText,
+          },
+          { allowAnyCustomDomain: true },
+        );
         await recordAuditLog({
           domain: "sync",
           action: "sync_paste_email",
@@ -99,15 +103,51 @@ export async function POST(request: NextRequest) {
       }
       case "mapping-save": {
         const provider = String(body.provider ?? "");
+        const senderDomain = typeof body.senderDomain === "string" ? body.senderDomain : "";
         const accountHint = typeof body.accountHint === "string" ? body.accountHint : "";
-        const result = await saveSyncSourceMapping(provider, accountHint, String(body.assetId ?? ""));
+        const label = typeof body.label === "string" ? body.label : undefined;
+        const assetId = String(body.assetId ?? "");
+        const result = await saveSyncSourceMapping({
+          provider,
+          senderDomain,
+          accountHint,
+          assetId,
+          label,
+        });
         await recordAuditLog({
           domain: "sync",
           action: "sync_mapping_save",
           entityType: "sync_source_mapping",
           entityId: result.id,
-          summary: `Menyimpan pemetaan akun sinkronisasi (${provider})`,
-          metadata: { provider, accountHint },
+          summary: `Menyimpan pemetaan akun sinkronisasi (${provider}${senderDomain ? `: ${senderDomain}` : ""})`,
+          metadata: { provider, senderDomain, accountHint },
+        });
+        return json(result);
+      }
+      case "asset-sync-save": {
+        const assetId = String(body.assetId ?? "");
+        const enabled = Boolean(body.enabled);
+        const provider = typeof body.provider === "string" ? body.provider : "mandiri_livin";
+        const senderDomain = typeof body.senderDomain === "string" ? body.senderDomain : "";
+        const accountHint = typeof body.accountHint === "string" ? body.accountHint : undefined;
+        const label = typeof body.label === "string" ? body.label : undefined;
+        const result = await saveAssetSyncPreference({
+          assetId,
+          enabled,
+          provider,
+          senderDomain,
+          accountHint,
+          label,
+        });
+        await recordAuditLog({
+          domain: "sync",
+          action: "sync_asset_preference",
+          entityType: "asset",
+          entityId: assetId,
+          summary: enabled
+            ? `Mengaktifkan pantauan Gmail pada rekening (${provider}${senderDomain ? `: ${senderDomain}` : ""})`
+            : "Menonaktifkan pantauan Gmail pada rekening",
+          metadata: { enabled, provider, senderDomain },
         });
         return json(result);
       }

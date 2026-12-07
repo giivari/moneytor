@@ -35,6 +35,7 @@ registerHooks({
 
 const { parseSyncEmail } = await import("../src/lib/sync/parsers/index.ts");
 const { parseIdrAmountMinor, parseIndonesianDateTime } = await import("../src/lib/sync/parsers/common.ts");
+const { buildDynamicGmailQuery, extractEmailSenderDomain, normalizeSenderDomain } = await import("../src/lib/sync/domain-config.ts");
 const { shouldAutoMergeShopee, buildMergedEnrichment, planWalletRecap } = await import("../src/lib/sync/merge.ts");
 const { syncIngestAuthorization } = await import("../src/lib/sync/auth.ts");
 
@@ -262,4 +263,76 @@ test("syncIngestAuthorization uses timing-safe Bearer validation", () => {
   assert.equal(syncIngestAuthorization("Bearer wrong", "secret-token"), 401);
   assert.equal(syncIngestAuthorization(null, "secret-token"), 401);
   assert.equal(syncIngestAuthorization("Bearer secret-token", "secret-token"), "ok");
+});
+
+test("domain normalization and dynamic Gmail query builder support custom domains and fallback defaults", () => {
+  assert.equal(normalizeSenderDomain("https://notif@BCA.CO.ID/"), "bca.co.id");
+  assert.equal(normalizeSenderDomain("  "), "");
+  assert.throws(() => normalizeSenderDomain("bukan-domain"));
+  assert.equal(extractEmailSenderDomain("myBCA <alert@info.bca.co.id>"), "info.bca.co.id");
+
+  const fallback = buildDynamicGmailQuery([]);
+  assert.deepEqual(fallback.domains, ["bankmandiri.co.id", "bni.co.id", "shopee.co.id"]);
+  assert.match(fallback.gmailQuery, /from:\(bankmandiri\.co\.id OR bni\.co\.id OR shopee\.co\.id\)/);
+
+  const combined = buildDynamicGmailQuery(["seabank.co.id", "bca.co.id", "seabank.co.id"]);
+  assert.deepEqual(combined.domains, ["bca.co.id", "seabank.co.id"]);
+  assert.match(combined.gmailQuery, /from:\(bca\.co\.id OR seabank\.co\.id\)/);
+});
+
+test("generic receipt parser handles custom Indonesian bank/e-wallet emails and ignores pure OTP alerts", () => {
+  const bcaExpense = parseSyncEmail(
+    {
+      from: "myBCA <notifikasi@bca.co.id>",
+      subject: "Transaksi QRIS Berhasil",
+      bodyText: [
+        "Transaksi QRIS berhasil diproses",
+        "Merchant: KOPI KENANGAN JAKARTA",
+        "Tanggal: 07 Des 2026",
+        "Waktu: 11:20:00 WIB",
+        "Nominal: Rp 35.000,00",
+        "Biaya Admin: Rp 0",
+        "No. Referensi: BCA998877",
+        "Sumber Dana: Tahapan ****4321",
+      ].join("\n"),
+    },
+    { customDomains: ["bca.co.id"] },
+  );
+  assert.ok(bcaExpense);
+  assert.equal(bcaExpense.provider, "custom");
+  assert.equal(bcaExpense.senderDomain, "bca.co.id");
+  assert.equal(bcaExpense.kind, "expense");
+  assert.equal(bcaExpense.amountMinor, "35000");
+  assert.equal(bcaExpense.merchantName, "KOPI KENANGAN JAKARTA");
+  assert.equal(bcaExpense.accountHint, "4321");
+  assert.equal(bcaExpense.externalKey, "custom:bca.co.id:BCA998877");
+
+  const seaIncome = parseSyncEmail(
+    {
+      from: "SeaBank <noreply@seabank.co.id>",
+      subject: "Dana Masuk ke Rekening Anda",
+      bodyText: [
+        "Transfer masuk berhasil diterima",
+        "Pengirim: KLIEN CONTOH",
+        "Tanggal: 07 Des 2026 12:00:00 WIB",
+        "Jumlah: Rp 1.250.000",
+        "Ref ID: SEA12345",
+      ].join("\n"),
+    },
+    { customDomains: ["seabank.co.id"] },
+  );
+  assert.ok(seaIncome);
+  assert.equal(seaIncome.kind, "income");
+  assert.equal(seaIncome.amountMinor, "1250000");
+  assert.equal(seaIncome.merchantName, "KLIEN CONTOH");
+
+  const otpOnly = parseSyncEmail(
+    {
+      from: "notifikasi@bca.co.id",
+      subject: "Kode OTP Transaksi Anda",
+      bodyText: "Jangan bagikan kode OTP 123456 kepada siapa pun.",
+    },
+    { customDomains: ["bca.co.id"] },
+  );
+  assert.equal(otpOnly, null);
 });

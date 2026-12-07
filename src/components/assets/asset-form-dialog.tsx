@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import {
   bpsToInput,
@@ -11,9 +11,10 @@ import {
   stripAssetMetaTags,
   type InterestCycle,
 } from "@/lib/domain/asset-terms";
-import { financeRequest } from "@/lib/finance/client";
+import { financeRequest, requestJson } from "@/lib/finance/client";
 import { formatMinor, formatSignedMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import type { AssetClass, FinanceAsset } from "@/lib/finance/types";
+import { SYNC_PROVIDERS, SYNC_PROVIDER_LABELS, type SyncProvider, type SyncWorkspaceData } from "@/lib/sync/types";
 import { InlineCatalogSelect } from "../shared/ui/inline-catalog-select";
 import { FinanceOptionsStatus, useFinanceDialog, useFinanceOptions } from "../shared/ui/finance-form-hooks";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
@@ -78,7 +79,30 @@ export function AssetForm({
   const [suffix, setSuffix] = useState(initial?.safeSuffix ?? "");
   const [note, setNote] = useState(stripAssetMetaTags(initial?.note));
   const [advancedOpen, setAdvancedOpen] = useState(Boolean(initial));
+  const [syncEnabled, setSyncEnabled] = useState(false);
+  const [syncTouched, setSyncTouched] = useState(false);
+  const [syncProvider, setSyncProvider] = useState<SyncProvider>("mandiri_livin");
+  const [syncSenderDomain, setSyncSenderDomain] = useState("");
   const exponent = options?.currencies.find((item) => item.code === currency)?.exponent ?? 0;
+
+  useEffect(() => {
+    if (!initial?.id) return;
+    const controller = new AbortController();
+    void requestJson<SyncWorkspaceData>("/api/sync", { cache: "no-store", signal: controller.signal })
+      .then((ws) => {
+        if (controller.signal.aborted || !ws.ready) return;
+        const match = ws.mappings.find((m) => m.assetId === initial.id && m.isEnabled !== false);
+        if (match) {
+          setSyncEnabled(true);
+          setSyncProvider(match.provider);
+          setSyncSenderDomain(match.senderDomain ?? "");
+        }
+      })
+      .catch(() => {
+        // Optional preference prefill: ignore if sync schema is not yet installed
+      });
+    return () => controller.abort();
+  }, [initial?.id]);
   const availableAssetTypes = options?.catalogs.assetTypes ?? [];
 
   let previewAdminMinor = 0n;
@@ -161,6 +185,10 @@ export function AssetForm({
         ? undefined
         : inputToMinor(opening.trim() || "0", exponent);
 
+      if (syncEnabled && syncProvider === "custom" && !syncSenderDomain.trim()) {
+        throw new Error("Isi domain pengirim email untuk pantauan Gmail (contoh: bca.co.id).");
+      }
+
       const body = {
         id: initial?.id,
         displayName: name,
@@ -188,16 +216,51 @@ export function AssetForm({
           idempotencyKey: classReplay.current.key,
         });
       }
-      if (initial) await financeRequest("asset-update", body);
-      else {
+      let savedAssetId = initial?.id;
+      if (initial) {
+        await financeRequest("asset-update", body);
+      } else {
         const createPayload = JSON.stringify({ ...body, openingEffectiveAt: undefined });
         if (createReplay.current?.payload !== createPayload) {
           createReplay.current = { payload: createPayload, key: crypto.randomUUID(), at: new Date().toISOString() };
         }
-        await financeRequest("asset-create", { ...body, openingEffectiveAt: createReplay.current.at, idempotencyKey: createReplay.current.key });
+        const created = await financeRequest<{ id: string }>("asset-create", {
+          ...body,
+          openingEffectiveAt: createReplay.current.at,
+          idempotencyKey: createReplay.current.key,
+        });
+        savedAssetId = created.id;
       }
+
+      let syncWarning = "";
+      if (savedAssetId && (syncEnabled || syncTouched)) {
+        try {
+          await requestJson("/api/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "asset-sync-save",
+              assetId: savedAssetId,
+              enabled: syncEnabled,
+              provider: syncProvider,
+              senderDomain: syncProvider === "custom" ? syncSenderDomain.trim() : "",
+              accountHint: suffix.trim(),
+            }),
+            cache: "no-store",
+          });
+        } catch (syncCause) {
+          syncWarning = syncCause instanceof Error ? syncCause.message : "Pengaturan pantauan Gmail gagal disimpan.";
+        }
+      }
+
       refresh();
-      notify(initial ? "Data berhasil diperbarui." : "Aset berhasil ditambahkan.");
+      notify(
+        syncWarning
+          ? `Aset disimpan, namun pantauan Gmail belum tersimpan: ${syncWarning}`
+          : initial
+            ? "Data berhasil diperbarui."
+            : "Aset berhasil ditambahkan.",
+      );
       onClose();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Data gagal disimpan.");
@@ -513,6 +576,61 @@ export function AssetForm({
                     placeholder="Opsional"
                   />
                 </label>
+              </div>
+
+              <div className="finance-terms-section">
+                <label className="finance-check">
+                  <input
+                    type="checkbox"
+                    checked={syncEnabled}
+                    onChange={(event) => {
+                      setSyncEnabled(event.target.checked);
+                      setSyncTouched(true);
+                    }}
+                  />
+                  <span>Pantau transaksi otomatis dari Gmail untuk rekening ini</span>
+                </label>
+                {syncEnabled && (
+                  <div className="field-grid">
+                    <label className="field">
+                      <span>Penyedia notifikasi email</span>
+                      <select
+                        value={syncProvider}
+                        onChange={(event) => {
+                          setSyncProvider(event.target.value as SyncProvider);
+                          setSyncTouched(true);
+                        }}
+                      >
+                        {SYNC_PROVIDERS.map((p) => (
+                          <option key={p} value={p}>
+                            {SYNC_PROVIDER_LABELS[p]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {syncProvider === "custom" ? (
+                      <label className="field">
+                        <span>Domain pengirim email</span>
+                        <input
+                          type="text"
+                          maxLength={120}
+                          value={syncSenderDomain}
+                          onChange={(event) => {
+                            setSyncSenderDomain(event.target.value);
+                            setSyncTouched(true);
+                          }}
+                          placeholder="Mis. bca.co.id atau seabank.co.id"
+                        />
+                      </label>
+                    ) : (
+                      <p className="finance-hint">
+                        {suffix.trim()
+                          ? `Menggunakan 4 digit akhir "*${suffix.trim()}" sebagai penanda rekening.`
+                          : "Isi 4 digit akhir di atas bila Anda punya lebih dari 1 rekening di bank ini."}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             </details>
 

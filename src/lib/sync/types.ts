@@ -1,13 +1,20 @@
-export type SyncProvider = "mandiri_livin" | "bni_wondr" | "shopee";
+export type SyncProvider = "mandiri_livin" | "bni_wondr" | "shopee" | "custom";
 export type SyncDraftKind = "expense" | "income" | "transfer";
 export type SyncDraftStatus = "pending" | "confirmed" | "dismissed" | "merged";
 
-export const SYNC_PROVIDERS: readonly SyncProvider[] = ["mandiri_livin", "bni_wondr", "shopee"];
+export const SYNC_PROVIDERS: readonly SyncProvider[] = ["mandiri_livin", "bni_wondr", "shopee", "custom"];
 
 export const SYNC_PROVIDER_LABELS: Record<SyncProvider, string> = {
   mandiri_livin: "Livin' Mandiri",
   bni_wondr: "wondr by BNI",
   shopee: "Shopee",
+  custom: "Bank / E-Wallet Lain",
+};
+
+export const SYNC_PROVIDER_DEFAULT_DOMAINS: Record<Exclude<SyncProvider, "custom">, string> = {
+  mandiri_livin: "bankmandiri.co.id",
+  bni_wondr: "bni.co.id",
+  shopee: "shopee.co.id",
 };
 
 export type RawEmailPayload = {
@@ -22,6 +29,7 @@ export type RawEmailPayload = {
 export type ParsedEmailTransaction = {
   externalKey: string;
   provider: SyncProvider;
+  senderDomain?: string | null;
   kind: SyncDraftKind;
   occurredAt: string;
   amountMinor: string;
@@ -60,6 +68,9 @@ export type SyncDraftRecord = {
 export type SyncSourceMapping = {
   id: string;
   provider: SyncProvider;
+  senderDomain: string;
+  label: string | null;
+  isEnabled: boolean;
   accountHint: string;
   assetId: string;
   assetName: string;
@@ -84,6 +95,8 @@ export type SyncWorkspaceData = {
   pendingCount: number;
   drafts: SyncDraftRecord[];
   mappings: SyncSourceMapping[];
+  activeDomains?: string[];
+  gmailQuery?: string;
 };
 
 export type WalletRecapPlan = {

@@ -10,7 +10,7 @@
 - `src/lib/finance/` — layanan posting transaksi & `summary.ts` (`financeSnapshot`); `src/lib/repositories/` — query SQL terparameterisasi.
 - `src/lib/{auth,automation,analytics,investments,planning,imports,exports,ops,sync,audit}/` — modul per domain fitur.
 - `src/components/` (terdiri dari 14 folder domain fitur `assets/`, `auth/`, `automation/`, `catalogs/`, `credit/`, `home/`, `imports/`, `insights/`, `investments/`, `onboarding/`, `planning/`, `settings/`, `sync/`, `transactions/`, folder bersama `shared/{layout,list,ui}/`, serta barrel entry lintas-fitur di root) & `src/app/*.css` — komponen UI dan stylesheet CSS biasa. Alias import `@/*` → `src/*`.
-- `db/migrations/001..029_*.sql` — skema SQL berurutan dengan checksum SHA-256 (`REQUIRED_MIGRATION = 029_backfill_activity_audit_log.sql`).
+- `db/migrations/001..030_*.sql` — skema SQL berurutan dengan checksum SHA-256 (`REQUIRED_MIGRATION = 030_flexible_sync_sources.sql`).
 - `tests/` — pengujian dengan `node --test`.
 
 ## 3. Perintah & Verifikasi

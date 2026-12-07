@@ -6,7 +6,7 @@ export type NavModule = { href: string; label: string; area: ModuleArea };
 export const modules: readonly NavModule[] = [
   { href: "/", label: "Beranda", area: "home" },
   { href: "/transactions", label: "Transaksi", area: "transactions" },
-  { href: "/transactions/sync", label: "Sinkronisasi", area: "sync" },
+  { href: "/transactions/sync", label: "Sinkron", area: "sync" },
   { href: "/assets", label: "Aset", area: "assets" },
   { href: "/credit", label: "Kredit", area: "credit" },
   { href: "/assets/investments", label: "Investasi", area: "investments" },
