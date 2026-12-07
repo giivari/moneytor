@@ -7,6 +7,7 @@ import type { OpeningDraft, PendingOrderDraft, PendingOrderSettleDraft, TradeDra
 import { LifecycleError } from "@/lib/repositories/lifecycle";
 import { InvestmentError } from "@/lib/investments/math";
 import { investmentOpeningHistory } from "@/lib/investments/read";
+import { recordAuditLog } from "@/lib/audit/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,6 +49,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       case "pending-order-cancel": id = await cancelPendingInvestmentOrder(text(body.orderId, 36), text(body.idempotencyKey, 36)); break;
       default: return json({ error: "Tidak tersedia." }, 404);
     }
+    await recordAuditLog({
+      domain: "investment",
+      action: `investment_${operation.replace(/-/g, "_")}`,
+      entityType: "investment",
+      entityId: id,
+      summary: `Operasi investasi: ${operation}`,
+      metadata: { operation, ...(typeof body.kind === "string" ? { kind: body.kind } : {}) },
+    });
     return json({ id });
   } catch (error) { return json({ error: (error instanceof InvestmentError || error instanceof LifecycleError) ? error.message : "Perubahan belum dapat disimpan. Periksa unit, mata uang, dan urutan riwayat lalu coba lagi." }, 400); }
 }

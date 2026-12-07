@@ -8,9 +8,9 @@
 ## 2. Struktur Direktori
 - `src/lib/domain/` — aturan bisnis murni (uang `bigint`, ledger, kredit, split bill, perencanaan). Logika keuangan hidup di sini, bukan di komponen UI.
 - `src/lib/finance/` — layanan posting transaksi & `summary.ts` (`financeSnapshot`); `src/lib/repositories/` — query SQL terparameterisasi.
-- `src/lib/{auth,automation,analytics,investments,planning,imports,exports,ops,sync}/` — modul per domain fitur.
+- `src/lib/{auth,automation,analytics,investments,planning,imports,exports,ops,sync,audit}/` — modul per domain fitur.
 - `src/components/` (terdiri dari 14 folder domain fitur `assets/`, `auth/`, `automation/`, `catalogs/`, `credit/`, `home/`, `imports/`, `insights/`, `investments/`, `onboarding/`, `planning/`, `settings/`, `sync/`, `transactions/`, folder bersama `shared/{layout,list,ui}/`, serta barrel entry lintas-fitur di root) & `src/app/*.css` — komponen UI dan stylesheet CSS biasa. Alias import `@/*` → `src/*`.
-- `db/migrations/001..027_*.sql` — skema SQL berurutan dengan checksum SHA-256 (`REQUIRED_MIGRATION = 027_sync_inbox.sql`).
+- `db/migrations/001..028_*.sql` — skema SQL berurutan dengan checksum SHA-256 (`REQUIRED_MIGRATION = 028_activity_audit_log.sql`).
 - `tests/` — pengujian dengan `node --test`.
 
 ## 3. Perintah & Verifikasi

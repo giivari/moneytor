@@ -9,6 +9,7 @@ import { postActivity, replaceActivity, voidActivity } from "@/lib/finance/servi
 import { postSplitBill } from "@/lib/finance/split-bill-service";
 import { postReceivableSettlement } from "@/lib/finance/receivable-settlement-service";
 import type { SettlementMode } from "@/lib/domain/receivable-settlement";
+import { recordAuditLog } from "@/lib/audit/service";
 import { LifecycleError } from "@/lib/repositories/lifecycle";
 import type { ActivityDraft, AssetClass } from "@/lib/finance/types";
 
@@ -127,57 +128,142 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const id = await insertAssetWithOpening({ ...fields, assetClass: fields.assetClass ?? "asset", currency: str(body.currency, 3),
         openingAmountMinor: opening, openingEffectiveAt: new Date(str(body.openingEffectiveAt, 40)) },
         body.idempotencyKey === undefined ? undefined : str(body.idempotencyKey, 36));
+      await recordAuditLog({ domain: "asset", action: "asset_create", entityType: "asset", entityId: id,
+        summary: `Membuat rekening ${fields.displayName} (${fields.assetClass ?? "asset"})`,
+        metadata: { currency: str(body.currency, 3), assetClass: fields.assetClass ?? "asset" } });
       return ok({ id });
     }
     if (operation === "asset-update") {
-      await updateAsset(str(body.id, 36), assetFields(body)); return ok({ ok: true });
+      const id = str(body.id, 36);
+      const fields = assetFields(body);
+      await updateAsset(id, fields);
+      await recordAuditLog({ domain: "asset", action: "asset_update", entityType: "asset", entityId: id,
+        summary: `Memperbarui detail rekening ${fields.displayName}` });
+      return ok({ ok: true });
     }
     if (operation === "asset-opening-correct") {
-      const id = await correctAssetOpening({ assetId: str(body.assetId, 36), expectedMinor: str(body.expectedMinor, 25),
+      const assetId = str(body.assetId, 36);
+      const id = await correctAssetOpening({ assetId, expectedMinor: str(body.expectedMinor, 25),
         correctedMinor: str(body.correctedMinor, 25), note: optional(body.note, 1000), idempotencyKey: str(body.idempotencyKey, 36) });
+      await recordAuditLog({ domain: "asset", action: "asset_opening_correct", entityType: "asset", entityId: assetId,
+        summary: "Mengoreksi saldo awal rekening", metadata: { correctionId: id } });
       return ok({ id });
     }
-    if (operation === "asset-class-change") return ok(await changeAssetClass(str(body.id, 36), body.assetClass, str(body.idempotencyKey, 36)));
-    if (operation === "split-bill") return ok(await postSplitBill(splitBillRequest(body), str(body.idempotencyKey, 36)));
-    if (operation === "settle-receivable") return ok(await postReceivableSettlement(settleReceivableRequest(body), str(body.idempotencyKey, 36)));
+    if (operation === "asset-class-change") {
+      const assetId = str(body.id, 36);
+      const result = await changeAssetClass(assetId, body.assetClass, str(body.idempotencyKey, 36));
+      if (result.changed) {
+        await recordAuditLog({ domain: "asset", action: "asset_class_change", entityType: "asset", entityId: assetId,
+          summary: `Mengubah kelas rekening menjadi ${result.assetClass}`, metadata: { assetClass: result.assetClass } });
+      }
+      return ok(result);
+    }
+    if (operation === "split-bill") {
+      const parsed = splitBillRequest(body);
+      const result = await postSplitBill(parsed, str(body.idempotencyKey, 36));
+      await recordAuditLog({ domain: "transaction", action: "split_bill", entityType: "financial_activity",
+        entityId: result.personalActivityId ?? result.transferActivityId,
+        summary: `Mencatat transaksi split bill (${"splits" in parsed && Array.isArray(parsed.splits) ? parsed.splits.length : 1} porsi talangan)`,
+        metadata: { receivableCreated: result.receivableCreated, transferCount: result.transfers?.length ?? 1 } });
+      return ok(result);
+    }
+    if (operation === "settle-receivable") {
+      const parsed = settleReceivableRequest(body);
+      const result = await postReceivableSettlement(parsed, str(body.idempotencyKey, 36));
+      await recordAuditLog({ domain: "transaction", action: "settle_receivable", entityType: "financial_activity",
+        entityId: result.transferActivityId, summary: `Mencatat pelunasan piutang (${parsed.settlementMode})`,
+        metadata: { settlementMode: result.settlementMode, adjustmentKind: result.adjustmentKind } });
+      return ok(result);
+    }
     if (operation === "asset-restore") {
-      await restoreAsset(str(body.id, 36)); return ok({ ok: true });
+      const id = str(body.id, 36);
+      await restoreAsset(id);
+      await recordAuditLog({ domain: "asset", action: "asset_restore", entityType: "asset", entityId: id,
+        summary: "Memulihkan rekening dari arsip" });
+      return ok({ ok: true });
     }
     if (operation === "asset-archive") {
-      await archiveAsset(str(body.id, 36)); return ok({ ok: true });
+      const id = str(body.id, 36);
+      await archiveAsset(id);
+      await recordAuditLog({ domain: "asset", action: "asset_archive", entityType: "asset", entityId: id,
+        summary: "Mengarsipkan rekening" });
+      return ok({ ok: true });
     }
     if (operation === "catalog-create") {
       const which = catalog(body.catalog);
+      const name = str(body.displayName);
       const item = which === "transactionCategories"
-        ? await insertCustomCategory(str(body.displayName), str(body.appliesTo, 7) as "income" | "expense", optional(body.parentId, 36))
-        : await insertCustomCatalogItem(which, str(body.displayName));
+        ? await insertCustomCategory(name, str(body.appliesTo, 7) as "income" | "expense", optional(body.parentId, 36))
+        : await insertCustomCatalogItem(which, name);
+      await recordAuditLog({ domain: "catalog", action: "catalog_create", entityType: which, entityId: item.id,
+        summary: `Menambah item katalog ${which}: ${name}` });
       return ok({ item });
     }
     if (operation === "category-nature") {
+      const id = str(body.id, 36);
       const nature = body.nature === null ? null : str(body.nature, 12);
       if (nature !== null && !(CATEGORY_NATURES as readonly string[]).includes(nature)) throw new Error("Invalid nature");
-      await setCategoryNature(str(body.id, 36), nature as Parameters<typeof setCategoryNature>[1]); return ok({ ok: true });
+      await setCategoryNature(id, nature as Parameters<typeof setCategoryNature>[1]);
+      await recordAuditLog({ domain: "catalog", action: "category_nature", entityType: "transactionCategories", entityId: id,
+        summary: `Mengubah sifat kategori menjadi ${nature ?? "bawaan"}` });
+      return ok({ ok: true });
     }
     if (operation === "catalog-rename") {
-      await renameCustomCatalogItem(catalog(body.catalog), str(body.id, 36), str(body.displayName)); return ok({ ok: true });
+      const which = catalog(body.catalog);
+      const id = str(body.id, 36);
+      const name = str(body.displayName);
+      await renameCustomCatalogItem(which, id, name);
+      await recordAuditLog({ domain: "catalog", action: "catalog_rename", entityType: which, entityId: id,
+        summary: `Mengganti nama item katalog menjadi ${name}` });
+      return ok({ ok: true });
     }
     if (operation === "catalog-restore" || operation === "catalog-delete") {
-      await (operation === "catalog-restore" ? restoreCustomCatalogItem : deleteCustomCatalogItem)(catalog(body.catalog), str(body.id, 36)); return ok({ ok: true });
+      const which = catalog(body.catalog);
+      const id = str(body.id, 36);
+      await (operation === "catalog-restore" ? restoreCustomCatalogItem : deleteCustomCatalogItem)(which, id);
+      await recordAuditLog({ domain: "catalog", action: operation === "catalog-restore" ? "catalog_restore" : "catalog_delete",
+        entityType: which, entityId: id,
+        summary: operation === "catalog-restore" ? `Memulihkan item katalog ${which}` : `Menghapus item katalog ${which}` });
+      return ok({ ok: true });
     }
     if (operation === "catalog-archive") {
-      await archiveCustomCatalogItem(catalog(body.catalog), str(body.id, 36)); return ok({ ok: true });
+      const which = catalog(body.catalog);
+      const id = str(body.id, 36);
+      await archiveCustomCatalogItem(which, id);
+      await recordAuditLog({ domain: "catalog", action: "catalog_archive", entityType: which, entityId: id,
+        summary: `Mengarsipkan item katalog ${which}` });
+      return ok({ ok: true });
     }
-    if (operation === "post") return ok({ id: await postActivity(body.draft as ActivityDraft, str(body.idempotencyKey, 36),
-      {
+    if (operation === "post") {
+      const draft = body.draft as ActivityDraft;
+      const id = await postActivity(draft, str(body.idempotencyKey, 36), {
         creditCycle: body.creditCycle === "next" || body.creditCycle === "current" ? body.creditCycle : undefined,
         creditInstallments: installmentTerms(body.creditInstallments),
-      }) });
-    if (operation === "replace") return ok({ id: await replaceActivity(str(body.id, 36), body.draft as ActivityDraft, str(body.idempotencyKey, 36),
-      {
+      });
+      await recordAuditLog({ domain: "transaction", action: "activity_post", entityType: "financial_activity", entityId: id,
+        summary: `Mencatat transaksi ${draft?.kind ?? "activity"}${draft?.note ? `: ${draft.note}` : ""}`,
+        metadata: { kind: draft?.kind, occurredAt: draft?.occurredAt } });
+      return ok({ id });
+    }
+    if (operation === "replace") {
+      const targetId = str(body.id, 36);
+      const draft = body.draft as ActivityDraft;
+      const id = await replaceActivity(targetId, draft, str(body.idempotencyKey, 36), {
         creditCycle: body.creditCycle === "next" || body.creditCycle === "current" ? body.creditCycle : undefined,
         creditInstallments: installmentTerms(body.creditInstallments),
-      }) });
-    if (operation === "void") return ok({ id: await voidActivity(str(body.id, 36), str(body.idempotencyKey, 36)) });
+      });
+      await recordAuditLog({ domain: "transaction", action: "activity_replace", entityType: "financial_activity", entityId: id,
+        summary: `Mengoreksi transaksi ${draft?.kind ?? "activity"}${draft?.note ? `: ${draft.note}` : ""}`,
+        metadata: { replacesActivityId: targetId, kind: draft?.kind } });
+      return ok({ id });
+    }
+    if (operation === "void") {
+      const targetId = str(body.id, 36);
+      const id = await voidActivity(targetId, str(body.idempotencyKey, 36));
+      await recordAuditLog({ domain: "transaction", action: "activity_void", entityType: "financial_activity", entityId: targetId,
+        summary: "Membatalkan (void) transaksi", metadata: { reversalId: id } });
+      return ok({ id });
+    }
     return json({ error: "Tidak tersedia" }, 404);
   } catch (error) {
     if (error instanceof LifecycleError || error instanceof OpeningCorrectionError) return json({ error: error.message }, 400);

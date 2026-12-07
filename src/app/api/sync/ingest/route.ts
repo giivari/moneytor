@@ -3,6 +3,7 @@ import { publicMessage } from "@/lib/http/public-error";
 import { syncIngestAuthorization } from "@/lib/sync/auth";
 import { ingestSyncEmail } from "@/lib/sync/service";
 import { SyncError, type RawEmailPayload } from "@/lib/sync/types";
+import { recordAuditLog } from "@/lib/audit/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -78,6 +79,21 @@ export async function POST(request: Request) {
     for (const item of rawItems) {
       results.push(await ingestSyncEmail(asPayload(item)));
     }
+    const counts = { created: 0, merged: 0, duplicate: 0, ignored: 0 };
+    for (const item of results) {
+      if (item.status === "created") counts.created += 1;
+      else if (item.status === "merged") counts.merged += 1;
+      else if (item.status === "duplicate") counts.duplicate += 1;
+      else counts.ignored += 1;
+    }
+    await recordAuditLog({
+      domain: "sync",
+      action: "sync_ingest",
+      actor: "sync_webhook",
+      entityType: "sync_batch",
+      summary: `Menerima webhook Gmail (${results.length} email: ${counts.created} draft baru, ${counts.merged} digabung)`,
+      metadata: { total: results.length, ...counts },
+    });
     return NextResponse.json({ ok: true, results }, { status: 200, headers });
   } catch (error) {
     const status = error instanceof SyncError ? 400 : 500;

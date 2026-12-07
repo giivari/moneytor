@@ -1,0 +1,21 @@
+import { requireOwnerSession } from "@/lib/auth/session";
+import { listAuditLogs } from "@/lib/audit/service";
+import { ActivityLogWorkspace } from "@/components/settings/activity-log-workspace";
+import { SettingsDetailHeader } from "@/components/settings/settings-detail-header";
+
+export const dynamic = "force-dynamic";
+
+export default async function SettingsActivityLogPage() {
+  await requireOwnerSession();
+  const initial = await listAuditLogs({ limit: 50, direction: "desc" }, { includeStats: true });
+
+  return (
+    <div className="page settings-page settings-audit-page">
+      <SettingsDetailHeader
+        title="Log Aktivitas"
+        description="Jejak kronologis seluruh aksi transaksi, rekening, katalog, investasi, sinkronisasi email, impor/ekspor, dan keamanan akun."
+      />
+      <ActivityLogWorkspace initial={initial} />
+    </div>
+  );
+}

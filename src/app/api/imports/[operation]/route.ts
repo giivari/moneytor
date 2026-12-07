@@ -5,6 +5,7 @@ import { assertRequestOrigin } from "@/lib/auth/http";
 import { currentOwnerSession } from "@/lib/auth/session";
 import { ImportValidationError } from "@/lib/imports/parser";
 import { commitImportBatch, listImportBatches, previewImportFile } from "@/lib/imports/service";
+import { recordAuditLog } from "@/lib/audit/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,16 +53,26 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     if (operation === "commit") {
+      const fileName = String(body.fileName ?? "");
+      const selectedRowNumbers = Array.isArray(body.selectedRowNumbers) ? body.selectedRowNumbers : [];
       const result = await commitImportBatch({
-        fileName: String(body.fileName ?? ""),
+        fileName,
         contentBase64: String(body.contentBase64 ?? ""),
         sheetName: typeof body.sheetName === "string" && body.sheetName ? body.sheetName : undefined,
         columnMapping: body.columnMapping && typeof body.columnMapping === "object" ? body.columnMapping : undefined,
         accountMap: body.accountMap && typeof body.accountMap === "object" ? body.accountMap : undefined,
         categoryMap: body.categoryMap && typeof body.categoryMap === "object" ? body.categoryMap : undefined,
         autoCreateCategories: typeof body.autoCreateCategories === "boolean" ? body.autoCreateCategories : true,
-        selectedRowNumbers: Array.isArray(body.selectedRowNumbers) ? body.selectedRowNumbers : [],
+        selectedRowNumbers,
         idempotencyKey: String(body.idempotencyKey ?? ""),
+      });
+      await recordAuditLog({
+        domain: "import",
+        action: "import_commit",
+        entityType: "import_batch",
+        entityId: result.batchId,
+        summary: `Mengimpor mutasi dari ${fileName || "berkas"} (${selectedRowNumbers.length} baris)`,
+        metadata: { fileName, selectedCount: selectedRowNumbers.length },
       });
       return json({ result });
     }

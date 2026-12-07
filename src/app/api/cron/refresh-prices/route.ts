@@ -3,6 +3,7 @@ import { cronAuthorization } from "@/lib/investments/cron-auth";
 import { InvestmentError } from "@/lib/investments/math";
 import { configuredPriceProvider } from "@/lib/investments/providers";
 import { refreshAllMarketPrices } from "@/lib/investments/service";
+import { recordAuditLog } from "@/lib/audit/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,15 @@ export async function GET(request: Request) {
   if (!configuredPriceProvider()) return NextResponse.json({ error: "Penyedia harga otomatis belum dikonfigurasi." }, { status: 503, headers });
   try {
     const token = request.headers.get("authorization")!.replace(/^Bearer /i, "").trim();
-    return NextResponse.json(await refreshAllMarketPrices(token), { headers });
+    const summary = await refreshAllMarketPrices(token);
+    await recordAuditLog({
+      domain: "investment",
+      action: "cron_refresh_prices",
+      actor: "cron",
+      summary: "Memperbarui harga pasar investasi lewat cron terjadwal",
+      metadata: summary && typeof summary === "object" ? (summary as Record<string, unknown>) : undefined,
+    });
+    return NextResponse.json(summary, { headers });
   } catch (error) {
     const message = error instanceof InvestmentError ? error.message : "Pembaruan harga terjadwal gagal.";
     return NextResponse.json({ error: message }, { status: 500, headers });

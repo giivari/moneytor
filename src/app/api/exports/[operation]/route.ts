@@ -11,6 +11,7 @@ import {
   type ExportDatasetKind,
   type ExportFileFormat,
 } from "@/lib/exports/service";
+import { recordAuditLog } from "@/lib/audit/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     if (kindParam === "snapshot") {
       const snapshot = await exportFullSnapshotJson();
+      await recordAuditLog({
+        domain: "export",
+        action: "export_download",
+        entityType: "snapshot",
+        summary: "Mengunduh snapshot penuh data (JSON)",
+        metadata: { type: "snapshot", format: "json" },
+      });
       return new NextResponse(JSON.stringify(snapshot.payload, null, 2), {
         status: 200,
         headers: {
@@ -53,6 +61,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       ? (formatParam as ExportFileFormat)
       : "csv";
     const exported = await exportDatasetFile(kindParam as ExportDatasetKind, fileFormat);
+    await recordAuditLog({
+      domain: "export",
+      action: "export_download",
+      entityType: kindParam,
+      summary: `Mengunduh laporan ${kindParam} (${fileFormat.toUpperCase()})`,
+      metadata: { type: kindParam, format: fileFormat },
+    });
     const payload = typeof exported.body === "string" ? exported.body : new Uint8Array(exported.body);
     return new NextResponse(payload, {
       status: 200,
@@ -95,15 +110,23 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     if (operation === "migration-commit") {
+      const fileName = typeof body.fileName === "string" ? body.fileName : "workbook.xlsx";
       const selectedRowNumbers = Array.isArray(body.selectedRowNumbers)
         ? body.selectedRowNumbers.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 1)
         : [];
       const result = await commitWorkbookAccountMigration({
-        fileName: typeof body.fileName === "string" ? body.fileName : "workbook.xlsx",
+        fileName,
         contentBase64: typeof body.contentBase64 === "string" ? body.contentBase64 : "",
         sheetName: typeof body.sheetName === "string" && body.sheetName ? body.sheetName : undefined,
         selectedRowNumbers,
         openingEffectiveAt: typeof body.openingEffectiveAt === "string" ? body.openingEffectiveAt : undefined,
+      });
+      await recordAuditLog({
+        domain: "export",
+        action: "workbook_migration_commit",
+        entityType: "workbook",
+        summary: `Menjalankan migrasi saldo awal workbook (${selectedRowNumbers.length} akun)`,
+        metadata: { fileName, selectedCount: selectedRowNumbers.length },
       });
       return json({ result });
     }

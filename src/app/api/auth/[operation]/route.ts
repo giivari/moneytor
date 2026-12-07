@@ -6,6 +6,7 @@ import { assertFailureBudget, clearAttempts, clientBucket, consumeSessionBudget,
 import { currentOwnerSession } from "@/lib/auth/session";
 import { authenticate, authenticationOptions, bootstrap, recover, registrationOptions, finishRegistration, securityAction, securityOverview } from "@/lib/auth/service";
 import { CHALLENGE_SECONDS, RECOVERY_SECONDS, SESSION_SECONDS } from "@/lib/auth/primitives";
+import { recordAuditLog } from "@/lib/audit/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,6 +55,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (typeof body.code !== "string") deny();
       const token = await recover(body.code);
       await succeeded();
+      await recordAuditLog({ domain: "security", action: "security_recover", summary: "Memulihkan akses pemilik dengan kode pemulihan" });
       const response = json({ ok: true }); setCookie(response, "recovery", token, RECOVERY_SECONDS);
       setCookie(response, "session", "", 0); setCookie(response, "ceremony", "", 0); return response;
     }
@@ -64,6 +66,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (operation === "login-finish") {
       const token = await authenticate(body.response as AuthenticationResponseJSON, binding, session);
       await succeeded();
+      await recordAuditLog({ domain: "security", action: "security_login", summary: "Masuk dengan passkey" });
       const response = json({ ok: true }); setCookie(response, "session", token, SESSION_SECONDS);
       setCookie(response, "ceremony", "", 0); setCookie(response, "recovery", "", 0); return response;
     }
@@ -77,6 +80,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const result = await finishRegistration({ response: body.response as RegistrationResponseJSON, label: body.label,
         purpose: body.purpose, binding, session, grantToken });
       await succeeded();
+      await recordAuditLog({
+        domain: "security",
+        action: "security_passkey_register",
+        summary: `Mendaftarkan passkey baru (${String(body.purpose)})`,
+        metadata: { purpose: String(body.purpose), ...(typeof body.label === "string" ? { label: body.label.slice(0, 80) } : {}) },
+      });
       const response = json({ ok: true, codes: result.codes }); setCookie(response, "session", result.token, SESSION_SECONDS);
       setCookie(response, "ceremony", "", 0); setCookie(response, "recovery", "", 0); return response;
     }
@@ -84,6 +93,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (operation === "overview") return json(await securityOverview(session));
     if (body.id !== undefined && (typeof body.id !== "string" || body.id.length > 2048)) deny();
     const result = await securityAction(operation, session, body.id, body.label);
+    await recordAuditLog({
+      domain: "security",
+      action: `security_${operation.replace(/-/g, "_")}`,
+      summary: `Aksi keamanan akun: ${operation}`,
+      metadata: { operation },
+    });
     const response = json(result);
     if (operation === "logout" || (operation === "revoke" && body.id === session.credentialId)) {
       setCookie(response, "session", "", 0);

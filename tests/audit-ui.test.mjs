@@ -1,0 +1,102 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { registerHooks } from "node:module";
+import ts from "typescript";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const root = new URL("../", import.meta.url);
+const stub = (code) => ({ format: "module", shortCircuit: true, source: code });
+
+registerHooks({
+  resolve(specifier, context, next) {
+    const base = specifier.startsWith("@/")
+      ? new URL(`src/${specifier.slice(2)}`, root)
+      : specifier.startsWith(".") && context.parentURL
+        ? new URL(specifier, context.parentURL)
+        : null;
+    if (base && !/\.[a-z]+$/i.test(base.pathname)) {
+      for (const ext of [".tsx", ".ts"]) {
+        const url = new URL(base.href + ext);
+        if (fs.existsSync(url)) return next(url.href, context);
+      }
+    }
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    if (url.startsWith("data:") || url.startsWith("node:")) return next(url, context);
+    if (url.endsWith(".css")) return stub("");
+    if (/\.tsx?$/.test(url)) {
+      return stub(
+        ts.transpileModule(fs.readFileSync(new URL(url), "utf8"), {
+          compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+        }).outputText,
+      );
+    }
+    return next(url, context);
+  },
+});
+
+const { ActivityLogWorkspace } = await import("../src/components/settings/activity-log-workspace.tsx");
+
+test("Settings overview links Log Aktivitas inside Setelan security section", () => {
+  const settingsPage = fs.readFileSync(new URL("../src/app/settings/page.tsx", import.meta.url), "utf8");
+  assert.match(settingsPage, /href="\/settings\/activity-log"/);
+  assert.match(settingsPage, /title="Log Aktivitas"/);
+});
+
+test("ActivityLogWorkspace renders stats, filters, WIB timestamp, domain badge, actor pill, and metadata", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(ActivityLogWorkspace, {
+      initial: {
+        ready: true,
+        next: null,
+        stats: {
+          total: 12,
+          last24Hours: 4,
+          byDomain: { transaction: 8, sync: 4 },
+        },
+        items: [
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            createdAt: "2026-12-07T03:45:00.000Z",
+            cursorTime: "2026-12-07T03:45:00.000Z",
+            domain: "sync",
+            action: "sync_ingest",
+            actor: "sync_webhook",
+            status: "success",
+            summary: "Menerima webhook Gmail (2 email: 1 draft baru, 1 digabung)",
+            entityType: "sync_batch",
+            entityId: null,
+            metadata: { total: 2, created: 1, merged: 1 },
+          },
+        ],
+      },
+    }),
+  );
+
+  assert.match(html, /Total tercatat/);
+  assert.match(html, /24 jam terakhir/);
+  assert.match(html, /Modul aktif/);
+  assert.match(html, /Sinkronisasi/);
+  assert.match(html, /Webhook Gmail/);
+  assert.match(html, /sync_ingest/);
+  assert.match(html, /WIB/);
+  assert.match(html, /Rincian metadata \(3\)/);
+  assert.match(html, /Menerima webhook Gmail/);
+});
+
+test("ActivityLogWorkspace displays migration notice when audit table is not yet installed", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(ActivityLogWorkspace, {
+      initial: {
+        ready: false,
+        next: null,
+        items: [],
+      },
+    }),
+  );
+  assert.match(html, /028_activity_audit_log\.sql/);
+  assert.match(html, /Belum ada catatan aktivitas/);
+});

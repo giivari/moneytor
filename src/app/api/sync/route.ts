@@ -12,6 +12,7 @@ import {
   submitWalletRecap,
 } from "@/lib/sync/service";
 import { SyncError, type SyncDraftKind } from "@/lib/sync/types";
+import { recordAuditLog } from "@/lib/audit/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,10 +57,26 @@ export async function POST(request: NextRequest) {
           occurredAt: String(body.occurredAt ?? ""),
           note: typeof body.note === "string" ? body.note : undefined,
         });
+        await recordAuditLog({
+          domain: "sync",
+          action: "sync_draft_confirm",
+          entityType: "sync_draft",
+          entityId: String(body.id ?? ""),
+          summary: `Mengonfirmasi draft sinkronisasi (${String(body.kind ?? "expense")})`,
+          metadata: { kind: String(body.kind ?? "expense"), activityId: result.activityId },
+        });
         return json(result);
       }
       case "dismiss": {
-        await dismissSyncDraft(String(body.id ?? ""));
+        const draftId = String(body.id ?? "");
+        await dismissSyncDraft(draftId);
+        await recordAuditLog({
+          domain: "sync",
+          action: "sync_draft_dismiss",
+          entityType: "sync_draft",
+          entityId: draftId,
+          summary: "Mengabaikan draft sinkronisasi",
+        });
         return json({ ok: true });
       }
       case "paste-email": {
@@ -70,18 +87,40 @@ export async function POST(request: NextRequest) {
           from: typeof body.from === "string" ? body.from.slice(0, 300) : undefined,
           bodyText,
         });
+        await recordAuditLog({
+          domain: "sync",
+          action: "sync_paste_email",
+          entityType: "sync_draft",
+          entityId: "draftId" in result ? result.draftId : null,
+          summary: `Memproses tempelan email sinkronisasi (${result.status})`,
+          metadata: { status: result.status, ...("reason" in result ? { reason: result.reason } : {}) },
+        });
         return json(result);
       }
       case "mapping-save": {
-        const result = await saveSyncSourceMapping(
-          String(body.provider ?? ""),
-          typeof body.accountHint === "string" ? body.accountHint : "",
-          String(body.assetId ?? ""),
-        );
+        const provider = String(body.provider ?? "");
+        const accountHint = typeof body.accountHint === "string" ? body.accountHint : "";
+        const result = await saveSyncSourceMapping(provider, accountHint, String(body.assetId ?? ""));
+        await recordAuditLog({
+          domain: "sync",
+          action: "sync_mapping_save",
+          entityType: "sync_source_mapping",
+          entityId: result.id,
+          summary: `Menyimpan pemetaan akun sinkronisasi (${provider})`,
+          metadata: { provider, accountHint },
+        });
         return json(result);
       }
       case "mapping-delete": {
-        await deleteSyncSourceMapping(String(body.id ?? ""));
+        const mappingId = String(body.id ?? "");
+        await deleteSyncSourceMapping(mappingId);
+        await recordAuditLog({
+          domain: "sync",
+          action: "sync_mapping_delete",
+          entityType: "sync_source_mapping",
+          entityId: mappingId,
+          summary: "Menghapus pemetaan akun sinkronisasi",
+        });
         return json({ ok: true });
       }
       case "wallet-recap": {
@@ -96,6 +135,21 @@ export async function POST(request: NextRequest) {
           categoryId: typeof body.categoryId === "string" && body.categoryId ? body.categoryId : undefined,
           note: typeof body.note === "string" ? body.note : undefined,
           idempotencyKey: String(body.idempotencyKey ?? ""),
+        });
+        await recordAuditLog({
+          domain: "sync",
+          action: "sync_wallet_recap",
+          entityType: "financial_activity",
+          entityId: result.activityId ?? null,
+          summary: result.balanced
+            ? "Memeriksa rekap sisa dompet (saldo sesuai)"
+            : `Mencatat rekap sisa dompet (${mode})`,
+          metadata: {
+            mode,
+            balanced: result.balanced,
+            differenceMinor: result.differenceMinor,
+            assetId: String(body.assetId ?? ""),
+          },
         });
         return json(result);
       }
