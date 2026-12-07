@@ -155,6 +155,25 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet 
       isBuiltIn: false,
       isActive: true,
       appliesTo: "expense",
+      parentId: null,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555555",
+      displayName: "Makanan & minuman",
+      systemKey: null,
+      isBuiltIn: false,
+      isActive: true,
+      appliesTo: "expense",
+      parentId: null,
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666666",
+      displayName: "Kopi & camilan",
+      systemKey: null,
+      isBuiltIn: false,
+      isActive: true,
+      appliesTo: "expense",
+      parentId: "55555555-5555-4555-8555-555555555555",
     },
   ];
 
@@ -168,12 +187,75 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet 
   assert.match(out, /Shopee · Produk Contoh/);
   assert.match(out, /Digabung otomatis dengan rincian Shopee/);
   assert.match(out, /Rp269\.827/);
-  assert.match(out, /Konfirmasi &amp; Catat/);
+  assert.match(out, />Catat<\/button>/);
+  assert.match(out, />Ubah<\/button>/);
+  assert.match(out, />Abaikan<\/button>/);
+  assert.match(out, /Makanan &amp; minuman/);
+  assert.doesNotMatch(out, /Kopi &amp; camilan/);
+  assert.doesNotMatch(out, /Biaya admin \(opsional\)/);
   assert.match(out, /Rekap Sisa Dompet \(Tunai\)/);
   assert.match(out, /SYNC_INGEST_SECRET/);
   const assetFormSource = fs.readFileSync(new URL("../src/components/assets/asset-form-dialog.tsx", import.meta.url), "utf8");
   assert.match(assetFormSource, /Pantau transaksi otomatis dari Gmail untuk rekening ini/);
   assert.match(assetFormSource, /asset-sync-save/);
+});
+
+test("SyncWorkspace displays Sub-kategori select alongside parent Kategori when a child category is selected", () => {
+  const workspace = {
+    ready: true,
+    pendingCount: 1,
+    mappings: [],
+    drafts: [
+      {
+        id: "11111111-1111-4111-8111-111111111112",
+        externalKey: "mandiri_livin:REF002",
+        provider: "mandiri_livin",
+        kind: "expense",
+        status: "pending",
+        occurredAt: "2026-12-06T03:00:00.000Z",
+        amountMinor: "25000",
+        feeMinor: "0",
+        currency: "IDR",
+        exponent: 0,
+        merchantName: "Kopi Contoh",
+        referenceCode: "REF002",
+        accountHint: "9510",
+        suggestedAssetId: null,
+        suggestedCategoryId: "66666666-6666-4666-8666-666666666666",
+        note: "Livin' Mandiri · QRIS",
+        enrichmentNote: null,
+        confirmedActivityId: null,
+        resolvedAt: null,
+        createdAt: "2026-12-06T03:01:00.000Z",
+      },
+    ],
+  };
+  const categories = [
+    {
+      id: "55555555-5555-4555-8555-555555555555",
+      displayName: "Makanan & minuman",
+      systemKey: null,
+      isBuiltIn: false,
+      isActive: true,
+      appliesTo: "expense",
+      parentId: null,
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666666",
+      displayName: "Kopi & camilan",
+      systemKey: null,
+      isBuiltIn: false,
+      isActive: true,
+      appliesTo: "expense",
+      parentId: "55555555-5555-4555-8555-555555555555",
+    },
+  ];
+
+  const out = render(React.createElement(SyncWorkspace, { workspace, assets: [], categories }));
+  assert.match(out, /aria-label="Kategori"/);
+  assert.match(out, /aria-label="Sub-kategori"/);
+  assert.match(out, /Makanan &amp; minuman/);
+  assert.match(out, /Kopi &amp; camilan/);
 });
 
 test("HomeOverview displays pendingSync alert card linking to /transactions/sync when drafts wait", () => {

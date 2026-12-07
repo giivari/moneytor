@@ -2,11 +2,10 @@
 
 import { AppLink } from "./shared/layout/app-link";
 
-export type TransactionsTabKey = "all" | "sync" | "automation" | "imports";
+export type TransactionsTabKey = "all" | "automation" | "imports";
 
 const TABS: { key: TransactionsTabKey; href: string; label: string }[] = [
   { key: "all", href: "/transactions", label: "Semua Mutasi" },
-  { key: "sync", href: "/transactions/sync", label: "Sinkronisasi" },
   { key: "automation", href: "/transactions/automation", label: "Otomatisasi & Jadwal" },
   { key: "imports", href: "/transactions/imports", label: "Impor Mutasi (CSV)" },
 ];
