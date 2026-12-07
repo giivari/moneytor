@@ -1,0 +1,240 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { registerHooks } from "node:module";
+import ts from "typescript";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { readableMoneyMarkup } from "./rendered-money.mjs";
+
+const root = new URL("../", import.meta.url);
+const stub = (code) => ({ format: "module", shortCircuit: true, source: code });
+
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === "next/navigation" || specifier === "next/link") {
+      return next(`${specifier}.js`, context);
+    }
+    const base = specifier.startsWith("@/")
+      ? new URL(`src/${specifier.slice(2)}`, root)
+      : specifier.startsWith(".") && context.parentURL
+        ? new URL(specifier, context.parentURL)
+        : null;
+    if (base && !/\.[a-z]+$/i.test(base.pathname)) {
+      for (const ext of [".tsx", ".ts"]) {
+        const url = new URL(base.href + ext);
+        if (fs.existsSync(url)) return next(url.href, context);
+      }
+    }
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    if (url.startsWith("data:") || url.startsWith("node:")) return next(url, context);
+    if (url.endsWith("/next/navigation.js")) {
+      return stub("export function usePathname(){ return '/transactions/sync'; } export function useRouter(){ return { push(){}, replace(){}, refresh(){} }; }");
+    }
+    if (url.endsWith("/next/link.js")) {
+      return stub('import React from "react"; export function useLinkStatus(){ return { pending: false }; } export default function Link(props){ const { unstable_dynamicOnHover, prefetch, ...rest } = props; return React.createElement("a", rest); }');
+    }
+    if (url.endsWith(".css")) return stub("");
+    if (url.endsWith("/components/shared/layout/app-link.tsx")) {
+      return stub('import React from "react"; export function AppLink(props){ return React.createElement("a", props); }');
+    }
+    if (url.endsWith("/components/feature-onboarding.tsx")) {
+      return stub("export function FeatureOnboarding(){ return null; }");
+    }
+    if (url.endsWith("/components/shared/layout/global-search.tsx")) {
+      return stub("export function GlobalSearch(){ return null; }");
+    }
+    if (url.endsWith("/components/shared/layout/quick-add.tsx")) {
+      return stub('import React from "react"; export function QuickAdd(){ return React.createElement("button", null, "Catat"); }');
+    }
+    if (/\.tsx?$/.test(url)) {
+      return stub(
+        ts.transpileModule(fs.readFileSync(new URL(url), "utf8"), {
+          compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+        }).outputText,
+      );
+    }
+    return next(url, context);
+  },
+});
+
+const { SyncWorkspace } = await import("../src/components/sync-workspace.tsx");
+const { HomeOverview } = await import("../src/components/home/home-overview.tsx");
+const { AppShell } = await import("../src/components/shared/layout/app-shell.tsx");
+const { TransactionsTabs } = await import("../src/components/transactions-tabs.tsx");
+
+const render = (el) => readableMoneyMarkup(renderToStaticMarkup(el));
+
+test("AppShell renders Transaksi navigation button with Buku Mutasi and Sinkronisasi submenu items", () => {
+  const out = render(React.createElement(AppShell, null, React.createElement("div", null, "Konten")));
+  assert.match(out, />Transaksi<\/span>/);
+  assert.match(out, /href="\/transactions"[^>]*>.*Buku Mutasi/);
+  assert.match(out, /href="\/transactions\/sync"[^>]*>.*Sinkronisasi/);
+  const tabsOut = render(React.createElement(TransactionsTabs, { active: "sync" }));
+  assert.match(tabsOut, /href="\/transactions\/sync"[^>]*aria-current="page"[^>]*>Sinkronisasi/);
+});
+
+test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet recap tab, and Gmail setup tab", () => {
+  const workspace = {
+    ready: true,
+    pendingCount: 1,
+    mappings: [],
+    drafts: [
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        externalKey: "bni_wondr:REF001",
+        provider: "bni_wondr",
+        kind: "expense",
+        status: "pending",
+        occurredAt: "2026-12-06T02:34:31.000Z",
+        amountMinor: "269827",
+        feeMinor: "0",
+        currency: "IDR",
+        exponent: 0,
+        merchantName: "Shopee · Produk Contoh",
+        referenceCode: "REF001",
+        accountHint: "789",
+        suggestedAssetId: "22222222-2222-4222-8222-222222222222",
+        suggestedCategoryId: null,
+        note: "wondr BNI · QRIS",
+        enrichmentNote: "Pesanan #2612070000ABCD · Produk Contoh",
+        confirmedActivityId: null,
+        resolvedAt: null,
+        createdAt: "2026-12-06T02:35:00.000Z",
+      },
+    ],
+  };
+  const assets = [
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      displayName: "BNI Contoh",
+      currency: "IDR",
+      exponent: 0,
+      assetTypeId: "t1",
+      assetTypeName: "Rekening",
+      assetGroupId: null,
+      assetGroupName: null,
+      providerId: null,
+      providerName: null,
+      paymentNetworkId: null,
+      normallyLiquid: true,
+      normallySpendable: true,
+      safeSuffix: "789",
+      note: null,
+      isActive: true,
+      openingMinor: "0",
+      balanceMinor: "1000000",
+      assetClass: "asset",
+    },
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      displayName: "Tunai Dompet",
+      currency: "IDR",
+      exponent: 0,
+      assetTypeId: "t2",
+      assetTypeName: "Tunai",
+      assetGroupId: null,
+      assetGroupName: null,
+      providerId: null,
+      providerName: null,
+      paymentNetworkId: null,
+      normallyLiquid: true,
+      normallySpendable: true,
+      safeSuffix: null,
+      note: null,
+      isActive: true,
+      openingMinor: "0",
+      balanceMinor: "210000",
+      assetClass: "asset",
+    },
+  ];
+  const categories = [
+    {
+      id: "44444444-4444-4444-8444-444444444444",
+      displayName: "Belanja Harian",
+      systemKey: null,
+      isBuiltIn: false,
+      isActive: true,
+      appliesTo: "expense",
+    },
+  ];
+
+  const out = render(React.createElement(SyncWorkspace, { workspace, assets, categories }));
+  assert.match(out, /<h1>Sinkronisasi<\/h1>/);
+  assert.match(out, /Draft Email \(1\)/);
+  assert.match(out, /Rekap Dompet \(Tunai\)/);
+  assert.match(out, /Sumber &amp; Skrip Gmail/);
+  assert.match(out, /Shopee · Produk Contoh/);
+  assert.match(out, /Digabung otomatis dengan rincian Shopee/);
+  assert.match(out, /Rp269\.827/);
+  assert.match(out, /Konfirmasi &amp; Catat/);
+  assert.match(out, /Rekap Sisa Dompet \(Tunai\)/);
+  assert.match(out, /SYNC_INGEST_SECRET/);
+});
+
+test("HomeOverview displays pendingSync alert card linking to /transactions/sync when drafts wait", () => {
+  const snapshot = {
+    throughDay: "2027-01-06",
+    planningReady: true,
+    currencies: [
+      {
+        currency: "IDR",
+        exponent: 0,
+        totalMinor: "1000000",
+        netWorthMinor: "1000000",
+        liabilitiesMinor: "0",
+        creditDebtMinor: "0",
+        eligibleMinor: "1000000",
+        reservedMinor: "0",
+        coveredMinor: "0",
+        liquidMinor: "1000000",
+        spendableMinor: "1000000",
+        expenseMinor: "0",
+        availableMinor: "1000000",
+        dueMinor: "0",
+        uncoveredMinor: "0",
+        unpricedCount: 0,
+      },
+    ],
+    assets: [
+      {
+        id: "a1",
+        displayName: "Mandiri Contoh",
+        providerName: "Bank",
+        assetTypeName: "Rekening",
+        currency: "IDR",
+        exponent: 0,
+        balanceMinor: "1000000",
+        normallyLiquid: true,
+        normallySpendable: true,
+        isActive: true,
+      },
+    ],
+    investment: { hasHoldings: false, totals: [] },
+    recent: [],
+    pendingSync: {
+      count: 2,
+      items: [
+        {
+          id: "d1",
+          provider: "mandiri_livin",
+          kind: "expense",
+          occurredAt: "2026-12-06T03:47:32.000Z",
+          amountMinor: "80000",
+          feeMinor: "0",
+          currency: "IDR",
+          exponent: 0,
+          merchantName: "Toko Roti Contoh",
+          enrichmentNote: null,
+        },
+      ],
+    },
+  };
+  const out = render(React.createElement(HomeOverview, { snapshot, date: "Senin, 7 Desember 2026" }));
+  assert.match(out, /Sinkronisasi email \(2\)/);
+  assert.match(out, /Toko Roti Contoh/);
+  assert.match(out, /Rp80\.000/);
+  assert.match(out, /href="\/transactions\/sync"/);
+});

@@ -1,0 +1,98 @@
+export type SyncProvider = "mandiri_livin" | "bni_wondr" | "shopee";
+export type SyncDraftKind = "expense" | "income" | "transfer";
+export type SyncDraftStatus = "pending" | "confirmed" | "dismissed" | "merged";
+
+export const SYNC_PROVIDERS: readonly SyncProvider[] = ["mandiri_livin", "bni_wondr", "shopee"];
+
+export const SYNC_PROVIDER_LABELS: Record<SyncProvider, string> = {
+  mandiri_livin: "Livin' Mandiri",
+  bni_wondr: "wondr by BNI",
+  shopee: "Shopee",
+};
+
+export type RawEmailPayload = {
+  messageId?: string;
+  from?: string;
+  subject?: string;
+  receivedAt?: string;
+  bodyText?: string;
+  bodyHtml?: string;
+};
+
+export type ParsedEmailTransaction = {
+  externalKey: string;
+  provider: SyncProvider;
+  kind: SyncDraftKind;
+  occurredAt: string;
+  amountMinor: string;
+  feeMinor: string;
+  currency: string;
+  merchantName: string;
+  referenceCode: string | null;
+  accountHint: string | null;
+  note: string;
+  isShopeeLike?: boolean;
+};
+
+export type SyncDraftRecord = {
+  id: string;
+  externalKey: string;
+  provider: SyncProvider;
+  kind: SyncDraftKind;
+  status: SyncDraftStatus;
+  occurredAt: string;
+  amountMinor: string;
+  feeMinor: string;
+  currency: string;
+  exponent: number;
+  merchantName: string;
+  referenceCode: string | null;
+  accountHint: string | null;
+  suggestedAssetId: string | null;
+  suggestedCategoryId: string | null;
+  note: string | null;
+  enrichmentNote: string | null;
+  confirmedActivityId: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+};
+
+export type SyncSourceMapping = {
+  id: string;
+  provider: SyncProvider;
+  accountHint: string;
+  assetId: string;
+  assetName: string;
+  updatedAt: string;
+};
+
+export type SyncPendingSummary = {
+  id: string;
+  provider: SyncProvider;
+  kind: SyncDraftKind;
+  occurredAt: string;
+  amountMinor: string;
+  feeMinor: string;
+  currency: string;
+  exponent: number;
+  merchantName: string;
+  enrichmentNote: string | null;
+};
+
+export type SyncWorkspaceData = {
+  ready: boolean;
+  pendingCount: number;
+  drafts: SyncDraftRecord[];
+  mappings: SyncSourceMapping[];
+};
+
+export type WalletRecapPlan = {
+  recordedMinor: string;
+  physicalMinor: string;
+  differenceMinor: string;
+  absDifferenceMinor: string;
+  status: "balanced" | "shortage" | "surplus";
+  suggestedKind: "expense" | "income" | null;
+};
+
+export class SyncError extends Error {}

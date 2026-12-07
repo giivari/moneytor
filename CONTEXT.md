@@ -8,9 +8,9 @@
 ## 2. Struktur Direktori
 - `src/lib/domain/` — aturan bisnis murni (uang `bigint`, ledger, kredit, split bill, perencanaan). Logika keuangan hidup di sini, bukan di komponen UI.
 - `src/lib/finance/` — layanan posting transaksi & `summary.ts` (`financeSnapshot`); `src/lib/repositories/` — query SQL terparameterisasi.
-- `src/lib/{auth,automation,analytics,investments,planning,imports,exports,ops}/` — modul per domain fitur.
-- `src/components/` (terdiri dari 13 folder domain fitur `assets/`, `auth/`, `automation/`, `catalogs/`, `credit/`, `home/`, `imports/`, `insights/`, `investments/`, `onboarding/`, `planning/`, `settings/`, `transactions/`, folder bersama `shared/{layout,list,ui}/`, serta barrel entry lintas-fitur di root) & `src/app/*.css` — komponen UI dan stylesheet CSS biasa. Alias import `@/*` → `src/*`.
-- `db/migrations/001..026_*.sql` — skema SQL berurutan dengan checksum SHA-256 (`REQUIRED_MIGRATION = 026_investment_pending_orders.sql`).
+- `src/lib/{auth,automation,analytics,investments,planning,imports,exports,ops,sync}/` — modul per domain fitur.
+- `src/components/` (terdiri dari 14 folder domain fitur `assets/`, `auth/`, `automation/`, `catalogs/`, `credit/`, `home/`, `imports/`, `insights/`, `investments/`, `onboarding/`, `planning/`, `settings/`, `sync/`, `transactions/`, folder bersama `shared/{layout,list,ui}/`, serta barrel entry lintas-fitur di root) & `src/app/*.css` — komponen UI dan stylesheet CSS biasa. Alias import `@/*` → `src/*`.
+- `db/migrations/001..027_*.sql` — skema SQL berurutan dengan checksum SHA-256 (`REQUIRED_MIGRATION = 027_sync_inbox.sql`).
 - `tests/` — pengujian dengan `node --test`.
 
 ## 3. Perintah & Verifikasi
@@ -34,7 +34,7 @@ npm run db:list | db:status | db:migrate   # lihat scripts/migrate.mjs
 - **Uang**: selalu `bigint` minor unit (IDR eksponen 0). Dilarang `number`/float untuk nominal; dilarang `Math.max(0, saldo - x)` yang menyembunyikan saldo minus.
 - **Ledger**: *single-entry append-only ledger* (satu pergerakan di sisi aset). Koreksi/void = movement pembalik (*reversal*), bukan edit atau hapus. Setiap mutasi berjalan dalam transaksi DB dengan idempotency key. Jangan menulis "double-entry" di kode maupun teks baru.
 - **Saldo Awal & Migrasi**: saldo awal immutable dan `>= 0` (constraint DB). Jangan mengubah migrasi lama (checksum); perubahan skema = migrasi baru bernomor berikutnya. Jangan menaruh DDL atau SQL pembersihan data di `scripts/vercel-db-setup.mjs` (jalan di tiap build).
-- **Keamanan & Privasi**: semua route `src/app/api/**` wajib memeriksa sesi pemilik, kecuali `/api/health` dan `/api/cron/refresh-prices` (tanpa sesi; diotorisasi Bearer `CRON_SECRET` timing-safe, hanya menambah titik harga, ledger tidak disentuh). Jangan melonggarkan pemeriksaan origin/CSRF. Jangan log atau commit rahasia (`MONETA_BOOTSTRAP_SECRET`, `DATABASE_URL`, kunci API harga) maupun data pribadi (`local-data/`, UUID, nama akun nyata).
+- **Keamanan & Privasi**: semua route `src/app/api/**` wajib memeriksa sesi pemilik, kecuali `/api/health`, `/api/cron/refresh-prices` (diotorisasi Bearer `CRON_SECRET` timing-safe, hanya menambah titik harga), dan `/api/sync/ingest` (diotorisasi Bearer `SYNC_INGEST_SECRET` timing-safe, hanya memasukkan draft ke `sync_drafts` tanpa menyimpan body mentah email dan tanpa menyentuh ledger). Jangan melonggarkan pemeriksaan origin/CSRF. Jangan log atau commit rahasia (`MONETA_BOOTSTRAP_SECRET`, `DATABASE_URL`, `SYNC_INGEST_SECRET`, kunci API harga) maupun data pribadi (`local-data/`, UUID, nama akun nyata).
 - **Klasifikasi Aset**: `assets.asset_class` (`asset`/`liability`/`receivable`) adalah sumber tunggal (`isCreditAsset`, `isReceivableAsset`). Jangan menambah regex nama akun atau tag baru di `assets.note`.
 - **Kredit & Cicilan**: pembelian cicilan (pokok + charge "Bunga cicilan") dan top-up cicilan (biaya transfer = bunga semua bulan lewat `installmentTopUpRequest`) dibukukan penuh di ledger; `credit_installments` hanya membagi tagihan per bulan (`scheduled -> cancelled`, tanpa hapus). Kekayaan bersih = aset - seluruh kewajiban (`netWorthMinor` dari `summarizeBalances`).
 - **Dana Siap Pakai**: `availableMinor` punya satu definisi tunggal: `availableFunds` (`domain/planning.ts`) dengan `creditDebtThrough` (`domain/net-worth.ts`). Beranda (`financeSnapshot`) dan Rencana memanggilnya; jangan membuat rumus kedua.

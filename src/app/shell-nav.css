@@ -321,7 +321,8 @@
   white-space: nowrap;
 }
 .rail-item:hover { background: var(--surface-hover); color: var(--ink); }
-.rail-item[aria-current="page"] {
+.rail-item[aria-current="page"],
+.rail-item[data-active="true"] {
   border-color: var(--line);
   background: var(--surface);
   color: var(--ink);
@@ -337,7 +338,45 @@
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background: var(--nav-accent);
 }
-.rail-item[aria-current="page"] svg { color: var(--nav-accent); }
+.rail-item[aria-current="page"] svg,
+.rail-item[data-active="true"] svg { color: var(--nav-accent); }
+
+/* Submenu popover for Transaksi (Buku Mutasi / Sinkronisasi) */
+.rail-popover-anchor { position: relative; display: grid; width: 100%; min-width: 0; }
+.nav-sub-menu {
+  z-index: var(--z-dialog);
+  display: grid;
+  gap: var(--space-1);
+  width: 248px;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+.nav-sub-menu[hidden] { display: none; }
+.nav-sub-menu--rail {
+  position: fixed;
+  left: calc(var(--rail-width) + var(--space-2));
+}
+.nav-sub-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--ink-soft);
+  text-align: left;
+  transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+.nav-sub-item:hover,
+.nav-sub-item:focus-visible { background: var(--surface-hover); color: var(--ink); }
+.nav-sub-item[aria-current="page"] { background: var(--surface-sunken); color: var(--ink); }
+.nav-sub-item[aria-current="page"] svg { color: var(--nav-accent); }
+.nav-sub-copy { display: grid; gap: 2px; min-width: 0; }
+.nav-sub-copy strong { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--ink); line-height: var(--leading-tight); }
+.nav-sub-copy small { font-size: var(--text-xs); color: var(--muted); line-height: var(--leading-tight); }
 
 [data-area] { --nav-accent: var(--primary); }
 [data-area="transactions"] { --nav-accent: var(--accent-transactions); }
@@ -516,6 +555,11 @@
     border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: var(--shadow-2);
+  }
+  .dock-menu--start {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    width: 248px;
   }
   .dock-menu[hidden] { display: none; }
   .dock-menu-item {

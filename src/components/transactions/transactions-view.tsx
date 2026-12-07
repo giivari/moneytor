@@ -15,11 +15,13 @@ import type { TransactionPreset } from "@/lib/domain/transaction-preset";
 import { formatMinor, minorToInput } from "@/lib/finance/format";
 import type { CatalogRecord, FinanceActivity, FinanceAsset } from "@/lib/finance/types";
 import type { ImportBatchSummary } from "@/lib/imports/types";
+import type { SyncWorkspaceData } from "@/lib/sync/types";
 import { useActivityPage } from "../activity-page";
 import { AutomationWorkspace } from "../automation-workspace";
 import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { useFinanceFeedback } from "../shared/ui/finance-feedback";
 import { ImportWorkspace } from "../import-workspace";
+import { SyncWorkspace } from "../sync-workspace";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
 import { PageTabs } from "../shared/layout/page-tabs";
 import { SettleReceivableDialog } from "../settle-receivable-dialog";
@@ -45,8 +47,13 @@ export function TransactionsView(props: {
     categories: CatalogRecord[];
     initialBatches: ImportBatchSummary[];
   };
+  sync?: {
+    workspace: SyncWorkspaceData;
+    assets: FinanceAsset[];
+    categories: CatalogRecord[];
+  };
 }) {
-  const { activities, monthly, totals, automation, imports } = props;
+  const { activities, monthly, totals, automation, imports, sync } = props;
   const { refreshing } = useFinanceFeedback();
   const { open } = useInspector();
   useInspectorSync(
@@ -362,6 +369,18 @@ export function TransactionsView(props: {
     />
   ) : null;
 
+  const sinkronisasiPanel = sync ? (
+    <SyncWorkspace
+      workspace={sync.workspace}
+      assets={sync.assets}
+      categories={sync.categories}
+      embedded
+    />
+  ) : null;
+
+  const syncTabLabel =
+    sync && sync.workspace.pendingCount > 0 ? `Sinkronisasi (${sync.workspace.pendingCount})` : "Sinkronisasi";
+
   return (
     <div className="page transactions-page">
       <PageTabs
@@ -369,6 +388,7 @@ export function TransactionsView(props: {
         heading={heading}
         tabs={[
           { id: "semua", label: "Semua Mutasi", panel: semuaPanel },
+          { id: "sinkronisasi", label: syncTabLabel, panel: sinkronisasiPanel },
           { id: "otomatisasi", label: "Otomatisasi & Jadwal", panel: otomatisasiPanel },
           { id: "impor", label: "Impor Mutasi (CSV)", panel: imporPanel },
         ]}

@@ -4,7 +4,7 @@ import { useLinkStatus } from "next/link";
 import { AppLink as Link } from "./app-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import { CalendarCheck, ChartBar, CreditCard, DotsThree, GearSix, House, Rows, TrendUp, Wallet, type IconProps } from "@phosphor-icons/react";
+import { ArrowsClockwise, CalendarCheck, ChartBar, CreditCard, DotsThree, GearSix, House, Rows, TrendUp, Wallet, type IconProps } from "@phosphor-icons/react";
 import { BrandIdentity } from "./brand-identity";
 import { FeatureOnboarding } from "../../feature-onboarding";
 import { GlobalSearch } from "./global-search";
@@ -14,8 +14,8 @@ import { QuickAdd } from "@/components/shared/layout/quick-add";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import { useFinanceFeedback } from "../ui/finance-feedback";
 import { InspectorPanel, InspectorProvider, useInspector } from "../ui/inspector";
-import { activeArea, dockPrimary, modules, settingsModule, type ModuleArea, type NavModule } from "./navigation";
-import { ICON_MD } from "../ui/icon-size";
+import { activeArea, dockPrimary, modules, settingsModule, transactionSubItems, type ModuleArea, type NavModule } from "./navigation";
+import { ICON_MD, ICON_SM } from "../ui/icon-size";
 
 const icons: Record<ModuleArea, ComponentType<IconProps>> = {
   home: House, transactions: Rows, assets: Wallet, credit: CreditCard, investments: TrendUp,
@@ -70,10 +70,128 @@ function MoreMenu({ current }: { current: ModuleArea | null }) {
   </div>;
 }
 
+function TransactionsNavMenu({
+  item,
+  current,
+  pathname,
+  variant,
+}: {
+  item: NavModule;
+  current: ModuleArea | null;
+  pathname: string;
+  variant: "rail" | "dock";
+}) {
+  const [open, setOpen] = useState(false);
+  const [railTop, setRailTop] = useState<number>(64);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const active = current === item.area;
+  const menuId = variant === "rail" ? "rail-transactions-menu" : "dock-transactions-menu";
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!anchorRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    anchorRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  function moveFocus(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const links = [...event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]")];
+    const index = links.findIndex((link) => link === document.activeElement);
+    const last = links.length - 1;
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? last
+          : event.key === "ArrowDown"
+            ? (index + 1) % links.length
+            : (index + last) % links.length;
+    links[next]?.focus();
+  }
+
+  function toggleMenu() {
+    if (!open && variant === "rail" && buttonRef.current) {
+      setRailTop(Math.max(56, Math.round(buttonRef.current.getBoundingClientRect().top)));
+    }
+    setOpen((prev) => !prev);
+  }
+
+  return (
+    <div className={variant === "rail" ? "rail-popover-anchor" : "dock-more"} ref={anchorRef}>
+      <button
+        ref={buttonRef}
+        type="button"
+        data-area={item.area}
+        className={variant === "rail" ? "rail-item" : "dock-item"}
+        data-active={open || active ? "true" : undefined}
+        aria-current={active ? "page" : undefined}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={toggleMenu}
+      >
+        <NavigationIcon area={item.area} active={active || open} />
+        <span>{item.label}</span>
+      </button>
+      <div
+        id={menuId}
+        className={variant === "rail" ? "nav-sub-menu nav-sub-menu--rail" : "dock-menu dock-menu--start nav-sub-menu"}
+        style={variant === "rail" ? { top: `${railTop}px` } : undefined}
+        hidden={!open}
+        role="menu"
+        aria-label="Pilihan menu Transaksi"
+        onKeyDown={moveFocus}
+      >
+        {transactionSubItems.map((sub) => {
+          const isSubActive =
+            sub.href === "/transactions/sync"
+              ? pathname === "/transactions/sync" || pathname.startsWith("/transactions/sync/")
+              : active && !pathname.startsWith("/transactions/sync");
+          const SubIcon = sub.icon === "sync" ? ArrowsClockwise : Rows;
+          return (
+            <Link
+              key={sub.href}
+              href={sub.href}
+              className="nav-sub-item"
+              data-area={item.area}
+              aria-current={isSubActive ? "page" : undefined}
+              role="menuitem"
+              onClick={() => setOpen(false)}
+            >
+              <SubIcon size={ICON_SM} weight={isSubActive ? "fill" : "regular"} aria-hidden="true" />
+              <span className="nav-sub-copy">
+                <strong>{sub.label}</strong>
+                <small>{sub.description}</small>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function Shell({ children }: { children: React.ReactNode }) {
   const { refreshing, navigating, loading } = useFinanceFeedback();
   const { entry } = useInspector();
-  const current = activeArea(usePathname());
+  const pathname = usePathname();
+  const current = activeArea(pathname);
   return <div className="app-shell" data-inspector={entry ? "open" : "closed"}>
     <header className="app-header" data-loading={loading}>
       <Link href="/" className="brand" aria-label="moneytor, ke Beranda"><BrandIdentity /></Link>
@@ -82,7 +200,13 @@ function Shell({ children }: { children: React.ReactNode }) {
     </header>
 
     <nav className="app-rail" aria-label="Navigasi utama">
-      <div className="rail-modules">{modules.map((item) => <NavItem key={item.href} item={item} current={current} className="rail-item" />)}</div>
+      <div className="rail-modules">
+        {modules.map((item) =>
+          item.area === "transactions"
+            ? <TransactionsNavMenu key={item.href} item={item} current={current} pathname={pathname} variant="rail" />
+            : <NavItem key={item.href} item={item} current={current} className="rail-item" />,
+        )}
+      </div>
       <div className="rail-footer"><NavItem item={settingsModule} current={current} className="rail-item" /></div>
     </nav>
 
@@ -93,7 +217,12 @@ function Shell({ children }: { children: React.ReactNode }) {
     <InspectorPanel />
 
     <nav className="app-dock" aria-label="Navigasi seluler">
-      {dockPrimary.slice(0, 2).map((area) => <NavItem key={area} item={modules.find((item) => item.area === area)!} current={current} className="dock-item" />)}
+      {dockPrimary.slice(0, 2).map((area) => {
+        const item = modules.find((m) => m.area === area)!;
+        return area === "transactions"
+          ? <TransactionsNavMenu key={area} item={item} current={current} pathname={pathname} variant="dock" />
+          : <NavItem key={area} item={item} current={current} className="dock-item" />;
+      })}
       <QuickAdd compact />
       {dockPrimary.slice(2).map((area) => <NavItem key={area} item={modules.find((item) => item.area === area)!} current={current} className="dock-item" />)}
       <MoreMenu current={current} />

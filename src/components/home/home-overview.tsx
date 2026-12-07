@@ -1,5 +1,5 @@
 import { AppLink as Link } from "../shared/layout/app-link";
-import { ArrowRight, ArrowCounterClockwise, ArrowDownLeft, ArrowUpRight, ArrowsLeftRight, CreditCard, HandCoins, Scales, Wallet } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, ArrowCounterClockwise, ArrowDownLeft, ArrowUpRight, ArrowsClockwise, ArrowsLeftRight, CreditCard, HandCoins, Scales, Wallet } from "@phosphor-icons/react/dist/ssr";
 import type { financeSnapshot } from "@/lib/finance/summary";
 import type { AnalyticsReport } from "@/lib/analytics/types";
 import type { FinanceActivity, FinanceAsset } from "@/lib/finance/types";
@@ -84,6 +84,51 @@ function Investments({ investment }: { investment: Snapshot["investment"] }) {
   </Card>;
 }
 
+function PendingSyncAlert({ pendingSync }: { pendingSync?: Snapshot["pendingSync"] }) {
+  if (!pendingSync || pendingSync.count <= 0) return null;
+  return (
+    <section className="surface home-automation-alert" aria-label="Antrean sinkronisasi email">
+      <div className="home-automation-header">
+        <div className="home-automation-header-left">
+          <span className="home-automation-sparkle" aria-hidden="true">
+            <ArrowsClockwise size={18} weight="bold" />
+          </span>
+          <h3>Sinkronisasi email ({pendingSync.count})</h3>
+        </div>
+        <div className="home-automation-header-right">
+          <span className="ui-chip" data-tone="info">{pendingSync.count} Draft</span>
+          <Link href="/transactions/sync" className="text-link">
+            Tinjau <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+      <div className="home-automation-list">
+        {pendingSync.items.slice(0, 3).map((item) => {
+          const total = (BigInt(item.amountMinor) + BigInt(item.feeMinor)).toString();
+          return (
+            <div className="home-automation-box" key={item.id}>
+              <div className="home-automation-box-top">
+                <div className="home-automation-box-info">
+                  <strong>{item.merchantName}</strong>
+                  <div className="home-automation-box-context">
+                    <span>{shortDate(item.occurredAt)}</span>
+                    <span>·</span>
+                    <strong className="home-automation-box-amount">
+                      {formatMinor(total, item.currency, item.exponent)}
+                    </strong>
+                    {item.enrichmentNote && <span>· Diperkaya Shopee</span>}
+                  </div>
+                </div>
+                <span className="ui-chip" data-tone="neutral">Draft</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export function HomeOverview({ snapshot, date, analytics = null }: { snapshot: Snapshot; date: string; analytics?: AnalyticsReport | null }) {
   const { assets, recent, investment, planningReady, throughDay } = snapshot;
   const currencies = sortNamed(snapshot.currencies, (entry) => entry.currency, (entry) => entry.currency);
@@ -131,6 +176,7 @@ export function HomeOverview({ snapshot, date, analytics = null }: { snapshot: S
       <RecentActivity recent={recent} />
     </div>
     <div className="home-side">
+      <PendingSyncAlert pendingSync={snapshot.pendingSync} />
       <HomeAutomationConfirmations items={snapshot.pendingAutomations ?? []} limit={3} />
       {currencies.map((entry) => <DueBills key={entry.currency} snapshot={snapshot} entry={entry} horizon={horizon} />)}
       <Accounts assets={assets} />

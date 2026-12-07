@@ -5,12 +5,19 @@ export type NavModule = { href: string; label: string; area: ModuleArea };
 
 export const modules: readonly NavModule[] = [
   { href: "/", label: "Beranda", area: "home" },
-  { href: "/transactions", label: "Mutasi", area: "transactions" },
+  { href: "/transactions", label: "Transaksi", area: "transactions" },
   { href: "/assets", label: "Aset", area: "assets" },
   { href: "/credit", label: "Kredit", area: "credit" },
   { href: "/assets/investments", label: "Investasi", area: "investments" },
   { href: "/planning", label: "Rencana", area: "planning" },
   { href: "/insights", label: "Analitik", area: "insights" },
+];
+
+export type SubNavItem = { href: string; label: string; description: string; icon: "mutasi" | "sync" };
+
+export const transactionSubItems: readonly SubNavItem[] = [
+  { href: "/transactions", label: "Buku Mutasi", description: "Riwayat mutasi, otomatisasi & impor", icon: "mutasi" },
+  { href: "/transactions/sync", label: "Sinkronisasi", description: "Draft email bank & rekap dompet", icon: "sync" },
 ];
 
 export const settingsModule: NavModule = { href: "/settings", label: "Setelan", area: "settings" };

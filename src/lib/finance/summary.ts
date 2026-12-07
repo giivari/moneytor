@@ -15,6 +15,7 @@ import { unifyAutomation, type WorkspaceInstance } from "@/lib/automation/compos
 import { orderAutomationInstances } from "@/lib/automation/list-order";
 import { activityClassification } from "@/lib/automation/review-domain";
 import { summarizeActivityTotals, type ActivityKindRow } from "@/lib/domain/activity-totals";
+import { readPendingSyncSummary } from "@/lib/sync/service";
 
 async function readPendingAutomations(): Promise<WorkspaceInstance[]> {
   try {
@@ -116,10 +117,11 @@ export async function financeSnapshot({ includeRecent = true, includeExpenses = 
     }) };
   };
   // Snapshot transaction and the two non-snapshot readers are independent, so they overlap instead of queueing behind each other.
-  const [core, recent, pendingAutomations] = await Promise.all([
+  const [core, recent, pendingAutomations, pendingSync] = await Promise.all([
     existing ? read(existing) : inReadOnlyTransaction(read),
     includeRecent ? listActivities(false, 6) : Promise.resolve([]),
     includeRecent ? readPendingAutomations() : Promise.resolve([] as WorkspaceInstance[]),
+    includeRecent ? readPendingSyncSummary() : Promise.resolve({ count: 0, items: [] }),
   ]);
-  return { ...core, recent, pendingAutomations };
+  return { ...core, recent, pendingAutomations, pendingSync };
 }

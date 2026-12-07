@@ -19,6 +19,7 @@ Fungsi server (bukan route HTTP); wajib sesi pemilik; satu transaksi `REPEATABLE
 | `assets` | `FinanceAsset[]` | Semua akun (lihat bawah), termasuk yang diarsipkan |
 | `recent` | `FinanceActivity[]` | 6 aktivitas terbaru; `[]` jika `includeRecent=false` |
 | `pendingAutomations` | `WorkspaceInstance[]` | Instans otomasi menunggu tindakan; `[]` jika `includeRecent=false` |
+| `pendingSync?` | `{ count: number; items: SyncPendingSummary[] }` | Jumlah & maks 3 draft email terbaru berstatus `pending` (`count: 0, items: []` jika `includeRecent=false` atau belum dimigrasi) |
 | `investment` | `{ totals: InvestmentTotal[]; hasHoldings: boolean }` | Ringkasan investasi per mata uang |
 | `planningReady` | boolean | Skema perencanaan sudah termigrasi; jika false, reserved/due = 0 |
 | `throughDay` | string `YYYY-MM-DD` | Cakrawala perencanaan (hari ini + 30 hari) |
@@ -665,6 +666,31 @@ Contoh `pending-order-settle`:
 ```
 Respons: `{ "id": "<settledTransactionId>" }`.
 
+## `/api/sync` & `/api/sync/ingest` (migrasi 027)
+
+### `POST /api/sync/ingest` (Bearer `SYNC_INGEST_SECRET`)
+Tanpa sesi passkey; otorisasi Bearer `SYNC_INGEST_SECRET` (timing-safe). Body JSON satu objek atau `{ items: RawEmailPayload[] }` (maks 25 item, batas 128 KB). Hanya menulis ke `sync_drafts` tanpa menyimpan teks mentah email dan tanpa menyentuh ledger.
+Respons: `{ "ok": true, "results": [{ "status": "created" | "merged" | "duplicate" | "ignored", "draftId"?: "<uuid>", "reason"?: "..." }] }`.
+
+### `GET /api/sync` (Sesi pemilik)
+Respons: `{ "ready": boolean, "pendingCount": number, "drafts": SyncDraftRecord[], "mappings": SyncSourceMapping[] }`.
+
+### `POST /api/sync` (Sesi pemilik + Origin)
+Aksi: `confirm`, `dismiss`, `paste-email`, `mapping-save`, `mapping-delete`, `wallet-recap`.
+Contoh `wallet-recap`:
+```json
+{
+  "action": "wallet-recap",
+  "assetId": "<uuid>",
+  "physicalMinor": "125000",
+  "mode": "expense",
+  "categoryId": "<uuid>",
+  "note": "Rekap sisa dompet",
+  "idempotencyKey": "<uuid>"
+}
+```
+Respons: `{ "balanced": boolean, "activityId"?: "<uuid>", "differenceMinor": "-85000" }`.
+
 Contoh `pending-order-cancel`:
 ```json
 {
@@ -710,3 +736,28 @@ Contoh `pending-order-settle` (`sell`):
 }
 ```
 Respons: `{ "id": "<settledTransactionId>" }`.
+
+## `/api/sync` & `/api/sync/ingest` (migrasi 027)
+
+### `POST /api/sync/ingest` (Bearer `SYNC_INGEST_SECRET`)
+Tanpa sesi passkey; otorisasi Bearer `SYNC_INGEST_SECRET` (timing-safe). Body JSON satu objek atau `{ items: RawEmailPayload[] }` (maks 25 item, batas 128 KB). Hanya menulis ke `sync_drafts` tanpa menyimpan teks mentah email dan tanpa menyentuh ledger.
+Respons: `{ "ok": true, "results": [{ "status": "created" | "merged" | "duplicate" | "ignored", "draftId"?: "<uuid>", "reason"?: "..." }] }`.
+
+### `GET /api/sync` (Sesi pemilik)
+Respons: `{ "ready": boolean, "pendingCount": number, "drafts": SyncDraftRecord[], "mappings": SyncSourceMapping[] }`.
+
+### `POST /api/sync` (Sesi pemilik + Origin)
+Aksi: `confirm`, `dismiss`, `paste-email`, `mapping-save`, `mapping-delete`, `wallet-recap`.
+Contoh `wallet-recap`:
+```json
+{
+  "action": "wallet-recap",
+  "assetId": "<uuid>",
+  "physicalMinor": "125000",
+  "mode": "expense",
+  "categoryId": "<uuid>",
+  "note": "Rekap sisa dompet",
+  "idempotencyKey": "<uuid>"
+}
+```
+Respons: `{ "balanced": boolean, "activityId"?: "<uuid>", "differenceMinor": "-85000" }`.

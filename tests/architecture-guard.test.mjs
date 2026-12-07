@@ -124,9 +124,10 @@ test("keamanan route API: seluruh route wajib memeriksa sesi pemilik kecuali 3 p
 
   const HEALTH_ROUTE = "src/app/api/health/route.ts";
   const CRON_ROUTE = "src/app/api/cron/refresh-prices/route.ts";
+  const SYNC_INGEST_ROUTE = "src/app/api/sync/ingest/route.ts";
   const AUTH_ROUTE = "src/app/api/auth/[operation]/route.ts";
 
-  for (const requiredRoute of [HEALTH_ROUTE, CRON_ROUTE, AUTH_ROUTE]) {
+  for (const requiredRoute of [HEALTH_ROUTE, CRON_ROUTE, SYNC_INGEST_ROUTE, AUTH_ROUTE]) {
     assert.ok(routeFiles.includes(requiredRoute), `Route pengecualian tidak ditemukan: ${requiredRoute}`);
   }
 
@@ -139,6 +140,12 @@ test("keamanan route API: seluruh route wajib memeriksa sesi pemilik kecuali 3 p
     if (relFile === CRON_ROUTE) {
       if (!/\bcronAuthorization\s*\(/.test(source)) {
         violations.push(`${relFile}: wajib memanggil cronAuthorization`);
+      }
+      continue;
+    }
+    if (relFile === SYNC_INGEST_ROUTE) {
+      if (!/\bsyncIngestAuthorization\s*\(/.test(source)) {
+        violations.push(`${relFile}: wajib memanggil syncIngestAuthorization`);
       }
       continue;
     }
