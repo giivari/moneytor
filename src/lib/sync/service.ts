@@ -2,12 +2,15 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { requireOwnerSession } from "@/lib/auth/session";
+import { jakartaToday } from "@/lib/automation/schedule";
 import { database, inDatabaseTransaction } from "@/lib/db/pool";
 import { tablesReady } from "@/lib/db/readiness";
+import { parseAssetTerms } from "@/lib/domain/asset-terms";
 import { assertUuid } from "@/lib/domain/catalog";
+import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
 import { assertStoredMinor, parseMinor } from "@/lib/domain/money";
 import { postActivity, postActivityInTransaction } from "@/lib/finance/service";
-import type { ActivityDraft } from "@/lib/finance/types";
+import type { ActivityDraft, AssetClass } from "@/lib/finance/types";
 import { listAssets } from "@/lib/repositories/assets";
 import {
   extractMerchantSearchTokens,
@@ -22,6 +25,7 @@ import {
   SYNC_PROVIDERS,
   SyncError,
   type RawEmailPayload,
+  type SyncBankAdminFeeItem,
   type SyncDraftKind,
   type SyncDraftRecord,
   type SyncPendingSummary,
@@ -476,10 +480,82 @@ export async function readPendingSyncSummary(client?: PoolClient): Promise<{ cou
   }
 }
 
+async function readBankAdminFeesStatus(): Promise<SyncBankAdminFeeItem[]> {
+  const db = database();
+  const assetRes = await db.query<{
+    id: string;
+    display_name: string;
+    currency_code: string;
+    exponent: number;
+    note: string | null;
+    asset_class: AssetClass;
+  }>(
+    `SELECT a.id, a.display_name, a.currency_code, c.minor_unit_exponent AS exponent, a.note, a.asset_class
+     FROM assets a
+     JOIN currencies c ON c.code = a.currency_code
+     WHERE a.is_active = true AND a.asset_class = 'asset'
+     ORDER BY a.display_name`,
+  );
+
+  const configured = assetRes.rows
+    .map((row) => {
+      if (isCreditAsset({ assetClass: row.asset_class }) || isReceivableAsset({ assetClass: row.asset_class })) {
+        return null;
+      }
+      const terms = parseAssetTerms(row.note);
+      if (terms.adminFeeMinor <= 0n) return null;
+      return { row, terms };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+  if (configured.length === 0) return [];
+
+  const monthKey = jakartaToday().slice(0, 7);
+  const recordedRes = await db.query<{
+    id: string;
+    source_asset_id: string;
+    occurred_at: Date;
+  }>(
+    `SELECT DISTINCT ON (f.source_asset_id) f.id, f.source_asset_id, f.occurred_at
+     FROM financial_activities f
+     JOIN transaction_categories c ON c.id = f.category_id
+     WHERE f.status = 'posted'
+       AND f.kind = 'expense'
+       AND c.system_key IN ('fees_bank_admin', 'bank_admin_fee')
+       AND to_char(f.occurred_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM') = $1
+       AND f.source_asset_id = ANY($2::uuid[])
+     ORDER BY f.source_asset_id, f.occurred_at DESC`,
+    [monthKey, configured.map((item) => item.row.id)],
+  );
+
+  const recordedByAsset = new Map<string, { id: string; occurredAt: string }>();
+  for (const row of recordedRes.rows) {
+    recordedByAsset.set(row.source_asset_id, { id: row.id, occurredAt: row.occurred_at.toISOString() });
+  }
+
+  return configured
+    .map(({ row, terms }) => {
+      const match = recordedByAsset.get(row.id);
+      return {
+        assetId: row.id,
+        assetName: row.display_name,
+        currency: row.currency_code,
+        exponent: row.exponent,
+        adminFeeMinor: terms.adminFeeMinor.toString(),
+        autoPostAdminFee: terms.autoPostAdminFee,
+        recordedThisMonth: Boolean(match),
+        recordedActivityId: match?.id ?? null,
+        recordedOccurredAt: match?.occurredAt ?? null,
+      };
+    })
+    .sort((a, b) => Number(a.recordedThisMonth) - Number(b.recordedThisMonth) || a.assetName.localeCompare(b.assetName));
+}
+
 export async function readSyncWorkspace(): Promise<SyncWorkspaceData> {
   await requireOwnerSession();
+  const bankAdminFees = await readBankAdminFeesStatus();
   if (!(await syncSchemaReady())) {
-    return { ready: false, pendingCount: 0, drafts: [], mappings: [] };
+    return { ready: false, pendingCount: 0, drafts: [], mappings: [], bankAdminFees };
   }
   const db = database();
   const [pendingRes, resolvedRes, mappingRes, domainInfo] = await Promise.all([
@@ -564,6 +640,7 @@ export async function readSyncWorkspace(): Promise<SyncWorkspaceData> {
     pendingCount: pending.length,
     drafts: [...pending, ...resolved],
     mappings,
+    bankAdminFees,
     activeDomains: domainInfo.domains,
     gmailQuery: domainInfo.gmailQuery,
   };
@@ -688,6 +765,108 @@ export async function dismissSyncDraft(id: string): Promise<void> {
      WHERE id = $1 AND status = 'pending'`,
     [id],
   );
+}
+
+export async function linkConfirmedSyncDraft(input: {
+  id: string;
+  activityId: string;
+  kind?: string;
+  categoryId?: string;
+}): Promise<{ ok: true }> {
+  await requireOwnerSession();
+  assertUuid(input.id);
+  assertUuid(input.activityId);
+  if (!(await syncSchemaReady())) throw new SyncError("Skema sinkronisasi belum dimigrasi.");
+
+  return inDatabaseTransaction(async (client) => {
+    const locked = await client.query<{ status: string; confirmed_activity_id: string | null; merchant_name: string }>(
+      "SELECT status, confirmed_activity_id, merchant_name FROM sync_drafts WHERE id = $1 FOR UPDATE",
+      [input.id],
+    );
+    const row = locked.rows[0];
+    if (!row) throw new SyncError("Draft sinkronisasi tidak ditemukan.");
+    if (row.status === "confirmed") {
+      if (row.confirmed_activity_id && row.confirmed_activity_id !== input.activityId) {
+        throw new SyncError("Draft ini sudah terhubung dengan transaksi lain.");
+      }
+      return { ok: true };
+    }
+    if (row.status !== "pending") {
+      throw new SyncError("Draft ini sudah diproses sebelumnya.");
+    }
+
+    const actRes = await client.query<{ id: string }>(
+      "SELECT id FROM financial_activities WHERE id = $1 AND status = 'posted'",
+      [input.activityId],
+    );
+    if (!actRes.rows[0]) {
+      throw new SyncError("Transaksi hasil pencatatan tidak ditemukan.");
+    }
+
+    await client.query(
+      `UPDATE sync_drafts
+       SET status = 'confirmed',
+           confirmed_activity_id = $2,
+           resolved_at = now()
+       WHERE id = $1`,
+      [input.id, input.activityId],
+    );
+    if ((input.kind === "expense" || input.kind === "income") && input.categoryId) {
+      assertUuid(input.categoryId);
+      await client.query(
+        `UPDATE sync_drafts
+         SET suggested_category_id = $4
+         WHERE id <> $1
+           AND status = 'pending'
+           AND kind = $2
+           AND lower(btrim(merchant_name)) = lower(btrim($3))`,
+        [input.id, input.kind, row.merchant_name, input.categoryId],
+      );
+    }
+    return { ok: true };
+  });
+}
+
+export async function recordBankAdminFee(input: {
+  assetId: string;
+  amountMinor: string;
+  occurredOn: string;
+  note?: string;
+  idempotencyKey: string;
+}): Promise<{ activityId: string }> {
+  await requireOwnerSession();
+  assertUuid(input.assetId);
+  assertUuid(input.idempotencyKey);
+  const amount = assertStoredMinor(parseMinor(input.amountMinor));
+  if (amount <= 0n) throw new SyncError("Nominal biaya admin harus lebih dari nol.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.occurredOn)) {
+    throw new SyncError("Pilih tanggal potong biaya admin yang valid.");
+  }
+
+  const assets = await listAssets(false);
+  const asset = assets.find((item) => item.id === input.assetId && item.isActive && item.assetClass === "asset");
+  if (!asset) throw new SyncError("Rekening aset aktif tidak ditemukan.");
+
+  const catRes = await database().query<{ id: string }>(
+    `SELECT id FROM transaction_categories
+     WHERE applies_to = 'expense' AND is_active = true
+       AND system_key IN ('fees_bank_admin', 'bank_admin_fee')
+     ORDER BY (system_key = 'fees_bank_admin') DESC, id ASC
+     LIMIT 1`,
+  );
+
+  const activityId = await postActivity(
+    {
+      kind: "expense",
+      amountMinor: amount.toString(),
+      sourceAssetId: asset.id,
+      categoryId: catRes.rows[0]?.id,
+      occurredAt: `${input.occurredOn}T12:00:00+07:00`,
+      note: input.note?.trim() || `Biaya admin bulanan · ${asset.displayName}`,
+    },
+    input.idempotencyKey,
+  );
+  return { activityId };
 }
 
 export async function saveSyncSourceMapping(input: {

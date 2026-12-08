@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { isDedicatedCategory } from "@/lib/domain/catalog";
 import {
@@ -41,7 +41,23 @@ import { StepAmountAccounts } from "./step-amount-accounts";
 import { KIND_LABELS, StepKind } from "./step-kind";
 import { TransferFeeFields } from "./transfer-fee-fields";
 
-export function TransactionEditor({ onClose, initial, preset }: { onClose: () => void; initial?: FinanceActivity; preset?: TransactionPreset }) {
+export type SavedEditorActivity = {
+  activityId: string;
+  kind: AnyActivityKind;
+  categoryId?: string;
+};
+
+export function TransactionEditor({
+  onClose,
+  initial,
+  preset,
+  onSaved,
+}: {
+  onClose: () => void;
+  initial?: FinanceActivity;
+  preset?: TransactionPreset;
+  onSaved?: (saved: SavedEditorActivity) => Promise<void> | void;
+}) {
   const { refresh, notify } = useFinanceFeedback();
   const dialog = useFinanceDialog(onClose);
   const replay = useRef<{ payload: string; key: string; reminderKey: string } | null>(null);
@@ -64,8 +80,8 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
   const [amount, setAmount] = useState(initial ? minorToInput(initial.baseAmountMinor, initial.exponent) : preset?.amount ?? "");
   const [accountId, setAccountId] = useState(initial?.sourceAssetId ?? initial?.destinationAssetId ?? preset?.accountId ?? "");
   const [destinationId, setDestinationId] = useState(initial?.destinationAssetId ?? preset?.destinationId ?? "");
-  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
-  const [occurredAt, setOccurredAt] = useState(localDate(initial?.occurredAt));
+  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? preset?.categoryId ?? "");
+  const [occurredAt, setOccurredAt] = useState(localDate(initial?.occurredAt ?? preset?.occurredAt));
   const [note, setNote] = useState(initial?.note ?? preset?.note ?? "");
   const [refundOfActivityId, setRefundOfActivityId] = useState(initial?.refundOfActivityId ?? preset?.refundOfActivityId ?? "");
   const [adjustmentReason, setAdjustmentReason] = useState<AdjustmentReason>(initial?.adjustmentReason ?? "reconciliation");
@@ -92,10 +108,17 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
     initial?.kind === "expense" ? (initialInstallment ? editableInstallmentCharges(initial.charges) : initial.charges).map((charge) => ({
       id: charge.id, typeId: charge.typeId, amount: minorToInput(charge.amountMinor, initial.exponent),
     })) : []);
-  const [fee, setFee] = useState(initial?.kind === "transfer" && storedOwnFee > 0n ? minorToInput(storedOwnFee.toString(), initial.exponent) : "");
+  const initialTransferFee =
+    initial?.kind === "transfer" && storedOwnFee > 0n
+      ? minorToInput(storedOwnFee.toString(), initial.exponent)
+      : preset?.kind === "transfer" && preset.fee
+        ? preset.fee
+        : "";
+  const [fee, setFee] = useState(initialTransferFee);
   const [chargesEnabled, setChargesEnabled] = useState(initial?.kind === "expense"
     && (initialInstallment ? editableInstallmentCharges(initial.charges) : initial.charges).length > 0);
-  const [feeEnabled, setFeeEnabled] = useState(initial?.kind === "transfer" && storedOwnFee > 0n);
+  const [feeEnabled, setFeeEnabled] = useState(Boolean(initialTransferFee));
+  const seededPresetFeeRef = useRef(false);
   const [feeMode, setFeeMode] = useState<TransferFeeMode>("addon");
   const [deductedFee, setDeductedFee] = useState("");
 
@@ -133,7 +156,22 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
     options?.catalogs.transactionCategories.filter(
       (item) => item.appliesTo === kind && (!isDedicatedCategory(item) || item.id === initial?.categoryId),
     ) ?? [];
-  const chargeTypes = options?.catalogs.chargeTypes.filter((item) => item.systemKey !== "transfer_fee") ?? [];
+  const chargeTypes = useMemo(
+    () => options?.catalogs.chargeTypes.filter((item) => item.systemKey !== "transfer_fee") ?? [],
+    [options?.catalogs.chargeTypes],
+  );
+
+  useEffect(() => {
+    if (seededPresetFeeRef.current || initial || preset?.kind !== "expense" || !preset.fee || !chargeTypes.length) {
+      return;
+    }
+    const adminCharge =
+      chargeTypes.find((item) => item.systemKey === "admin_fee" || item.systemKey === "service_fee") ?? chargeTypes[0];
+    if (!adminCharge) return;
+    seededPresetFeeRef.current = true;
+    setChargesEnabled(true);
+    setCharges([{ id: "preset-fee", typeId: adminCharge.id, amount: preset.fee }]);
+  }, [chargeTypes, initial, preset?.fee, preset?.kind]);
 
   useEffect(() => {
     if (kind !== "refund") return;
@@ -313,6 +351,13 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
           if (splitResult.receivableCreated) {
             invalidateFinanceOptions();
           }
+          if (onSaved) {
+            await onSaved({
+              activityId: splitResult.personalActivityId ?? splitResult.transferActivityId,
+              kind: "expense",
+              categoryId: categoryId || undefined,
+            });
+          }
 
           refresh();
           notify(
@@ -406,7 +451,7 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
       if (replay.current?.payload !== payload) replay.current = { payload, key: crypto.randomUUID(), reminderKey: crypto.randomUUID() };
       // The server assigns a credit outflow to the next billing cycle in the same database transaction as
       // the posting, using the authoritative ledger impact and the freshly locked account note.
-      await financeRequest(initial ? "replace" : "post", {
+      const savedResult = (await financeRequest(initial ? "replace" : "post", {
         id: initial?.id,
         draft,
         idempotencyKey: replay.current.key,
@@ -424,7 +469,15 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
                 },
               }
             : {}),
-      });
+      })) as { id?: string };
+
+      if (!initial && onSaved && savedResult?.id) {
+        await onSaved({
+          activityId: savedResult.id,
+          kind,
+          categoryId: kind === "expense" || kind === "income" ? categoryId || undefined : undefined,
+        });
+      }
 
       // Reminders were created with the original purchase; a correction does not add a second set.
       if (!initial && isCreditPurchase && plan && plan.futureInstallmentsMinor.length > 0) {
@@ -471,9 +524,10 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
   const kindLabel = kind === "expense" && splitEnabled ? "Pengeluaran (Split Bill / Talangan)" : KIND_LABELS[kind];
   return <dialog ref={dialog} className="finance-dialog transaction-dialog" aria-labelledby="transaction-editor-title"
     onCancel={(event) => { if (pending) event.preventDefault(); }}>
-    <div className="dialog-heading"><div><span className="eyebrow">CATAT PERGERAKAN</span><h2 id="transaction-editor-title">{initial ? "Koreksi transaksi" : "Transaksi baru"}</h2></div>
+    <div className="dialog-heading"><div><span className="eyebrow">{preset?.sourceLabel ? "KONFIRMASI DRAFT EMAIL" : "CATAT PERGERAKAN"}</span><h2 id="transaction-editor-title">{initial ? "Koreksi transaksi" : preset?.sourceLabel ? "Konfirmasi transaksi" : "Transaksi baru"}</h2></div>
       <button className="icon-button" type="button" onClick={() => dialog.current?.close()} aria-label="Tutup" disabled={pending}><X size={ICON_SM} /></button></div>
     {initial && <p className="finance-hint">Koreksi membalik catatan lama dan menyimpan penggantinya. Riwayat lama tetap tersedia.</p>}
+    {!initial && preset?.sourceLabel && <p className="finance-hint">{preset.sourceLabel}</p>}
     {!options ? <FinanceOptionsStatus error={optionsError} retry={retry} /> : <form ref={formRef} onSubmit={save} aria-busy={pending}><fieldset className="finance-fieldset" disabled={pending}>
       <ol className="transaction-steps" aria-label="Langkah pencatatan">
         {stepTitles.map((title, index) => <li key={title}><button type="button" className="transaction-step" data-state={step === index + 1 ? "current" : step > index + 1 ? "done" : "todo"}
@@ -485,6 +539,7 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
         <StepKind
           kind={kind}
           splitEnabled={splitEnabled}
+          allowedKinds={preset?.allowedKinds}
           onSelectKind={(item) => {
             setKind(item);
             setSplitEnabled(false);
@@ -538,6 +593,14 @@ export function TransactionEditor({ onClose, initial, preset }: { onClose: () =>
           splitFriends={splitFriends}
           splitBreakdown={splitBreakdown}
           onChangeKindStep={() => goTo(1)}
+          onQuickSplitBill={
+            !initial && preset?.sourceLabel
+              ? () => {
+                  setKind("expense");
+                  setSplitEnabled(true);
+                }
+              : undefined
+          }
           onAmountChange={setAmount}
           onAccountIdChange={setAccountId}
           onDestinationIdChange={setDestinationId}

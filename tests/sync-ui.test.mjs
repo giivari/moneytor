@@ -78,6 +78,19 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet 
     ready: true,
     pendingCount: 1,
     mappings: [],
+    bankAdminFees: [
+      {
+        assetId: "55555555-5555-4555-8555-555555555551",
+        assetName: "Mandiri Contoh",
+        currency: "IDR",
+        exponent: 0,
+        adminFeeMinor: "12500",
+        autoPostAdminFee: false,
+        recordedThisMonth: false,
+        recordedActivityId: null,
+        recordedOccurredAt: null,
+      },
+    ],
     drafts: [
       {
         id: "11111111-1111-4111-8111-111111111111",
@@ -180,7 +193,7 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet 
   const out = render(React.createElement(SyncWorkspace, { workspace, assets, categories }));
   assert.match(out, /<h1>Sinkronisasi<\/h1>/);
   assert.match(out, /Draft Email \(1\)/);
-  assert.match(out, /Rekap Dompet \(Tunai\)/);
+  assert.match(out, /Rekap Dompet &amp; Admin/);
   assert.match(out, /Sumber &amp; Skrip Gmail/);
   assert.match(out, /Bank \/ E-Wallet Lain/);
   assert.match(out, /fetchDynamicGmailQuery/);
@@ -193,11 +206,18 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet 
   assert.match(out, /Makanan &amp; minuman/);
   assert.doesNotMatch(out, /Kopi &amp; camilan/);
   assert.doesNotMatch(out, /Biaya admin \(opsional\)/);
+  assert.match(out, /Biaya Admin Bank Bulanan/);
+  assert.match(out, /Belum dicatat/);
+  assert.match(out, /Catat Admin/);
   assert.match(out, /Rekap Sisa Dompet \(Tunai\)/);
   assert.match(out, /SYNC_INGEST_SECRET/);
   const assetFormSource = fs.readFileSync(new URL("../src/components/assets/asset-form-dialog.tsx", import.meta.url), "utf8");
   assert.match(assetFormSource, /Pantau transaksi otomatis dari Gmail untuk rekening ini/);
   assert.match(assetFormSource, /asset-sync-save/);
+  const draftListSource = fs.readFileSync(new URL("../src/components/sync/sync-draft-list.tsx", import.meta.url), "utf8");
+  assert.match(draftListSource, /allowedKinds: \["expense", "income", "transfer", "repay", "refund"\]/);
+  assert.match(draftListSource, /link-confirmed/);
+  assert.doesNotMatch(draftListSource, /sync-draft-details/);
 });
 
 test("SyncWorkspace displays Sub-kategori select alongside parent Kategori when a child category is selected", () => {
@@ -205,6 +225,19 @@ test("SyncWorkspace displays Sub-kategori select alongside parent Kategori when 
     ready: true,
     pendingCount: 1,
     mappings: [],
+    bankAdminFees: [
+      {
+        assetId: "55555555-5555-4555-8555-555555555551",
+        assetName: "Mandiri Contoh",
+        currency: "IDR",
+        exponent: 0,
+        adminFeeMinor: "12500",
+        autoPostAdminFee: false,
+        recordedThisMonth: false,
+        recordedActivityId: null,
+        recordedOccurredAt: null,
+      },
+    ],
     drafts: [
       {
         id: "11111111-1111-4111-8111-111111111112",

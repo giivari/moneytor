@@ -2,23 +2,43 @@
 
 import { useMemo, useRef, useState } from "react";
 import { requestJson } from "@/lib/finance/client";
-import { formatMinor, inputToMinor } from "@/lib/finance/format";
+import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import type { CatalogRecord, FinanceAsset } from "@/lib/finance/types";
 import { planWalletRecap } from "@/lib/sync/merge";
+import type { SyncBankAdminFeeItem, SyncWorkspaceData } from "@/lib/sync/types";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { FinancialAmount } from "../shared/ui/financial-amount";
 import { LoadingIndicator } from "../shared/ui/loading-indicator";
-import { Card } from "../shared/ui/ui";
+import { Card, Chip, shortDate } from "../shared/ui/ui";
+
+function todayJakartaInput(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
 
 export function WalletRecapPanel({
   assets,
   categories,
+  bankAdminFees = [],
+  onSyncUpdate,
 }: {
   assets: FinanceAsset[];
   categories: CatalogRecord[];
+  bankAdminFees?: SyncBankAdminFeeItem[];
+  onSyncUpdate?: (next: SyncWorkspaceData) => void;
 }) {
   const { notify, refresh, refreshing } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
+  const [adminDates, setAdminDates] = useState<Record<string, string>>({});
+  const [adminAmounts, setAdminAmounts] = useState<Record<string, string>>({});
+  const [activeAdminAssetId, setActiveAdminAssetId] = useState("");
+  const [adminError, setAdminError] = useState("");
+  const adminReplayRef = useRef<{ sig: string; key: string } | null>(null);
+  const defaultAdminDate = useMemo(() => todayJakartaInput(), []);
 
   const eligibleAssets = useMemo(() => {
     const active = assets.filter((a) => a.isActive && a.assetClass !== "liability" && a.assetClass !== "receivable");
@@ -98,19 +118,136 @@ export function WalletRecapPanel({
     }
   }
 
+  async function handleRecordBankAdmin(item: SyncBankAdminFeeItem) {
+    if (refreshing || !begin()) return;
+    setAdminError("");
+    setActiveAdminAssetId(item.assetId);
+    try {
+      const occurredOn = adminDates[item.assetId] ?? defaultAdminDate;
+      const amountText = adminAmounts[item.assetId] ?? minorToInput(item.adminFeeMinor, item.exponent);
+      const amountMinor = inputToMinor(amountText, item.exponent);
+      const sig = `${item.assetId}:${amountMinor}:${occurredOn}`;
+      const idempotencyKey =
+        adminReplayRef.current?.sig === sig
+          ? adminReplayRef.current.key
+          : (adminReplayRef.current = { sig, key: crypto.randomUUID() }).key;
+
+      await requestJson<{ activityId: string }>("/api/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "record-bank-admin",
+          assetId: item.assetId,
+          amountMinor,
+          occurredOn,
+          idempotencyKey,
+        }),
+        cache: "no-store",
+      });
+      adminReplayRef.current = null;
+      if (onSyncUpdate) {
+        const fresh = await requestJson<SyncWorkspaceData>("/api/sync", { cache: "no-store" });
+        onSyncUpdate(fresh);
+      }
+      notify(`Biaya admin ${item.assetName} berhasil dicatat.`);
+      refresh();
+    } catch (cause) {
+      setAdminError(cause instanceof Error ? cause.message : "Gagal mencatat biaya admin bulanan.");
+    } finally {
+      finish();
+      setActiveAdminAssetId("");
+    }
+  }
+
+  const bankAdminSection = (
+    <Card
+      title="Biaya Admin Bank Bulanan"
+      meta="Catat potongan admin bulanan untuk rekening yang tidak mengirim email atau tanggalnya acak"
+    >
+      {!bankAdminFees.length ? (
+        <p className="ui-card-body ui-muted">
+          Belum ada rekening aktif yang memiliki nominal Biaya admin/bln. Isi nominal biaya admin pada menu{" "}
+          <strong>Aset</strong> agar bisa dicatat 1 klik di sini setiap kali bank memotong saldo.
+        </p>
+      ) : (
+        <div className="sync-admin-list">
+          {adminError && (
+            <p className="finance-error" role="alert">
+              {adminError}
+            </p>
+          )}
+          {bankAdminFees.map((item) => {
+            const isBusy = pending && activeAdminAssetId === item.assetId;
+            const dateVal = adminDates[item.assetId] ?? defaultAdminDate;
+            const amountVal = adminAmounts[item.assetId] ?? minorToInput(item.adminFeeMinor, item.exponent);
+            return (
+              <div className="sync-admin-row" key={item.assetId}>
+                <div className="sync-admin-info">
+                  <strong>{item.assetName}</strong>
+                  <div className="sync-draft-meta">
+                    <Chip tone={item.recordedThisMonth ? "positive" : "warning"}>
+                      {item.recordedThisMonth ? "Sudah dicatat" : "Belum dicatat"}
+                    </Chip>
+                    {item.recordedThisMonth && item.recordedOccurredAt ? (
+                      <span>Tercatat {shortDate(item.recordedOccurredAt)}</span>
+                    ) : (
+                      <span>{item.autoPostAdminFee ? "Jadwal otomatis aktif" : "Catat manual sesuai tanggal mutasi"}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="sync-admin-controls">
+                  <input
+                    type="date"
+                    className="sync-admin-input"
+                    aria-label={`Tanggal potong admin ${item.assetName}`}
+                    value={dateVal}
+                    disabled={isBusy}
+                    onChange={(e) => setAdminDates((prev) => ({ ...prev, [item.assetId]: e.target.value }))}
+                  />
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    className="sync-admin-input sync-admin-amount"
+                    aria-label={`Nominal biaya admin ${item.assetName}`}
+                    value={amountVal}
+                    disabled={isBusy}
+                    onChange={(e) => setAdminAmounts((prev) => ({ ...prev, [item.assetId]: e.target.value }))}
+                  />
+                  <button
+                    type="button"
+                    className={`${item.recordedThisMonth ? "finance-secondary" : "button-primary"} sync-btn-compact`}
+                    disabled={pending || refreshing}
+                    onClick={() => void handleRecordBankAdmin(item)}
+                  >
+                    {isBusy ? <LoadingIndicator>Mencatat…</LoadingIndicator> : "Catat Admin"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
+  );
+
   if (!selectedAsset) {
     return (
-      <Card title="Rekap Sisa Dompet (Tunai)">
-        <p className="ui-card-body ui-muted">Belum ada akun aktif untuk direkap.</p>
-      </Card>
+      <div className="sync-workspace">
+        {bankAdminSection}
+        <Card title="Rekap Sisa Dompet (Tunai)">
+          <p className="ui-card-body ui-muted">Belum ada akun aktif untuk direkap.</p>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <Card
-      title="Rekap Sisa Dompet (Tunai)"
-      meta="Catat selisih jajan tunai dalam 1 klik tanpa repot melacak struk kecil satu per satu"
-    >
+    <div className="sync-workspace">
+      {bankAdminSection}
+      <Card
+        title="Rekap Sisa Dompet (Tunai)"
+        meta="Catat selisih jajan tunai dalam 1 klik tanpa repot melacak struk kecil satu per satu"
+      >
       <form className="sync-paste-box" onSubmit={handleSubmit}>
         <div className="sync-form-grid">
           <label className="field">
@@ -236,7 +373,7 @@ export function WalletRecapPanel({
             className="button-primary"
             disabled={!plan || plan.status === "balanced" || pending || refreshing}
           >
-            {pending ? (
+            {pending && !activeAdminAssetId ? (
               <LoadingIndicator>Menyimpan…</LoadingIndicator>
             ) : plan?.status === "balanced" ? (
               "Saldo Sudah Cocok"
@@ -246,6 +383,7 @@ export function WalletRecapPanel({
           </button>
         </div>
       </form>
-    </Card>
+      </Card>
+    </div>
   );
 }

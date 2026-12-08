@@ -133,17 +133,51 @@
   font-size: var(--text-sm);
 }
 
-.sync-draft-details {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line-soft);
+.sync-admin-list {
   display: grid;
+}
+
+.sync-admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line-soft);
+}
+
+.sync-admin-row:first-child {
+  border-top: 0;
+}
+
+.sync-admin-info {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.sync-admin-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
-.sync-draft-ref {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--muted);
+.sync-admin-input {
+  min-height: var(--control-md);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-sm);
+}
+
+.sync-admin-amount {
+  width: 112px;
+  font-variant-numeric: tabular-nums;
 }
 
 .sync-enrichment-note {
@@ -354,7 +388,8 @@
     padding: var(--space-3);
   }
   .sync-mapping-row,
-  .sync-history-row {
+  .sync-history-row,
+  .sync-admin-row {
     padding: var(--space-2) var(--space-3);
   }
 }

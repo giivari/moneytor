@@ -12,19 +12,31 @@ export const KIND_LABELS: Record<AnyActivityKind, string> = {
   adjustment: "Koreksi",
 };
 
+const ALL_KINDS: readonly AnyActivityKind[] = [
+  "expense",
+  "income",
+  "transfer",
+  "borrow",
+  "repay",
+  "refund",
+  "adjustment",
+];
+
 type StepKindProps = {
   kind: AnyActivityKind;
   splitEnabled: boolean;
+  allowedKinds?: readonly AnyActivityKind[];
   onSelectKind: (item: AnyActivityKind) => void;
   onSelectSplitBill: () => void;
 };
 
-export function StepKind({ kind, splitEnabled, onSelectKind, onSelectSplitBill }: StepKindProps) {
+export function StepKind({ kind, splitEnabled, allowedKinds, onSelectKind, onSelectSplitBill }: StepKindProps) {
+  const kinds = allowedKinds && allowedKinds.length > 0 ? allowedKinds : ALL_KINDS;
   return (
     <div className="field">
       <span>Jenis transaksi</span>
       <div className="segmented" role="group" aria-label="Jenis transaksi">
-        {(["expense", "income", "transfer", "borrow", "repay", "refund", "adjustment"] as const).map((item) => (
+        {kinds.map((item) => (
           <button
             type="button"
             key={item}
@@ -34,13 +46,15 @@ export function StepKind({ kind, splitEnabled, onSelectKind, onSelectSplitBill }
             {KIND_LABELS[item]}
           </button>
         ))}
-        <button
-          type="button"
-          className={kind === "expense" && splitEnabled ? "selected" : ""}
-          onClick={onSelectSplitBill}
-        >
-          Split Bill
-        </button>
+        {kinds.includes("expense") && (
+          <button
+            type="button"
+            className={kind === "expense" && splitEnabled ? "selected" : ""}
+            onClick={onSelectSplitBill}
+          >
+            Split Bill
+          </button>
+        )}
       </div>
     </div>
   );

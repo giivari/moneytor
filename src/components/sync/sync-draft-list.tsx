@@ -16,6 +16,7 @@ import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-fee
 import { FinancialAmount } from "../shared/ui/financial-amount";
 import { LoadingIndicator } from "../shared/ui/loading-indicator";
 import { Card, Chip, shortDate } from "../shared/ui/ui";
+import { TransactionEditor } from "../transaction-editor";
 
 type DraftEditState = {
   kind: SyncDraftKind;
@@ -63,7 +64,7 @@ export function SyncDraftList({
   const { pending, begin, finish } = useMutationPending();
   const [filter, setFilter] = useState<"all" | SyncProvider>("all");
   const [edits, setEdits] = useState<Record<string, DraftEditState>>({});
-  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [editingDraft, setEditingDraft] = useState<SyncDraftRecord | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [pasteSubject, setPasteSubject] = useState("");
@@ -84,10 +85,6 @@ export function SyncDraftList({
   function updateEdit(draft: SyncDraftRecord, patch: Partial<DraftEditState>) {
     const current = getEdit(draft);
     setEdits((prev) => ({ ...prev, [draft.id]: { ...current, ...patch } }));
-  }
-
-  function toggleExpand(id: string) {
-    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
   async function reloadWorkspace() {
@@ -280,7 +277,6 @@ export function SyncDraftList({
             const form = getEdit(draft);
             const totalMinor = (BigInt(draft.amountMinor) + BigInt(draft.feeMinor)).toString();
             const isBusy = pending && activeId === draft.id;
-            const isExpanded = Boolean(expandedIds[draft.id]);
             const kindCategories = categories.filter(
               (c) => c.isActive && c.appliesTo === (form.kind === "income" ? "income" : "expense"),
             );
@@ -431,11 +427,10 @@ export function SyncDraftList({
                       <button
                         type="button"
                         className="finance-secondary sync-btn-compact"
-                        disabled={isBusy}
-                        aria-expanded={isExpanded}
-                        onClick={() => toggleExpand(draft.id)}
+                        disabled={pending || refreshing}
+                        onClick={() => setEditingDraft(draft)}
                       >
-                        {isExpanded ? "Tutup" : "Ubah"}
+                        Ubah
                       </button>
                       <button
                         type="button"
@@ -453,115 +448,6 @@ export function SyncDraftList({
                   <p className="sync-enrichment-note">
                     Digabung otomatis dengan rincian Shopee: {draft.enrichmentNote}
                   </p>
-                )}
-
-                {isExpanded && (
-                  <div className="sync-draft-details">
-                    <div className="sync-form-grid">
-                      <label className="field">
-                        <span>Jenis</span>
-                        <select
-                          value={form.kind}
-                          disabled={isBusy}
-                          onChange={(e) => {
-                            const nextKind = e.target.value as SyncDraftKind;
-                            updateEdit(draft, {
-                              kind: nextKind,
-                              sourceAssetId: nextKind === "income" ? "" : form.sourceAssetId || defaultAssetId,
-                              destinationAssetId:
-                                nextKind === "expense" ? "" : form.destinationAssetId || defaultAssetId,
-                              categoryId: "",
-                            });
-                          }}
-                        >
-                          <option value="expense">Pengeluaran</option>
-                          <option value="income">Pemasukan</option>
-                          <option value="transfer">Transfer antar akun</option>
-                        </select>
-                      </label>
-
-                      {form.kind !== "income" && (
-                        <label className="field">
-                          <span>{form.kind === "transfer" ? "Dari akun" : "Akun sumber"}</span>
-                          <select
-                            value={form.sourceAssetId}
-                            disabled={isBusy}
-                            onChange={(e) => updateEdit(draft, { sourceAssetId: e.target.value })}
-                          >
-                            <option value="">Pilih akun…</option>
-                            {activeAssets.map((a) => (
-                              <option key={a.id} value={a.id}>
-                                {a.displayName} ({a.currency})
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      )}
-
-                      {form.kind !== "expense" && (
-                        <label className="field">
-                          <span>{form.kind === "transfer" ? "Ke akun" : "Masuk ke akun"}</span>
-                          <select
-                            value={form.destinationAssetId}
-                            disabled={isBusy}
-                            onChange={(e) => updateEdit(draft, { destinationAssetId: e.target.value })}
-                          >
-                            <option value="">Pilih akun…</option>
-                            {activeAssets.map((a) => (
-                              <option key={a.id} value={a.id}>
-                                {a.displayName} ({a.currency})
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      )}
-
-                      <label className="field">
-                        <span>Nominal ({draft.currency})</span>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          value={form.amount}
-                          disabled={isBusy}
-                          onChange={(e) => updateEdit(draft, { amount: e.target.value })}
-                        />
-                      </label>
-
-                      <label className="field">
-                        <span>Biaya admin (opsional)</span>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          value={form.fee}
-                          disabled={isBusy}
-                          placeholder="0"
-                          onChange={(e) => updateEdit(draft, { fee: e.target.value })}
-                        />
-                      </label>
-
-                      <label className="field sync-form-wide">
-                        <span>Catatan</span>
-                        <input
-                          type="text"
-                          value={form.note}
-                          disabled={isBusy}
-                          maxLength={300}
-                          onChange={(e) => updateEdit(draft, { note: e.target.value })}
-                        />
-                      </label>
-                    </div>
-
-                    {(draft.referenceCode || draft.note) && (
-                      <p className="sync-draft-ref">
-                        {[
-                          draft.referenceCode ? `Ref ${draft.referenceCode}` : "",
-                          draft.note ?? "",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    )}
-                  </div>
                 )}
               </article>
             );
@@ -591,6 +477,52 @@ export function SyncDraftList({
           </ul>
         </Card>
       )}
+
+      {editingDraft && (() => {
+        const draft = editingDraft;
+        const form = getEdit(draft);
+        const sourceLabel = [
+          SYNC_PROVIDER_LABELS[draft.provider],
+          `${shortDate(draft.occurredAt)} ${formatWibTime(draft.occurredAt)} WIB`,
+          draft.accountHint ? `*${draft.accountHint}` : "",
+          draft.referenceCode ? `Ref ${draft.referenceCode}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <TransactionEditor
+            key={draft.id}
+            preset={{
+              kind: form.kind,
+              accountId: form.kind === "income" ? form.destinationAssetId : form.sourceAssetId,
+              destinationId: form.kind === "transfer" ? form.destinationAssetId : undefined,
+              amount: form.amount,
+              categoryId: form.categoryId || undefined,
+              occurredAt: draft.occurredAt,
+              fee: form.fee || undefined,
+              note: form.note,
+              sourceLabel,
+              allowedKinds: ["expense", "income", "transfer", "repay", "refund"],
+            }}
+            onSaved={async (saved) => {
+              await requestJson("/api/sync", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "link-confirmed",
+                  id: draft.id,
+                  activityId: saved.activityId,
+                  kind: saved.kind,
+                  categoryId: saved.categoryId,
+                }),
+                cache: "no-store",
+              });
+              await reloadWorkspace();
+            }}
+            onClose={() => setEditingDraft(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

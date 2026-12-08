@@ -166,3 +166,11 @@ test("manual date typing with empty or partial datetime-local values never throw
   assert.ok(valid && valid.endsWith("Z") && Number.isFinite(Date.parse(valid)));
   assert.doesNotMatch(editor, /new Date\(occurredAt\)\.toISOString\(\)/);
 });
+
+test("preset supports sync draft filtering (allowedKinds), quick Split Bill shortcut, and onSaved callback", () => {
+  assert.match(editor, /allowedKinds=\{preset\?\.allowedKinds\}/);
+  assert.match(editor, /onQuickSplitBill=\{/);
+  assert.match(editor, /await onSaved\(/);
+  assert.match(read("src/components/transactions/editor/step-kind.tsx"), /allowedKinds\?: readonly AnyActivityKind\[\]/);
+  assert.match(read("src/components/transactions/editor/step-amount-accounts.tsx"), /Split Bill/);
+});

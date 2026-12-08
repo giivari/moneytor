@@ -46,6 +46,7 @@ type StepAmountAccountsProps = {
   splitFriends: SplitFriendRow[];
   splitBreakdown: SplitBreakdown | null;
   onChangeKindStep: () => void;
+  onQuickSplitBill?: () => void;
   onAmountChange: (value: string) => void;
   onAccountIdChange: (value: string) => void;
   onDestinationIdChange: (value: string) => void;
@@ -102,6 +103,7 @@ export function StepAmountAccounts({
   splitFriends,
   splitBreakdown,
   onChangeKindStep,
+  onQuickSplitBill,
   onAmountChange,
   onAccountIdChange,
   onDestinationIdChange,
@@ -127,6 +129,11 @@ export function StepAmountAccounts({
         <button type="button" className="text-link" onClick={onChangeKindStep}>
           Ubah
         </button>
+        {onQuickSplitBill && kind === "expense" && !splitEnabled && (
+          <button type="button" className="text-link" onClick={onQuickSplitBill}>
+            Split Bill
+          </button>
+        )}
       </p>
       {kind === "adjustment" && (
         <div className="field-grid">

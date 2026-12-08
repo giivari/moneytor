@@ -90,11 +90,24 @@ export type SyncPendingSummary = {
   enrichmentNote: string | null;
 };
 
+export type SyncBankAdminFeeItem = {
+  assetId: string;
+  assetName: string;
+  currency: string;
+  exponent: number;
+  adminFeeMinor: string;
+  autoPostAdminFee: boolean;
+  recordedThisMonth: boolean;
+  recordedActivityId: string | null;
+  recordedOccurredAt: string | null;
+};
+
 export type SyncWorkspaceData = {
   ready: boolean;
   pendingCount: number;
   drafts: SyncDraftRecord[];
   mappings: SyncSourceMapping[];
+  bankAdminFees?: SyncBankAdminFeeItem[];
   activeDomains?: string[];
   gmailQuery?: string;
 };

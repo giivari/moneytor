@@ -40,7 +40,14 @@ export function SyncWorkspace({
       onSyncUpdate={setWorkspace}
     />
   );
-  const walletPanel = <WalletRecapPanel assets={assets} categories={categories} />;
+  const walletPanel = (
+    <WalletRecapPanel
+      assets={assets}
+      categories={categories}
+      bankAdminFees={workspace.bankAdminFees}
+      onSyncUpdate={setWorkspace}
+    />
+  );
   const settingsPanel = (
     <SyncSettingsPanel workspace={workspace} assets={assets} onSyncUpdate={setWorkspace} />
   );
@@ -67,7 +74,7 @@ export function SyncWorkspace({
               className="sync-subtab"
               onClick={() => setSubView("wallet")}
             >
-              Rekap Dompet (Tunai)
+              Rekap Dompet &amp; Admin
             </button>
             <button
               type="button"
@@ -98,7 +105,7 @@ export function SyncWorkspace({
         shared={migrationWarning}
         tabs={[
           { id: "drafts", label: draftsLabel, panel: draftsPanel },
-          { id: "wallet", label: "Rekap Dompet (Tunai)", panel: walletPanel },
+          { id: "wallet", label: "Rekap Dompet & Admin", panel: walletPanel },
           { id: "settings", label: "Sumber & Skrip Gmail", panel: settingsPanel },
         ]}
       />

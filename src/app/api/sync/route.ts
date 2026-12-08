@@ -7,7 +7,9 @@ import {
   deleteSyncSourceMapping,
   dismissSyncDraft,
   ingestSyncEmail,
+  linkConfirmedSyncDraft,
   readSyncWorkspace,
+  recordBankAdminFee,
   saveAssetSyncPreference,
   saveSyncSourceMapping,
   submitWalletRecap,
@@ -79,6 +81,41 @@ export async function POST(request: NextRequest) {
           summary: "Mengabaikan draft sinkronisasi",
         });
         return json({ ok: true });
+      }
+      case "link-confirmed": {
+        const draftId = String(body.id ?? "");
+        const activityId = String(body.activityId ?? "");
+        const kind = typeof body.kind === "string" ? body.kind : undefined;
+        const categoryId = typeof body.categoryId === "string" && body.categoryId ? body.categoryId : undefined;
+        const result = await linkConfirmedSyncDraft({ id: draftId, activityId, kind, categoryId });
+        await recordAuditLog({
+          domain: "sync",
+          action: "sync_draft_link_confirmed",
+          entityType: "sync_draft",
+          entityId: draftId,
+          summary: `Menghubungkan draft sinkronisasi ke transaksi (${kind ?? "activity"})`,
+          metadata: { activityId, kind },
+        });
+        return json(result);
+      }
+      case "record-bank-admin": {
+        const assetId = String(body.assetId ?? "");
+        const result = await recordBankAdminFee({
+          assetId,
+          amountMinor: String(body.amountMinor ?? "0"),
+          occurredOn: String(body.occurredOn ?? ""),
+          note: typeof body.note === "string" ? body.note : undefined,
+          idempotencyKey: String(body.idempotencyKey ?? ""),
+        });
+        await recordAuditLog({
+          domain: "sync",
+          action: "sync_bank_admin_fee",
+          entityType: "financial_activity",
+          entityId: result.activityId,
+          summary: "Mencatat biaya admin bulanan rekening",
+          metadata: { assetId, occurredOn: String(body.occurredOn ?? "") },
+        });
+        return json(result);
       }
       case "paste-email": {
         const bodyText = typeof body.bodyText === "string" ? body.bodyText.slice(0, 32000) : "";

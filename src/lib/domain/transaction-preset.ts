@@ -20,7 +20,12 @@ export type TransactionPreset = Readonly<{
   accountId?: string;
   destinationId?: string;
   amount?: string;
+  categoryId?: string;
+  occurredAt?: string;
+  fee?: string;
   note?: string;
+  sourceLabel?: string;
+  allowedKinds?: readonly AnyActivityKind[];
   refundOfActivityId?: string;
 }>;
 
