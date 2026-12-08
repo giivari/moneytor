@@ -250,3 +250,33 @@ export function summarizeAssetCarry(
   };
 }
 
+/** Merges updates from a linked automation rule back into an asset note while preserving interest settings and clean notes. */
+export function applyAdminRuleToAssetNote(
+  existingNote: string | null | undefined,
+  update: {
+    adminFeeMinor?: bigint;
+    adminDay?: number;
+    autoPostAdminFee?: boolean;
+    adminRuleId?: string | null;
+  },
+): string | undefined {
+  const terms = parseAssetTerms(existingNote);
+  const nextAdminFeeMinor = update.adminFeeMinor !== undefined ? update.adminFeeMinor : terms.adminFeeMinor;
+  const nextAdminDay = update.adminDay !== undefined ? update.adminDay : terms.adminDay;
+  const nextAutoPost =
+    update.autoPostAdminFee !== undefined ? update.autoPostAdminFee : terms.autoPostAdminFee;
+  const nextAdminRuleId =
+    update.adminRuleId !== undefined ? update.adminRuleId : terms.adminRuleId;
+
+  return encodeAssetTermsNote(terms.cleanNote, {
+    adminFeeMinor: nextAdminFeeMinor,
+    adminDay: nextAdminDay,
+    autoPostAdminFee: nextAutoPost,
+    interestRateBps: terms.interestRateBps,
+    interestTaxBps: terms.interestTaxBps,
+    interestCycle: terms.interestCycle,
+    interestDay: terms.interestDay,
+    adminRuleId: nextAdminRuleId,
+  });
+}
+

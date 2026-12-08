@@ -8,6 +8,7 @@ import {
 } from "../src/lib/domain/catalog.ts";
 import { planActivity } from "../src/lib/domain/ledger.ts";
 import {
+  applyAdminRuleToAssetNote,
   bpsToInput,
   encodeAssetTermsNote,
   estimateAssetMonthlyYield,
@@ -483,4 +484,41 @@ test("adjustment: tepat satu sisi; opening_debt hanya mengurangi saldo liability
   assert.throws(() => planActivity({ kind: "adjustment", amountMinor: 1n, reason: "reconciliation", source, destination }), /satu sisi/);
   assert.deepEqual(planActivity({ kind: "adjustment", amountMinor: 900n, reason: "opening_debt", source: liability }).movements.map((m) => m.amountMinor), [-900n]);
   assert.throws(() => planActivity({ kind: "adjustment", amountMinor: 900n, reason: "opening_debt", source }), /liability/);
+});
+
+test("applyAdminRuleToAssetNote syncs Otomatisasi changes back to asset terms without losing interest or clean note", () => {
+  const ruleId = "11111111-2222-4333-8444-555555555555";
+  const initial = encodeAssetTermsNote("Rekening Payroll", {
+    adminFeeMinor: 12500n,
+    adminDay: 25,
+    autoPostAdminFee: true,
+    interestRateBps: 500,
+    interestTaxBps: 2000,
+    interestCycle: "monthly",
+    interestDay: 1,
+    adminRuleId: ruleId,
+  });
+
+  const edited = applyAdminRuleToAssetNote(initial, { adminFeeMinor: 15000n, adminDay: 0 });
+  const parsedEdited = parseAssetTerms(edited);
+  assert.equal(parsedEdited.adminFeeMinor, 15000n);
+  assert.equal(parsedEdited.adminDay, 0);
+  assert.equal(parsedEdited.autoPostAdminFee, true);
+  assert.equal(parsedEdited.interestRateBps, 500);
+  assert.equal(parsedEdited.interestDay, 1);
+  assert.equal(parsedEdited.adminRuleId, ruleId);
+  assert.equal(parsedEdited.cleanNote, "Rekening Payroll");
+
+  const paused = applyAdminRuleToAssetNote(edited, { autoPostAdminFee: false });
+  const parsedPaused = parseAssetTerms(paused);
+  assert.equal(parsedPaused.autoPostAdminFee, false);
+  assert.equal(parsedPaused.adminFeeMinor, 15000n);
+  assert.equal(parsedPaused.adminRuleId, ruleId);
+
+  const archived = applyAdminRuleToAssetNote(paused, { autoPostAdminFee: false, adminRuleId: null });
+  const parsedArchived = parseAssetTerms(archived);
+  assert.equal(parsedArchived.autoPostAdminFee, false);
+  assert.equal(parsedArchived.adminRuleId, null);
+  assert.equal(parsedArchived.adminFeeMinor, 15000n);
+  assert.equal(parsedArchived.cleanNote, "Rekening Payroll");
 });

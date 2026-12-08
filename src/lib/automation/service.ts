@@ -5,6 +5,7 @@ import type { PoolClient } from "pg";
 import { requireOwnerSession } from "@/lib/auth/session";
 import { database, inDatabaseTransaction } from "@/lib/db/pool";
 import { tablesReady } from "@/lib/db/readiness";
+import { applyAdminRuleToAssetNote, parseAssetTerms } from "@/lib/domain/asset-terms";
 import { assertUuid } from "@/lib/domain/catalog";
 import { assertStoredMinor, parseMinor } from "@/lib/domain/money";
 import { postActivityInTransaction, voidActivityInTransaction } from "@/lib/finance/service";
@@ -88,6 +89,58 @@ async function replaceCharges(client: PoolClient, ruleId: string, charges: RuleI
   for (const [ordinal, charge] of (charges ?? []).entries()) await client.query(
     "INSERT INTO recurring_rule_charges(rule_id,ordinal,type_id,amount_minor) VALUES($1,$2,$3,$4)", [ruleId,ordinal,charge.typeId,charge.amountMinor]);
 }
+
+/** Keeps an asset's [ACCT:...] terms in sync when its linked monthly admin rule is edited, paused, resumed, or archived in Otomatisasi. */
+async function syncLinkedAssetFromAdminRule(
+  client: PoolClient,
+  ruleId: string,
+  patch: { status?: "active" | "paused" | "archived"; item?: RuleInput },
+): Promise<void> {
+  const linked = await client.query<{ id: string; note: string | null }>(
+    "SELECT id, note FROM assets WHERE note LIKE $1 FOR UPDATE",
+    [`%arule=${ruleId}%`],
+  );
+  for (const asset of linked.rows) {
+    const terms = parseAssetTerms(asset.note);
+    if (terms.adminRuleId !== ruleId) continue;
+
+    let nextNote: string | undefined;
+    if (patch.item) {
+      if (patch.item.kind !== "expense" || patch.item.sourceAssetId !== asset.id) {
+        nextNote = applyAdminRuleToAssetNote(asset.note, {
+          autoPostAdminFee: false,
+          adminRuleId: null,
+        });
+      } else {
+        const nextFee =
+          patch.item.amountMode === "fixed" && patch.item.amountMinor
+            ? BigInt(patch.item.amountMinor)
+            : undefined;
+        const nextDay =
+          patch.item.frequency === "monthly_last_day"
+            ? 0
+            : patch.item.frequency === "monthly_day" && patch.item.monthDay
+              ? patch.item.monthDay
+              : undefined;
+        nextNote = applyAdminRuleToAssetNote(asset.note, {
+          adminFeeMinor: nextFee,
+          adminDay: nextDay,
+        });
+      }
+    } else if (patch.status) {
+      nextNote =
+        patch.status === "archived"
+          ? applyAdminRuleToAssetNote(asset.note, { autoPostAdminFee: false, adminRuleId: null })
+          : applyAdminRuleToAssetNote(asset.note, { autoPostAdminFee: patch.status === "active" });
+    } else {
+      continue;
+    }
+
+    if ((nextNote ?? null) !== (asset.note ?? null) && (!nextNote || nextNote.length <= 1000)) {
+      await client.query("UPDATE assets SET note=$2 WHERE id=$1", [asset.id, nextNote ?? null]);
+    }
+  }
+}
 export async function saveRule(raw: RuleInput, id?: string, requestKey: string = randomUUID()): Promise<string> {
   await requireOwnerSession();
   const item = normalize(raw);
@@ -119,6 +172,7 @@ export async function saveRule(raw: RuleInput, id?: string, requestKey: string =
       await client.query("DELETE FROM recurring_occurrence_charges WHERE occurrence_id IN (SELECT id FROM recurring_transaction_occurrences WHERE rule_id=$1 AND status='upcoming' AND scheduled_at>now())", [id]);
       await client.query("DELETE FROM recurring_transaction_occurrences WHERE rule_id=$1 AND status='upcoming' AND scheduled_at>now()", [id]);
       await replaceCharges(client,id,item.charges);
+      await syncLinkedAssetFromAdminRule(client, id, { item });
     }
     await client.query("INSERT INTO recurring_mutation_requests(idempotency_key,action,request_hash,result_rule_id) VALUES($1,'save_rule',$2,$3)",
       [requestKey,hash,ruleId]);
@@ -136,6 +190,7 @@ export async function setRuleStatus(id: string, status: "active" | "paused" | "a
       await client.query("UPDATE recurring_transaction_rules SET materialized_through=$2 WHERE id=$1", [id,addDays(jakartaToday(),-1)]);
     }
     await client.query("UPDATE recurring_transaction_rules SET status=$2,updated_at=now() WHERE id=$1", [id,status]);
+    await syncLinkedAssetFromAdminRule(client, id, { status });
   });
 }
 
