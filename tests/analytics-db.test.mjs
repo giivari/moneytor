@@ -6,6 +6,7 @@ import {registerHooks} from 'node:module';
 import fs from 'node:fs';
 import ts from 'typescript';
 import pg from 'pg';
+import { resolveSource } from "./source-resolver.mjs";
 const name=process.env.MONEYTOR_ANALYTICS_DB_TEST;
 test('P6A analytics on strictly disposable PostgreSQL',{skip:!/^moneytor_composable_verify_\d+$/.test(name??'')},async t=>{
   const url=new URL(process.env.DATABASE_URL);assert.equal(url.hostname,'127.0.0.1');assert.equal(url.port,process.env.MONEYTOR_DB_TEST_PORT ?? '55433');assert.equal(url.pathname,`/${name}`);
@@ -20,9 +21,7 @@ test('P6A analytics on strictly disposable PostgreSQL',{skip:!/^moneytor_composa
       if(specifier==='server-only')return {url:'data:text/javascript,export {}',shortCircuit:true};
       if(specifier==='@/lib/auth/session')return {url:"data:text/javascript,export async function requireOwnerSession(){if(!globalThis.__analyticsAuthorized)throw Error('Unauthorized');return {credentialId:'disposable'}} export async function currentOwnerSession(){return globalThis.__analyticsAuthorized?{credentialId:'disposable'}:null}",shortCircuit:true};
       if(specifier==='next/server')return next('next/server.js',context);
-      if(specifier.startsWith('@/')){const base=new URL(`../src/${specifier.slice(2)}`,import.meta.url);return next(base.href+(fs.existsSync(new URL(base.href+'.tsx'))?'.tsx':'.ts'),context);}
-      if(context.parentURL?.includes('/src/')&&specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier)){const base=new URL(specifier,context.parentURL);return next(base.href+(['.tsx','.ts','/index.ts'].find(ext=>fs.existsSync(new URL(base.href+ext)))??'.ts'),context);}
-      return next(specifier,context);
+      return next(resolveSource(specifier, context) ?? specifier, context);
     },load(url,context,next){
       if(url.endsWith('.css'))return {format:'module',shortCircuit:true,source:'export {}'};
       if(url.endsWith('.tsx'))return {format:'module',shortCircuit:true,source:ts.transpileModule(fs.readFileSync(new URL(url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText};

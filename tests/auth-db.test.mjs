@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { randomUUID, randomBytes } from "node:crypto";
 import pg from "pg";
 import { registerHooks } from "node:module";
+import { resolveSource } from "./source-resolver.mjs";
 
 // Explicit opt-in. Never infer that an arbitrary DATABASE_URL is a test database.
 const enabled = process.env.MONETA_AUTH_DB_TEST === "moneta_p2_verify";
@@ -29,9 +30,7 @@ test("P2 disposable PostgreSQL auth lifecycle and constraints", { skip: !enabled
       if (specifier === "next/headers") return { url: "data:text/javascript,export async function cookies(){return globalThis.__monetaTestCookies()}", shortCircuit: true };
       if (specifier === "next/navigation") return { url: "data:text/javascript,export function redirect(path){throw new Error('REDIRECT '+path)}", shortCircuit: true };
       if (specifier === "next/server") return next("next/server.js", context);
-      if (specifier.startsWith(".") && !context.parentURL?.includes("/node_modules/") && !/\.[a-z]+$/.test(specifier)) return next(`${specifier}.ts`, context);
-      if (specifier.startsWith("@/")) return next(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
-      return next(specifier, context);
+      return next(resolveSource(specifier, context) ?? specifier, context);
     },
   });
   const store = await import("../src/lib/auth/store.ts");

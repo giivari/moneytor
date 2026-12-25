@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
 import pg from "pg";
+import { resolveSource } from "./source-resolver.mjs";
 
 const databaseName = process.env.MONEYTOR_EVENT_DB_TEST;
 const enabled = databaseName === "moneytor_p51b_verify" || /^moneytor_composable_verify_\d+$/.test(databaseName ?? "");
@@ -24,9 +25,7 @@ test("P5.1B Income events on isolated PostgreSQL schema",{skip:!enabled},async(t
     target.searchParams.set("options",`-c search_path=${schema}`);process.env.DATABASE_URL=target.toString();
     hooks=registerHooks({resolve(specifier,context,next){
       if(specifier==="@/lib/auth/session")return {url:"data:text/javascript,export async function requireOwnerSession(){if(!globalThis.__incomeEventAuthorized)throw Error('Unauthorized');return {credentialId:'disposable'}}",shortCircuit:true};
-      if(specifier.startsWith("@/"))return next(new URL(`../src/${specifier.slice(2)}.ts`,import.meta.url).href,context);
-      if(specifier.startsWith(".")&&!/\.[a-z]+$/i.test(specifier))return next(new URL(`${specifier}.ts`,context.parentURL).href,context);
-      return next(specifier,context);
+      return next(resolveSource(specifier, context) ?? specifier, context);
     }});
     const events=await import("../src/lib/automation/income-events.ts");
     const recurring=await import("../src/lib/automation/service.ts");

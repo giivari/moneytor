@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
 import pg from "pg";
+import { resolveSource } from "./source-resolver.mjs";
 
 const confirmedDatabase = process.env.MONEYTOR_P3_DB_TEST;
 const enabled = ["moneta_p2_verify", "moneytor_p4_verify", "moneytor_p5_verify", "moneytor_p51a_verify", "moneytor_p51b_verify"].includes(confirmedDatabase) || /^moneytor_composable_verify_\d+$/.test(confirmedDatabase ?? "");
@@ -28,9 +29,7 @@ test("P3 isolated PostgreSQL posting and reversal", { skip: !enabled }, async (t
     const hooks = registerHooks({
       resolve(specifier, context, next) {
         if (specifier === "@/lib/auth/session") return { url: "data:text/javascript,export async function requireOwnerSession(){if(!globalThis.__financeTestAuthorized)throw new Error('Unauthorized');return {credentialId:'synthetic-test'}}", shortCircuit: true };
-        if (specifier.startsWith("@/")) return next(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
-        if (specifier.startsWith(".") && !/\.[a-z]+$/i.test(specifier)) return next(new URL(`${specifier}.ts`, context.parentURL).href, context);
-        return next(specifier, context);
+        return next(resolveSource(specifier, context) ?? specifier, context);
       },
     });
     const { insertAssetWithOpening, listAssets, archiveAsset } = await import("../src/lib/repositories/assets.ts");

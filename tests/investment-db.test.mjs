@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
 import pg from "pg";
 import { lifecycleCases } from "./lifecycle-cases.mjs";
 import { openingReconciliationCases } from "./opening-reconciliation-cases.mjs";
+import { resolveSource } from "./source-resolver.mjs";
 const confirmedDatabase = process.env.MONEYTOR_P4_DB_TEST;
 const enabled = ["moneytor_p4_verify", "moneytor_p5_verify", "moneytor_p51a_verify", "moneytor_p51b_verify"].includes(confirmedDatabase) || /^moneytor_composable_verify_\d+$/.test(confirmedDatabase ?? "");
 test("P4 isolated disposable PostgreSQL investment engine", { skip: !enabled }, async (t) => {
@@ -25,13 +25,7 @@ test("P4 isolated disposable PostgreSQL investment engine", { skip: !enabled }, 
     globalThis.__investmentTestAuthorized = true;
     hooks = registerHooks({ resolve(specifier, context, next) {
       if (specifier === "@/lib/auth/session") return { url: "data:text/javascript,export async function requireOwnerSession(){if(!globalThis.__investmentTestAuthorized)throw new Error('Unauthorized');await globalThis.__investmentAuthProbe?.();return {credentialId:'synthetic-test'}}", shortCircuit: true };
-      if (specifier.startsWith("@/")) return next(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
-      if (specifier.startsWith(".") && !/\.[a-z]+$/i.test(specifier)) {
-        const file = new URL(`${specifier}.ts`, context.parentURL);
-        return next((existsSync(file) ? file : new URL(`${specifier}/index.ts`, context.parentURL)).href, context);
-      }
-      if (specifier.startsWith("./") && context.parentURL?.endsWith(".ts") && !specifier.endsWith(".ts")) return next(new URL(`${specifier}.ts`, context.parentURL).href, context);
-      return next(specifier, context);
+      return next(resolveSource(specifier, context) ?? specifier, context);
     }});
     const s = await import("../src/lib/investments/service.ts");
     const { investmentSnapshot, investmentOpeningHistory } = await import("../src/lib/investments/read.ts");
