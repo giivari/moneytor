@@ -540,7 +540,8 @@ export async function commitImportBatch(input: {
   });
 }
 
-export async function listImportBatches(): Promise<ImportBatchSummary[]> {
+/** `limit` null membaca semua batch (snapshot JSON); layar Impor cukup 50 terbaru. */
+export async function listImportBatches(limit: number | null = 50): Promise<ImportBatchSummary[]> {
   await requireOwnerSession();
   const db = database();
   if (!(await hasImportsSchema(db))) return [];
@@ -558,7 +559,8 @@ export async function listImportBatches(): Promise<ImportBatchSummary[]> {
     `SELECT id, file_name, source_format, sheet_name, total_rows, imported_count, skipped_count, created_categories_count, created_at
      FROM import_batches
      ORDER BY created_at DESC, id DESC
-     LIMIT 50`,
+     LIMIT $1`,
+    [limit],
   );
   return result.rows.map((r) => ({
     id: r.id,

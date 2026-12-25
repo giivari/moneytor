@@ -25,6 +25,7 @@
     "test:domain": "node --test tests/domain.test.mjs",
     "test:auth": "node --test tests/auth.test.mjs",
     "test:db:all": "node scripts/test-db-all.mjs",
+    "test:export:db": "node --conditions=react-server --test tests/export-db.test.mjs",
     "test:presentation:db": "node --conditions=react-server --test tests/presentation-db.test.mjs",
     "test:auth:db": "node --conditions=react-server --test tests/auth-db.test.mjs",
     "test:auth:http": "node --test tests/auth-http.test.mjs",

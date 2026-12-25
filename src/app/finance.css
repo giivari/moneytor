@@ -500,3 +500,15 @@
 
 /* Di mobile, jaga agar baris akun tetap 2 sisi (Ikon + Nama di kiri, Saldo di kanan) dan tidak jatuh ke baris ke-3 */
 
+
+/* Pesan gagal ekspor menempel di bawah tombolnya tanpa menggeser baris tombol. */
+.export-error {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 85;
+  width: 268px;
+  max-width: calc(100vw - 28px);
+  margin: 0;
+  box-shadow: var(--shadow-2);
+}

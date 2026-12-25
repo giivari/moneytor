@@ -355,7 +355,14 @@ export async function voidActivityInTransaction(client: PoolClient, id: string, 
   });
 }
 
-export async function listActivities(includeHistory = false, limit: number | null = 500, options: ActivityReadOrder = {}): Promise<FinanceActivity[]> {
+/** Jumlah seluruh transaksi, termasuk yang dikoreksi dan dibatalkan: sama dengan jumlah baris ekspor Transaksi. */
+export async function countActivities(): Promise<number> {
+  await requireOwnerSession();
+  return (await database().query<{ count: number }>("SELECT count(*)::int AS count FROM financial_activities")).rows[0]!.count;
+}
+
+/** Tanpa `limit` semua baris dibaca. Halaman yang hanya butuh sebagian wajib menyebut batasnya sendiri. */
+export async function listActivities(includeHistory = false, limit: number | null = null, options: ActivityReadOrder = {}): Promise<FinanceActivity[]> {
   await requireOwnerSession();
   if (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > 500)) throw new Error("Invalid activity read limit");
   const ordering = activityReadOrder(options);

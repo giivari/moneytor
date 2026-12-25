@@ -37,7 +37,7 @@ Aplikasi ini dibangun menggunakan **Next.js (App Router)**, **React**, **TypeScr
 - **Ekspor Laporan & Mutasi**: Tersedia di setiap tabel utama dan melalui menu pengaturan untuk mengunduh laporan dalam format:
   - **PDF e-Statement (`.pdf`)** bergaya laporan mutasi perbankan siap cetak.
   - **Excel Workbook (`.xlsx`)** dengan kolom terformat.
-  - **Tabel CSV (`.csv`)** dan **Cadangan Penuh Sistem (`.json`)**.
+  - **Tabel CSV (`.csv`)** dan **Snapshot JSON (`.json`)**.
 
 ### 7. Keamanan & Privasi (*Single-Owner Security*)
 - Menggunakan **WebAuthn Passkeys** (Windows Hello, Touch ID, Face ID, atau kunci keamanan perangkat) untuk akses masuk tanpa kata sandi.

@@ -762,3 +762,16 @@ snapshot JSON. Anggaran 1–31 Desember:
 - **Jangan menambahkan `+ 1` pada `period_end`.** Commit `2e305db` (2026-11-04) menambahkannya supaya tanggal akhir yang diketik ikut dihitung.
   Tujuan itu kini dipenuhi lewat isian "Hari terakhir"; menambahkannya lagi membuat belanja tanggal 1 terhitung di dua anggaran bulanan.
 - Anggaran lama yang `periodEnd`-nya diketik sebagai tanggal 30/31 kini berakhir sehari lebih awal dan perlu diperbaiki lewat "Ubah". Tidak ada migrasi data.
+
+## Ekspor dan snapshot memuat semua transaksi (2026-12-25)
+Bentuk data tidak berubah; jumlah barisnya kini lengkap. Sebelumnya ekspor Transaksi dan `activities` pada snapshot berhenti di 500 baris terbaru, dan `importBatches` di 50.
+
+- `listActivities(includeHistory, limit = null)`: tanpa `limit` berarti semua baris. Batas tetap 1..500 bila disebut.
+- `countActivities()`: jumlah seluruh transaksi termasuk yang dikoreksi dan dibatalkan, sama dengan jumlah baris ekspor.
+- `listImportBatches(limit = 50)`: `null` membaca semuanya. Kegagalan membaca riwayat impor kini menggagalkan snapshot, bukan menjadi daftar kosong.
+- `GET /api/exports/download?type=snapshot` mengirim JSON tanpa indentasi.
+- Berkas di atas 4,4 MB (batas respons Vercel 4,5 MB) tidak pernah dipotong, melainkan ditolak dengan `413`:
+
+```json
+{ "error": "Ekspor PDF berukuran 5,2 MB, melebihi batas unduhan 4,4 MB. Tidak ada berkas yang dibuat supaya datanya tidak terpotong." }
+```

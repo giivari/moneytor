@@ -4,6 +4,7 @@ import { ArrowLeft, Database, DownloadSimple, FileCsv, FilePdf, FileXls } from "
 import { AppLink as Link } from "@/components/shared/layout/app-link";
 import { SectionHeading } from "../shared/ui/section-heading";
 import type { ExportDatasetKind } from "@/lib/exports/service";
+import { useExportDownload } from "../shared/ui/export-download";
 
 const EXPORT_DATASETS: {
   kind: ExportDatasetKind;
@@ -46,23 +47,26 @@ export function DataToolsWorkspace({
 }: {
   counts: { assets: number; activities: number; holdings: number; providers: number };
 }) {
+  const { pending, error, download } = useExportDownload();
   return (
-    <div className="page import-page data-tools-page">
+    <div className="page import-page data-tools-page" aria-busy={pending}>
       <div>
         <Link className="settings-back" href="/settings">
           <ArrowLeft size={17} /> Settings
         </Link>
         <div className="page-heading finance-heading">
           <div>
-            <span className="eyebrow">E-STATEMENT, LAPORAN &amp; CADANGAN DATA</span>
+            <span className="eyebrow">E-STATEMENT &amp; LAPORAN</span>
             <h1>Ekspor Data Keuangan</h1>
             <p>
               Unduh laporan mutasi rekening dan posisi keuangan Anda dalam format <strong>PDF (e-Statement)</strong>,{" "}
-              <strong>Excel (.xlsx)</strong>, <strong>CSV (.csv)</strong>, atau arsip penuh <strong>JSON</strong>.
+              <strong>Excel (.xlsx)</strong>, <strong>CSV (.csv)</strong>, atau snapshot <strong>JSON</strong>.
             </p>
           </div>
         </div>
       </div>
+
+      {error && <p className="finance-error" role="alert">{error}</p>}
 
       <section className="surface import-section">
         <SectionHeading title="Laporan & Mutasi per Modul" eyebrow="PILIH FORMAT UNDUHAN (PDF / XLSX / CSV)" />
@@ -97,6 +101,7 @@ export function DataToolsWorkspace({
                 <a
                   href={`/api/exports/download?type=${item.kind}&format=pdf`}
                   download
+                  onClick={download}
                   className="export-format-button"
                   data-format="pdf"
                 >
@@ -106,6 +111,7 @@ export function DataToolsWorkspace({
                 <a
                   href={`/api/exports/download?type=${item.kind}&format=xlsx`}
                   download
+                  onClick={download}
                   className="export-format-button"
                   data-format="xlsx"
                 >
@@ -115,6 +121,7 @@ export function DataToolsWorkspace({
                 <a
                   href={`/api/exports/download?type=${item.kind}&format=csv`}
                   download
+                  onClick={download}
                   className="export-format-button"
                   data-format="csv"
                 >
@@ -128,19 +135,20 @@ export function DataToolsWorkspace({
       </section>
 
       <section className="surface import-section">
-        <SectionHeading title="Cadangan Penuh Sistem (Full Snapshot JSON)" eyebrow="ARSIP PORTABEL" />
+        <SectionHeading title="Snapshot JSON" />
         <div className="export-snapshot-banner">
           <div className="export-snapshot-copy">
             <strong>
-              <Database size={18} weight="duotone" aria-hidden="true" /> Snapshot Lengkap Moneytor (
+              <Database size={18} weight="duotone" aria-hidden="true" /> Snapshot data Moneytor (
               <code>moneytor.export.v1</code>)
             </strong>
             <p className="finance-hint">
-              Berisi seluruh katalog, akun aset, transaksi ledger, posisi investasi, riwayat harga, perencanaan, dan
-              jejak batch impor dalam satu file JSON terstruktur (tanpa menyertakan data rahasia sesi atau passkey).
+              Berisi katalog, akun, semua transaksi, investasi beserta riwayat harga, rencana, dan daftar impor. Belum
+              berisi aturan otomatisasi, pengaturan sumber email, dan jadwal cicilan, jadi jangan dijadikan satu-satunya
+              cadangan.
             </p>
           </div>
-          <a href="/api/exports/download?type=snapshot" download className="button-primary export-snapshot-button">
+          <a href="/api/exports/download?type=snapshot" download onClick={download} className="button-primary export-snapshot-button">
             <DownloadSimple size={16} weight="bold" /> Unduh Snapshot JSON
           </a>
         </div>

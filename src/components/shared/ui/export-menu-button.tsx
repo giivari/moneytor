@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { CaretDown, DownloadSimple, FileCsv, FilePdf, FileXls } from "@phosphor-icons/react";
 import type { ExportDatasetKind } from "@/lib/exports/service";
+import { useExportDownload } from "./export-download";
 
 export function ExportMenuButton({
   dataset,
@@ -14,11 +15,12 @@ export function ExportMenuButton({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const { pending, error, download } = useExportDownload();
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    function handleOutsideClick(event: MouseEvent) {
+    function handleOutsideClick(event: globalThis.MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false);
       }
@@ -36,12 +38,13 @@ export function ExportMenuButton({
     };
   }, [open]);
 
-  function closeMenu() {
+  function choose(event: MouseEvent<HTMLAnchorElement>) {
     setOpen(false);
+    void download(event);
   }
 
   return (
-    <div ref={containerRef} className={`export-dropdown${className ? ` ${className}` : ""}`} data-open={open}>
+    <div ref={containerRef} className={`export-dropdown${className ? ` ${className}` : ""}`} data-open={open} aria-busy={pending}>
       <button
         type="button"
         className="export-trigger-button"
@@ -54,6 +57,7 @@ export function ExportMenuButton({
         <span>{label}</span>
         <CaretDown size={12} weight="bold" className="export-trigger-caret" aria-hidden="true" />
       </button>
+      {error && !open && <p className="export-error finance-error" role="alert">{error}</p>}
       {open && (
         <div className="export-dropdown-menu" role="menu">
           <a
@@ -61,7 +65,7 @@ export function ExportMenuButton({
             download
             className="export-dropdown-item"
             role="menuitem"
-            onClick={closeMenu}
+            onClick={choose}
           >
             <span className="export-dropdown-badge" data-format="pdf">
               <FilePdf size={16} weight="duotone" aria-hidden="true" />
@@ -77,7 +81,7 @@ export function ExportMenuButton({
             download
             className="export-dropdown-item"
             role="menuitem"
-            onClick={closeMenu}
+            onClick={choose}
           >
             <span className="export-dropdown-badge" data-format="xlsx">
               <FileXls size={16} weight="duotone" aria-hidden="true" />
@@ -93,7 +97,7 @@ export function ExportMenuButton({
             download
             className="export-dropdown-item"
             role="menuitem"
-            onClick={closeMenu}
+            onClick={choose}
           >
             <span className="export-dropdown-badge" data-format="csv">
               <FileCsv size={16} weight="duotone" aria-hidden="true" />

@@ -379,10 +379,10 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         targetSelector: ".export-datasets-grid",
       },
       {
-        badge: "Cadangan Penuh",
-        title: "Unduh Snapshot JSON Lengkap",
+        badge: "Snapshot JSON",
+        title: "Unduh Snapshot JSON",
         description:
-          "Gunakan kartu cadangan di bagian bawah untuk menyimpan salinan penuh seluruh data keuangan Anda dalam format Snapshot JSON yang tervalidasi integritasnya.",
+          "Kartu di bagian bawah mengunduh transaksi, akun, investasi, dan rencana Anda. Aturan otomatisasi, sumber email, dan jadwal cicilan belum ikut.",
         targetSelector: ".import-section:nth-of-type(2), .data-tools-page",
       },
     ],

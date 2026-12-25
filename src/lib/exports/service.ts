@@ -578,7 +578,7 @@ export async function exportFullSnapshotJson(): Promise<{ fileName: string; payl
     // Backup keeps the complete append-only price history; screens only need current quotes.
     investmentSnapshot(undefined, { priceHistory: true }),
     listPlanning(),
-    listImportBatches().catch(() => []),
+    listImportBatches(null),
   ]);
 
   return {

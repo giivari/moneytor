@@ -21,7 +21,8 @@ Panduan operasional ringkas untuk menjaga keamanan, stabilitas, dan kemudahan up
 ## 3. Rutin Bulanan
 - **Keamanan dependensi:** jalankan `npm audit` dan tindak lanjuti kerentanan berstatus `high` atau `critical`.
 - **Pantau cron harga pasar:** cek log fungsi `/api/cron/refresh-prices` di Vercel (`updated`, `skipped`, `failed`) untuk memastikan kuotasi `reksadana`, `yahoo`, `gold`, atau penyedia lain tidak terblokir.
-- **Backup data berkala:** unduh ekspor **Snapshot JSON** (`moneytor.export.v1`) dari `/settings/data` dan simpan di penyimpanan pribadi yang aman.
+- **Cadangan utama adalah branch Neon, bukan JSON.** Buat branch cadangan dari produksi secara berkala dan sebelum setiap migrasi (lihat [DEPLOY.md](DEPLOY.md)). Hanya cadangan ini yang memuat seluruh database.
+- **Snapshot JSON (`moneytor.export.v1`) hanya salinan tambahan.** Unduhan dari `/settings/data` berisi semua transaksi, akun, investasi, dan rencana, tetapi belum memuat aturan otomatisasi, sumber email, dan jadwal cicilan lengkap (daftar tabel: T10 di [UI-REDESIGN-AUDIT.md](UI-REDESIGN-AUDIT.md)). Aplikasi juga belum punya cara memulihkan data dari berkas ini. Berkas yang diunduh sebelum 25 Desember 2026 berhenti di 500 transaksi terbaru; unduh ulang.
 - **Cek kesiapan & drill backup:** jalankan pemeriksaan ops lokal bila perlu:
   ```bash
   npm run ops:check   # verifikasi env & kesiapan produksi

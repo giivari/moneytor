@@ -22,6 +22,7 @@ export const databaseSuites = [
   { name: "catalog-readonly", confirm: "MONEYTOR_RECONCILE_DB_TEST", database: RECONCILE, port: "55434" },
   { name: "credit-installment", confirm: "MONEYTOR_CREDIT_DB_TEST", database: CREDIT, port: "55434" },
   { name: "debt-activities", confirm: "MONEYTOR_CREDIT_DB_TEST", database: CREDIT, port: "55434" },
+  { name: "export", confirm: "MONEYTOR_EXPORT_DB_TEST", database: SHARED, port: "55433" },
   { name: "finance", confirm: "MONEYTOR_P3_DB_TEST", database: SHARED, port: "55433" },
   { name: "import", confirm: "MONEYTOR_P4_DB_TEST", database: SHARED, port: "55433" },
   { name: "income-event", confirm: "MONEYTOR_EVENT_DB_TEST", database: SHARED, port: "55433" },

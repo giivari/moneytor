@@ -194,3 +194,36 @@ test("export summary labels the unrealized result in Indonesian", async () => {
   assert.match(source, /Laba\/rugi belum terealisasi\$\{investmentSuffix\}/);
   assert.doesNotMatch(source, /Unrealized/);
 });
+
+test("exports over the Vercel response limit fail with a clear message instead of being cut", async () => {
+  const { assertExportSize, ExportTooLargeError, MAX_EXPORT_BYTES } = await import("../src/lib/exports/size-limit.ts");
+  assert.ok(MAX_EXPORT_BYTES < 4_500_000);
+  assertExportSize("x".repeat(MAX_EXPORT_BYTES), "Ekspor CSV");
+  assert.throws(() => assertExportSize("x".repeat(MAX_EXPORT_BYTES + 1), "Ekspor CSV"), ExportTooLargeError);
+  assert.throws(() => assertExportSize(Buffer.alloc(5_200_000), "Ekspor PDF"), /Ekspor PDF berukuran 5,2 MB.*Tidak ada berkas yang dibuat/);
+  assert.throws(() => assertExportSize("é".repeat(MAX_EXPORT_BYTES / 2 + 1), "Snapshot JSON"), ExportTooLargeError, "dihitung dalam byte, bukan huruf");
+});
+
+test("the download button shows the server's reason when an export fails", async (t) => {
+  const { fetchExportFile } = await import("../src/components/shared/ui/export-download.ts");
+  const answer = (response) => t.mock.method(globalThis, "fetch", async () => response());
+  answer(() => new Response("isi", { headers: { "Content-Disposition": 'attachment; filename="moneytor-uji.csv"' } }));
+  const file = await fetchExportFile("/api/exports/download");
+  assert.equal(file.fileName, "moneytor-uji.csv"); assert.equal(await file.blob.text(), "isi");
+  answer(() => Response.json({ error: "Ekspor PDF berukuran 5,2 MB." }, { status: 413 }));
+  await assert.rejects(fetchExportFile("/x"), /5,2 MB/);
+  answer(() => new Response("<html>Gateway Timeout</html>", { status: 504 }));
+  await assert.rejects(fetchExportFile("/x"), /tidak ada berkas yang diunduh/);
+  answer(() => { throw new TypeError("fetch failed"); });
+  await assert.rejects(fetchExportFile("/x"), /koneksi terputus/);
+});
+
+test("exports never fall back to a silent row limit, and nothing calls the snapshot a full backup", () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  const service = read("src/lib/exports/service.ts");
+  assert.match(service, /listActivities\(true\)/); assert.match(service, /listImportBatches\(null\)/); assert.doesNotMatch(service, /\.catch\(\(\) => \[\]\)/);
+  assert.match(read("src/lib/finance/service.ts"), /limit: number \| null = null/);
+  assert.match(read("src/app/settings/data/page.tsx"), /countActivities\(\)/);
+  for (const file of ["src/components/settings/data-tools-workspace.tsx", "src/components/onboarding/tours.ts", "src/app/api/exports/[operation]/route.ts", "src/app/settings/page.tsx", "README.md", "docs/MAINTENANCE.md"])
+    assert.doesNotMatch(read(file), /cadangan penuh|snapshot (?:lengkap|penuh)|salinan penuh|arsip penuh|full snapshot/i, file);
+});

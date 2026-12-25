@@ -27,7 +27,7 @@ export default async function SettingsPage() {
           const Icon = catalogIcons[index];
           return <SettingsRow key={item.slug} href={`/settings/catalogs/${item.slug}`} title={item.title} detail={item.summary} tone={item.tone} icon={<Icon size={20} />} />;
         })}
-          <SettingsRow href="/settings/data" title="Ekspor & cadangan data" detail="Unduh e-Statement PDF, Excel (.xlsx), CSV & snapshot JSON" tone="blue" icon={<Database size={20} />} />
+          <SettingsRow href="/settings/data" title="Ekspor data" detail="Unduh e-Statement PDF, Excel (.xlsx), CSV & snapshot JSON" tone="blue" icon={<Database size={20} />} />
         </div>
       </section>
       <section className="settings-nav-section" aria-labelledby="settings-security-title"><h2 id="settings-security-title">Keamanan</h2>

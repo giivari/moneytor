@@ -390,7 +390,26 @@ Temuan ini **tidak akan diubah diam-diam** saat redesign.
 | T6 | Kata "Dana" pada nama akun menghasilkan logo DANA | Deposito "Dana Darurat" tampil sebagai DANA | `domain/provider-marks.ts` | Berada di `src/lib/domain/`, perlu izin khusus |
 | T7 | Pencocokan digit akhir rekening tidak memeriksa banknya | Draft BNI bisa dicocokkan ke rekening bank lain yang digit akhirnya sama. Akun yang terisi tetap terlihat dan bisa diubah sebelum dicatat | `sync/service.ts` (`resolveSuggestedAssetId`) | **Aturan:** pencocokan harus memeriksa bank/penyedianya juga. Tetap dipakai apa adanya di T1 |
 | T8 | Pencarian di bar atas hanya memeriksa 50 transaksi terbaru | Dengan lebih dari 500 transaksi, transaksi lama dilaporkan "tidak ditemukan" padahal ada | `global-search.tsx`, `api/finance/activities` | Butuh pencarian di server, sebagai tugas terpisah. Sementara itu tampilkan batasnya di hasil pencarian |
-| T9 | Ekspor Transaksi (PDF, XLSX, CSV) dan cadangan JSON berhenti di 500 transaksi terbaru, termasuk yang dibatalkan | **Data tidak lengkap tanpa pemberitahuan**; total di ekspor ikut kurang, dan jumlah di Setelan → Data berhenti di 500 | `listActivities(true)` memakai batas bawaan 500: `exports/service.ts` (dua tempat), `settings/data/page.tsx` | Baca semua baris dengan batas `null` yang sudah didukung, ditambah tes dengan lebih dari 500 transaksi. Selesaikan sebelum T4, karena T4 bergantung pada ekspor server |
+| T9 | **Selesai 25 Des 2026.** Ekspor Transaksi (PDF, XLSX, CSV) dan cadangan JSON berhenti di 500 transaksi terbaru, termasuk yang dibatalkan | **Data tidak lengkap tanpa pemberitahuan**; total di ekspor ikut kurang, dan jumlah di Setelan → Data berhenti di 500 | `listActivities(true)` memakai batas bawaan 500: `exports/service.ts` (dua tempat), `settings/data/page.tsx` | Baca semua baris dengan batas `null` yang sudah didukung, ditambah tes dengan lebih dari 500 transaksi. Selesaikan sebelum T4, karena T4 bergantung pada ekspor server |
+| T10 | Snapshot JSON belum memuat semua tabel | Tidak bisa dipakai sebagai satu-satunya cadangan: aturan otomatisasi, sumber email, dan jadwal cicilan hilang bila database dipulihkan darinya | `exports/service.ts` (`exportFullSnapshotJson`) | Belum dikerjakan; daftar tabelnya di bawah. Sampai selesai, UI dan dokumen tidak menyebutnya "cadangan penuh" |
+
+### T10: tabel yang belum ikut di snapshot JSON
+Dibandingkan dengan semua tabel pada migrasi 001–030.
+
+| Bagian | Belum ikut |
+|---|---|
+| Otomatisasi | `automation_categories`, `automation_rules`, `automation_rule_versions`, `automation_active_periods`, `automation_conditions`, `automation_actions`, `automation_action_charges`, `automation_instances`, `automation_instance_revisions`, `automation_action_results`, `automation_activity_reviews`, `automation_source_receipts`, `automation_allocation_assessments`, `automation_allocation_adjustments`, `automation_allocation_audit`, `automation_rule_mutations` |
+| Transaksi berulang (lama) | `recurring_transaction_rules`, `recurring_rule_charges`, `recurring_transaction_occurrences`, `recurring_occurrence_charges`, `recurring_mutation_requests` |
+| Aturan pemasukan (lama) | `income_automation_sources`, `income_event_rules`, `income_event_rule_versions`, `income_event_active_periods`, `income_event_instances`, `income_event_instance_revisions`, `income_event_rule_mutations` |
+| Sinkronisasi email | `sync_source_mappings`, `sync_drafts` |
+| Akun dan buku besar | `ledger_movements`, `asset_opening_corrections` (riwayatnya), `asset_class_changes` |
+| Investasi | `investment_pending_orders`, `investment_opening_corrections` (riwayatnya) |
+| Lainnya | `planning_labels`, `import_batch_rows`, `home_layout_preferences`, `activity_audit_logs`, `security_events` |
+| Kunci permintaan (idempotensi) | `finance_operations`, `split_bill_operations`, `receivable_settlement_operations`, `asset_create_requests`, `investment_operations`, `planning_mutation_requests` |
+
+**Ikut sebagian:** `credit_installments` (hanya cicilan terjadwal mulai bulan lalu, ditambah ringkasan per transaksi), `asset_opening_states` (nominal akhir, tanpa tanggal berlaku), `investment_opening_positions` (hanya hasilnya di posisi), `planning_labels` (hanya nama pada tiap rencana).
+
+**Sengaja tidak ikut karena rahasia atau sementara:** `webauthn_credentials`, `owner_sessions`, `recovery_codes`, `recovery_grants`, `auth_challenges`, `auth_rate_limits`, `auth_rate_salts`, `app_owner_state`.
 
 Selain itu, panel transaksi menulis "Kategori: Pengeluaran" saat kategori kosong. Itu tampilan saja dan akan diperbaiki di Tahap 3.
 

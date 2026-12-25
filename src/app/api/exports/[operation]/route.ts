@@ -11,10 +11,12 @@ import {
   type ExportDatasetKind,
   type ExportFileFormat,
 } from "@/lib/exports/service";
+import { assertExportSize, ExportTooLargeError } from "@/lib/exports/size-limit";
 import { recordAuditLog } from "@/lib/audit/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const noStoreHeaders = { "Cache-Control": "no-store" };
 const validKinds = new Set<ExportDatasetKind>(["transactions", "assets", "investments", "planning"]);
@@ -38,14 +40,16 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     if (kindParam === "snapshot") {
       const snapshot = await exportFullSnapshotJson();
+      const body = JSON.stringify(snapshot.payload);
+      assertExportSize(body, "Snapshot JSON");
       await recordAuditLog({
         domain: "export",
         action: "export_download",
         entityType: "snapshot",
-        summary: "Mengunduh snapshot penuh data (JSON)",
+        summary: "Mengunduh snapshot data (JSON)",
         metadata: { type: "snapshot", format: "json" },
       });
-      return new NextResponse(JSON.stringify(snapshot.payload, null, 2), {
+      return new NextResponse(body, {
         status: 200,
         headers: {
           "Cache-Control": "no-store",
@@ -61,6 +65,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       ? (formatParam as ExportFileFormat)
       : "csv";
     const exported = await exportDatasetFile(kindParam as ExportDatasetKind, fileFormat);
+    assertExportSize(exported.body, `Ekspor ${fileFormat.toUpperCase()}`);
     await recordAuditLog({
       domain: "export",
       action: "export_download",
@@ -78,6 +83,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       },
     });
   } catch (error) {
+    if (error instanceof ExportTooLargeError) return json({ error: error.message }, 413);
     return json({ error: publicMessage(error, "Gagal mengekspor data.") }, 500);
   }
 }
