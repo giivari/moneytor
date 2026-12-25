@@ -2,6 +2,7 @@ import { ImportWorkspace } from "@/components/import-workspace";
 import { listImportBatches } from "@/lib/imports/service";
 import { listAssets } from "@/lib/repositories/assets";
 import { listCatalog } from "@/lib/repositories/catalogs";
+import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,6 @@ export default async function TransactionsImportsPage() {
     listCatalog("transactionCategories", false),
     listImportBatches(),
   ]);
-  return <ImportWorkspace assets={assets} categories={categories} initialBatches={batches} />;
+  return <><PageReady /><ImportWorkspace assets={assets} categories={categories} initialBatches={batches} /></>;
 }
 

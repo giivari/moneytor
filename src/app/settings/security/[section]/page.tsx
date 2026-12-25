@@ -3,6 +3,7 @@ import { requireOwnerSession } from "@/lib/auth/session";
 import { securityOverview } from "@/lib/auth/service";
 import { SecurityPanel } from "@/components/auth/security-panel";
 import { SettingsDetailHeader } from "@/components/settings/settings-detail-header";
+import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
 const details = {
@@ -17,7 +18,7 @@ export default async function SecurityDetailPage({ params }: { params: Promise<{
   if (!(section in details)) notFound();
   const detail = details[section as keyof typeof details];
   const overview = await securityOverview(session);
-  return <div className="page settings-page settings-detail-page">
+  return <div className="page settings-page settings-detail-page"><PageReady />
     <SettingsDetailHeader title={detail.title} description={detail.description} />
     <SecurityPanel initial={overview} section={section as keyof typeof details} />
   </div>;

@@ -10,6 +10,7 @@ import { BrandIdentity } from "./brand-identity";
 import { FeatureOnboarding } from "../../feature-onboarding";
 import { GlobalSearch } from "./global-search";
 import { PrivacyAmountToggle } from "./privacy-toggle";
+import { PrivacyCover } from "./route-loading";
 import { ThemeToggle } from "./theme-toggle";
 import { QuickAdd } from "@/components/shared/layout/quick-add";
 import { LoadingIndicator } from "../ui/loading-indicator";
@@ -206,6 +207,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
     <main id="main-content" className="main-content" aria-busy={refreshing || navigating}>
       {children}
+      <PrivacyCover pathname={pathname} />
     </main>
 
     <InspectorPanel />

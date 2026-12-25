@@ -4,6 +4,7 @@ import { countActivities } from "@/lib/finance/service";
 import { investmentSnapshot } from "@/lib/investments/read";
 import { listAssets } from "@/lib/repositories/assets";
 import { listCatalog } from "@/lib/repositories/catalogs";
+import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +17,17 @@ export default async function SettingsDataPage() {
     listCatalog("providers", true),
   ]);
   return (
-    <DataToolsWorkspace
-      counts={{
-        assets: assets.length,
-        activities,
-        holdings: investments.holdings.length,
-        providers: providers.length,
-      }}
-    />
+    <>
+      <PageReady />
+      <DataToolsWorkspace
+        counts={{
+          assets: assets.length,
+          activities,
+          holdings: investments.holdings.length,
+          providers: providers.length,
+        }}
+      />
+    </>
   );
 }
 

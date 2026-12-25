@@ -27,7 +27,7 @@ Panduan cepat lokasi file per fitur tanpa detail fungsi/nomor baris agar tahan l
 
 ## 2. Peta Shared & Primitives
 
-- **Layout & Navigasi:** `src/app/layout.tsx`, `src/components/shared/layout/*` (`app-shell`, `app-link`, `navigation`, `draft-count`, `page-tabs`, `excel-status-bar`, `global-search`, `use-activity-search`, `theme-toggle`, `privacy-toggle`, `brand-identity`, `quick-add`, `route-loading`), `src/components/onboarding/*` (`feature-onboarding`, `geometry`, `storage`, `tours`).
+- **Layout & Navigasi:** `src/app/layout.tsx`, `src/components/shared/layout/*` (`app-shell`, `app-link`, `navigation`, `draft-count`, `page-tabs`, `excel-status-bar`, `global-search`, `use-activity-search`, `theme-toggle`, `privacy-toggle`, `privacy-mask`, `page-ready`, `brand-identity`, `quick-add`, `route-loading`), `src/components/onboarding/*` (`feature-onboarding`, `geometry`, `storage`, `tours`).
 - **Tes UI & Onboarding:** lihat `package.json` (`test:ui`), termasuk `onboarding-ui.test.mjs`.
 - **List & Data Presentation:** `src/components/shared/list/*` (`financial-data-table`, `compact-financial-row`, `money-movement-row`, `list-{content,filter-control,sort-control,toolbar}`, `use-{list-request,list-sort,search-location,mobile-viewport,progressive-list}`).
 - **Primitif UI & Form Bersama:** `src/components/shared/ui/*` (`ui`, `modal-dialog`, `inspector`, `inspector-facts`, `entity-details`, `financial-amount`, `section-heading`, `loading-indicator`, `lifecycle-confirmation`, `optional-charges-editor`, `optional-form-section`, `finance-feedback`, `finance-form-hooks`, `inline-catalog-select`, `export-menu-button`, `provider-brand-mark`, `busy-label`, `responsive-{disclosure,label}`, `compact-{choice,form-section}`).

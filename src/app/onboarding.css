@@ -5,6 +5,19 @@ html[data-privacy="hidden"] .financial-amount wbr {
   display: none;
 }
 
+/* Mode privasi: isi halaman tetap menempati ruangnya (tinggi tidak berubah), tetapi tidak digambar sampai disamarkan. */
+.privacy-cover { display: none; }
+html[data-privacy-cover] .main-content { position: relative; }
+html[data-privacy-cover] .main-content > :not(.route-loading) { visibility: hidden; }
+html[data-privacy-cover="slow"] .main-content > .privacy-cover {
+  display: block;
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  overflow: hidden;
+}
+html[data-privacy-cover="slow"] .main-content > .page.route-loading ~ .privacy-cover { display: none; }
+
 html[data-privacy="hidden"] .financial-value,
 html[data-privacy="hidden"] .financial-amount {
   letter-spacing: 0.02em;

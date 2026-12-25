@@ -4,6 +4,7 @@ import { requireOwnerSession } from "@/lib/auth/session";
 import { securityOverview } from "@/lib/auth/service";
 import { catalogSections } from "@/lib/settings/catalog-sections";
 import { SettingsLinkStatus } from "@/components/settings/settings-link-status";
+import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
 const catalogIcons = [ListBullets, Receipt, Wallet, SquaresFour, Buildings, CreditCard, ChartLineUp];
@@ -18,7 +19,7 @@ function SettingsRow({ href, title, detail, icon, tone }: { href: string; title:
 export default async function SettingsPage() {
   const session = await requireOwnerSession();
   const security = await securityOverview(session);
-  return <div className="page settings-page settings-overview-page">
+  return <div className="page settings-page settings-overview-page"><PageReady />
     <header className="page-heading settings-heading"><div><h1>Setelan</h1><p>Pilihan keuangan & keamanan.</p></div></header>
     <div className="settings-overview-grid">
       <section className="settings-nav-section" aria-labelledby="settings-finance-title"><h2 id="settings-finance-title">Keuangan</h2>

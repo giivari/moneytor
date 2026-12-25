@@ -4,6 +4,7 @@ import { analyticsFilters } from "@/lib/analytics/filters";
 import type { AnalyticsReport } from "@/lib/analytics/types";
 import { InsightsWorkspace } from "@/components/insights/insights-workspace";
 import "./insights.css";
+import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function InsightsPage({ searchParams }: {
     try { initial = await readAnalytics(filters); }
     catch { error = "Laporan belum dapat dimuat. Periksa filter atau coba lagi."; }
   }
-  return <div className="page insights-page">
+  return <div className="page insights-page"><PageReady />
     <InsightsWorkspace key={params.toString()} initial={initial} initialQuery={params.toString()} initialError={error} currencies={currencies} />
   </div>;
 }

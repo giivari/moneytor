@@ -9,6 +9,7 @@ import { readGeneralAutomation } from "@/lib/automation/composable-service";
 import { listImportBatches } from "@/lib/imports/service";
 import { listAssets } from "@/lib/repositories/assets";
 import { listCatalog } from "@/lib/repositories/catalogs";
+import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -30,13 +31,16 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     detailId && UUID.test(detailId) ? listActivities(false, 1, {}, { id: detailId }) : [],
   ]);
   return (
-    <TransactionsView
-      activities={activities}
-      detail={detailId ? { id: detailId, item: detail[0] ?? null } : null}
-      monthly={monthly}
-      totals={totals}
-      automation={{ schedules, income, general }}
-      imports={{ assets, categories, initialBatches: batches }}
-    />
+    <>
+      <PageReady />
+      <TransactionsView
+        activities={activities}
+        detail={detailId ? { id: detailId, item: detail[0] ?? null } : null}
+        monthly={monthly}
+        totals={totals}
+        automation={{ schedules, income, general }}
+        imports={{ assets, categories, initialBatches: batches }}
+      />
+    </>
   );
 }

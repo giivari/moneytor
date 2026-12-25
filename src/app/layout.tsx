@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { AppShell } from "@/components/shared/layout/app-shell";
+import { PRIVACY_SCRIPT } from "@/components/shared/layout/privacy-mask";
 import { FinanceFeedbackProvider } from "@/components/shared/ui/finance-feedback";
 import { currentOwnerSession } from "@/lib/auth/session";
 import { readPendingSyncSummary } from "@/lib/sync/service";
@@ -63,5 +64,5 @@ async function pendingDraftCount(): Promise<number> {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await cookies(); // di luar try di atas, supaya Next tetap tahu halaman ini bergantung pada sesi
   const draftCount = pendingDraftCount();
-  return <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head><body suppressHydrationWarning><a className="skip-link" href="#main-content">Lewati ke konten</a><FinanceFeedbackProvider><AppShell draftCount={draftCount}>{children}</AppShell></FinanceFeedbackProvider></body></html>;
+  return <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${PRIVACY_SCRIPT}` }} /></head><body suppressHydrationWarning><a className="skip-link" href="#main-content">Lewati ke konten</a><FinanceFeedbackProvider><AppShell draftCount={draftCount}>{children}</AppShell></FinanceFeedbackProvider></body></html>;
 }

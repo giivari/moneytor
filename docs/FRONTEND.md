@@ -33,3 +33,14 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **"di halaman ini":** filter akun, urutan nominal, dan ekspor di Transaksi hanya berlaku pada baris yang dimuat sampai T3 dan T4 selesai. Jangan hapus keterangannya sebelum itu.
 - **Akun tidak dipilihkan:** formulir yang mencatat uang mulai dengan akun kosong bila akunnya belum pasti (draft T1, rekap dompet T13).
 - **Tur** hanya terbuka lewat tombol "?".
+
+## Mode privasi (T11)
+Kode: `shared/layout/privacy-mask.ts` (aturan), `privacy-toggle.tsx` (tombol), `page-ready.tsx` (tanda siap), `onboarding.css` (penutup).
+- **Urutan saat halaman dibuka:** skrip di `<head>` menutup area isi, React mengambil alih halaman, nominal disamarkan, lalu penutup dibuka dalam langkah yang sama. Menu dan bar atas tidak ditutup, jadi jangan menaruh nominal di sana.
+- **Setiap `page.tsx` baru wajib memuat `<PageReady />` sebagai elemen pertama** (dijaga `tests/privacy-mask.test.mjs`). Tanpa itu penutup baru terbuka setelah sekitar 3 detik, seperti pada halaman 404 bawaan.
+- **Jangan menambah `<Suspense>` berisi nominal di dalam halaman** tanpa menyesuaikan tanda siap: bagian yang menyusul akan disamarkan sebelum React selesai mencocokkannya.
+- **Penutup lebih dari 300 ms** menampilkan kerangka abu-abu. Isi tetap menempati ruangnya (`visibility: hidden`), jadi penutup sendiri tidak mengubah tinggi halaman.
+- **Yang disamarkan:** teks, `title`, `aria-label`, `aria-valuetext`, `aria-description`, `placeholder`, `alt`, `<title>` di SVG, pilihan dropdown, notifikasi, panel rincian, dan hasil pencarian. Sumbu grafik memakai `.insight-axis--value`/`--mask`. Nominal dikenali dari mata uangnya ("Rp" atau kode seperti "USD"), jadi selalu tulis nominal bersama mata uangnya dalam satu teks.
+- **Pengecualian, isian formulir:** nilai di dalam `input` dan `textarea` tidak disamarkan, termasuk biaya admin di Cocokkan saldo dan form koreksi. Isian yang disamarkan tidak bisa diperiksa sebelum disimpan. Jumlah unit investasi dan persentase juga tetap terlihat.
+- **Jika skrip lain gagal dimuat,** halaman tetap tertutup. **Jika JavaScript dimatikan,** pilihan di localStorage tidak bisa dibaca, jadi penutup tidak berjalan. Saat ini isi halaman memang tidak tampil tanpa JavaScript karena dikirim bertahap (hanya kerangka muat yang terlihat), tetapi itu perilaku Next.js, bukan jaminan mode privasi.
+- **Batas:** mode ini melindungi layar. Nominal asli tetap ada di data yang dikirim server ke browser.
