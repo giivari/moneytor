@@ -187,7 +187,7 @@ export function InvestmentHoldingsTab({
           <ChartLineUp size={26} />
           <h2>Belum ada posisi instrumen aktif</h2>
           <p>
-            Mulai dengan membuat portofolio dan instrumen di tab Platform &amp; Instrumen, lalu catat posisi awal atau transaksi pembelian.
+            Mulai dengan membuat portofolio dan instrumen di tampilan Portofolio &amp; instrumen, lalu catat posisi awal atau transaksi pembelian.
           </p>
         </section>
       ) : (

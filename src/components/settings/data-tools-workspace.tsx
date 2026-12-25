@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Database, DownloadSimple, FileCsv, FilePdf, FileXls } from "@phosphor-icons/react";
 import { AppLink as Link } from "@/components/shared/layout/app-link";
+import { FolderRow } from "@/components/shared/layout/folder-panel";
 import { SectionHeading } from "../shared/ui/section-heading";
 import type { ExportDatasetKind } from "@/lib/exports/service";
 import { useExportDownload } from "../shared/ui/export-download";
@@ -57,13 +58,14 @@ export function DataToolsWorkspace({
         <div className="page-heading finance-heading">
           <div>
             <span className="eyebrow">E-STATEMENT &amp; LAPORAN</span>
-            <h1>Ekspor Data Keuangan</h1>
+            <h1>Ekspor data</h1>
             <p>
               Unduh laporan transaksi dan posisi keuangan Anda dalam format <strong>PDF (e-Statement)</strong>,{" "}
               <strong>Excel (.xlsx)</strong>, <strong>CSV (.csv)</strong>, atau snapshot <strong>JSON</strong>.
             </p>
           </div>
         </div>
+        <FolderRow />
       </div>
 
       {error && <p className="finance-error" role="alert">{error}</p>}

@@ -2,6 +2,7 @@
 
 import { useEffect, useId } from "react";
 import { usePathname } from "next/navigation";
+import { FolderRow } from "./folder-panel";
 import { useFinanceFeedback } from "../ui/finance-feedback";
 
 export function RouteLoading() {
@@ -17,14 +18,15 @@ export function RouteLoading() {
     };
   }, [id, reportNavigation, reportRouteSkeleton]);
   return <div className="page route-loading" aria-busy="true" aria-label="Memuat halaman">
-    <LoadingBlocks pathname={pathname} />
+    <LoadingBlocks pathname={pathname} row />
   </div>;
 }
 
-function LoadingBlocks({ pathname }: { pathname: string }) {
+function LoadingBlocks({ pathname, row = false }: { pathname: string; /** Pilihan tampilan tetap bisa dipakai selama halaman dimuat. */ row?: boolean }) {
   const cards = pathname === "/" || pathname.startsWith("/assets/investments");
   return <>
     <div className="loading-skeleton loading-skeleton-heading" aria-hidden="true" />
+    {row && <FolderRow />}
     <div className={cards ? "loading-card-grid" : "loading-row-list"} aria-hidden="true">{[0, 1, 2].map((item) => <div className="loading-skeleton loading-content-placeholder" key={item}><span /><span /></div>)}</div>
   </>;
 }

@@ -6,6 +6,7 @@ import { readGeneralAutomation } from "@/lib/automation/composable-service";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Otomatisasi" };
 export default async function AutomationPage() {
   await reconcileAllAutomation();
   const [data,events,general] = await Promise.all([readAutomation([]),readIncomeEvents([]),readGeneralAutomation([])]);

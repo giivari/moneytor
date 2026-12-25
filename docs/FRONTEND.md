@@ -23,8 +23,8 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **Katalog** (`/settings/catalogs/[catalog]`): kategori dua tingkat (`parentId`) dengan `effectiveNature` dan `natureOverride` (ubah sifat lewat `POST /api/finance/category-nature`); entri bawaan terkunci (*Bawaan (Terkunci)*) hanya dapat dinonaktifkan/diaktifkan kembali.
 
 ## Navigasi dan nama (Tahap 2a)
-- **Satu nama per tempat:** Beranda, Transaksi, Draft, Aset, Kredit, Investasi, Rencana, Analitik, Setelan. Judul halaman sama dengan nama di rail. Tab Transaksi: Semua, Otomatisasi, Impor. Jangan memakai lagi "Buku Mutasi", "Perencanaan", atau "Settings"; dijaga `tests/sync-ui.test.mjs`.
-- **Halaman Draft** (`/transactions/sync`): judulnya mengikuti tab, yaitu Draft email, Cocokkan saldo, atau Sumber email. `PageTabs` menerima `heading` berupa fungsi untuk ini.
+- **Satu nama per tempat:** Beranda, Transaksi, Draft, Aset, Kredit, Investasi, Rencana, Analitik, Setelan. Judul halaman sama dengan nama di rail, atau dengan nama tampilannya bila tampilan itu punya halaman sendiri. Jangan memakai lagi "Buku Mutasi", "Perencanaan", atau "Settings"; dijaga `tests/sync-ui.test.mjs`.
+- **Data sinkronisasi** dipakai tiga halaman lewat `app/transactions/sync/sync-page.tsx`: Draft email (`/transactions/sync`), Cocokkan saldo (`/transactions/balance`), dan Sumber email (`/settings/sync`).
 - **Rail** selebar `--rail-width` (76 px) mulai 768 px. Label 12 px tanpa elipsis; jika nama baru lebih panjang dari "Transaksi", lebarkan rail, jangan mengecilkan huruf.
 - **Jumlah draft** dibaca di `layout.tsx` hanya bila ada sesi pemilik, lalu dialirkan lewat `DraftCount`. Di atas 99 tertulis "99+", sedangkan pembaca layar mendapat jumlah aslinya. Angkanya segar setelah `refresh()` atau halaman dimuat ulang.
 - **Bar atas:** pencarian di tengah jendela mulai 1024 px. Di ponsel tombolnya terlihat 30 px dengan area sentuh 44 px.
@@ -33,6 +33,14 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **"di halaman ini":** filter akun, urutan nominal, dan ekspor di Transaksi hanya berlaku pada baris yang dimuat sampai T3 dan T4 selesai. Jangan hapus keterangannya sebelum itu.
 - **Akun tidak dipilihkan:** formulir yang mencatat uang mulai dengan akun kosong bila akunnya belum pasti (draft T1, rekap dompet T13).
 - **Tur** hanya terbuka lewat tombol "?".
+
+## Panel folder dan tampilan (Tahap 2b-1)
+Daftar tampilan ada di `folders` pada `shared/layout/navigation.ts`; komponennya `folder-panel.tsx`, `page-views.tsx`, dan `folder-panel.css`.
+- **Tepat satu cara berpindah yang terlihat.** Mulai 1280 px: panel 200 px. Di bawah 1280 px, atau bila panel dilipat: baris geser di bawah judul. Beranda dan Analitik tidak punya keduanya.
+- **Dilipat pemilik** (tombol « dan ») disimpan di browser dan diterapkan dari `<head>`. **Dilipat otomatis** saat panel detail terbuka di 1280–1439 px tidak menyentuh pilihan itu, dan panel kembali saat detail ditutup.
+- **Tampilan baru:** tambahkan ke `folders` (alamat, label, judul tab yang unik). Halaman sendiri perlu `metadata.title` dan `<FolderRow />` di bawah judulnya. Tampilan `?view=` memakai `PageViews` dan `folderMetadata`; urutan `panels` harus sama dengan `folders`. Dijaga `tests/folder-navigation.test.mjs`.
+- **`?view=`** hanya mengganti alamat dengan `history.pushState`: tanpa permintaan ke server, dan isian tetap ada. Nilai yang tidak dikenal membuka tampilan pertama. Pindah ke halaman lain (misalnya Draft email ke Impor) membuang isian yang belum disimpan.
+- **Penanda di rail:** Draft hanya untuk `/transactions/sync`; Cocokkan saldo menandai Transaksi, Sumber email menandai Setelan.
 
 ## Mode privasi (T11)
 Kode: `shared/layout/privacy-mask.ts` (aturan), `privacy-toggle.tsx` (tombol), `page-ready.tsx` (tanda siap), `onboarding.css` (penutup).

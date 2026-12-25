@@ -34,14 +34,14 @@ import { AutomationRulesSection } from "./automation-rules-section";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { AppLink } from "../shared/layout/app-link";
 import { PageHeading } from "../shared/ui/ui";
-import { TransactionsTabs } from "../transactions-tabs";
+import { FolderRow } from "../shared/layout/folder-panel";
 
 const labels: Record<string, string> = { active: "Aktif", paused: "Dijeda", archived: "Diarsipkan", upcoming: "Akan datang", due: "Jatuh tempo",
   pending_confirmation: "Perlu konfirmasi", awaiting_confirmation: "Perlu konfirmasi", failed: "Perlu diperiksa", review_required: "Tinjau sumber",
   posted: "Tercatat", skipped: "Dilewati", voided: "Dibatalkan", superseded: "Diganti", income: "Pemasukan", expense: "Pengeluaran", transfer: "Transfer" };
 function date(value: string) { return new Date(value).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) + " WIB"; }
 type Confirmation = { action: string; id: string; name: string };
-export function AutomationWorkspace({ schedules, income, general, embedded = false }: { schedules: AutomationView; income: IncomeEventView; general: GeneralView; embedded?: boolean }) {
+export function AutomationWorkspace({ schedules, income, general }: { schedules: AutomationView; income: IncomeEventView; general: GeneralView }) {
   const { rules, instances } = unifyAutomation(schedules, income, general);
   const [view, setView] = useState<"attention" | "upcoming" | "history">("attention");
   const [source, setSource] = useState("");
@@ -130,15 +130,12 @@ export function AutomationWorkspace({ schedules, income, general, embedded = fal
       + Tambah Otomatisasi
     </button>
   );
-  return <div className={embedded ? "automation-page" : "page automation-page"}>
-    {!embedded && (
+  return <div className="page automation-page">
       <header className="page-header">
         <PageHeading
-          title="Transaksi"
+          title="Otomatisasi"
           summary={
             <>
-              <span>Otomatisasi</span>
-              <span aria-hidden="true">|</span>
               <span>
                 Aturan aktif: <strong>{rules.filter((item) => item.status === "active").length}</strong>
               </span>
@@ -150,9 +147,8 @@ export function AutomationWorkspace({ schedules, income, general, embedded = fal
           }
           actions={createButton}
         />
-        <TransactionsTabs active="automation" />
+        <FolderRow />
       </header>
-    )}
     {!general.ready && <p className="finance-hint">Pembuatan aturan umum menunggu aktivasi lokal. Aturan yang sudah ada tetap dapat dikelola.</p>}
     <ResponsiveDisclosure label="Filter otomatisasi" desktopExpanded className="list-filter-disclosure"
       summary={[source === "time" ? "Waktu tertentu" : source ? "Transaksi terjadi" : "", general.categories.find(item=>item.id===category)?.name].filter(Boolean).join(" · ") || "Semua pemicu & kategori"}>
@@ -184,7 +180,7 @@ export function AutomationWorkspace({ schedules, income, general, embedded = fal
       </div>}
       <details className="context-help"><summary>Tentang otomatisasi</summary><p className="supporting-prose supporting-prose--section">Aturan menghubungkan pemicu, kondisi, dan tindakan. Jadwal diproses ketika moneytor dibuka. Tindakan dari transaksi selalu memerlukan konfirmasi. Koreksi dan pembatalan tetap menggunakan Transactions dan menyimpan riwayat.</p></details>
     </section>
-    <AutomationRulesSection archived={archived} onArchivedChange={(value) => { setArchived(value); setStatus(""); }} action={embedded ? createButton : undefined} utilities={<>      {!archived && <ListFilterControl value={status} onChange={setStatus} label="Status aturan" options={[{value:"",label:"Semua status"},{value:"active",label:"Aktif"},{value:"paused",label:"Dijeda"}]} />}
+    <AutomationRulesSection archived={archived} onArchivedChange={(value) => { setArchived(value); setStatus(""); }} utilities={<>      {!archived && <ListFilterControl value={status} onChange={setStatus} label="Status aturan" options={[{value:"",label:"Semua status"},{value:"active",label:"Aktif"},{value:"paused",label:"Dijeda"}]} />}
 <ListSortControl {...ruleSort} /></>}>
       {!visibleRules.length ? <p className="finance-empty-inline">Belum ada aturan pada filter ini.</p> : <div className="automation-rule-list">{visibleRules.map((rule) => <article className="surface automation-rule" key={rule.key}>
         <div className="automation-rule-heading"><div><h3>{rule.title}</h3><p>{rule.context}</p>{rule.categoryName && <p>{rule.categoryName}</p>}</div><span className={`automation-status ${rule.status}`}>{labels[rule.status]}</span></div>

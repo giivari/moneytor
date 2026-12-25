@@ -97,11 +97,11 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
       },
       {
         badge: "Inspektor & Ruang Kerja",
-        title: "Klik Baris untuk Rincian, Koreksi, Refund & Tab Lain",
+        title: "Klik Baris untuk Rincian, Koreksi, Refund & Tampilan Lain",
         description:
           "Klik baris transaksi mana pun untuk membuka bedah akuntansi, melihat cap waktu 'Dicatat pada', mengoreksi nominal, atau membatalkan (Void).",
         points: [
-          "Gunakan tab Otomatisasi dan Impor di bagian atas, serta menu Draft untuk transaksi dari email.",
+          "Pindah ke Draft email, Cocokkan saldo, Otomatisasi, atau Impor lewat pilihan tampilan Transaksi.",
           "Ledger bersifat append-only: koreksi atau void selalu membuat catatan pembalik yang diaudit.",
         ],
         targetSelector: "[data-tour='transactions-table'], .mutasi-workspace",
@@ -126,16 +126,50 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         targetSelector: ".sync-toolbar, .sync-workspace",
       },
       {
-        badge: "Cocokkan Saldo & Sumber Email",
-        title: "Cocokkan Uang Tunai & Pasang Skrip Gmail",
+        badge: "Tampilan Transaksi",
+        title: "Pindah ke Cocokkan Saldo, Otomatisasi, atau Impor",
         description:
-          "Gunakan tab di atas untuk berpindah ke Cocokkan saldo dan Sumber email.",
+          "Pilihan ini memuat semua tampilan di dalam Transaksi, dan setiap tampilan punya alamat sendiri.",
         points: [
-          "Tab Cocokkan saldo: hitung uang fisik di dompet, lalu catat selisihnya sekaligus sebagai pengeluaran harian atau penyesuaian.",
-          "Tab Sumber email: salin skrip Google Apps Script agar email transaksi baru tertarik tiap 10 menit dan petakan akhiran rekening Anda.",
+          "Email yang dibaca dan skrip Gmail diatur di Setelan → Sumber email.",
+        ],
+        targetSelector: "[data-tour='folder-nav']",
+      },
+    ],
+  },
+
+  "sync-balance": {
+    key: "sync-balance",
+    featureName: "Cocokkan Saldo",
+    steps: [
+      {
+        badge: "Cocokkan Saldo",
+        title: "Samakan Uang Tunai & Catat Biaya Admin",
+        description:
+          "Hitung uang yang sebenarnya ada, lalu catat selisihnya sekaligus sebagai pengeluaran harian atau penyesuaian.",
+        points: [
+          "Pilih akunnya dulu, lalu isi uang yang sebenarnya. Selisihnya dihitung otomatis.",
+          "Biaya admin yang sudah tercatat pada bulan itu tidak bisa dicatat lagi tanpa konfirmasi.",
+        ],
+        targetSelector: ".sync-recap-summary, .sync-page",
+      },
+    ],
+  },
+
+  "sync-sources": {
+    key: "sync-sources",
+    featureName: "Sumber Email",
+    steps: [
+      {
+        badge: "Sumber Email",
+        title: "Pasang Skrip Gmail & Petakan Rekening",
+        description:
+          "Salin skrip Google Apps Script agar email transaksi baru tertarik tiap 10 menit, lalu petakan akhiran rekening Anda.",
+        points: [
+          "Draft dari email ini muncul di Transaksi → Draft email.",
         ],
         tip: "Jangan lupa mengatur environment variable SYNC_INGEST_SECRET di Vercel dan Script Properties Apps Script agar sinkronisasi otomatis aktif.",
-        targetSelector: ".page-tabs, .sync-subtabs",
+        targetSelector: ".sync-page",
       },
     ],
   },
@@ -163,9 +197,9 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Klik 'Tambah Kredit / PayLater' untuk mencatat kartu baru beserta batas limit, tanggal cetak tagihan (cutoff), dan tanggal jatuh tempo.",
         points: [
           "Setiap kartu memiliki aksi 'Bayar tagihan' yang otomatis memakai akun kas sumber yang sesuai mata uangnya.",
-          "Tab Jadwal Cicilan & Piutang menampilkan rincian cicilan per bulan dan tombol Terima Pelunasan piutang.",
+          "Tampilan Cicilan dan Piutang memuat rincian cicilan per bulan dan tombol Terima Pelunasan piutang.",
         ],
-        targetSelector: ".credit-page .page-heading-actions, .credit-page .page-tabs",
+        targetSelector: ".credit-page .page-heading-actions, [data-tour='folder-nav']",
       },
     ],
   },
@@ -192,10 +226,10 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         description:
           "Klik baris rekening mana pun untuk membuka detail alur kasnya, mengubah informasi akun, mengoreksi saldo awal, atau mengunduh laporan Aset.",
         points: [
-          "Tab Rekonsiliasi & Bunga membantu mencatat estimasi bunga tabungan serta biaya administrasi bulanan.",
+          "Tampilan Bunga & biaya membantu mencatat estimasi bunga tabungan serta biaya administrasi bulanan.",
           "Gunakan menu Ekspor Aset untuk mengunduh posisi rekening ke PDF, Excel (.xlsx), atau CSV.",
         ],
-        targetSelector: ".finance-assets-page .page-tabs, .finance-assets-page .export-menu-trigger",
+        targetSelector: "[data-tour='folder-nav'], .finance-assets-page .export-menu-trigger",
       },
     ],
   },
@@ -303,7 +337,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         points: [
           "Gunakan menu Ekspor Rencana untuk mengunduh status anggaran, target, cadangan, dan kewajiban ke PDF, Excel, atau CSV.",
         ],
-        targetSelector: ".planning-page .page-tabs, .planning-sections, .planning-page .export-menu-trigger",
+        targetSelector: "[data-tour='folder-nav'], .planning-sections, .planning-page .export-menu-trigger",
       },
     ],
   },
@@ -464,6 +498,8 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
 export function resolveFeatureTour(pathname: string): FeatureTourDefinition | null {
   if (pathname === "/") return FEATURE_TOURS.home;
   if (pathname.startsWith("/transactions/sync")) return FEATURE_TOURS.sync;
+  if (pathname.startsWith("/transactions/balance")) return FEATURE_TOURS["sync-balance"];
+  if (pathname.startsWith("/settings/sync")) return FEATURE_TOURS["sync-sources"];
   if (pathname.startsWith("/transactions/imports")) return FEATURE_TOURS.imports;
   if (pathname.startsWith("/transactions/automation")) return FEATURE_TOURS.automation;
   if (pathname === "/transactions") return FEATURE_TOURS.transactions;

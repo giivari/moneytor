@@ -1,0 +1,72 @@
+/*
+ * Panel folder (>= 1280px) dan baris geser di bawah judul. Tepat satu yang terlihat:
+ * panel hanya bila layar lebar, tidak dilipat pemilik (html[data-folder-panel]), dan tidak dilipat otomatis oleh
+ * panel detail (data-folder="folded"). Selain itu baris geser.
+ */
+.folder-panel { display: none; }
+.folder-row { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.folder-row-links { flex: 1; overflow-x: auto; scrollbar-width: none; }
+.folder-row-links::-webkit-scrollbar { display: none; }
+.folder-row-links .page-tab { flex: none; gap: var(--space-2); }
+
+/* Halaman tanpa .page-header (Setelan, penyusun otomatisasi) memakai garis bawah sendiri. */
+.main-content :not(.page-header) > .folder-row { margin-bottom: var(--space-4); border-bottom: 1px solid var(--line); }
+
+.folder-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-md);
+  height: var(--control-md);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--muted);
+}
+.folder-toggle:hover { background: var(--surface-hover); color: var(--ink); }
+.folder-expand { display: none; }
+
+.folder-link .nav-count,
+.folder-row .nav-count { position: static; }
+.folder-link .nav-count { margin-inline-start: auto; }
+
+@media (max-width: 767px) {
+  .folder-row .page-tab { min-height: var(--touch-target); padding-inline: var(--space-3); font-size: var(--text-sm); }
+}
+
+@media (min-width: 1280px) {
+  html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"] { --folder-inset: var(--folder-width); }
+  html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"] .folder-row { display: none; }
+  html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"] .folder-panel {
+    grid-area: folder;
+    position: sticky;
+    top: var(--header-height);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: calc(100dvh - var(--header-height));
+    padding: var(--space-3) var(--space-2);
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+  }
+  html[data-folder-panel="collapsed"] .app-shell[data-folder="shown"] .folder-expand { display: inline-grid; }
+}
+
+.folder-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 var(--space-2) var(--space-3); font-size: var(--text-md); }
+.folder-panel-head strong { font-weight: var(--weight-semibold); }
+.folder-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  transition: background-color var(--duration-fast) ease;
+}
+.folder-link:hover { background: var(--surface-hover); color: var(--ink); }
+.folder-link[aria-current="page"] { background: var(--accent-soft); color: var(--ink); font-weight: var(--weight-semibold); }

@@ -4,9 +4,11 @@ import { creditDebtThrough } from "@/lib/domain/net-worth";
 import { horizonDay, planningToday } from "@/lib/domain/planning";
 import { listPlanning } from "@/lib/planning/repository";
 import { PlanningManager } from "@/components/planning-manager";
+import { folderMetadata } from "@/components/shared/layout/navigation";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) => folderMetadata("/planning", searchParams);
 export default async function PlanningPage() {
   const [planning, snapshot] = await Promise.all([
     listPlanning(),

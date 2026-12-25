@@ -4,8 +4,10 @@ import { investmentSnapshot } from "@/lib/investments/read";
 import { listAssets } from "@/lib/repositories/assets";
 import { listCatalog } from "@/lib/repositories/catalogs";
 import { InvestmentManager } from "@/components/investment-manager";
+import { folderMetadata } from "@/components/shared/layout/navigation";
 import { PageReady } from "@/components/shared/layout/page-ready";
 export const dynamic = "force-dynamic";
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) => folderMetadata("/assets/investments", searchParams);
 export default async function InvestmentsPage() {
   await requireOwnerSession();
   const [snapshot, assets, providers, currencies] = await Promise.all([

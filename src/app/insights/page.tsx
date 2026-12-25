@@ -7,6 +7,7 @@ import "./insights.css";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Analitik" };
 
 export default async function InsightsPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

@@ -8,21 +8,15 @@ import {
   DownloadSimple,
   Funnel,
 } from "@phosphor-icons/react";
-import type { GeneralView } from "@/lib/automation/composable-service";
-import type { IncomeEventView } from "@/lib/automation/income-events";
-import type { AutomationView } from "@/lib/automation/service";
 import type { ActivityTotals } from "@/lib/domain/activity-totals";
 import type { TransactionPreset } from "@/lib/domain/transaction-preset";
 import { formatMinor, minorToInput } from "@/lib/finance/format";
-import type { CatalogRecord, FinanceActivity, FinanceAsset } from "@/lib/finance/types";
-import type { ImportBatchSummary } from "@/lib/imports/types";
+import type { FinanceActivity } from "@/lib/finance/types";
 import { useActivityPage } from "../activity-page";
-import { AutomationWorkspace } from "../automation-workspace";
 import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { useFinanceFeedback } from "../shared/ui/finance-feedback";
-import { ImportWorkspace } from "../import-workspace";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
-import { PageTabOnSignal, PageTabs } from "../shared/layout/page-tabs";
+import { FolderRow } from "../shared/layout/folder-panel";
 import { SettleReceivableDialog } from "../settle-receivable-dialog";
 import { TransactionEditor } from "../transaction-editor";
 import { PageHeading } from "../shared/ui/ui";
@@ -39,18 +33,8 @@ export function TransactionsView(props: {
   monthly: { currency: string; exponent: number; expenseMinor: string }[];
   /** Count and money totals over every posted activity, independent of the rows loaded in the list. */
   totals: ActivityTotals;
-  automation?: {
-    schedules: AutomationView;
-    income: IncomeEventView;
-    general: GeneralView;
-  };
-  imports?: {
-    assets: FinanceAsset[];
-    categories: CatalogRecord[];
-    initialBatches: ImportBatchSummary[];
-  };
 }) {
-  const { activities, detail = null, monthly, totals, automation, imports } = props;
+  const { activities, detail = null, monthly, totals } = props;
   const { refreshing } = useFinanceFeedback();
   const { entry, open, close } = useInspector();
   const search = useSearchLocation();
@@ -352,7 +336,6 @@ export function TransactionsView(props: {
 
   const semuaPanel = (
     <div className="mutasi-workspace" data-tour="transactions-table">
-      <PageTabOnSignal tab="semua" signal={search} />
       {detailMissing && (
         <div className="mutasi-notice" role="alert">
           <span>Transaksi itu tidak ditemukan. Mungkin sudah dikoreksi atau dibatalkan.</span>
@@ -421,35 +404,10 @@ export function TransactionsView(props: {
     />
   );
 
-  const otomatisasiPanel = automation ? (
-    <AutomationWorkspace
-      schedules={automation.schedules}
-      income={automation.income}
-      general={automation.general}
-      embedded
-    />
-  ) : null;
-
-  const imporPanel = imports ? (
-    <ImportWorkspace
-      assets={imports.assets}
-      categories={imports.categories}
-      initialBatches={imports.initialBatches}
-      embedded
-    />
-  ) : null;
-
   return (
     <div className="page transactions-page">
-      <PageTabs
-        label="Bagian Transaksi"
-        heading={heading}
-        tabs={[
-          { id: "semua", label: "Semua", panel: semuaPanel },
-          { id: "otomatisasi", label: "Otomatisasi", panel: otomatisasiPanel },
-          { id: "impor", label: "Impor", panel: imporPanel },
-        ]}
-      />
+      <header className="page-header">{heading}<FolderRow /></header>
+      {semuaPanel}
 
       <ExcelStatusBar
         rowCount={useOverall ? totals.total : filteredItems.length}

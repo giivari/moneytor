@@ -106,6 +106,8 @@ test("resolveFeatureTour covers all routes including Credit, Sync, and Log Aktiv
     ["/", "home"],
     ["/transactions", "transactions"],
     ["/transactions/sync", "sync"],
+    ["/transactions/balance", "sync-balance"],
+    ["/settings/sync", "sync-sources"],
     ["/transactions/imports", "imports"],
     ["/transactions/automation", "automation"],
     ["/credit", "credit"],

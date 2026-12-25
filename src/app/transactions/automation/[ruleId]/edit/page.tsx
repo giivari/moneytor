@@ -7,6 +7,7 @@ import { readIncomeEvents } from "@/lib/automation/income-events";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Ubah otomatisasi" };
 
 export default async function EditAutomationPage({ params, searchParams }: {
   params: Promise<{ ruleId: string }>; searchParams: Promise<{ source?: string }>;

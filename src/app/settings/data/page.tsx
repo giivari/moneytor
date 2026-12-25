@@ -7,6 +7,7 @@ import { listCatalog } from "@/lib/repositories/catalogs";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Ekspor data" };
 
 export default async function SettingsDataPage() {
   await requireOwnerSession();

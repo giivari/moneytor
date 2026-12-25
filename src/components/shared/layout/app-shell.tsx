@@ -4,10 +4,11 @@ import { useLinkStatus } from "next/link";
 import { AppLink as Link } from "./app-link";
 import { DraftCount, DraftCountProvider } from "./draft-count";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import { ArrowsClockwise, CalendarCheck, ChartBar, CreditCard, DotsThree, GearSix, House, Rows, TrendUp, Wallet, type IconProps } from "@phosphor-icons/react";
 import { BrandIdentity } from "./brand-identity";
 import { FeatureOnboarding } from "../../feature-onboarding";
+import { FolderPanel } from "./folder-panel";
 import { GlobalSearch } from "./global-search";
 import { PrivacyAmountToggle } from "./privacy-toggle";
 import { PrivacyCover } from "./route-loading";
@@ -16,8 +17,8 @@ import { QuickAdd } from "@/components/shared/layout/quick-add";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import { useFinanceFeedback } from "../ui/finance-feedback";
 import { InspectorPanel, InspectorProvider, useInspector } from "../ui/inspector";
-import { activeArea, dockPrimary, modules, settingsModule, transactionSubItems, type ModuleArea, type NavModule } from "./navigation";
-import { ICON_MD, ICON_SM } from "../ui/icon-size";
+import { activeArea, dockPrimary, modules, settingsModule, type ModuleArea, type NavModule } from "./navigation";
+import { ICON_MD } from "../ui/icon-size";
 
 const icons: Record<ModuleArea, ComponentType<IconProps>> = {
   home: House, transactions: Rows, sync: ArrowsClockwise, assets: Wallet, credit: CreditCard, investments: TrendUp,
@@ -32,10 +33,10 @@ function NavigationIcon({ area, active }: { area: ModuleArea; active: boolean })
     : <Icon size={ICON_MD} weight={active ? "fill" : "regular"} aria-hidden="true" />;
 }
 
-function NavItem({ item, current, className, onSelect, role }: { item: NavModule; current: ModuleArea | null; className: string; onSelect?: () => void; role?: "menuitem" }) {
+function NavItem({ item, current, className, onSelect, role, drafts = item.area === "sync" }: { item: NavModule; current: ModuleArea | null; className: string; onSelect?: () => void; role?: "menuitem"; drafts?: boolean }) {
   const active = current === item.area;
   return <Link href={item.href} data-area={item.area} className={className} aria-current={active ? "page" : undefined} onClick={onSelect} role={role}>
-    <NavigationIcon area={item.area} active={active} /><span className="nav-label">{item.label}</span>{item.area === "sync" && <DraftCount />}
+    <NavigationIcon area={item.area} active={active} /><span className="nav-label">{item.label}</span>{drafts && <DraftCount />}
   </Link>;
 }
 
@@ -72,116 +73,11 @@ function MoreMenu({ current }: { current: ModuleArea | null }) {
   </div>;
 }
 
-function TransactionsNavMenu({
-  item,
-  current,
-  pathname,
-}: {
-  item: NavModule;
-  current: ModuleArea | null;
-  pathname: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const anchorRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const active = current === item.area || current === "sync";
-  const menuId = "dock-transactions-menu";
-
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => {
-      if (!anchorRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    anchorRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
-
-  function moveFocus(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const links = [...event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]")];
-    const index = links.findIndex((link) => link === document.activeElement);
-    const last = links.length - 1;
-    const next =
-      event.key === "Home"
-        ? 0
-        : event.key === "End"
-          ? last
-          : event.key === "ArrowDown"
-            ? (index + 1) % links.length
-            : (index + last) % links.length;
-    links[next]?.focus();
-  }
-
-  function toggleMenu() {
-    setOpen((prev) => !prev);
-  }
-
-  return (
-    <div className="dock-more" ref={anchorRef}>
-      <button
-        ref={buttonRef}
-        type="button"
-        data-area={item.area}
-        className="dock-item"
-        data-active={open || active ? "true" : undefined}
-        aria-current={active ? "page" : undefined}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={toggleMenu}
-      >
-        <NavigationIcon area={item.area} active={active || open} />
-        <span>{item.label}</span>
-        <DraftCount />
-      </button>
-      <div
-        id={menuId}
-        className="dock-menu dock-menu--start nav-sub-menu"
-        hidden={!open}
-        role="menu"
-        aria-label="Pilihan menu Transaksi"
-        onKeyDown={moveFocus}
-      >
-        {transactionSubItems.map((sub) => {
-          const isSubActive =
-            sub.href === "/transactions/sync"
-              ? pathname === "/transactions/sync" || pathname.startsWith("/transactions/sync/")
-              : current === "transactions";
-          const SubIcon = sub.icon === "sync" ? ArrowsClockwise : Rows;
-          return (
-            <Link
-              key={sub.href}
-              href={sub.href}
-              className="nav-sub-item"
-              data-area={item.area}
-              aria-current={isSubActive ? "page" : undefined}
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              <SubIcon size={ICON_SM} weight={isSubActive ? "fill" : "regular"} aria-hidden="true" />
-              <span className="nav-sub-copy">
-                <strong>{sub.label}</strong>
-                <small>{sub.description}</small>
-              </span>
-              {sub.icon === "sync" && <DraftCount />}
-            </Link>
-          );
-        })}
-      </div>
-    </div>
-  );
+const NARROW = "(max-width: 1439px)";
+function subscribeNarrow(notify: () => void) {
+  const media = window.matchMedia(NARROW);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -189,7 +85,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { entry } = useInspector();
   const pathname = usePathname();
   const current = activeArea(pathname);
-  return <div className="app-shell" data-area={current ?? undefined} data-inspector={entry ? "open" : "closed"}>
+  // 1280-1439px tidak cukup untuk panel folder, daftar, dan rincian sekaligus. Lipatan ini sementara: pilihan pemilik tidak diubah.
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  return <div className="app-shell" data-area={current ?? undefined} data-inspector={entry ? "open" : "closed"} data-folder={entry && narrow ? "folded" : "shown"}>
     <header className="app-header" data-loading={loading}>
       <Link href="/" className="brand" aria-label="moneytor, ke Beranda"><BrandIdentity /></Link>
       <GlobalSearch />
@@ -205,6 +103,8 @@ function Shell({ children }: { children: React.ReactNode }) {
       <div className="rail-footer"><NavItem item={settingsModule} current={current} className="rail-item" /></div>
     </nav>
 
+    <FolderPanel />
+
     <main id="main-content" className="main-content" aria-busy={refreshing || navigating}>
       {children}
       <PrivacyCover pathname={pathname} />
@@ -215,9 +115,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <nav className="app-dock" data-tour="nav-dock" aria-label="Navigasi seluler">
       {dockPrimary.slice(0, 2).map((area) => {
         const item = modules.find((m) => m.area === area)!;
-        return area === "transactions"
-          ? <TransactionsNavMenu key={area} item={item} current={current} pathname={pathname} />
-          : <NavItem key={area} item={item} current={current} className="dock-item" />;
+        return <NavItem key={area} item={item} current={area === "transactions" && current === "sync" ? area : current} className="dock-item" drafts={area === "transactions"} />;
       })}
       <QuickAdd compact />
       {dockPrimary.slice(2).map((area) => <NavItem key={area} item={modules.find((item) => item.area === area)!} current={current} className="dock-item" />)}

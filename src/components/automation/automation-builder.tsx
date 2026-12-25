@@ -1,5 +1,6 @@
 "use client";
 
+import { FolderRow } from "../shared/layout/folder-panel";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { CompactChoice } from "../shared/ui/compact-choice";
@@ -211,6 +212,7 @@ export function AutomationBuilder({ editing, categories }: { editing?: { id: str
     </div>
     <header className="automation-editor-heading"><h1>{editing ? "Ubah otomatisasi" : "Buat otomatisasi"}</h1>
       <p>Tentukan kapan aturan berjalan, syaratnya, dan tindakan yang dilakukan.</p></header>
+    <FolderRow />
     {error && <div ref={feedback} className="automation-builder-feedback"><p role="alert" className="finance-error">{error}</p>
       <button type="button" className="row-action" onClick={() => { setOptionalVisited(true); setOpenSections(["basics", "trigger", "conditions", "action", "amount", "execution", "optional"]); }}>Tinjau isian</button></div>}
     <div className="automation-editor-summary-inline"><ResponsiveDisclosure label="Ringkasan aturan">{summary}</ResponsiveDisclosure></div>

@@ -31,7 +31,7 @@ registerHooks({
   load(url, context, next) {
     if (url.startsWith("data:") || url.startsWith("node:")) return next(url, context);
     if (url.endsWith("/next/navigation.js")) {
-      return stub("export function usePathname(){ return '/transactions/sync'; } export function useRouter(){ return { push(){}, replace(){}, refresh(){} }; }");
+      return stub("export function usePathname(){ return globalThis.testPath ?? '/transactions/sync'; } export function useSearchParams(){ return new URLSearchParams(globalThis.testQuery ?? ''); } export function useRouter(){ return { push(){}, replace(){}, refresh(){} }; }");
     }
     if (url.endsWith("/next/link.js")) {
       return stub('import React from "react"; export function useLinkStatus(){ return { pending: false }; } export default function Link(props){ const { unstable_dynamicOnHover, prefetch, ...rest } = props; return React.createElement("a", rest); }');
@@ -60,19 +60,21 @@ registerHooks({
   },
 });
 
-const { SyncWorkspace } = await import("../src/components/sync-workspace.tsx");
+const { SyncWorkspace } = await import("../src/components/sync/sync-workspace.tsx");
 const { HomeOverview } = await import("../src/components/home/home-overview.tsx");
 const { AppShell } = await import("../src/components/shared/layout/app-shell.tsx");
 const { DraftBadge } = await import("../src/components/shared/layout/draft-count.tsx");
 
 const render = (el) => readableMoneyMarkup(renderToStaticMarkup(el));
 
-test("AppShell keeps Draft directly under Transaksi on the rail and inside the Transaksi menu on the dock", () => {
+test("AppShell keeps Draft directly under Transaksi on the rail, and the dock opens Transaksi in one tap", () => {
   const out = render(React.createElement(AppShell, null, React.createElement("div", null, "Konten")));
   const rail = /<nav class="app-rail"[\s\S]*?<\/nav>/.exec(out)[0];
   assert.deepEqual([...rail.matchAll(/class="nav-label">([^<]+)</g)].map((m) => m[1]), ["Beranda", "Transaksi", "Draft", "Aset", "Kredit", "Investasi", "Rencana", "Analitik", "Setelan"]);
   assert.match(rail, /href="\/transactions\/sync"[^>]*>[\s\S]*?Draft/);
-  assert.match(out, /id="dock-transactions-menu"[\s\S]*Semua transaksi[\s\S]*Draft email/);
+  const dock = /<nav class="app-dock"[\s\S]*?<\/nav>/.exec(out)[0];
+  assert.match(dock, /<a [^>]*href="\/transactions"[^>]*aria-current="page"/);
+  assert.doesNotMatch(dock, /transactions\/sync|dock-transactions-menu/);
   assert.doesNotMatch(out, /Buku Mutasi|Sinkron|nav-count/);
 });
 
@@ -93,11 +95,22 @@ test("the layout reads the draft count only for a signed-in owner and never bloc
   assert.match(shell, /\["\/unlock", "\/recover", "\/enroll"\]\.includes\(pathname\)\) return <>\{children\}<\/>;[\s\S]*DraftCountProvider/);
 });
 
-test("the page title follows the open tab", () => {
-  const source = fs.readFileSync(new URL("../src/components/sync/sync-workspace.tsx", import.meta.url), "utf8");
-  for (const [tab, title] of [["drafts", "Draft email"], ["wallet", "Cocokkan saldo"], ["settings", "Sumber email"]])
-    assert.match(source, new RegExp(`${tab}: \\{ title: "${title}"`));
-  assert.match(source, /heading=\{\(tab\) => <PageHeading/);
+test("Draft email, Cocokkan saldo and Sumber email are pages of their own, each with its heading and only its content", () => {
+  const workspace = { ready: true, pendingCount: 0, mappings: [], bankAdminFees: [], drafts: [] };
+  const contents = [["drafts", "/transactions/sync", "Draft email", /Antrean draft bersih/], ["balance", "/transactions/balance", "Cocokkan saldo", /Biaya admin/i], ["sources", "/settings/sync", "Sumber email", /fetchDynamicGmailQuery/]];
+  try {
+    for (const [view, path, title, own] of contents) {
+      globalThis.testPath = path;
+      const out = render(React.createElement(SyncWorkspace, { view, workspace, assets: [], categories: [] }));
+      assert.match(out, new RegExp(`<h1>${title}</h1>`));
+      assert.match(out, new RegExp(`href="${path}"[^>]*aria-current="page"[^>]*><span>${title}<`));
+      assert.equal(out.split('aria-current="page"').length - 1, 1);
+      for (const [other, , , content] of contents) (other === view ? assert.match : assert.doesNotMatch)(out, content, `${view}: ${other}`);
+      assert.equal(own.test(out), true);
+      const page = fs.readFileSync(new URL(`../src/app${path}/page.tsx`, import.meta.url), "utf8");
+      assert.ok(page.includes(`syncPage("${view}")`) && page.includes(`title: "${title}"`));
+    }
+  } finally { delete globalThis.testPath; }
 });
 
 test("old place names are gone from the interface", () => {
@@ -109,7 +122,7 @@ test("old place names are gone from the interface", () => {
       /Buku Mutasi|Semua Mutasi|Mutasi terakhir|Otomatisasi (?:&|&amp;) Jadwal|Rekap Dompet (?:&|&amp;) Admin|Skrip Gmail<|Rekening (?:&|&amp;) Aset|Kredit (?:&|&amp;) Talangan|Portofolio Investasi"|title="Perencanaan"|(?:ke|>) ?Settings\b/, file);
 });
 
-test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet recap tab, and Gmail setup tab", () => {
+test("SyncWorkspace renders pending email drafts with Shopee enrichment, and the Gmail setup page", () => {
   const workspace = {
     ready: true,
     pendingCount: 1,
@@ -228,13 +241,11 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet 
     },
   ];
 
-  const out = render(React.createElement(SyncWorkspace, { workspace, assets, categories }));
+  const out = render(React.createElement(SyncWorkspace, { view: "drafts", workspace, assets, categories }));
   assert.match(out, /<h1>Draft email<\/h1>/);
-  assert.match(out, /Draft email \(1\)/);
-  assert.match(out, /Cocokkan saldo/);
-  assert.match(out, /Sumber email/);
-  assert.match(out, /Bank \/ E-Wallet Lain/);
-  assert.match(out, /fetchDynamicGmailQuery/);
+  const sources = render(React.createElement(SyncWorkspace, { view: "sources", workspace, assets, categories }));
+  assert.match(sources, /Bank \/ E-Wallet Lain/);
+  assert.match(sources, /fetchDynamicGmailQuery/);
   assert.match(out, /Shopee · Produk Contoh/);
   assert.match(out, /Digabung otomatis dengan rincian Shopee/);
   assert.match(out, /Rp269\.827/);
@@ -244,11 +255,12 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet 
   assert.match(out, /Makanan &amp; minuman/);
   assert.doesNotMatch(out, /Kopi &amp; camilan/);
   assert.doesNotMatch(out, /Biaya admin \(opsional\)/);
-  assert.match(out, /Biaya Admin Bank Bulanan/);
-  assert.match(out, /Belum dicatat/);
-  assert.match(out, /Catat Admin/);
-  assert.match(out, /Rekap Sisa Dompet \(Tunai\)/);
-  assert.match(out, /SYNC_INGEST_SECRET/);
+  const balance = render(React.createElement(SyncWorkspace, { view: "balance", workspace, assets, categories }));
+  assert.match(balance, /Biaya Admin Bank Bulanan/);
+  assert.match(balance, /Belum dicatat/);
+  assert.match(balance, /Catat Admin/);
+  assert.match(balance, /Rekap Sisa Dompet \(Tunai\)/);
+  assert.match(sources, /SYNC_INGEST_SECRET/);
   const assetFormSource = fs.readFileSync(new URL("../src/components/assets/asset-form-dialog.tsx", import.meta.url), "utf8");
   assert.match(assetFormSource, /Pantau transaksi otomatis dari Gmail untuk rekening ini/);
   assert.match(assetFormSource, /asset-sync-save/);
@@ -324,7 +336,7 @@ test("SyncWorkspace displays Sub-kategori select alongside parent Kategori when 
     },
   ];
 
-  const out = render(React.createElement(SyncWorkspace, { workspace, assets: [], categories }));
+  const out = render(React.createElement(SyncWorkspace, { view: "drafts", workspace, assets: [], categories }));
   assert.match(out, /aria-label="Kategori"/);
   assert.match(out, /aria-label="Sub-kategori"/);
   assert.match(out, /Makanan &amp; minuman/);
@@ -428,7 +440,7 @@ test("drafts without a matched account show an empty required choice and a disab
     const draft = { id: "d1", externalKey: "k", provider: "bni_wondr", kind, status: "pending", occurredAt: "2026-12-06T02:34:31.000Z", amountMinor: "1000", feeMinor: "0",
       currency: "IDR", exponent: 0, merchantName: "Toko", referenceCode: null, accountHint: null, suggestedAssetId: null, suggestedCategoryId: null, note: null, enrichmentNote: null,
       confirmedActivityId: null, resolvedAt: null, createdAt: "2026-12-06T02:35:00.000Z", ...extra };
-    const out = render(React.createElement(SyncWorkspace, { workspace: { ready: true, pendingCount: 1, mappings: [], bankAdminFees: [], drafts: [draft] }, assets, categories: [] }));
+    const out = render(React.createElement(SyncWorkspace, { view: "drafts", workspace: { ready: true, pendingCount: 1, mappings: [], bankAdminFees: [], drafts: [draft] }, assets, categories: [] }));
     return out.slice(out.indexOf("sync-draft-card"), out.indexOf("</article>"));
   };
   const catat = (card) => card.match(/<button[^>]*button-primary[^>]*>/)[0];

@@ -7,6 +7,7 @@ import "./insights/insights.css";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: { absolute: "Beranda - moneytor" } };
 export default async function HomePage() {
   // Preserve the existing ordinary Home lifecycle; presentation adds no execution.
   await reconcileAutomation();

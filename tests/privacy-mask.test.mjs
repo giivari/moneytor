@@ -43,7 +43,7 @@ test("the head script covers the page only when hiding is on, and adds the skele
   assert.equal(opened.root.attributes.has("data-privacy-cover"), false);
   const off = run(null);
   assert.equal(off.root.attributes.size + off.timers.length, 0);
-  assert.match(read("src/app/layout.tsx"), /<head><script dangerouslySetInnerHTML=\{\{ __html: `\$\{THEME_SCRIPT\};\$\{PRIVACY_SCRIPT\}` \}\}/);
+  assert.match(read("src/app/layout.tsx"), /<head><script dangerouslySetInnerHTML=\{\{ __html: `\$\{THEME_SCRIPT\};\$\{FOLDER_SCRIPT\};\$\{PRIVACY_SCRIPT\}` \}\}/);
 });
 
 test("nothing in the page changes before it is ready; then it is masked before the cover opens", () => {
@@ -78,7 +78,9 @@ test("every page inside the app shell reports when it is ready", () => {
     .filter((file) => /(^|\/)page\.tsx$/.test(file) && !/^(unlock|recover|enroll)\//.test(file));
   assert.ok(pages.length >= 17);
   for (const file of pages) {
-    const body = read(`src/app/${file}`).split("export default")[1];
+    const source = read(`src/app/${file}`).split("export default")[1];
+    // Tiga halaman sinkronisasi memakai isi yang sama dari sync-page.tsx.
+    const body = /return syncPage\(/.test(source) ? read("src/app/transactions/sync/sync-page.tsx").split("export async function syncPage")[1] : source;
     // Penanda harus elemen pertama, supaya penutup terbuka sebelum efek komponen lain berjalan.
     assert.match(body, /return \(?\s*<(>|div className="page[^>]*>)\s*<PageReady \/>/, `${file}: tambahkan <PageReady />`);
   }

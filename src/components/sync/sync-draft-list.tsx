@@ -12,6 +12,7 @@ import {
   type SyncProvider,
   type SyncWorkspaceData,
 } from "@/lib/sync/types";
+import { AppLink as Link } from "../shared/layout/app-link";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { FinancialAmount } from "../shared/ui/financial-amount";
 import { BusyLabel } from "../shared/ui/busy-label";
@@ -248,7 +249,7 @@ export function SyncDraftList({
       {!visiblePending.length ? (
         <Card title="Antrean draft bersih" meta="Tidak ada transaksi email yang menunggu konfirmasi">
           <p className="ui-card-body ui-muted">
-            Semua transaksi dari Gmail sudah dikonfirmasi atau belum ada email baru masuk. Anda bisa menyalin skrip Gmail di tab Sumber email atau memakai tombol Tempel email manual.
+            Semua transaksi dari Gmail sudah dikonfirmasi atau belum ada email baru masuk. Anda bisa menyalin skrip Gmail di <Link href="/settings/sync" className="text-link">Sumber email</Link> atau memakai tombol Tempel email manual.
           </p>
         </Card>
       ) : (

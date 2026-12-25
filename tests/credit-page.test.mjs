@@ -66,7 +66,7 @@ test('KPIs use snapshot liabilities and credit debt; cards show status, cycle an
  assert.ok(output.includes(money('4200000'))); // limit 5.000.000 − 800.000 owed
  assert.match(output,/Terpakai 16% dari limit/);
  assert.doesNotMatch(output,/>BNI</); // ordinary assets are not credit
- assert.match(output,/role="tab"[^>]*>Cicilan</);
+ assert.match(output,/<section class="page-tab-panel"[^>]*hidden=""[^>]*>/);
  assert.match(output,/3 bulan/);
  assert.ok(output.includes(money('200000')) && output.includes(money('600000')));
  assert.match(output,/Talangan Budi/);

@@ -5,6 +5,7 @@ import { listCatalog } from "@/lib/repositories/catalogs";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Impor" };
 
 export default async function TransactionsImportsPage() {
   const [assets, categories, batches] = await Promise.all([

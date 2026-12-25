@@ -10,7 +10,7 @@ import type {
   StagedPreviewRow,
 } from "@/lib/imports/types";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { TransactionsTabs } from "../transactions-tabs";
+import { FolderRow } from "../shared/layout/folder-panel";
 import { PageHeading } from "../shared/ui/ui";
 import { ImportHistoryList } from "./import-history-list";
 import { ImportMappingPanel } from "./import-mapping-panel";
@@ -25,10 +25,9 @@ type Props = {
   assets: FinanceAsset[];
   categories: CatalogRecord[];
   initialBatches: ImportBatchSummary[];
-  embedded?: boolean;
 };
 
-export function ImportWorkspace({ assets, categories, initialBatches, embedded = false }: Props) {
+export function ImportWorkspace({ assets, categories, initialBatches }: Props) {
   const { notify, refresh, refreshing } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
   const [error, setError] = useState("");
@@ -293,14 +292,13 @@ export function ImportWorkspace({ assets, categories, initialBatches, embedded =
     : 0;
 
   return (
-    <div className={embedded ? "import-page" : "page import-page"}>
-      {!embedded && (
+    <div className="page import-page">
         <header className="page-header">
           <PageHeading
-            title="Transaksi"
+            title="Impor"
             summary={
               <>
-                <span>Impor CSV / Excel</span>
+                <span>CSV / Excel</span>
                 <span aria-hidden="true">|</span>
                 <span>
                   Riwayat batch: <strong>{batches.length}</strong>
@@ -308,9 +306,8 @@ export function ImportWorkspace({ assets, categories, initialBatches, embedded =
               </>
             }
           />
-          <TransactionsTabs active="imports" />
+          <FolderRow />
         </header>
-      )}
 
       {error && (
         <p className="finance-error" role="alert">

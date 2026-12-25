@@ -5,6 +5,7 @@ import { SettingsDetailHeader } from "@/components/settings/settings-detail-head
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Log aktivitas" };
 
 export default async function SettingsActivityLogPage() {
   await requireOwnerSession();

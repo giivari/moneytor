@@ -7,6 +7,11 @@ import { SettingsDetailHeader } from "@/components/settings/settings-detail-head
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ catalog: string }> }) {
+  return { title: catalogSection((await params).catalog)?.title };
+}
+
 export default async function CatalogDetailPage({ params }: { params: Promise<{ catalog: string }> }) {
   await requireOwnerSession();
   const section = catalogSection((await params).catalog);

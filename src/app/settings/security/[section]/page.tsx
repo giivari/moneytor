@@ -12,6 +12,10 @@ const details = {
   sessions: { title: "Sesi", description: "Kelola akses browser dan perangkat lain." },
 } as const;
 
+export async function generateMetadata({ params }: { params: Promise<{ section: string }> }) {
+  return { title: details[(await params).section as keyof typeof details]?.title };
+}
+
 export default async function SecurityDetailPage({ params }: { params: Promise<{ section: string }> }) {
   const session = await requireOwnerSession();
   const section = (await params).section;

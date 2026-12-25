@@ -8,7 +8,7 @@ import { sortNamed } from "@/lib/list-order";
 import { creditBillsDue, receivablesSummary } from "@/lib/domain/home-briefing";
 import { creditFacilities, creditTotals } from "@/lib/domain/credit-overview";
 import { PageHeading, shortDate } from "../shared/ui/ui";
-import { PageTabs } from "../shared/layout/page-tabs";
+import { PageViews } from "../shared/layout/page-views";
 import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { ICON_SM } from "../shared/ui/icon-size";
 import { CreateCreditFacilityDialog } from "./create-credit-facility-dialog";
@@ -134,32 +134,13 @@ export function CreditOverview({ snapshot }: { snapshot: Snapshot }) {
 
   return (
     <div className="page credit-page">
-      <PageTabs
-        label="Bagian Kredit"
+      <PageViews
         heading={heading}
         shared={compactSummaryStrip}
-        tabs={[
-          {
-            id: "kredit",
-            label: "Kredit & PayLater",
-            panel: (
-              <Facilities
-                facilities={facilities}
-                onAddCredit={() => setCreatingCredit(true)}
-              />
-            ),
-          },
-          { id: "cicilan", label: "Cicilan", panel: <Installments facilities={facilities} /> },
-          {
-            id: "piutang",
-            label: "Piutang & talangan",
-            panel: (
-              <Receivables
-                assets={assets}
-                currencies={relevant.map((entry) => entry.currency)}
-              />
-            ),
-          },
+        panels={[
+          <Facilities key="kartu" facilities={facilities} onAddCredit={() => setCreatingCredit(true)} />,
+          <Installments key="cicilan" facilities={facilities} />,
+          <Receivables key="piutang" assets={assets} currencies={relevant.map((entry) => entry.currency)} />,
         ]}
       />
 

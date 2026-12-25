@@ -19,7 +19,7 @@ import { ListOrderControl, ListSortControl } from "../shared/list/list-sort-cont
 import { ExportMenuButton } from "../shared/ui/export-menu-button";
 import { SectionHeading } from "../shared/ui/section-heading";
 import { PageHeading } from "../shared/ui/ui";
-import { PageTabs } from "../shared/layout/page-tabs";
+import { PageViews } from "../shared/layout/page-views";
 import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
 import { useFinanceFeedback } from "../shared/ui/finance-feedback";
@@ -388,54 +388,18 @@ export function PlanningManager({
     </div>
   );
 
-  // 3 Functional Tabs (No Redundant "Semua" Tab!)
-  const tabs = [
-    {
-      id: "budgets",
-      label: "Anggaran Belanja",
-      panel: (
-        <div className="planning-sections planning-sections--single">
-          <div className="planning-column">
-            {kinds.filter(({ kind }) => kind === "budget").map(renderSection)}
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "reserves",
-      label: "Dana Cadangan & Target",
-      panel: (
-        <div className="planning-sections">
-          <div className="planning-column">
-            {kinds.filter(({ kind }) => kind === "reserve").map(renderSection)}
-          </div>
-          <div className="planning-column">
-            {kinds.filter(({ kind }) => kind === "goal").map(renderSection)}
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "obligations",
-      label: "Tagihan & Kewajiban Rutin",
-      panel: (
-        <div className="planning-sections planning-sections--single">
-          <div className="planning-column">
-            {kinds.filter(({ kind }) => kind === "obligation").map(renderSection)}
-          </div>
-        </div>
-      ),
-    },
+  const column = (kind: (typeof kinds)[number]["kind"]) => (
+    <div className="planning-column">{kinds.filter((item) => item.kind === kind).map(renderSection)}</div>
+  );
+  const panels = [
+    <div key="budgets" className="planning-sections planning-sections--single">{column("budget")}</div>,
+    <div key="reserves" className="planning-sections">{column("reserve")}{column("goal")}</div>,
+    <div key="obligations" className="planning-sections planning-sections--single">{column("obligation")}</div>,
   ];
 
   return (
     <div className="page planning-page">
-      <PageTabs
-        label="Bagian Rencana"
-        heading={heading}
-        shared={sharedSummaryStrip}
-        tabs={tabs}
-      />
+      <PageViews heading={heading} shared={sharedSummaryStrip} panels={panels} />
 
       {error && (
         <p className="finance-error" role="alert">

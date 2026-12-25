@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { AppShell } from "@/components/shared/layout/app-shell";
+import { FOLDER_SCRIPT } from "@/components/shared/layout/folder-preference";
+import { TITLE_SUFFIX } from "@/components/shared/layout/navigation";
 import { PRIVACY_SCRIPT } from "@/components/shared/layout/privacy-mask";
 import { FinanceFeedbackProvider } from "@/components/shared/ui/finance-feedback";
 import { currentOwnerSession } from "@/lib/auth/session";
@@ -10,6 +12,7 @@ import "./globals.css";
 import "./shell-nav.css";
 import "./inspector.css";
 import "./page-header.css";
+import "./folder-panel.css";
 import "./status-bar.css";
 import "./ui.css";
 import "./visual.css";
@@ -42,7 +45,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "moneytor — Monitor Keuangan Pribadi",
+  title: { default: "moneytor — Monitor Keuangan Pribadi", template: `%s${TITLE_SUFFIX}` },
   description: "Monitor keuangan pribadi yang privat",
   applicationName: "moneytor",
   appleWebApp: {
@@ -64,5 +67,5 @@ async function pendingDraftCount(): Promise<number> {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await cookies(); // di luar try di atas, supaya Next tetap tahu halaman ini bergantung pada sesi
   const draftCount = pendingDraftCount();
-  return <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${PRIVACY_SCRIPT}` }} /></head><body suppressHydrationWarning><a className="skip-link" href="#main-content">Lewati ke konten</a><FinanceFeedbackProvider><AppShell draftCount={draftCount}>{children}</AppShell></FinanceFeedbackProvider></body></html>;
+  return <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${FOLDER_SCRIPT};${PRIVACY_SCRIPT}` }} /></head><body suppressHydrationWarning><a className="skip-link" href="#main-content">Lewati ke konten</a><FinanceFeedbackProvider><AppShell draftCount={draftCount}>{children}</AppShell></FinanceFeedbackProvider></body></html>;
 }

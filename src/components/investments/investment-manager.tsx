@@ -4,7 +4,7 @@ import { Plus } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
 import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { ExportMenuButton } from "../shared/ui/export-menu-button";
-import { PageTabs } from "../shared/layout/page-tabs";
+import { PageViews } from "../shared/layout/page-views";
 import { PageHeading } from "../shared/ui/ui";
 import { InvestmentForm } from "./investment-form-dialog";
 import { InvestmentHoldingsTab } from "./investment-holdings-tab";
@@ -200,16 +200,7 @@ export function InvestmentManager(workspace: Workspace) {
 
   return (
     <div className="page investment-page">
-      <PageTabs
-        label="Bagian Investasi"
-        heading={heading}
-        shared={summaryStrip}
-        tabs={[
-          { id: "holdings", label: "Posisi & Valuasi", panel: holdingsPanel },
-          { id: "history", label: "Riwayat Transaksi", panel: historyPanel },
-          { id: "market", label: "Platform & Instrumen", panel: marketPanel },
-        ]}
-      />
+      <PageViews heading={heading} shared={summaryStrip} panels={[holdingsPanel, historyPanel, marketPanel]} />
 
       {ws.error && (
         <p className="finance-error" role="alert">

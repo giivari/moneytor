@@ -139,6 +139,7 @@
 
   /* Layout */
   --rail-width: 76px; /* label terpanjang ("Transaksi") muat di 12px, juga dengan font cadangan yang lebar */
+  --folder-width: 200px;
   --header-height: 48px;
   --inspector-width: 400px;
   --content-max-width: 1680px;

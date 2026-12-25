@@ -17,7 +17,7 @@ import { financeRequest } from "@/lib/finance/client";
 import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
 import type { FinanceAsset } from "@/lib/finance/types";
 import type { InvestmentTotal } from "@/lib/investments/types";
-import { PageTabs } from "../shared/layout/page-tabs";
+import { PageViews } from "../shared/layout/page-views";
 import { TransactionEditor } from "../transaction-editor";
 import { SettleReceivableDialog } from "../settle-receivable-dialog";
 import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
@@ -493,22 +493,7 @@ export function AssetsManager({
 
   return (
     <div className="page finance-assets-page">
-      <PageTabs
-        label="Bagian Aset"
-        heading={heading}
-        tabs={[
-          {
-            id: "rekening",
-            label: "Daftar Rekening & Saldo",
-            panel: daftarRekeningPanel,
-          },
-          {
-            id: "rekonsiliasi",
-            label: "Bunga, Admin & Rekonsiliasi",
-            panel: rekonsiliasiPanel,
-          },
-        ]}
-      />
+      <PageViews heading={heading} panels={[daftarRekeningPanel, rekonsiliasiPanel]} />
 
       {archived.length > 0 && (
         <>
