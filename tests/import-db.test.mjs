@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
 import pg from "pg";
+import { resolveSource } from "./source-resolver.mjs";
 
 const confirmedDatabase = process.env.MONEYTOR_P4_DB_TEST;
 const enabled = ["moneytor_p4_verify", "moneytor_p5_verify", "moneytor_p51a_verify", "moneytor_p51b_verify"].includes(confirmedDatabase) || /^moneytor_composable_verify_\d+$/.test(confirmedDatabase ?? "");
@@ -33,10 +34,7 @@ test("P7 isolated disposable PostgreSQL import preview, duplicate detection, com
             shortCircuit: true,
           };
         }
-        if (specifier.startsWith("@/")) return next(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
-        if (specifier.startsWith(".") && !/\.[a-z]+$/i.test(specifier)) return next(new URL(`${specifier}.ts`, context.parentURL).href, context);
-        if (specifier.startsWith("./") && context.parentURL?.endsWith(".ts") && !specifier.endsWith(".ts")) return next(new URL(`${specifier}.ts`, context.parentURL).href, context);
-        return next(specifier, context);
+        return next(resolveSource(specifier, context) ?? specifier, context);
       },
     });
 

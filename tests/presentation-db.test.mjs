@@ -4,6 +4,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {registerHooks} from 'node:module';
 import {randomUUID} from 'node:crypto';
 import pg from 'pg';
+import { resolveSource } from "./source-resolver.mjs";
 const name=process.env.MONEYTOR_PRESENTATION_DB_TEST;
 test('Presentation reads on disposable PostgreSQL',{skip:!/^moneytor_composable_verify_\d+$/.test(name??'')},async t=>{
  const url=new URL(process.env.DATABASE_URL);assert.equal(url.pathname,'/'+name);assert.equal(url.hostname,'127.0.0.1');assert.equal(url.port,process.env.MONEYTOR_DB_TEST_PORT ?? '55433');
@@ -14,8 +15,7 @@ test('Presentation reads on disposable PostgreSQL',{skip:!/^moneytor_composable_
   url.searchParams.set('options','-c search_path='+schema);process.env.DATABASE_URL=url.toString();
   hooks=registerHooks({resolve(specifier,context,next){
    if(specifier==='@/lib/auth/session')return {url:'data:text/javascript,export async function requireOwnerSession(){return {credentialId:"disposable"}}',shortCircuit:true};
-   if(specifier.startsWith('@/'))return next(new URL('../src/'+specifier.slice(2)+'.ts',import.meta.url).href,context);
-   if(specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier))return next(new URL(specifier+'.ts',context.parentURL).href,context);return next(specifier,context);
+   return next(resolveSource(specifier, context) ?? specifier, context);
   }});
   const finance=await import('../src/lib/finance/service.ts'),recurring=await import('../src/lib/automation/service.ts'),income=await import('../src/lib/automation/income-events.ts'),general=await import('../src/lib/automation/composable-service.ts');
   const {readAutomationHistoryPage}=await import('../src/lib/automation/history-page.ts');

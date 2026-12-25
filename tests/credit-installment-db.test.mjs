@@ -9,6 +9,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
 import pg from "pg";
+import { resolveSource } from "./source-resolver.mjs";
 
 const enabled = process.env.MONEYTOR_CREDIT_DB_TEST === "moneytor_credit_verify";
 test("(d) pembelian cicilan 12x membukukan seluruh pokok dan bunga (PostgreSQL terisolasi)", { skip: !enabled }, async (t) => {
@@ -71,9 +72,7 @@ test("(d) pembelian cicilan 12x membukukan seluruh pokok dan bunga (PostgreSQL t
     target.searchParams.set("options", `-c search_path=${schema}`); process.env.DATABASE_URL = target.toString();
     const hooks = registerHooks({ resolve(specifier, context, next) {
       if (specifier === "@/lib/auth/session") return { url: "data:text/javascript,export async function requireOwnerSession(){if(!globalThis.__creditTestAuthorized)throw new Error('Unauthorized');return {credentialId:'synthetic-test'}}", shortCircuit: true };
-      if (specifier.startsWith("@/")) return next(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
-      if (specifier.startsWith(".") && !/\.[a-z]+$/i.test(specifier)) return next(new URL(`${specifier}.ts`, context.parentURL).href, context);
-      return next(specifier, context);
+      return next(resolveSource(specifier, context) ?? specifier, context);
     } });
     const { insertAssetWithOpening, listAssets } = await import("../src/lib/repositories/assets.ts");
     const { listActivities, postActivity, replaceActivity, voidActivity } = await import("../src/lib/finance/service.ts");

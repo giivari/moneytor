@@ -34,7 +34,7 @@ Panduan cepat lokasi file per fitur tanpa detail fungsi/nomor baris agar tahan l
 - **Barrel / Entry Lintas Fitur (root `src/components/`):** `assets-manager`, `investment-manager`, `planning-manager`, `credit-overview`, `catalog-manager`, `import-workspace`, `sync-workspace`, `transaction-editor`, `transactions-{view,tabs}`, `activity-page`, `automation-workspace`, `allocation-review`, `automation-confirm-button`, `insights-visuals`, `feature-onboarding`, `pay-bill-button`, `settle-receivable-dialog`.
 - **Design Tokens & Stylesheet Global:** `src/app/tokens.css` (satu-satunya `:root`), `globals.css`, `shell-nav.css`, `inspector.css`, `page-header.css`, `status-bar.css`, `ui.css`, `forms.css`, `typography.css`, `density.css`, `responsive.css`, `data-presentation.css`, `visual.css`, `interaction.css`, `onboarding.css`.
 - **Uang (`bigint`) & Format:** `src/lib/domain/money.ts`, `src/lib/finance/format.ts`, `src/lib/format/date.ts`, `src/lib/list-order.ts`.
-- **HTTP, DB & Skrip CLI:** `src/lib/http/{bounded-text,public-error}.ts`, `src/lib/db/*`, `db/migrations/001..030_*.sql`, `scripts/{migrate,vercel-db-setup,backup-drill,contract-examples,user-migrate,user-migrate-core,gmail-sync.gs}`.
+- **HTTP, DB & Skrip CLI:** `src/lib/http/{bounded-text,public-error}.ts`, `src/lib/db/*`, `db/migrations/001..030_*.sql`, `scripts/{migrate,vercel-db-setup,backup-drill,contract-examples,user-migrate,user-migrate-core,test-db-all,gmail-sync.gs}`.
 
 ---
 
@@ -47,4 +47,4 @@ Panduan cepat lokasi file per fitur tanpa detail fungsi/nomor baris agar tahan l
 5. **Tambah atau ubah endpoint API:** buka `src/app/api/<domain>/**/route.ts`, pastikan validasi sesi (`src/lib/auth/session.ts`) & origin CSRF (`src/lib/auth/http.ts`), lalu delegasikan logika ke `src/lib/<domain>/`.
 6. **Tambah migrasi skema database:** buat file baru bernomor berikutnya di `db/migrations/`, perbarui `src/lib/db/required-migration.ts`, dan verifikasi lewat `npm run db:list` + tes DB terisolasi (jangan ubah migrasi lama).
 7. **Tambah atau ubah katalog bawaan:** perbarui `docs/CATALOG.md` terlebih dahulu, buat migrasi seed baru dengan `system_key`, lalu jalankan `tests/catalog-doc.test.mjs`.
-8. **Tambah file tes baru:** buat `tests/<nama>.test.mjs` dan **daftarkan manual** di `package.json` (`test:unit` / `test:ui` / script `test:*:db`).
+8. **Tambah file tes baru:** buat `tests/<nama>.test.mjs` dan **daftarkan manual** di `package.json` (`test:unit` / `test:ui` / script `test:*:db`). Tes `*-db` juga didaftarkan di `scripts/test-db-all.mjs`.

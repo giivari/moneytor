@@ -7,6 +7,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
 import pg from "pg";
+import { resolveSource } from "./source-resolver.mjs";
 
 const enabled = process.env.MONEYTOR_RECONCILE_DB_TEST === "moneytor_reconcile_verify";
 test("listCatalog baca-saja; migrasi 020 menghapus demo tak terpakai (PostgreSQL terisolasi)", { skip: !enabled }, async (t) => {
@@ -44,9 +45,7 @@ test("listCatalog baca-saja; migrasi 020 menghapus demo tak terpakai (PostgreSQL
       target.searchParams.set("options", `-c search_path=${schema}`); process.env.DATABASE_URL = target.toString();
       hooks = registerHooks({ resolve(specifier, context, next) {
         if (specifier === "@/lib/auth/session") return { url: "data:text/javascript,export async function requireOwnerSession(){if(!globalThis.__roAuthorized)throw new Error('Unauthorized');return {credentialId:'synthetic'}}export async function currentOwnerSession(){return null}", shortCircuit: true };
-        if (specifier.startsWith("@/")) return next(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
-        if (specifier.startsWith(".") && !/\.[a-z]+$/i.test(specifier)) return next(new URL(`${specifier}.ts`, context.parentURL).href, context);
-        return next(specifier, context);
+        return next(resolveSource(specifier, context) ?? specifier, context);
       } });
       const { listCatalog } = await import("../src/lib/repositories/catalogs.ts");
       const { database } = await import("../src/lib/db/pool.ts"); pool = database();

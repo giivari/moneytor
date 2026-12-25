@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertLocal, cleanEnvironment, databaseSuites, readResult, unregisteredDatabaseTests } from "../scripts/test-db-all.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -188,6 +189,25 @@ test("anti tes yatim: seluruh file tests/*.test.mjs terdaftar minimal di satu sc
     [],
     `File tes belum terdaftar di script package.json:\n${orphans.join("\n")}`,
   );
+});
+
+test("test:db:all: setiap tes *-db terdaftar, memakai pemuat bersama, dan hanya boleh ke database lokal", () => {
+  assert.deepEqual(unregisteredDatabaseTests(fs.readdirSync(path.join(ROOT, "tests"))), []);
+  assert.deepEqual(unregisteredDatabaseTests(["baru-db.test.mjs"]), ["baru-db.test.mjs"]);
+  for (const { name, confirm } of databaseSuites) {
+    const source = fs.readFileSync(path.join(ROOT, "tests", `${name}-db.test.mjs`), "utf8");
+    assert.ok(source.includes(confirm), `${name}: variabel konfirmasi ${confirm} tidak dipakai`);
+    assert.match(source, /hostname, ?["']127\.0\.0\.1["']/, `${name}: wajib menolak alamat selain 127.0.0.1`);
+    if (source.includes("registerHooks(")) assert.match(source, /resolveSource\(specifier, context\)/, `${name}: pakai tests/source-resolver.mjs`);
+  }
+  assert.equal(assertLocal("postgres://u:p@127.0.0.1:55433/x", "55433").port, "55433");
+  for (const raw of ["postgres://u:p@ep-x.neon.tech:55433/x", "postgres://u:p@localhost:55433/x", "postgres://u:p@127.0.0.1:55435/x"]) {
+    assert.throws(() => assertLocal(raw, "55433"), /harus 127\.0\.0\.1/);
+  }
+  assert.deepEqual(cleanEnvironment({ PATH: "x", DATABASE_URL: "x", POSTGRES_URL: "x", PGHOST: "x", MONETA_ORIGIN: "x", SYNC_INGEST_SECRET: "x" }), { PATH: "x" });
+  const report = (pass, fail, skipped) => `ℹ pass ${pass}\nℹ fail ${fail}\nℹ skipped ${skipped}\n`;
+  assert.equal(readResult(0, report(3, 0, 0)).ok, true);
+  for (const [code, text] of [[0, report(0, 0, 1)], [0, report(3, 0, 1)], [1, report(3, 1, 0)], [0, ""]]) assert.equal(readResult(code, text).ok, false);
 });
 
 test("konsistensi istilah ledger: tidak ada kata double-entry di README.md, CONTEXT.md, atau docs/*.md aktif", () => {

@@ -7,6 +7,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
 import pg from "pg";
+import { resolveSource } from "./source-resolver.mjs";
 
 const enabled = process.env.MONEYTOR_CREDIT_DB_TEST === "moneytor_credit_verify";
 test("(c) split bill atomik (PostgreSQL terisolasi)", { skip: !enabled }, async (t) => {
@@ -26,9 +27,7 @@ test("(c) split bill atomik (PostgreSQL terisolasi)", { skip: !enabled }, async 
     target.searchParams.set("options", `-c search_path=${schema}`); process.env.DATABASE_URL = target.toString();
     hooks = registerHooks({ resolve(specifier, context, next) {
       if (specifier === "@/lib/auth/session") return { url: "data:text/javascript,export async function requireOwnerSession(){if(!globalThis.__splitTestAuthorized)throw new Error('Unauthorized');return {credentialId:'synthetic'}}export async function currentOwnerSession(){return null}", shortCircuit: true };
-      if (specifier.startsWith("@/")) return next(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
-      if (specifier.startsWith(".") && !/\.[a-z]+$/i.test(specifier)) return next(new URL(`${specifier}.ts`, context.parentURL).href, context);
-      return next(specifier, context);
+      return next(resolveSource(specifier, context) ?? specifier, context);
     } });
     const { insertAssetWithOpening, listAssets } = await import("../src/lib/repositories/assets.ts");
     const { postSplitBill } = await import("../src/lib/finance/split-bill-service.ts");

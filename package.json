@@ -24,6 +24,7 @@
     "test:ui": "node --test tests/transaction-editor-steps.test.mjs tests/style-tokens.test.mjs tests/automation-activity-details.test.mjs tests/insights-presentation.test.mjs tests/insights-visuals.test.mjs tests/insights-month.test.mjs tests/list-loading.test.mjs tests/presentation-order.test.mjs tests/mobile-presentation.test.mjs tests/home-overview.test.mjs tests/credit-page.test.mjs tests/sync-ui.test.mjs tests/audit-ui.test.mjs tests/onboarding-ui.test.mjs",
     "test:domain": "node --test tests/domain.test.mjs",
     "test:auth": "node --test tests/auth.test.mjs",
+    "test:db:all": "node scripts/test-db-all.mjs",
     "test:presentation:db": "node --conditions=react-server --test tests/presentation-db.test.mjs",
     "test:auth:db": "node --conditions=react-server --test tests/auth-db.test.mjs",
     "test:auth:http": "node --test tests/auth-http.test.mjs",
