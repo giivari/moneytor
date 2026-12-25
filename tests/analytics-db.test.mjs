@@ -21,7 +21,7 @@ test('P6A analytics on strictly disposable PostgreSQL',{skip:!/^moneytor_composa
       if(specifier==='@/lib/auth/session')return {url:"data:text/javascript,export async function requireOwnerSession(){if(!globalThis.__analyticsAuthorized)throw Error('Unauthorized');return {credentialId:'disposable'}} export async function currentOwnerSession(){return globalThis.__analyticsAuthorized?{credentialId:'disposable'}:null}",shortCircuit:true};
       if(specifier==='next/server')return next('next/server.js',context);
       if(specifier.startsWith('@/')){const base=new URL(`../src/${specifier.slice(2)}`,import.meta.url);return next(base.href+(fs.existsSync(new URL(base.href+'.tsx'))?'.tsx':'.ts'),context);}
-      if(context.parentURL?.includes('/src/')&&specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier)){const base=new URL(specifier,context.parentURL);return next(base.href+(fs.existsSync(new URL(base.href+'.tsx'))?'.tsx':'.ts'),context);}
+      if(context.parentURL?.includes('/src/')&&specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier)){const base=new URL(specifier,context.parentURL);return next(base.href+(['.tsx','.ts','/index.ts'].find(ext=>fs.existsSync(new URL(base.href+ext)))??'.ts'),context);}
       return next(specifier,context);
     },load(url,context,next){
       if(url.endsWith('.css'))return {format:'module',shortCircuit:true,source:'export {}'};

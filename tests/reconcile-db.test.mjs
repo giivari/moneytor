@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
 import pg from "pg";
 
@@ -26,7 +27,10 @@ test("rekonsiliasi angka pada data campuran (PostgreSQL terisolasi)", { skip: !e
     hooks = registerHooks({ resolve(specifier, context, next) {
       if (specifier === "@/lib/auth/session") return { url: "data:text/javascript,export async function requireOwnerSession(){if(!globalThis.__reconcileAuthorized)throw new Error('Unauthorized');return {credentialId:'synthetic'}}export async function currentOwnerSession(){return null}", shortCircuit: true };
       if (specifier.startsWith("@/")) return next(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
-      if (specifier.startsWith(".") && !/\.[a-z]+$/i.test(specifier)) return next(new URL(`${specifier}.ts`, context.parentURL).href, context);
+      if (specifier.startsWith(".") && !/\.[a-z]+$/i.test(specifier)) {
+        const file = new URL(`${specifier}.ts`, context.parentURL);
+        return next((existsSync(file) ? file : new URL(`${specifier}/index.ts`, context.parentURL)).href, context);
+      }
       return next(specifier, context);
     } });
     const assets = await import("../src/lib/repositories/assets.ts");

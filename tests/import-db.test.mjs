@@ -10,6 +10,7 @@ const enabled = ["moneytor_p4_verify", "moneytor_p5_verify", "moneytor_p51a_veri
 
 test("P7 isolated disposable PostgreSQL import preview, duplicate detection, commit, and traceability", { skip: !enabled }, async (t) => {
   const target = new URL(process.env.DATABASE_URL);
+  assert.equal(target.hostname, "127.0.0.1"); assert.equal(target.pathname, `/${confirmedDatabase}`);
   const admin = new pg.Client({ connectionString: target.toString() });
   await admin.connect();
   const schema = `p7_test_${randomUUID().replaceAll("-", "")}`;

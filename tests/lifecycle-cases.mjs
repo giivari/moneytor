@@ -7,17 +7,30 @@ export async function lifecycleCases(t, { admin, pool, service: s, snapshot, sou
   const catalogs = await import("../src/lib/repositories/catalogs.ts");
   const { lifecycleReferences, deleteUnused } = await import("../src/lib/repositories/lifecycle.ts");
   const finance = await import("../src/lib/finance/service.ts");
-  await t.test("lifecycle reference map covers every actual incoming foreign key", async () => {
+  // Suggestions, not usage: the database clears them (ON DELETE SET NULL), so they must not block deleting an unused item.
+  const clearedOnDelete = { transaction_categories: ["sync_drafts/suggested_category_id"] };
+  await t.test("lifecycle reference map covers every incoming foreign key that blocks deletion", async () => {
     for (const [table, references] of Object.entries(lifecycleReferences)) {
-      const rows = (await admin.query(`SELECT child.relname AS child,a.attname AS column
+      const rows = (await admin.query(`SELECT child.relname AS child,a.attname AS column,fk.confdeltype AS on_delete
         FROM pg_constraint fk JOIN pg_class parent ON parent.oid=fk.confrelid
         JOIN pg_class child ON child.oid=fk.conrelid JOIN pg_namespace n ON n.oid=parent.relnamespace
         CROSS JOIN LATERAL unnest(fk.conkey,fk.confkey) keys(child_key,parent_key)
         JOIN pg_attribute a ON a.attrelid=child.oid AND a.attnum=keys.child_key
         JOIN pg_attribute pa ON pa.attrelid=parent.oid AND pa.attnum=keys.parent_key
         WHERE fk.contype='f' AND n.nspname=current_schema() AND parent.relname=$1 AND pa.attname='id'`, [table])).rows;
-      assert.deepEqual(rows.map((r) => `${r.child}/${r.column}`).sort(), references.map((r) => r.join("/")).sort());
+      const names = (list) => list.map((r) => `${r.child}/${r.column}`).sort();
+      assert.deepEqual(names(rows.filter((r) => r.on_delete !== "n")), references.map((r) => r.join("/")).sort(), table);
+      assert.deepEqual(names(rows.filter((r) => r.on_delete === "n")), clearedOnDelete[table] ?? [], table);
     }
+  });
+  await t.test("a category only suggested by an email draft can be deleted; the draft stays without the suggestion", async () => {
+    const category = (await catalogs.insertCustomCategory("Lifecycle suggested only", "expense")).id, draft = randomUUID();
+    await admin.query(`INSERT INTO sync_drafts(id,external_key,provider,kind,occurred_at,amount_minor,merchant_name,suggested_category_id)
+      VALUES($1,$2,'bni_wondr','expense',$3,1000,'Synthetic merchant',$4)`, [draft, `lifecycle:${draft}`, time, category]);
+    await catalogs.archiveCustomCatalogItem("transactionCategories", category);
+    await catalogs.deleteCustomCatalogItem("transactionCategories", category);
+    assert.deepEqual((await admin.query("SELECT status,suggested_category_id FROM sync_drafts WHERE id=$1", [draft])).rows, [{ status: "pending", suggested_category_id: null }]);
+    await admin.query("DELETE FROM sync_drafts WHERE id=$1", [draft]);
   });
   await t.test("asset restore preserves identity, opening, ledger and eligibility for new posting", async () => {
     const before = (await assets.listAssets()).find((a) => a.id === source);
