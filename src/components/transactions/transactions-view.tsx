@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowsDownUp,
   CheckCircle,
@@ -21,10 +22,11 @@ import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { useFinanceFeedback } from "../shared/ui/finance-feedback";
 import { ImportWorkspace } from "../import-workspace";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
-import { PageTabs } from "../shared/layout/page-tabs";
+import { PageTabOnSignal, PageTabs } from "../shared/layout/page-tabs";
 import { SettleReceivableDialog } from "../settle-receivable-dialog";
 import { TransactionEditor } from "../transaction-editor";
 import { PageHeading } from "../shared/ui/ui";
+import { forgetDetail, showSearch, useSearchLocation } from "../shared/list/use-search-location";
 import { useListSort } from "../shared/list/use-list-sort";
 import { ActivityInspector } from "./activity-inspector";
 import { ACTIVITY_LABELS, feeMinor, isFlowKind, totalMinor } from "./activity-meta";
@@ -32,6 +34,8 @@ import { ActivityTable } from "./activity-table";
 
 export function TransactionsView(props: {
   activities: FinanceActivity[];
+  /** Transaksi pada ?detail=; `item` null bila sudah tidak aktif atau tidak ada. */
+  detail?: { id: string; item: FinanceActivity | null } | null;
   monthly: { currency: string; exponent: number; expenseMinor: string }[];
   /** Count and money totals over every posted activity, independent of the rows loaded in the list. */
   totals: ActivityTotals;
@@ -46,13 +50,15 @@ export function TransactionsView(props: {
     initialBatches: ImportBatchSummary[];
   };
 }) {
-  const { activities, monthly, totals, automation, imports } = props;
+  const { activities, detail = null, monthly, totals, automation, imports } = props;
   const { refreshing } = useFinanceFeedback();
-  const { open } = useInspector();
+  const { entry, open, close } = useInspector();
+  const search = useSearchLocation();
+  const detailParam = useSearchParams().get("detail");
   useInspectorSync(
     "activity:",
     activities,
-    (id) => activities.find((item) => `activity:${item.id}` === id),
+    (id) => activities.find((item) => `activity:${item.id}` === id) ?? (detail?.item && `activity:${detail.id}` === id ? detail.item : undefined),
     (item, update) => openDetails(item, null, update),
     true,
   );
@@ -60,6 +66,7 @@ export function TransactionsView(props: {
   const [accountFilter, setAccountFilter] = useState<string>("ALL");
   const [showVoided, setShowVoided] = useState(false);
   const [sortBy, setSortBy] = useState<"occurred" | "created" | "amount">("occurred");
+  const [detailMissing, setDetailMissing] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [editing, setEditing] = useState<FinanceActivity | null>(null);
@@ -68,17 +75,28 @@ export function TransactionsView(props: {
   const sort = useListSort("transactions");
 
   const orderBy = sortBy === "created" ? "created" : "occurred";
-  const activityPage = useActivityPage(activities, kindFilter, showVoided, sort.direction, orderBy);
+  const activityPage = useActivityPage(activities, kindFilter, showVoided, sort.direction, orderBy, search);
   const rawItems = activityPage.items;
 
   const accountNames = useMemo(() => {
     const set = new Set<string>();
-    activities.forEach((a) => {
+    rawItems.forEach((a) => {
       if (a.sourceName) set.add(a.sourceName);
       if (a.destinationName) set.add(a.destinationName);
     });
+    if (accountFilter !== "ALL") set.add(accountFilter);
     return Array.from(set).sort();
-  }, [activities]);
+  }, [rawItems, accountFilter]);
+
+  // Pencarian baru dimulai tanpa filter lama, supaya jumlahnya sama dengan "Lihat semua hasil".
+  const [filteredSearch, setFilteredSearch] = useState(search);
+  if (filteredSearch !== search) {
+    setFilteredSearch(search);
+    if (search) {
+      setKindFilter("all");
+      setAccountFilter("ALL");
+    }
+  }
 
   const filteredItems = useMemo(() => {
     let list = rawItems;
@@ -133,7 +151,7 @@ export function TransactionsView(props: {
     a.download = `moneytor_buku_mutasi_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    triggerToast("Berkas CSV transaksi berhasil diunduh.");
+    triggerToast(`${filteredItems.length} transaksi di halaman ini diunduh.`);
   }
 
   function openRefund(item: FinanceActivity) {
@@ -177,6 +195,32 @@ export function TransactionsView(props: {
     );
   }
 
+  // Alamat dan panel rincian saling mengikuti: ?detail= membuka panel, Kembali menutupnya, dan menutup panel menghapus ?detail=.
+  const openedDetail = useRef<string | null>(null);
+  const shownDetail = useRef<string | null>(null);
+  const latest = useRef({ entry, close, open, openDetails });
+  useEffect(() => { latest.current = { entry, close, open, openDetails }; });
+  useEffect(() => {
+    const current = latest.current;
+    if (!detailParam) {
+      if (openedDetail.current && current.entry?.id === `activity:${openedDetail.current}`) current.close();
+      openedDetail.current = shownDetail.current = null;
+      return;
+    }
+    if (openedDetail.current === detailParam || detail?.id !== detailParam) return;
+    setDetailMissing(!detail.item);
+    if (!detail.item) { forgetDetail(); return; }
+    openedDetail.current = detailParam;
+    shownDetail.current = null;
+    const searchBox = [...document.querySelectorAll<HTMLElement>(".header-search input, .mobile-search-btn")].find((element) => element.offsetParent);
+    current.openDetails(detail.item, searchBox, (next, trigger) => current.open(next, trigger));
+  }, [detailParam, detail]);
+  useEffect(() => {
+    if (!detailParam) return;
+    if (entry?.id === `activity:${detailParam}`) shownDetail.current = detailParam;
+    else if (shownDetail.current === detailParam) forgetDetail();
+  }, [entry, detailParam]);
+
   const totalInMinor = filteredItems
     .filter((t) => t.kind === "income" && t.status === "posted")
     .reduce((sum, t) => sum + BigInt(t.baseAmountMinor), 0n);
@@ -197,7 +241,7 @@ export function TransactionsView(props: {
   const pExp = primary?.exponent ?? 0;
 
   // Unfiltered, the header and status bar speak for the whole ledger; with a filter the status bar describes the rows on screen.
-  const unfiltered = kindFilter === "all" && accountFilter === "ALL" && !showVoided;
+  const unfiltered = kindFilter === "all" && accountFilter === "ALL" && !showVoided && !search;
   const overall = totals.currencies.find((entry) => entry.currency === pCurr) ?? totals.currencies[0];
   const useOverall = unfiltered && overall !== undefined;
   const barCurrency = useOverall ? overall.currency : pCurr;
@@ -226,9 +270,10 @@ export function TransactionsView(props: {
           value={accountFilter}
           onChange={(e) => setAccountFilter(e.target.value)}
           className="mutasi-select"
-          aria-label="Filter berdasarkan akun"
+          aria-label="Filter akun, hanya untuk baris di halaman ini"
+          title="Hanya menyaring baris di halaman ini"
         >
-          <option value="ALL">Semua Akun</option>
+          <option value="ALL">Akun di halaman ini</option>
           {accountNames.map((name) => (
             <option key={name} value={name}>
               {name}
@@ -258,6 +303,7 @@ export function TransactionsView(props: {
           />
           <span>Termasuk koreksi/void</span>
         </label>
+        {accountFilter !== "ALL" && <span className="mutasi-page-scope">Akun hanya disaring di halaman ini</span>}
       </div>
 
       <div className="mutasi-ribbon-group mutasi-ribbon-actions" data-tour="transactions-sort">
@@ -288,17 +334,17 @@ export function TransactionsView(props: {
         >
           <option value="occurred">Urut: Tanggal transaksi</option>
           <option value="created">Urut: Waktu input</option>
-          <option value="amount">Urut: Nominal</option>
+          <option value="amount">Urut: Nominal di halaman ini</option>
         </select>
 
         <button
           type="button"
           onClick={downloadCsv}
           className="mutasi-btn"
-          title="Unduh transaksi dalam format CSV"
+          title="Mengunduh hanya baris yang tampil di halaman ini. Untuk semua transaksi, buka Setelan, Ekspor data."
         >
           <DownloadSimple size={14} weight="bold" aria-hidden="true" />
-          <span>Ekspor .CSV</span>
+          <span>Ekspor halaman ini</span>
         </button>
       </div>
     </div>
@@ -306,8 +352,31 @@ export function TransactionsView(props: {
 
   const semuaPanel = (
     <div className="mutasi-workspace" data-tour="transactions-table">
+      <PageTabOnSignal tab="semua" signal={search} />
+      {detailMissing && (
+        <div className="mutasi-notice" role="alert">
+          <span>Transaksi itu tidak ditemukan. Mungkin sudah dikoreksi atau dibatalkan.</span>
+          <button type="button" className="mutasi-btn" onClick={() => setDetailMissing(false)}>Tutup</button>
+        </div>
+      )}
+      {search && (
+        <div className="mutasi-notice">
+          <span role="status">
+            Hasil untuk &ldquo;{search}&rdquo;
+            {activityPage.total !== undefined && ` · ${activityPage.total} transaksi`}
+          </span>
+          <button type="button" className="mutasi-btn" onClick={() => showSearch("", () => {})}>Hapus pencarian</button>
+        </div>
+      )}
       {commandRibbon}
+      {activityPage.error && (
+        <div className="mutasi-notice" role="alert">
+          <span>Transaksi belum dapat dimuat. {activityPage.error}</span>
+          <button type="button" className="mutasi-btn" onClick={activityPage.retry}>Coba lagi</button>
+        </div>
+      )}
       <ActivityTable
+        emptyText={activityPage.error ? "Daftar belum dimuat." : search ? "Tidak ada transaksi yang cocok." : undefined}
         items={filteredItems}
         loading={activityPage.loading}
         pageNumber={activityPage.pageNumber}
@@ -385,7 +454,7 @@ export function TransactionsView(props: {
       <ExcelStatusBar
         rowCount={useOverall ? totals.total : filteredItems.length}
         rowPrefix={useOverall ? "Total" : undefined}
-        ofTotal={useOverall || showVoided || accountFilter !== "ALL" ? undefined : kindFilter === "all" ? totals.total : totals.counts[kindFilter] ?? 0}
+        ofTotal={search ? activityPage.total : useOverall || showVoided || accountFilter !== "ALL" ? undefined : kindFilter === "all" ? totals.total : totals.counts[kindFilter] ?? 0}
         totalIn={formatMinor(barIn.toString(), barCurrency, barExponent)}
         totalOut={formatMinor(barOut.toString(), barCurrency, barExponent)}
         customNetLabel="Selisih Bersih"

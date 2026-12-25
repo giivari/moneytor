@@ -30,6 +30,7 @@ export const databaseSuites = [
   { name: "presentation", confirm: "MONEYTOR_PRESENTATION_DB_TEST", database: SHARED, port: "55433" },
   { name: "receivable-settlement", confirm: "MONEYTOR_CREDIT_DB_TEST", database: CREDIT, port: "55434" },
   { name: "reconcile", confirm: "MONEYTOR_RECONCILE_DB_TEST", database: RECONCILE, port: "55434" },
+  { name: "search", confirm: "MONEYTOR_SEARCH_DB_TEST", database: SHARED, port: "55433" },
   { name: "split-bill", confirm: "MONEYTOR_CREDIT_DB_TEST", database: CREDIT, port: "55434" },
   { name: "user-migrate", confirm: "MONEYTOR_CREDIT_DB_TEST", database: CREDIT, port: "55434" },
 ];

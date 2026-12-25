@@ -10,6 +10,8 @@ type ActivityTableProps = {
   loading: boolean;
   pageNumber: number;
   hasNext: boolean;
+  /** Teks saat tidak ada baris dan tidak sedang memuat. */
+  emptyText?: string;
   timeMode?: "occurred" | "created";
   onPrevious: () => void;
   onNext: () => void;
@@ -29,6 +31,7 @@ export function ActivityTable({
   loading,
   pageNumber,
   hasNext,
+  emptyText = "Tidak ada transaksi pada filter ini.",
   timeMode = "occurred",
   onPrevious,
   onNext,
@@ -54,7 +57,7 @@ export function ActivityTable({
             {!items.length ? (
               <tr>
                 <td colSpan={7} className="mutasi-empty-state">
-                  {loading ? "Memuat transaksi…" : "Tidak ada transaksi pada filter ini."}
+                  {loading ? "Memuat transaksi…" : emptyText}
                 </td>
               </tr>
             ) : (
@@ -169,7 +172,7 @@ export function ActivityTable({
       <div className="mutasi-list-mobile" role="list" aria-label="Daftar transaksi">
         {!items.length ? (
           <div className="mutasi-empty-state">
-            {loading ? "Memuat transaksi…" : "Tidak ada transaksi pada filter ini."}
+            {loading ? "Memuat transaksi…" : emptyText}
           </div>
         ) : (
           items.map((item) => {
@@ -197,7 +200,12 @@ export function ActivityTable({
                 onClick={(e) => onOpenDetails(item, e.currentTarget)}
               >
                 <div className="mutasi-mobile-left">
-                  <div className="mutasi-mobile-title">{title}</div>
+                  <div className="mutasi-mobile-title">
+                    {item.status !== "posted" && (
+                      <><span className="mutasi-badge-corrected">{item.status === "voided" ? "Void" : "Dikoreksi"}</span>{" "}</>
+                    )}
+                    {title}
+                  </div>
                   <div className="mutasi-mobile-route">
                     {mobileDateLabel} · {routeText}
                     {item.categoryName && title !== item.categoryName.trim() ? ` · ${item.categoryName}` : ""}

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 /**
  * Underline tabs for a page header. Every panel is server-rendered; only visibility changes here,
@@ -39,6 +39,15 @@ export function PageTabs({ label, tabs, heading, shared }: {
     {tabs.map((tab) => <div key={tab.id} id={`${base}-panel-${tab.id}`} role="tabpanel" aria-labelledby={`${base}-tab-${tab.id}`}
       className="page-tab-panel" hidden={selected !== tab.id}>{tab.panel}</div>)}
   </TabsContext.Provider>;
+}
+
+/** Membuka tab `tab` setiap kali `signal` berubah menjadi nilai baru yang tidak kosong. */
+export function PageTabOnSignal({ tab, signal }: { tab: string; signal: string }) {
+  const { select } = useContext(TabsContext);
+  const latest = useRef(select);
+  useEffect(() => { latest.current = select; });
+  useEffect(() => { if (signal) latest.current(tab); }, [tab, signal]);
+  return null;
 }
 
 /** A button elsewhere on the page that switches to a tab (e.g. a KPI's "Lihat rincian"). */

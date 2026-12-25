@@ -30,7 +30,8 @@ export function InspectorProvider({ children }: { children: ReactNode }) {
   const [entry, setEntry] = useState<InspectorEntry | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const pathname = usePathname();
-  const open = useCallback((next: InspectorEntry, trigger?: HTMLElement | null) => { triggerRef.current = trigger ?? null; setEntry(next); }, []);
+  const openedAt = useRef<string | null>(null);
+  const open = useCallback((next: InspectorEntry, trigger?: HTMLElement | null) => { openedAt.current = window.location.pathname; triggerRef.current = trigger ?? null; setEntry(next); }, []);
   const close = useCallback(() => {
     setEntry(null);
     const trigger = triggerRef.current;
@@ -39,7 +40,8 @@ export function InspectorProvider({ children }: { children: ReactNode }) {
   }, []);
   const update = useCallback((next: InspectorEntry) => { setEntry((previous) => (previous && previous.id === next.id ? next : previous)); }, []);
   const release = useCallback((id: string) => { setEntry((previous) => (previous && previous.id === id ? null : previous)); }, []);
-  useEffect(() => { setEntry(null); }, [pathname]);
+  // Pindah halaman menutup panel, kecuali halaman baru itu sendiri yang baru saja membukanya (?detail=).
+  useEffect(() => { if (openedAt.current !== pathname) setEntry(null); }, [pathname]);
   const value = useMemo(() => ({ entry, open, update, release, close }), [entry, open, update, release, close]);
   return <InspectorContext.Provider value={value}>{children}</InspectorContext.Provider>;
 }

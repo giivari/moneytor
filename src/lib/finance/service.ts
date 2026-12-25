@@ -1,8 +1,9 @@
+import type { SearchWord } from "./activity-search";
 import { activityReadOrder, type ActivityReadOrder } from "./activity-order.ts";
 import "server-only";
 import { temporalOrderSql } from "../list-order.ts";
 import { createHash, randomUUID } from "node:crypto";
-import type { PoolClient } from "pg";
+import type { PoolClient, QueryResult, QueryResultRow } from "pg";
 import { requireOwnerSession } from "@/lib/auth/session";
 import { database, inDatabaseTransaction } from "@/lib/db/pool";
 import { tableFlags } from "@/lib/db/readiness";
@@ -361,19 +362,79 @@ export async function countActivities(): Promise<number> {
   return (await database().query<{ count: number }>("SELECT count(*)::int AS count FROM financial_activities")).rows[0]!.count;
 }
 
+/** Baris yang ikut terbaca. `words` berasal dari `parseActivitySearch`; `id` untuk membuka satu transaksi. */
+export type ActivityFilter = { words?: SearchWord[]; id?: string };
+
+/** strpos mencocokkan teks apa adanya, jadi % dan _ bukan pola. Nominal yang cocok: pokok, atau pokok ditambah biaya. */
+function activityFilterSql(filter: ActivityFilter, params: unknown[]): string {
+  const bind = (value: unknown) => `$${params.push(value)}`;
+  let sql = "";
+  if (filter.id !== undefined) { assertUuid(filter.id); sql += ` AND f.id=${bind(filter.id)}::uuid`; }
+  for (const word of filter.words ?? []) {
+    const text = bind(word.text);
+    const matches = ["f.note", "cat.display_name", "s.display_name", "d.display_name"].map((column) => `strpos(lower(${column}),lower(${text}::text))>0`);
+    if (word.amounts.some((amount) => amount !== null)) {
+      const amount = `(${bind(word.amounts)}::bigint[])[c.minor_unit_exponent+1]`;
+      matches.push(`f.base_amount_minor=${amount}`,
+        `f.base_amount_minor+(SELECT sum(ac.amount_minor) FROM activity_charges ac WHERE ac.activity_id=f.id)=${amount}`);
+    }
+    matches.push(`f.currency_code=upper(${text}::text)`); // "USD 12,50" ditulis seperti yang tampil
+    sql += ` AND (${matches.join(" OR ")})`;
+  }
+  return sql;
+}
+
+const ACTIVITY_JOINS = `JOIN currencies c ON c.code=f.currency_code
+    LEFT JOIN assets s ON s.id=f.source_asset_id LEFT JOIN assets d ON d.id=f.destination_asset_id
+    LEFT JOIN transaction_categories cat ON cat.id=f.category_id`;
+
+/**
+ * PostgreSQL menaksir kolom refund per baris sangat mahal lalu mengompilasi kueri (JIT) sekitar 0,75 detik, padahal pencariannya
+ * hanya beberapa milidetik. Koneksi dilepas sebelum kueri lanjutan supaya pool tidak saling menunggu.
+ */
+async function queryWithoutJit<T extends QueryResultRow>(sql: string, params: unknown[]): Promise<QueryResult<T>> {
+  const client = await database().connect();
+  let failure: Error | undefined;
+  try {
+    await client.query("BEGIN READ ONLY; SET LOCAL jit=off");
+    const result = await client.query<T>(sql, params);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK").catch((cause: Error) => { failure = cause; });
+    throw error;
+  } finally { client.release(failure); }
+}
+
+/** Satu halaman hasil pencarian beserta jumlah seluruh hasilnya. */
+export async function searchActivities(words: SearchWord[], includeHistory: boolean, limit: number, options: ActivityReadOrder = {}): Promise<{ rows: FinanceActivity[]; total: number }> {
+  await requireOwnerSession();
+  const params: unknown[] = [includeHistory, activityReadOrder(options).kind];
+  const where = activityFilterSql({ words }, params);
+  const [rows, count] = await Promise.all([
+    listActivities(includeHistory, limit, options, { words }),
+    database().query<{ total: number }>(`SELECT count(*)::int AS total FROM financial_activities f ${ACTIVITY_JOINS}
+      WHERE ($1::boolean OR f.status='posted') AND ($2::text IS NULL OR f.kind=$2)${where}`, params),
+  ]);
+  return { rows, total: count.rows[0]!.total };
+}
+
 /** Tanpa `limit` semua baris dibaca. Halaman yang hanya butuh sebagian wajib menyebut batasnya sendiri. */
-export async function listActivities(includeHistory = false, limit: number | null = null, options: ActivityReadOrder = {}): Promise<FinanceActivity[]> {
+export async function listActivities(includeHistory = false, limit: number | null = null, options: ActivityReadOrder = {}, filter: ActivityFilter = {}): Promise<FinanceActivity[]> {
   await requireOwnerSession();
   if (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > 500)) throw new Error("Invalid activity read limit");
   const ordering = activityReadOrder(options);
-  const result = await database().query<{
+  const params: unknown[] = [includeHistory, limit, ordering.kind, ordering.after?.at ?? null, ordering.after?.id ?? null];
+  const where = activityFilterSql(filter, params);
+  type Row = {
     cursor_time: string; id: string; kind: AnyActivityKind; base_amount_minor: string; currency_code: string; minor_unit_exponent: number;
     refund_of_activity_id: string | null; adjustment_reason: AdjustmentReason | null;
     refunded_minor: string | null; net_minor: string | null;
     source_asset_id: string | null; source_name: string | null; destination_asset_id: string | null; destination_name: string | null;
     category_id: string | null; category_name: string | null; occurred_at: Date; created_at: Date; note: string | null;
     status: "posted" | "voided" | "superseded"; replaces_activity_id: string | null;
-  }>(`SELECT ${ordering.column}::text AS cursor_time,f.id,f.kind,f.base_amount_minor::text,f.currency_code,c.minor_unit_exponent,
+  };
+  const sql = `SELECT ${ordering.column}::text AS cursor_time,f.id,f.kind,f.base_amount_minor::text,f.currency_code,c.minor_unit_exponent,
     f.source_asset_id,s.display_name AS source_name,f.destination_asset_id,d.display_name AS destination_name,
     f.category_id,cat.display_name AS category_name,f.occurred_at,f.created_at,f.note,f.status,f.replaces_activity_id,
     f.refund_of_activity_id,f.adjustment_reason,
@@ -381,12 +442,11 @@ export async function listActivities(includeHistory = false, limit: number | nul
     CASE WHEN f.kind='expense' AND f.status='posted' THEN (
       COALESCE((SELECT sum(se.amount_minor) FROM spending_effects se WHERE se.activity_id=f.id), 0) - refunded_in_chain(f.id)
     )::text END AS net_minor
-    FROM financial_activities f JOIN currencies c ON c.code=f.currency_code
-    LEFT JOIN assets s ON s.id=f.source_asset_id LEFT JOIN assets d ON d.id=f.destination_asset_id
-    LEFT JOIN transaction_categories cat ON cat.id=f.category_id
+    FROM financial_activities f ${ACTIVITY_JOINS}
     WHERE ($1::boolean OR f.status='posted') AND ($3::text IS NULL OR f.kind=$3)
-      AND ($4::timestamptz IS NULL OR (${ordering.column},f.id) ${ordering.operator} ($4::timestamptz,$5::uuid))
-    ORDER BY ${temporalOrderSql(ordering.column, "f.id", ordering.direction)} LIMIT $2`, [includeHistory, limit,ordering.kind,ordering.after?.at??null,ordering.after?.id??null]);
+      AND ($4::timestamptz IS NULL OR (${ordering.column},f.id) ${ordering.operator} ($4::timestamptz,$5::uuid))${where}
+    ORDER BY ${temporalOrderSql(ordering.column, "f.id", ordering.direction)} LIMIT $2`;
+  const result = filter.words ? await queryWithoutJit<Row>(sql, params) : await database().query<Row>(sql, params);
   const ids = result.rows.map((row) => row.id);
   // Query lanjutan saling independen (tiap query memakai koneksi pool sendiri, tidak menahan koneksi sambil menunggu): tumpang-tindih, bukan berurutan.
   const chargesPending = ids.length ? database().query<{ id: string; activity_id: string; charge_type_id: string; display_name: string; system_key: string | null; amount_minor: string }>(

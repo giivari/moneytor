@@ -90,8 +90,8 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Setiap transaksi menyimpan dua cap waktu sekaligus: waktu kejadian transaksi (manual) dan waktu asli dicatat oleh sistem (otomatis).",
         points: [
           "Pilih 'Urut: Tanggal transaksi' untuk urutan kalender transaksi, atau 'Urut: Waktu input' untuk melihat inputan terbaru ke sistem.",
-          "Pilih 'Urut: Nominal' lalu tekan tombol Terbesar/Terkecil untuk mencari pengeluaran atau pemasukan paling besar.",
-          "Klik Ekspor .CSV untuk mengunduh daftar terfilter beserta kolom Waktu Input.",
+          "Pilih 'Urut: Nominal di halaman ini' lalu tekan tombol Terbesar/Terkecil. Yang diurutkan hanya baris di halaman yang tampil.",
+          "Klik Ekspor halaman ini untuk mengunduh baris yang tampil. Untuk semua transaksi, buka Setelan → Ekspor data.",
         ],
         targetSelector: "[data-tour='transactions-sort'], .mutasi-ribbon-actions",
       },

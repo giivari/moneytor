@@ -61,6 +61,26 @@ Semua route: respons `Cache-Control: no-store`; tanpa sesi pemilik -> `401 {"err
 Query: `history=true|false` (sertakan void/superseded), `direction=desc|asc` (default `desc`), `orderBy=occurred|created` (default `occurred`; mengurutkan berdasar `occurred_at` vs `created_at` input sistem), `kind=income|expense|transfer|borrow|repay|refund|adjustment` (opsional), `after=<JSON {"at": timestamp, "id": uuid}>` (kursor, maks 200 karakter).
 Respons: `{ items: FinanceActivity[] (maks 50), next: { at: string, id: string } | null }`. Parameter salah -> `400 {"error":"Urutan transaksi tidak valid"}`; gagal baca -> `500`.
 
+### POST `/api/finance/search`
+
+Mencari di semua transaksi. Memakai POST supaya kata pencarian ada di isi permintaan, bukan di URL yang bisa tercatat di log.
+
+Body: `query` (wajib, 2-80 karakter, maks 5 kata), `history` (boolean, default `false`; `true` menyertakan void/superseded), `limit` (1-50, default 50), serta `direction`, `orderBy`, `kind`, dan `after` seperti `GET /activities` (`after` berupa objek).
+
+- Semua kata harus cocok, urutannya bebas. Tiap kata, termasuk angka, dicocokkan sebagai teks biasa (tanpa membedakan huruf besar) ke catatan, kategori, akun asal, atau akun tujuan. `%` dan `_` tidak punya arti khusus.
+- Kata berupa nominal juga cocok bila **persis sama** dengan nominal pokok atau pokok ditambah biaya, dibaca menurut `minor_unit_exponent` mata uangnya: `23.000`, `23000`, `Rp23.000`; untuk USD `12,50` dan `12.50`.
+- `Rp` yang berdiri sendiri di depan nominal diabaikan. Kode mata uang (`USD`) cocok dengan mata uang transaksi.
+
+Respons: `{ items: FinanceActivity[], total: number, next: { at, id } | null }`; `total` adalah jumlah semua hasil dengan filter yang sama.
+
+```json
+{ "query": "kopi 23.000", "limit": 6 }
+```
+```json
+{ "items": [{ "id": "8c1f0c52-6d0e-4c1a-9a57-2f3f5f0b7a11", "kind": "expense", "status": "posted", "baseAmountMinor": "23000", "currency": "IDR", "exponent": 0, "note": "Kopi susu", "sourceName": "Dompet Contoh", "categoryName": "Kopi", "occurredAt": "2026-01-05T03:00:00.000Z", "charges": [] }], "total": 1, "next": null }
+```
+(Isi `items` disingkat; bentuknya sama dengan `GET /activities`.) Pencarian tidak sah -> `400 {"error":"Ketik minimal 2 karakter."}` atau `{"error":"Pencarian tidak valid"}`; gagal baca -> `500 {"error":"Pencarian gagal. Coba lagi."}`. Pesan tidak pernah memuat kata pencarian.
+
 ### GET `/api/finance/[operation]`
 
 - `options` -> `{ assets: FinanceAsset[], currencies: { code, exponent }[], catalogs: { providers, paymentNetworks, assetTypes, assetGroups, transactionCategories, chargeTypes } }` (aset aktif saja, `listAssets(false)`).

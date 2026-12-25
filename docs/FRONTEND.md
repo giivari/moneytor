@@ -28,4 +28,7 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **Rail** selebar `--rail-width` (76 px) mulai 768 px. Label 12 px tanpa elipsis; jika nama baru lebih panjang dari "Transaksi", lebarkan rail, jangan mengecilkan huruf.
 - **Jumlah draft** dibaca di `layout.tsx` hanya bila ada sesi pemilik, lalu dialirkan lewat `DraftCount`. Di atas 99 tertulis "99+", sedangkan pembaca layar mendapat jumlah aslinya. Angkanya segar setelah `refresh()` atau halaman dimuat ulang.
 - **Bar atas:** pencarian di tengah jendela mulai 1024 px. Di ponsel tombolnya terlihat 30 px dengan area sentuh 44 px.
+- **Pencarian (T8):** kotak di bar atas dan daftar Transaksi memakai `POST /api/finance/search`. Kata pencarian hanya boleh ada di isi permintaan dan di `/transactions#cari=...`; jangan memindahkannya ke `?`, karena URL masuk log server. Baca dan ubah lewat `shared/list/use-search-location.ts`.
+- **Rincian lewat alamat:** `/transactions?detail=<id>` membuka panel, dan menutup panel menghapus `?detail=`.
+- **"di halaman ini":** filter akun, urutan nominal, dan ekspor di Transaksi hanya berlaku pada baris yang dimuat sampai T3 dan T4 selesai. Jangan hapus keterangannya sebelum itu.
 - **Tur** hanya terbuka lewat tombol "?".

@@ -3,10 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { CreditCard, MagnifyingGlass, Rows, Users, Wallet, X } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
+import { activityGrossTotalMinor } from "@/lib/domain/activity-totals";
+import { normalizeSearch, SEARCH_MAX_LENGTH } from "@/lib/finance/activity-search";
+import { activityTitle } from "@/lib/finance/activity-title";
+import { loadFinanceOptions } from "@/lib/finance/client";
 import { formatMinor } from "@/lib/finance/format";
 import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
-import type { FinanceActivity, FinanceAsset } from "@/lib/finance/types";
+import type { FinanceAsset } from "@/lib/finance/types";
+import { activityHref, showSearch } from "../list/use-search-location";
 import { ICON_MD, ICON_SM } from "../ui/icon-size";
+import { useActivitySearch } from "./use-activity-search";
 
 export function GlobalSearch() {
   const router = useRouter();
@@ -17,9 +23,8 @@ export function GlobalSearch() {
   const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (focusTimer.current) clearTimeout(focusTimer.current); }, []);
   const [assets, setAssets] = useState<FinanceAsset[]>([]);
-  const [activities, setActivities] = useState<FinanceActivity[]>([]);
-  /** API mengirim satu halaman transaksi; true berarti masih ada yang lebih lama dan belum ikut dicari (T8). */
-  const [olderSkipped, setOlderSkipped] = useState(false);
+  const [assetsFailed, setAssetsFailed] = useState(false);
+  const search = useActivitySearch(normalizeSearch(query), open);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -46,24 +51,14 @@ export function GlobalSearch() {
   }, []);
 
   async function ensureLoaded() {
-    // Muat ulang bila data lebih tua dari 30 detik, sehingga hasil pencarian mengikuti transaksi terbaru.
+    // Muat ulang bila data lebih tua dari 30 detik, sehingga saldo di hasil mengikuti pencatatan terbaru.
     if (Date.now() - loadedAt.current < 30_000) return;
     loadedAt.current = Date.now();
     try {
-      const [optRes, actRes] = await Promise.all([
-        fetch("/api/finance/options", { cache: "no-store" }),
-        fetch("/api/finance/activities?history=false", { cache: "no-store" }),
-      ]);
-      if (optRes.ok) {
-        const optData = await optRes.json();
-        setAssets(optData.assets ?? []);
-      }
-      if (actRes.ok) {
-        const actData = await actRes.json();
-        setActivities(actData.items ?? []);
-        setOlderSkipped(Boolean(actData.next));
-      }
+      setAssets((await loadFinanceOptions()).assets);
+      setAssetsFailed(false);
     } catch {
+      setAssetsFailed(true);
       loadedAt.current = 0; // izinkan percobaan ulang saat dibuka lagi
     }
   }
@@ -96,25 +91,18 @@ export function GlobalSearch() {
           `${a.displayName} ${a.providerName ?? ""} ${a.note ?? ""}`.toLowerCase().includes(q),
       )
     : [];
-  const matchedActivities = q
-    ? activities
-        .filter((act) =>
-          `${act.note ?? ""} ${act.categoryName ?? ""} ${act.sourceName ?? ""} ${act.destinationName ?? ""}`
-            .toLowerCase()
-            .includes(q),
-        )
-        .slice(0, 6)
-    : [];
-
-  const hasResults =
-    matchedRegularAssets.length > 0 ||
-    matchedCreditAndReceivables.length > 0 ||
-    matchedActivities.length > 0;
+  const matchedAssetCount = matchedRegularAssets.length + matchedCreditAndReceivables.length;
 
   function go(href: string) {
     setOpen(false);
     setMobileOpen(false);
     router.push(href);
+  }
+
+  function showAll() {
+    setOpen(false);
+    setMobileOpen(false);
+    showSearch(query, (href) => router.push(href));
   }
 
   function handleClearOrClose() {
@@ -159,6 +147,10 @@ export function GlobalSearch() {
               setQuery(e.target.value);
               setOpen(true);
             }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing && (search.status === "loading" || search.total > 0)) showAll();
+            }}
+            maxLength={SEARCH_MAX_LENGTH}
             placeholder="Cari transaksi, akun…"
             aria-label="Cari transaksi atau akun"
           />
@@ -180,11 +172,8 @@ export function GlobalSearch() {
             <div className="header-search-head">
               <span>Hasil pencarian &ldquo;{query}&rdquo;</span>
               </div>
-            {olderSkipped && <p className="header-search-scope">Mencari di {activities.length} transaksi terbaru. Transaksi yang lebih lama belum ikut dicari.</p>}
-
-            {!hasResults ? (
-              <p className="header-search-empty">Tidak ada akun atau transaksi yang cocok.</p>
-            ) : (
+            {assetsFailed && <p className="header-search-note" role="alert">Akun belum dapat dimuat, jadi belum ikut dicari.</p>}
+            {(matchedAssetCount > 0 || search.items.length > 0) && (
               <div className="header-search-groups">
                 {matchedRegularAssets.length > 0 && (
                   <div className="header-search-group" role="group" aria-label="Akun">
@@ -240,39 +229,57 @@ export function GlobalSearch() {
                   </div>
                 )}
 
-                {matchedActivities.length > 0 && (
+                {search.items.length > 0 && (
                   <div className="header-search-group" role="group" aria-label="Transaksi">
                     <div className="header-search-group-title" aria-hidden="true">
-                      Transaksi ({matchedActivities.length})
+                      Transaksi ({search.total})
                     </div>
-                    {matchedActivities.map((act) => (
+                    {search.items.map((act) => (
                       <button
                         key={act.id}
                         type="button"
                         className="header-search-item"
-                        onClick={() => go("/transactions")}
+                        onClick={() => go(activityHref(act.id))}
                       >
                         <span className="header-search-item-main">
                           <Rows size={ICON_SM} />
                           <span>
-                            <strong>{act.note || act.categoryName || "Transaksi"}</strong>
+                            <strong>{activityTitle(act, "Transaksi")}</strong>
                             <small>
                               {[act.sourceName, act.destinationName].filter(Boolean).join(" → ")} ·{" "}
                               {new Date(act.occurredAt).toLocaleDateString("id-ID", {
                                 day: "2-digit",
                                 month: "short",
+                                year: "numeric",
+                                timeZone: "Asia/Jakarta",
                               })}
                             </small>
                           </span>
                         </span>
                         <strong className="financial-value">
-                          {formatMinor(act.baseAmountMinor, act.currency, act.exponent)}
+                          {formatMinor(activityGrossTotalMinor(act), act.currency, act.exponent)}
                         </strong>
                       </button>
                     ))}
+                    <button type="button" className="header-search-all" onClick={showAll}>
+                      Lihat semua {search.total} hasil
+                    </button>
                   </div>
                 )}
               </div>
+            )}
+            {search.status === "error" ? (
+              <div className="header-search-note" role="alert">
+                <span>Pencarian transaksi gagal. {search.message}</span>
+                <button type="button" className="text-link" onClick={search.retry}>Coba lagi</button>
+              </div>
+            ) : (
+              <p className={search.items.length ? "sr-only" : "header-search-note"} role="status">
+                {search.status === "loading" ? "Mencari transaksi…"
+                  : search.status === "short" ? search.message
+                    : search.items.length ? `${search.total} transaksi cocok.`
+                      : matchedAssetCount || assetsFailed ? "Tidak ada transaksi yang cocok." : "Tidak ada akun atau transaksi yang cocok."}
+              </p>
             )}
           </div>
         )}

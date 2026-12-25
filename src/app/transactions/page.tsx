@@ -11,9 +11,13 @@ import { listAssets } from "@/lib/repositories/assets";
 import { listCatalog } from "@/lib/repositories/catalogs";
 
 export const dynamic = "force-dynamic";
-export default async function TransactionsPage() {
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ detail?: string | string[] }> }) {
+  const requested = (await searchParams).detail;
+  const detailId = typeof requested === "string" ? requested : null;
   await reconcilePageNavigation();
-  const [activities, monthly, totals, schedules, income, general, assets, categories, batches] = await Promise.all([
+  const [activities, monthly, totals, schedules, income, general, assets, categories, batches, detail] = await Promise.all([
     listActivities(false, 51),
     monthlyExpenses(),
     activityTotals(),
@@ -23,10 +27,12 @@ export default async function TransactionsPage() {
     listAssets(false),
     listCatalog("transactionCategories", false),
     listImportBatches(),
+    detailId && UUID.test(detailId) ? listActivities(false, 1, {}, { id: detailId }) : [],
   ]);
   return (
     <TransactionsView
       activities={activities}
+      detail={detailId ? { id: detailId, item: detail[0] ?? null } : null}
       monthly={monthly}
       totals={totals}
       automation={{ schedules, income, general }}
