@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { requestJson } from "@/lib/finance/client";
-import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
+import { formatMinor, inputToMinor } from "@/lib/finance/format";
 import type { CatalogRecord, FinanceAsset } from "@/lib/finance/types";
+import { draftAccountIssue, draftAccountOptions, initialDraftState, type DraftEditState } from "@/lib/sync/draft-form";
 import {
   SYNC_PROVIDERS,
   SYNC_PROVIDER_LABELS,
-  type SyncDraftKind,
   type SyncDraftRecord,
   type SyncProvider,
   type SyncWorkspaceData,
@@ -17,29 +17,6 @@ import { FinancialAmount } from "../shared/ui/financial-amount";
 import { LoadingIndicator } from "../shared/ui/loading-indicator";
 import { Card, Chip, shortDate } from "../shared/ui/ui";
 import { TransactionEditor } from "../transaction-editor";
-
-type DraftEditState = {
-  kind: SyncDraftKind;
-  sourceAssetId: string;
-  destinationAssetId: string;
-  categoryId: string;
-  amount: string;
-  fee: string;
-  note: string;
-};
-
-function initialDraftState(draft: SyncDraftRecord, defaultAssetId: string): DraftEditState {
-  const assetId = draft.suggestedAssetId ?? defaultAssetId;
-  return {
-    kind: draft.kind,
-    sourceAssetId: draft.kind === "income" ? "" : assetId,
-    destinationAssetId: draft.kind === "income" ? assetId : "",
-    categoryId: draft.suggestedCategoryId ?? "",
-    amount: minorToInput(draft.amountMinor, draft.exponent),
-    fee: BigInt(draft.feeMinor) > 0n ? minorToInput(draft.feeMinor, draft.exponent) : "",
-    note: draft.merchantName.slice(0, 300),
-  };
-}
 
 function formatWibTime(iso: string): string {
   return new Intl.DateTimeFormat("id-ID", {
@@ -71,15 +48,13 @@ export function SyncDraftList({
   const [error, setError] = useState("");
   const [activeId, setActiveId] = useState("");
 
-  const activeAssets = assets.filter((a) => a.isActive);
-  const defaultAssetId = activeAssets[0]?.id ?? "";
   const pendingDrafts = workspace.drafts.filter((d) => d.status === "pending");
   const resolvedDrafts = workspace.drafts.filter((d) => d.status !== "pending");
   const visiblePending =
     filter === "all" ? pendingDrafts : pendingDrafts.filter((d) => d.provider === filter);
 
   function getEdit(draft: SyncDraftRecord): DraftEditState {
-    return edits[draft.id] ?? initialDraftState(draft, defaultAssetId);
+    return edits[draft.id] ?? initialDraftState(draft, draftAccountOptions(assets, draft.currency));
   }
 
   function updateEdit(draft: SyncDraftRecord, patch: Partial<DraftEditState>) {
@@ -93,6 +68,11 @@ export function SyncDraftList({
   }
 
   async function handleConfirm(draft: SyncDraftRecord) {
+    const issue = draftAccountIssue(getEdit(draft), draftAccountOptions(assets, draft.currency), draft.currency);
+    if (issue) {
+      setError(issue);
+      return;
+    }
     if (refreshing || !begin()) return;
     setError("");
     setActiveId(draft.id);
@@ -297,6 +277,9 @@ export function SyncDraftList({
               selectedCategory?.parentId && parentSet.has(selectedCategory.parentId)
                 ? selectedCategory.id
                 : "";
+            const accountOptions = draftAccountOptions(assets, draft.currency);
+            const accountIssue = draftAccountIssue(form, accountOptions, draft.currency);
+            const accountIssueId = `sync-account-issue-${draft.id}`;
             const singleAssetId = form.kind === "income" ? form.destinationAssetId : form.sourceAssetId;
 
             return (
@@ -322,12 +305,14 @@ export function SyncDraftList({
                         <select
                           className="sync-inline-select"
                           aria-label="Dari akun"
+                          aria-invalid={accountIssue ? true : undefined}
+                          aria-describedby={accountIssue ? accountIssueId : undefined}
                           value={form.sourceAssetId}
                           disabled={isBusy}
                           onChange={(e) => updateEdit(draft, { sourceAssetId: e.target.value })}
                         >
                           <option value="">Dari akun…</option>
-                          {activeAssets.map((a) => (
+                          {accountOptions.map((a) => (
                             <option key={a.id} value={a.id}>
                               {a.displayName} ({a.currency})
                             </option>
@@ -336,12 +321,14 @@ export function SyncDraftList({
                         <select
                           className="sync-inline-select"
                           aria-label="Ke akun"
+                          aria-invalid={accountIssue ? true : undefined}
+                          aria-describedby={accountIssue ? accountIssueId : undefined}
                           value={form.destinationAssetId}
                           disabled={isBusy}
                           onChange={(e) => updateEdit(draft, { destinationAssetId: e.target.value })}
                         >
                           <option value="">Ke akun…</option>
-                          {activeAssets.map((a) => (
+                          {accountOptions.map((a) => (
                             <option key={a.id} value={a.id}>
                               {a.displayName} ({a.currency})
                             </option>
@@ -353,6 +340,8 @@ export function SyncDraftList({
                         <select
                           className="sync-inline-select"
                           aria-label="Akun"
+                          aria-invalid={accountIssue ? true : undefined}
+                          aria-describedby={accountIssue ? accountIssueId : undefined}
                           value={singleAssetId}
                           disabled={isBusy}
                           onChange={(e) =>
@@ -365,7 +354,7 @@ export function SyncDraftList({
                           }
                         >
                           <option value="">Pilih akun…</option>
-                          {activeAssets.map((a) => (
+                          {accountOptions.map((a) => (
                             <option key={a.id} value={a.id}>
                               {a.displayName} ({a.currency})
                             </option>
@@ -407,6 +396,11 @@ export function SyncDraftList({
                         )}
                       </>
                     )}
+                    {accountIssue && (
+                      <p className="sync-account-issue" id={accountIssueId}>
+                        {accountIssue}
+                      </p>
+                    )}
                   </div>
 
                   <div className="sync-draft-end">
@@ -419,7 +413,8 @@ export function SyncDraftList({
                       <button
                         type="button"
                         className="button-primary sync-btn-compact"
-                        disabled={pending || refreshing}
+                        disabled={pending || refreshing || accountIssue !== null}
+                        aria-describedby={accountIssue ? accountIssueId : undefined}
                         onClick={() => void handleConfirm(draft)}
                       >
                         {isBusy ? <LoadingIndicator>Mencatat…</LoadingIndicator> : "Catat"}
@@ -492,6 +487,7 @@ export function SyncDraftList({
         return (
           <TransactionEditor
             key={draft.id}
+            requireAccountChoice={{ currency: draft.currency, exponent: draft.exponent }}
             preset={{
               kind: form.kind,
               accountId: form.kind === "income" ? form.destinationAssetId : form.sourceAssetId,

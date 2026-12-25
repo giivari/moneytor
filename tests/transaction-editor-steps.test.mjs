@@ -174,3 +174,14 @@ test("preset supports sync draft filtering (allowedKinds), quick Split Bill shor
   assert.match(read("src/components/transactions/editor/step-kind.tsx"), /allowedKinds\?: readonly AnyActivityKind\[\]/);
   assert.match(read("src/components/transactions/editor/step-amount-accounts.tsx"), /Split Bill/);
 });
+
+test("only email drafts require an explicit account choice, and the save path guards it", () => {
+  assert.match(editor, /resolveEditorAccounts\(\{[^}]*requireAccountChoice \}\)/);
+  assert.match(editor, /resolveRefundOrigin\(prev, list\.map\(\(item\) => item\.id\), accountChoiceRequired\)/);
+  assert.match(editor, /if \(!account\) throw new Error\(accountChoiceRequired \? "Pilih akun dulu\."/);
+  assert.match(editor, /if \(kind === "refund" && !refundOfActivityId\)/);
+  assert.match(read("src/components/sync/sync-draft-list.tsx"), /requireAccountChoice=\{\{ currency: draft\.currency, exponent: draft\.exponent \}\}/);
+  for (const file of ["src/components/shared/layout/quick-add.tsx", "src/components/pay-bill-button.tsx", "src/components/assets/assets-manager.tsx", "src/components/transactions/transactions-view.tsx"]) {
+    assert.doesNotMatch(read(file), /requireAccountChoice/, file);
+  }
+});

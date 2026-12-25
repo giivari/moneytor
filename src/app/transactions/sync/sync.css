@@ -93,6 +93,13 @@
   min-width: 0;
 }
 
+.sync-account-issue {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--warning);
+  font-size: var(--text-xs);
+}
+
 .sync-inline-select {
   min-height: var(--control-md);
   padding: 0 var(--space-2);

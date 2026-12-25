@@ -20,6 +20,9 @@ type StepAmountAccountsProps = {
   primaryPoolLength: number;
   requiresLiabilityPrimary: boolean;
   effectiveDestinationOptions: FinanceAsset[];
+  /** Why a list has no accounts to choose from; null while it has some. */
+  accountEmptyReason: string | null;
+  destinationEmptyReason: string | null;
   categories: CatalogRecord[];
   categoryId: string;
   note: string;
@@ -77,6 +80,8 @@ export function StepAmountAccounts({
   primaryPoolLength,
   requiresLiabilityPrimary,
   effectiveDestinationOptions,
+  accountEmptyReason,
+  destinationEmptyReason,
   categories,
   categoryId,
   note,
@@ -184,7 +189,8 @@ export function StepAmountAccounts({
           ))}
         </select>
       </label>
-      {requiresLiabilityPrimary && primaryPoolLength === 0 && (
+      {accountEmptyReason && <small className="finance-hint" role="status">{accountEmptyReason}</small>}
+      {!accountEmptyReason && requiresLiabilityPrimary && primaryPoolLength === 0 && (
         <small className="finance-hint">Belum ada akun dengan kelas Kewajiban (liability). Buat atau pilih akun kewajiban terlebih dahulu.</small>
       )}
       {kind === "refund" && (
@@ -249,6 +255,7 @@ export function StepAmountAccounts({
               </option>
             ))}
           </select>
+          {destinationEmptyReason && <small className="finance-hint" role="status">{destinationEmptyReason}</small>}
         </label>
       )}
 

@@ -1,0 +1,156 @@
+// T1: an email draft never gets an account (or a refunded expense) by guessing, neither in the list nor in the editor.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import fs from "node:fs";
+import ts from "typescript";
+
+registerHooks({
+  resolve(specifier, context, next) {
+    const url = specifier.startsWith("@/")
+      ? new URL(`../src/${specifier.slice(2)}`, import.meta.url)
+      : specifier.startsWith(".") && context.parentURL ? new URL(specifier, context.parentURL) : null;
+    if (url && !/\.[a-z]+$/i.test(url.pathname)) {
+      const file = new URL(`${url.href}.ts`);
+      if (fs.existsSync(file)) return next(file.href, context);
+    }
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    if (!/\.ts$/.test(url)) return next(url, context);
+    return { format: "module", shortCircuit: true, source: ts.transpileModule(fs.readFileSync(new URL(url), "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    }).outputText };
+  },
+});
+
+const { draftAccountIssue, draftAccountOptions, initialDraftState } = await import("../src/lib/sync/draft-form.ts");
+const { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin } = await import("../src/components/transactions/editor/account-selection.ts");
+
+const asset = (id, extra = {}) => ({ id, displayName: id, currency: "IDR", exponent: 0, isActive: true, assetClass: "asset",
+  normallySpendable: true, normallyLiquid: true, note: null, balanceMinor: "100", ...extra });
+const bca = asset("bca"), mandiri = asset("mandiri"), archived = asset("lama", { isActive: false });
+const usd = asset("usd", { currency: "USD", exponent: 2 }), card = asset("kartu", { assetClass: "liability", normallySpendable: false });
+const receivable = asset("piutang", { assetClass: "receivable", normallySpendable: false });
+const all = [usd, bca, mandiri, archived, card, receivable];
+const draft = (kind, extra = {}) => ({ id: "d", kind, currency: "IDR", exponent: 0, amountMinor: "38000", feeMinor: "0", merchantName: "Toko",
+  suggestedAssetId: null, suggestedCategoryId: null, ...extra });
+const accounts = draftAccountOptions(all, "IDR");
+const required = { currency: "IDR", exponent: 0 };
+
+test("draft tanpa akun terpetakan terbuka kosong dan belum bisa dicatat, untuk ketiga jenis", () => {
+  for (const [kind, message] of [["expense", /Pilih akun dulu/], ["income", /Pilih akun dulu/], ["transfer", /asal dan tujuan/]]) {
+    const form = initialDraftState(draft(kind), accounts);
+    assert.equal(form.sourceAssetId, "", kind);
+    assert.equal(form.destinationAssetId, "", kind);
+    assert.match(draftAccountIssue(form, accounts, "IDR"), message);
+  }
+});
+
+test("akun hasil pencocokan masuk ke sisi yang benar dan pilihan pengguna menggantikannya", () => {
+  const open = (kind) => initialDraftState(draft(kind, { suggestedAssetId: "mandiri" }), accounts);
+  assert.equal(open("expense").sourceAssetId, "mandiri");
+  assert.equal(draftAccountIssue(open("expense"), accounts, "IDR"), null);
+  assert.equal(open("income").destinationAssetId, "mandiri");
+  assert.equal(open("income").sourceAssetId, "");
+  assert.equal(draftAccountIssue(open("income"), accounts, "IDR"), null);
+  assert.equal(draftAccountIssue({ ...open("expense"), sourceAssetId: "bca" }, accounts, "IDR"), null);
+  assert.match(draftAccountIssue({ ...open("expense"), sourceAssetId: "" }, accounts, "IDR"), /Pilih akun dulu/);
+});
+
+test("transfer wajib dua akun yang berbeda", () => {
+  const form = initialDraftState(draft("transfer", { suggestedAssetId: "mandiri" }), accounts);
+  assert.equal(form.destinationAssetId, "");
+  assert.match(draftAccountIssue(form, accounts, "IDR"), /Pilih akun tujuan/);
+  assert.match(draftAccountIssue({ ...form, sourceAssetId: "", destinationAssetId: "bca" }, accounts, "IDR"), /Pilih akun asal/);
+  assert.match(draftAccountIssue({ ...form, destinationAssetId: "mandiri" }, accounts, "IDR"), /harus berbeda/);
+  assert.equal(draftAccountIssue({ ...form, destinationAssetId: "bca" }, accounts, "IDR"), null);
+});
+
+test("pilihan akun hanya yang aktif dan semata uang; akun lain dianggap belum dipilih", () => {
+  assert.deepEqual(accounts.map((item) => item.id), ["bca", "mandiri", "kartu", "piutang"]);
+  for (const suggestedAssetId of ["usd", "lama", "tidak-ada"]) {
+    assert.equal(initialDraftState(draft("expense", { suggestedAssetId }), accounts).sourceAssetId, "", suggestedAssetId);
+  }
+  assert.match(draftAccountIssue({ kind: "expense", sourceAssetId: "usd", destinationAssetId: "" }, accounts, "IDR"), /Pilih akun dulu/);
+});
+
+test("tanpa akun yang cocok, alasannya disebutkan beserta mata uangnya", () => {
+  const euro = draftAccountOptions(all, "EUR");
+  assert.deepEqual(euro, []);
+  for (const kind of ["expense", "income", "transfer"]) {
+    assert.match(draftAccountIssue(initialDraftState(draft(kind), euro), euro, "EUR"), /Belum ada akun aktif bermata uang EUR/);
+  }
+  assert.match(draftAccountIssue(initialDraftState(draft("transfer"), [usd]), [usd], "USD"), /butuh dua akun aktif bermata uang USD/);
+});
+
+const editor = (input) => resolveEditorAccounts({ assets: all, adjustmentReason: "reconciliation", accountId: "", destinationId: "", ...input });
+
+test("Ubah: kelima jenis membiarkan akun kosong sampai dipilih, termasuk asal transfer dan pelunasan", () => {
+  for (const kind of ["expense", "income", "transfer", "repay", "refund"]) {
+    const empty = editor({ kind, requireAccountChoice: required });
+    assert.equal(empty.account, undefined, kind);
+    assert.equal(empty.destination, undefined, kind);
+    assert.equal(editor({ kind, accountId: "bca", requireAccountChoice: required }).account.id, "bca", kind);
+    for (const accountId of ["usd", "lama"]) assert.equal(editor({ kind, accountId, requireAccountChoice: required }).account, undefined, `${kind} ${accountId}`);
+  }
+  for (const [kind, destinationId] of [["transfer", "mandiri"], ["repay", "kartu"]]) {
+    const onlyDestination = editor({ kind, destinationId, requireAccountChoice: required });
+    assert.equal(onlyDestination.destination.id, destinationId, kind);
+    assert.equal(onlyDestination.account, undefined, `${kind}: asal tidak ditebak`);
+    const onlySource = editor({ kind, accountId: "bca", requireAccountChoice: required });
+    assert.equal(onlySource.destination, undefined, `${kind}: tujuan tidak ditebak`);
+  }
+  assert.equal(editor({ kind: "transfer", accountId: "piutang", requireAccountChoice: required }).destination, undefined);
+});
+
+test("Ubah: selama akun kosong, mata uang dan exponent mengikuti draft", () => {
+  const usdDraft = { currency: "USD", exponent: 2 };
+  for (const kind of ["expense", "income", "transfer", "repay", "refund"]) {
+    const empty = editor({ kind, requireAccountChoice: usdDraft });
+    assert.equal(empty.currency, "USD", kind);
+    assert.equal(empty.exponent, 2, kind);
+    assert.deepEqual(empty.effectivePrimaryPool.map((item) => item.id), ["usd"], kind);
+  }
+  const plain = resolveEditorAccounts({ assets: [], kind: "expense", adjustmentReason: "reconciliation", accountId: "", destinationId: "" });
+  assert.deepEqual([plain.currency, plain.exponent], ["IDR", 0]);
+});
+
+test("Ubah: daftar kosong disertai alasan; akun yang tidak cocok jenisnya tidak ikut ditawarkan", () => {
+  const none = editor({ kind: "expense", requireAccountChoice: { currency: "EUR", exponent: 2 } });
+  assert.match(none.accountEmptyReason, /bermata uang EUR/);
+  const oneAccount = editor({ kind: "transfer", accountId: "usd", requireAccountChoice: { currency: "USD", exponent: 2 } });
+  assert.match(oneAccount.destinationEmptyReason, /Belum ada akun lain bermata uang USD/);
+  const noDebt = resolveEditorAccounts({ assets: [bca, mandiri], kind: "repay", adjustmentReason: "reconciliation", accountId: "bca", destinationId: "", requireAccountChoice: required });
+  assert.deepEqual(noDebt.effectiveDestinationOptions, []);
+  assert.match(noDebt.destinationEmptyReason, /kredit atau pinjaman bermata uang IDR/);
+  assert.equal(editor({ kind: "expense", requireAccountChoice: required }).accountEmptyReason, null);
+});
+
+test("Ubah: refund wajib memilih pengeluaran asal; di luar draft tetap memakai yang pertama", () => {
+  assert.equal(resolveRefundOrigin("", ["a", "b"], true), "");
+  assert.equal(resolveRefundOrigin("hilang", ["a", "b"], true), "");
+  assert.equal(resolveRefundOrigin("b", ["a", "b"], true), "b");
+  assert.equal(resolveRefundOrigin("", ["a", "b"], false), "a");
+  assert.equal(resolveRefundOrigin("hilang", ["a", "b"], false), "a");
+  assert.equal(resolveRefundOrigin("", [], false), "");
+});
+
+test("Ubah: ganti jenis tidak membalik akun penerima menjadi akun pembayar", () => {
+  assert.equal(keepsAccountRole("expense", "transfer"), true);
+  assert.equal(keepsAccountRole("expense", "repay"), true);
+  assert.equal(keepsAccountRole("income", "refund"), true);
+  assert.equal(keepsAccountRole("income", "transfer"), false);
+  assert.equal(keepsAccountRole("expense", "refund"), false);
+});
+
+test("di luar draft, pengisian akun otomatis editor tidak berubah", () => {
+  const pick = (input) => { const r = editor(input); return [r.account?.id, r.destination?.id, r.currency, r.exponent, r.accountEmptyReason, r.destinationEmptyReason]; };
+  assert.deepEqual(pick({ kind: "expense", assets: [bca, mandiri, card] }), ["bca", "mandiri", "IDR", 0, null, null]);
+  assert.deepEqual(pick({ kind: "transfer", assets: [card, bca, mandiri], destinationId: "kartu" }), ["bca", "kartu", "IDR", 0, null, null]);
+  assert.deepEqual(pick({ kind: "repay", assets: [mandiri, bca, card] }), ["mandiri", "kartu", "IDR", 0, null, null]);
+  assert.deepEqual(pick({ kind: "borrow", assets: [bca, card] }), ["kartu", "bca", "IDR", 0, null, null]);
+  assert.deepEqual(pick({ kind: "transfer", assets: [bca, receivable, mandiri], accountId: "piutang" }), ["piutang", "bca", "IDR", 0, null, null]);
+  assert.deepEqual(pick({ kind: "borrow", assets: [bca, mandiri] }), ["bca", "mandiri", "IDR", 0, null, null]);
+  assert.deepEqual(pick({ kind: "expense" }), ["usd", undefined, "USD", 2, null, null]);
+});

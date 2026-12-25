@@ -9,7 +9,6 @@ import {
   formatShortDueIso,
   isAfterCutoffDay,
   isCreditAsset,
-  isReceivableAsset,
   nextMonthlyDueDayIso,
   parseCreditMeta,
 } from "@/lib/domain/credit";
@@ -19,7 +18,7 @@ import {
   installmentPurchaseRequest,
   installmentTopUpRequest,
 } from "@/lib/domain/credit-purchase";
-import { buildEditorDraft, pickTransferSource, type TransactionPreset } from "@/lib/domain/transaction-preset";
+import { buildEditorDraft, type TransactionPreset } from "@/lib/domain/transaction-preset";
 import { financeRequest, requestJson } from "@/lib/finance/client";
 import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import type { ActivityDraft, AdjustmentReason, AnyActivityKind, FinanceActivity } from "@/lib/finance/types";
@@ -28,6 +27,7 @@ import { FinanceOptionsStatus, invalidateFinanceOptions, useFinanceDialog, useFi
 import { ICON_SM } from "../../shared/ui/icon-size";
 import { LoadingIndicator } from "../../shared/ui/loading-indicator";
 import { OptionalChargesEditor, type ChargeEditorRow } from "../../shared/ui/optional-charges-editor";
+import { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin, type RequiredAccountChoice } from "./account-selection";
 import {
   computeSplitBreakdown,
   computeTransferFeeAmounts,
@@ -51,11 +51,14 @@ export function TransactionEditor({
   onClose,
   initial,
   preset,
+  requireAccountChoice,
   onSaved,
 }: {
   onClose: () => void;
   initial?: FinanceActivity;
   preset?: TransactionPreset;
+  /** Email drafts: accounts and the refunded expense must be chosen, never prefilled by a guess. */
+  requireAccountChoice?: RequiredAccountChoice;
   onSaved?: (saved: SavedEditorActivity) => Promise<void> | void;
 }) {
   const { refresh, notify } = useFinanceFeedback();
@@ -128,30 +131,28 @@ export function TransactionEditor({
   ]);
   const [splitMode, setSplitMode] = useState<"custom" | "equal">("custom");
 
-  const active = options?.assets ?? [];
-  const requiresLiabilityPrimary = kind === "borrow" || (kind === "adjustment" && adjustmentReason === "opening_debt");
-  const primaryPool = requiresLiabilityPrimary
-    ? active.filter((item) => item.assetClass === "liability")
-    : kind === "repay"
-      ? active.filter((item) => item.assetClass !== "liability")
-      : active;
-  const effectivePrimaryPool = primaryPool.length ? primaryPool : active;
-  // A transfer preset names only the destination (a credit account to pay): the source defaults to a spendable account, not to that credit account.
-  const account = (accountId ? effectivePrimaryPool.find((item) => item.id === accountId) : undefined)
-    ?? ((kind === "transfer" || kind === "repay") && destinationId ? pickTransferSource(active, destinationId) : undefined)
-    ?? effectivePrimaryPool[0];
-  const currency = account?.currency ?? "IDR";
-  const exponent = account?.exponent ?? 0;
-  const rawDestinationOptions = active.filter((item) => item.id !== account?.id && item.currency === currency);
-  const destinationOptions = kind === "repay"
-    ? rawDestinationOptions.filter((item) => item.assetClass === "liability")
-    : kind === "borrow"
-      ? rawDestinationOptions.filter((item) => item.assetClass !== "liability")
-      : rawDestinationOptions;
-  const effectiveDestinationOptions = destinationOptions.length ? destinationOptions : rawDestinationOptions;
-  const destination = (destinationId ? effectiveDestinationOptions.find((item) => item.id === destinationId) : undefined)
-    ?? (kind === "transfer" && account && isReceivableAsset(account) ? pickTransferSource(active, account.id) : undefined)
-    ?? effectiveDestinationOptions[0];
+  const accountChoiceRequired = Boolean(requireAccountChoice);
+  const {
+    active,
+    requiresLiabilityPrimary,
+    primaryPool,
+    effectivePrimaryPool,
+    account,
+    currency,
+    exponent,
+    effectiveDestinationOptions,
+    destination,
+    accountEmptyReason,
+    destinationEmptyReason,
+  } = resolveEditorAccounts({ assets: options?.assets ?? [], kind, adjustmentReason, accountId, destinationId, requireAccountChoice });
+  function changeKind(next: AnyActivityKind) {
+    // A receiving account must not silently become the paying one (or the reverse) in a draft.
+    if (accountChoiceRequired && !keepsAccountRole(kind, next)) {
+      setAccountId("");
+      setDestinationId("");
+    }
+    setKind(next);
+  }
   const categories =
     options?.catalogs.transactionCategories.filter(
       (item) => item.appliesTo === kind && (!isDedicatedCategory(item) || item.id === initial?.categoryId),
@@ -189,11 +190,11 @@ export function TransactionEditor({
               BigInt(item.netMinor ?? item.baseAmountMinor) > 0n),
         );
         setRefundExpenses(list);
-        setRefundOfActivityId((prev) => (prev && list.some((item) => item.id === prev) ? prev : list[0]?.id ?? ""));
+        setRefundOfActivityId((prev) => resolveRefundOrigin(prev, list.map((item) => item.id), accountChoiceRequired));
         setRefundExpensesLoading(false);
       });
     return () => { activeRequest = false; };
-  }, [kind, currency, initial?.refundOfActivityId, preset?.refundOfActivityId]);
+  }, [kind, currency, initial?.refundOfActivityId, preset?.refundOfActivityId, accountChoiceRequired]);
 
   const selectedRefundOrigin = refundExpenses.find((item) => item.id === refundOfActivityId);
 
@@ -264,7 +265,7 @@ export function TransactionEditor({
     try {
       const occurredAtIso = safeOccurredAtIso(occurredAt);
       if (!occurredAtIso) throw new Error("Isi waktu transaksi yang valid.");
-      if (!account) throw new Error("Buat aset terlebih dahulu.");
+      if (!account) throw new Error(accountChoiceRequired ? "Pilih akun dulu." : "Buat aset terlebih dahulu.");
       if ((kind === "transfer" || kind === "borrow" || kind === "repay") && !destination) {
         throw new Error("Pilih dua aset aktif dengan mata uang yang sama.");
       }
@@ -533,7 +534,7 @@ export function TransactionEditor({
         {stepTitles.map((title, index) => <li key={title}><button type="button" className="transaction-step" data-state={step === index + 1 ? "current" : step > index + 1 ? "done" : "todo"}
           aria-current={step === index + 1 ? "step" : undefined} onClick={() => goTo((index + 1) as 1 | 2 | 3)}><span aria-hidden="true">{index + 1}</span>{title}</button></li>)}
       </ol>
-      {!active.length && <p className="finance-hint">Buat aset di halaman Assets sebelum mencatat transaksi.</p>}
+      {!active.length && !accountChoiceRequired && <p className="finance-hint">Buat aset di halaman Assets sebelum mencatat transaksi.</p>}
 
       {step === 1 && <>
         <StepKind
@@ -541,13 +542,13 @@ export function TransactionEditor({
           splitEnabled={splitEnabled}
           allowedKinds={preset?.allowedKinds}
           onSelectKind={(item) => {
-            setKind(item);
+            changeKind(item);
             setSplitEnabled(false);
             setCategoryId("");
             goTo(2);
           }}
           onSelectSplitBill={() => {
-            setKind("expense");
+            changeKind("expense");
             setSplitEnabled(true);
             setCategoryId("");
             goTo(2);
@@ -567,6 +568,8 @@ export function TransactionEditor({
           primaryPoolLength={primaryPool.length}
           requiresLiabilityPrimary={requiresLiabilityPrimary}
           effectiveDestinationOptions={effectiveDestinationOptions}
+          accountEmptyReason={accountEmptyReason}
+          destinationEmptyReason={destinationEmptyReason}
           categories={categories}
           categoryId={categoryId}
           note={note}

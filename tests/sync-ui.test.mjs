@@ -355,3 +355,31 @@ test("HomeOverview displays pendingSync alert card linking to /transactions/sync
   assert.match(out, /Rp80\.000/);
   assert.match(out, /href="\/transactions\/sync"/);
 });
+
+test("drafts without a matched account show an empty required choice and a disabled Catat for every kind", () => {
+  const account = (id, displayName, currency = "IDR") => ({ id, displayName, currency, exponent: 0, isActive: true, assetClass: "asset", note: null, balanceMinor: "0" });
+  const assets = [account("a1", "BCA Pertama"), account("a2", "Mandiri Kedua"), account("a3", "Rekening Dolar", "USD")];
+  const show = (kind, extra = {}) => {
+    const draft = { id: "d1", externalKey: "k", provider: "bni_wondr", kind, status: "pending", occurredAt: "2026-12-06T02:34:31.000Z", amountMinor: "1000", feeMinor: "0",
+      currency: "IDR", exponent: 0, merchantName: "Toko", referenceCode: null, accountHint: null, suggestedAssetId: null, suggestedCategoryId: null, note: null, enrichmentNote: null,
+      confirmedActivityId: null, resolvedAt: null, createdAt: "2026-12-06T02:35:00.000Z", ...extra };
+    const out = render(React.createElement(SyncWorkspace, { workspace: { ready: true, pendingCount: 1, mappings: [], bankAdminFees: [], drafts: [draft] }, assets, categories: [] }));
+    return out.slice(out.indexOf("sync-draft-card"), out.indexOf("</article>"));
+  };
+  const catat = (card) => card.match(/<button[^>]*button-primary[^>]*>/)[0];
+  for (const kind of ["expense", "income", "transfer"]) {
+    const card = show(kind);
+    assert.match(catat(card), /disabled=""/, kind);
+    assert.match(card, /id="sync-account-issue-d1"/, kind);
+    assert.doesNotMatch(card, /<option[^>]*value="a[123]"[^>]*selected/, kind);
+    assert.doesNotMatch(card, /Rekening Dolar/, kind);
+  }
+  for (const kind of ["expense", "income"]) {
+    const card = show(kind, { suggestedAssetId: "a2" });
+    assert.doesNotMatch(catat(card), /disabled/, kind);
+    assert.match(card, /<option value="a2" selected="">Mandiri Kedua/, "akun hasil pencocokan terlihat");
+    assert.match(card, /<option value="a1">BCA Pertama/, "dan masih bisa diganti");
+  }
+  assert.match(catat(show("transfer", { suggestedAssetId: "a2" })), /disabled=""/);
+  assert.match(show("expense", { currency: "EUR" }), /Belum ada akun aktif bermata uang EUR/);
+});
