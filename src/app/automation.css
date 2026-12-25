@@ -74,7 +74,7 @@
 }
 
 /* The Automation editor uses document scrolling, separate from confirmation dialogs. */
-.automation-editor { --control-height: 44px; max-inline-size: 70rem; padding-bottom: var(--space-xl); }
+.automation-editor { --control-height: 44px; padding-bottom: var(--space-xl); }
 .automation-editor-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-md); }
 .automation-editor-context { display: contents; }
 .automation-editor-actions { display: flex; align-items: center; gap: var(--space-sm); }
@@ -110,7 +110,8 @@
 .compact-form-section[data-builder-section="conditions"] .disclosure-content:empty { display: none; }
 .automation-editor .automation-builder-feedback { margin-bottom: var(--space-md); }
 @media (min-width: 1024px) {
-  .automation-editor { display: grid; grid-template-columns: minmax(0,1fr) minmax(16rem,18rem); column-gap: var(--space-xl); grid-template-areas: "back sidebar" "heading sidebar" "feedback sidebar" "preview sidebar" "body sidebar"; align-items: start; }
+  .automation-editor { display: grid; grid-template-columns: minmax(0,1fr) minmax(16rem,18rem); column-gap: var(--space-xl); grid-template-areas: "command command" "back sidebar" "heading sidebar" "feedback sidebar" "preview sidebar" "body sidebar"; align-items: start; }
+  .automation-editor > .command-bar { grid-area: command; }
   .automation-editor-toolbar { display: contents; position: static; top: auto; z-index: auto; margin: 0; }
   .automation-editor-back { grid-area: back; justify-self: start; margin-bottom: var(--space-md); }
   .automation-editor-heading { grid-area: heading; }
@@ -124,6 +125,7 @@
   .automation-editor-summary h2 { font-size: var(--type-copy); margin: 0 0 var(--space-md); }
 }
 @media (min-width: 768px) {
+  .automation-editor { --shell-header-block-size: calc(var(--header-height) + var(--command-bar-height)); }
   .automation-editor [data-builder-section="basics"] .disclosure-content { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
   .automation-editor [data-builder-section="basics"] .history-detail { grid-column: 1 / -1; }
   .automation-condition { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) auto; }
@@ -140,10 +142,7 @@
   .automation-workspace-filters .field { flex: 0 1 24ch; inline-size: 24ch; max-inline-size: 100%; }
 }
 @media (max-width: 1023px) {
-  .automation-editor-toolbar { position: sticky; top: calc(var(--shell-header-block-size, 0px) + var(--space-sm)); z-index: 10; }
-}
-@media (max-width: 1023px) {
-  .automation-editor-toolbar { top: 0; z-index: 10; padding-block: 8px; background: var(--bg); }
+  .automation-editor-toolbar { position: sticky; top: var(--shell-header-block-size, 0px); z-index: 9; padding-block: 8px; background: var(--bg); }
 }
 @media (max-width: 767px) {
   .automation-editor { padding-bottom: max(48px, env(safe-area-inset-bottom)); }

@@ -17,12 +17,12 @@ import { financeRequest } from "@/lib/finance/client";
 import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
 import type { FinanceAsset } from "@/lib/finance/types";
 import type { InvestmentTotal } from "@/lib/investments/types";
+import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
 import { TransactionEditor } from "../transaction-editor";
 import { SettleReceivableDialog } from "../settle-receivable-dialog";
 import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
-import { PageHeading } from "../shared/ui/ui";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 import { ExportMenuButton } from "../shared/ui/export-menu-button";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
@@ -307,7 +307,7 @@ export function AssetsManager({
           ? "Tampilkan yang diarsipkan untuk memulihkan rekening, atau tambahkan rekening baru."
           : "Tambahkan rekening bank, dompet tunai, e-wallet, atau kartu e-money pertama Anda."}
       </p>
-      <button className="button-primary" type="button" onClick={openNewAsset}>
+      <button className="finance-secondary" type="button" onClick={openNewAsset}>
         <Plus size={16} weight="bold" aria-hidden="true" />
         <span>Tambah Rekening</span>
       </button>
@@ -459,37 +459,35 @@ export function AssetsManager({
     </div>
   );
 
-  const heading = (
-    <PageHeading
-      title="Aset"
-      summary={
-        <>
-          <span>
-            Total Tercatat:{" "}
-            <strong>{formatMinor(totalBalanceBig.toString(), pCurr, pExp)}</strong>
-          </span>
-          {primaryTotal?.liquidMinor && (
-            <>
-              <span aria-hidden="true">|</span>
-              <span>
-                Dana Likuid:{" "}
-                <strong>{formatMinor(primaryTotal.liquidMinor, pCurr, pExp)}</strong>
-              </span>
-            </>
-          )}
-        </>
-      }
-      actions={
-        <>
-          <ExportMenuButton dataset="assets" label="Ekspor Aset" />
-          <button className="button-primary" data-tour="assets-add" type="button" onClick={openNewAsset}>
-            <Plus size={16} weight="bold" aria-hidden="true" />
-            <span>Tambah Rekening</span>
-          </button>
-        </>
-      }
-    />
-  );
+  const heading: PageHeaderProps = {
+    title: "Aset",
+    summary: (
+      <>
+        <span>
+          Total Tercatat:{" "}
+          <strong>{formatMinor(totalBalanceBig.toString(), pCurr, pExp)}</strong>
+        </span>
+        {primaryTotal?.liquidMinor && (
+          <>
+            <span aria-hidden="true">|</span>
+            <span>
+              Dana Likuid:{" "}
+              <strong>{formatMinor(primaryTotal.liquidMinor, pCurr, pExp)}</strong>
+            </span>
+          </>
+        )}
+      </>
+    ),
+    actions: (
+      <>
+        <button className="finance-secondary" data-tour="assets-add" type="button" onClick={openNewAsset}>
+          <Plus size={16} weight="bold" aria-hidden="true" />
+          <span>Tambah Rekening</span>
+        </button>
+        <ExportMenuButton dataset="assets" label="Ekspor Aset" more />
+      </>
+    ),
+  };
 
   return (
     <div className="page finance-assets-page">

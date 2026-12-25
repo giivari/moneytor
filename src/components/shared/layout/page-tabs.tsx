@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { PageHeader, type PageHeaderProps } from "./page-header";
 
 /**
  * Underline tabs for a page header. Every panel is server-rendered; only visibility changes here,
@@ -11,7 +12,7 @@ const TabsContext = createContext<TabsState>({ selected: "", select: () => {} })
 
 export function PageTabs({ label, tabs, heading, shared }: {
   label: string; tabs: { id: string; label: string; panel: ReactNode }[];
-  /** Page header content above the tab list. */ heading?: ReactNode;
+  /** Page header content above the tab list. */ heading: PageHeaderProps;
   /** Content shown under the tab list for every tab (e.g. KPIs). */ shared?: ReactNode;
 }) {
   const [selected, setSelected] = useState(tabs[0]?.id ?? "");
@@ -30,11 +31,11 @@ export function PageTabs({ label, tabs, heading, shared }: {
     document.getElementById(`${base}-tab-${id}`)?.focus();
   }
   return <TabsContext.Provider value={{ selected, select }}>
-    <header className="page-header">{heading}<div className="page-tabs" role="tablist" aria-label={label} onKeyDown={onKey}>
+    <PageHeader {...heading}><div className="page-tabs" role="tablist" aria-label={label} onKeyDown={onKey}>
       {tabs.map((tab) => <button key={tab.id} id={`${base}-tab-${tab.id}`} type="button" role="tab" className="page-tab"
         aria-selected={selected === tab.id} aria-controls={`${base}-panel-${tab.id}`} tabIndex={selected === tab.id ? 0 : -1}
         onClick={() => setSelected(tab.id)}>{tab.label}</button>)}
-    </div></header>
+    </div></PageHeader>
     {shared}
     {tabs.map((tab) => <div key={tab.id} id={`${base}-panel-${tab.id}`} role="tabpanel" aria-labelledby={`${base}-tab-${tab.id}`}
       className="page-tab-panel" hidden={selected !== tab.id}>{tab.panel}</div>)}

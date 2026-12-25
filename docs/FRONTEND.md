@@ -38,9 +38,17 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 Daftar tampilan ada di `folders` pada `shared/layout/navigation.ts`; komponennya `folder-panel.tsx`, `page-views.tsx`, dan `folder-panel.css`.
 - **Tepat satu cara berpindah yang terlihat.** Mulai 1280 px: panel 200 px. Di bawah 1280 px, atau bila panel dilipat: baris geser di bawah judul. Beranda dan Analitik tidak punya keduanya.
 - **Dilipat pemilik** (tombol « dan ») disimpan di browser dan diterapkan dari `<head>`. **Dilipat otomatis** saat panel detail terbuka di 1280–1439 px tidak menyentuh pilihan itu, dan panel kembali saat detail ditutup.
-- **Tampilan baru:** tambahkan ke `folders` (alamat, label, judul tab yang unik). Halaman sendiri perlu `metadata.title` dan `<FolderRow />` di bawah judulnya. Tampilan `?view=` memakai `PageViews` dan `folderMetadata`; urutan `panels` harus sama dengan `folders`. Dijaga `tests/folder-navigation.test.mjs`.
+- **Tampilan baru:** tambahkan ke `folders` (alamat, label, judul tab yang unik). Halaman sendiri perlu `metadata.title` dan `PageHeader`, yang sudah memuat pilihan tampilannya. Tampilan `?view=` memakai `PageViews` dan `folderMetadata`; urutan `panels` harus sama dengan `folders`. Dijaga `tests/folder-navigation.test.mjs`.
 - **`?view=`** hanya mengganti alamat dengan `history.pushState`: tanpa permintaan ke server, dan isian tetap ada. Nilai yang tidak dikenal membuka tampilan pertama. Pindah ke halaman lain (misalnya Draft email ke Impor) membuang isian yang belum disimpan.
 - **Penanda di rail:** Draft hanya untuk `/transactions/sync`; Cocokkan saldo menandai Transaksi, Sumber email menandai Setelan.
+
+## Kepala halaman dan baris perintah (Tahap 2b-2)
+Semua halaman memakai `PageHeader` (`shared/layout/page-header.tsx`): baris perintah, judul dan ringkasan, lalu pilihan tampilan. Gayanya di `page-header.css`.
+- **Baris perintah** (`command-bar.tsx`): Catat di kiri, aksi halaman di sebelahnya, "⋯" di kanan (`DropdownMenu`; ekspor memakai `<ExportMenuButton more>`). Mulai 768 px baris ini menempel di atas saat halaman digulir. Setelan tidak menampilkan Catat. Di ponsel Catat ada di dock dan aksi halaman berada di samping judul.
+- **Satu tombol gelap per layar.** Itu Catat, jadi aksi di badan halaman memakai `finance-secondary`. Halaman yang punya tombol utama sendiri (penyusun otomatisasi, Impor setelah file dipilih, Beranda tanpa aset) memakai `quiet`, sehingga Catat menjadi sekunder. Dialog dan panel detail adalah lapisan sendiri dan boleh punya tombol utamanya. Dijaga `tests/command-bar.test.mjs`.
+- **Pintasan `N`** (`quick-add-shortcut.ts`) berlaku di semua halaman, kecuali saat mengetik atau saat dialog, menu, atau panel detail terbuka. Lapisan baru harus memakai `<dialog>`, `role="dialog"`, `role="menu"`, atau `role="listbox"` supaya dikenali.
+- **Lebar isi** ada di token: daftar 1280 px, Beranda dan Analitik 1440 px, Setelan dan form 880 px. Log aktivitas memakai lebar daftar karena berisi tabel. Isi selalu rata kiri di samping panel.
+- **Isian yang bisa hilang:** `useLeaveGuard(aktif, pertanyaan)` bertanya sebelum tautan, Kembali, menutup tab, dan muat ulang. Navigasi lewat kode (`router.push`) harus memanggil `confirmLeave()` dulu. Dipakai Impor sejak file dipilih. Melompat beberapa halaman sekaligus lewat riwayat browser tidak bisa ditahan.
 
 ## Mode privasi (T11)
 Kode: `shared/layout/privacy-mask.ts` (aturan), `privacy-toggle.tsx` (tombol), `page-ready.tsx` (tanda siap), `onboarding.css` (penutup).

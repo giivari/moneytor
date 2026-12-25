@@ -63,7 +63,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Mendukung Split Bill / talangan teman otomatis ke akun Piutang.",
           "Waktu transaksi bisa dipilih lewat kalender atau diketik manual secara langsung.",
         ],
-        targetSelector: "[data-tour='quick-add'], .header-actions .button-primary, .dock-add",
+        targetSelector: "[data-tour='quick-add'], .command-bar button, .dock-add",
       },
     ],
   },

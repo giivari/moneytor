@@ -82,7 +82,7 @@ dt, .summary-strip span {
 }
 
 /* Explanations are calm; contextual color still carries warnings and status. */
-.page-heading p, .settings-detail-heading p, .auth-card > p, .security-confirm p, .finance-empty p, .investment-onboarding > p, .planning-first-run p {
+.page-heading p, .auth-card > p, .security-confirm p, .finance-empty p, .investment-onboarding > p, .planning-first-run p {
   font-size: var(--type-copy);
   font-weight: var(--weight-regular);
 }
@@ -107,7 +107,7 @@ button { font-weight: var(--weight-medium); }
   font-weight: var(--weight-semibold);
 }
 .inline-field-action--compact .button-primary { font-size: var(--type-copy); font-weight: var(--weight-medium); }
-.finance-secondary, .finance-danger, .finance-warning, .finance-edit-button, .finance-text-button, .planning-warning, .planning-success, .security-button, .settings-catalog-add, .auth-secondary, .text-link, .settings-back, .form-row-add, .list-disclosure, .disclosure-toggle, .page .row-action, .optional-charges-editor button.row-action, details > summary, .inline-disclosure-retry, .filter-chip, .segmented button, .security-intro a {
+.finance-secondary, .finance-danger, .finance-warning, .finance-edit-button, .finance-text-button, .planning-warning, .planning-success, .security-button, .settings-catalog-add, .auth-secondary, .text-link, .form-row-add, .list-disclosure, .disclosure-toggle, .page .row-action, .optional-charges-editor button.row-action, details > summary, .inline-disclosure-retry, .filter-chip, .segmented button, .security-intro a {
   font-size: var(--type-helper);
   font-weight: var(--weight-medium);
 }

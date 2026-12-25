@@ -1,0 +1,57 @@
+// Baris perintah (Tahap 2b-2): pintasan N, satu tombol gelap per layar, dan penjaga impor.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { opensQuickAdd } from "../src/components/shared/layout/quick-add-shortcut.ts";
+
+const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const press = (extra = {}) => ({ key: "n", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, repeat: false, isComposing: false, defaultPrevented: false, target: { closest: () => null }, ...extra });
+const nothingOpen = { querySelector: () => null };
+
+test("N opens Catat only as a plain key press outside fields", () => {
+  assert.equal(opensQuickAdd(press(), nothingOpen), true);
+  assert.equal(opensQuickAdd(press({ key: "N" }), nothingOpen), true);
+  for (const extra of [{ key: "m" }, { ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }, { repeat: true }, { isComposing: true }, { defaultPrevented: true }])
+    assert.equal(opensQuickAdd(press(extra), nothingOpen), false, JSON.stringify(extra));
+  let asked = "";
+  assert.equal(opensQuickAdd(press({ target: { closest: (selector) => { asked = selector; return {}; } } }), nothingOpen), false);
+  for (const field of ["input", "textarea", "select", "[contenteditable]"]) assert.ok(asked.includes(field), field);
+});
+
+test("N stays quiet while a dialog, the detail panel, a menu, or a list is open", () => {
+  let asked = "";
+  assert.equal(opensQuickAdd(press(), { querySelector: (selector) => { asked = selector; return {}; } }), false);
+  for (const layer of ["dialog[open]", "[role='dialog']", "[role='menu']:not([hidden])", "[role='listbox']"]) assert.ok(asked.includes(layer), layer);
+  assert.match(read("src/components/shared/ui/inspector.tsx"), /className="inspector" role="dialog"/);
+  assert.match(read("src/components/shared/layout/app-shell.tsx"), /<QuickAddShortcut \/>/);
+  assert.match(read("src/components/shared/layout/quick-add.tsx"), /title: "Catat transaksi \(N\)"/);
+});
+
+test("page actions are never a second dark button", () => {
+  for (const file of ["assets/assets-manager", "credit/credit-overview", "credit/credit-facility-card", "investments/investment-manager", "investments/investment-holdings-tab", "investments/investment-market-tab",
+    "investments/pending-orders-section", "planning/planning-manager", "automation/automation-workspace", "automation/automation-confirm-button", "sync/sync-draft-list", "home/home-automation-confirmations"])
+    assert.doesNotMatch(read(`src/components/${file}.tsx`), /button-primary/, file);
+  // Halaman yang tombol utamanya sendiri gelap membuat Catat sekunder.
+  assert.match(read("src/components/imports/import-workspace.tsx"), /quiet=\{preview !== null\}/);
+  assert.match(read("src/components/automation/automation-builder.tsx"), /<CommandBar quiet \/>/);
+});
+
+test("an unfinished import asks before it is lost, and only then", async () => {
+  assert.match(read("src/components/imports/import-workspace.tsx"), /useLeaveGuard\(fileState !== null,/);
+  const { leavesPage } = await import("../src/components/shared/ui/use-leave-guard.ts");
+  const here = { origin: "https://app.test", pathname: "/transactions/imports" };
+  const click = (href, extra = {}, link = {}) => {
+    const url = new URL(href, here.origin);
+    return { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, target: { closest: () => ({ origin: url.origin, pathname: url.pathname, target: "", hasAttribute: () => false, ...link }) }, ...extra };
+  };
+  assert.equal(leavesPage(click("/transactions"), here), true);
+  assert.equal(leavesPage(click("/settings"), here), true);
+  assert.equal(leavesPage(click("/transactions/imports#main-content"), here), false);
+  assert.equal(leavesPage(click("https://lain.test/x"), here), false);
+  assert.equal(leavesPage(click("/settings", { ctrlKey: true }), here), false);
+  assert.equal(leavesPage(click("/settings", {}, { target: "_blank" }), here), false);
+  assert.equal(leavesPage(click("/api/exports", {}, { hasAttribute: () => true }), here), false);
+  assert.equal(leavesPage({ ...click("/x"), target: { closest: () => null } }, here), false);
+  for (const text of ['addEventListener("beforeunload"', 'addEventListener("popstate"', 'addEventListener("click", onClick, true)']) assert.ok(read("src/components/shared/ui/use-leave-guard.ts").includes(text), text);
+  assert.match(read("src/components/shared/layout/global-search.tsx"), /confirmLeave\(\)/);
+});

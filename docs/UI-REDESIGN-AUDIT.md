@@ -397,6 +397,19 @@ Temuan ini **tidak akan diubah diam-diam** saat redesign.
 | T13 | **Selesai 25 Des 2026.** Rekap dompet tunai otomatis memilih ShopeePay | **Selisih bisa tercatat di akun yang salah** | `wallet-recap-panel.tsx`: pola `/tunai\|cash\|dompet/` juga cocok dengan jenis "Dompet digital", lalu akun pertama dipilih otomatis. `selectedAsset` juga kembali ke akun pertama bila pilihan kosong | **Aturan:** akun awal kosong dan wajib dipilih, seperti T1 |
 | T14 | Daftar Transaksi biasa butuh sekitar 0,9 detik di database lokal berisi 5.000 transaksi | Hampir seluruh waktunya dipakai PostgreSQL untuk mengompilasi kueri (JIT), karena kolom refund per baris ditaksir sangat mahal. Belum diketahui apakah JIT aktif di Neon | `finance/service.ts` (`listActivities`) | Belum dikerjakan. **Ukur dulu waktu muat daftar Transaksi di web live** sebelum memutuskan. Pilihan: matikan JIT untuk kueri baca seperti pada pencarian, atau hitung refund setelah barisnya dipilih |
 | T15 | Biaya admin satu bulan masih bisa tercatat dua kali lewat jalur lain | Jadwal otomatis tetap mencatat pada tanggalnya walau bulan itu sudah dicatat manual. Draft email atau "Catat" biasa dengan kategori biaya admin juga tetap membuat catatan kedua | `automation/service.ts` (`processOccurrence`), `sync/service.ts` (`confirmSyncDraft`), editor transaksi | Perlu rencana sendiri. Pakai aturan yang sama dengan T12 (`readRecordedFees` di `sync/admin-fee.ts`). "Catat lagi" juga perlu penanda "wajib konfirmasi": sekarang tombol itu mengirim pencatatan tanpa penanda dan mengandalkan 409 untuk memunculkan konfirmasi. Dengan penanda, server tidak pernah langsung mencatat dari tombol itu, walaupun keadaannya baru saja berubah |
+| T16 | Form Pemetaan Rekening di `/settings/sync` terisi Livin' Mandiri dengan akun pertama di daftar (BNI) | **Email bisa dipetakan ke akun yang salah**, dan setiap draft berikutnya ikut memakai akun itu | `sync-settings-panel.tsx` (`assetId`) | Belum dikerjakan; dikerjakan di `main` setelah 2b-2. **Aturan:** akun kosong dan wajib dipilih, seperti T1 dan T13. Bila bank akun tidak cocok dengan penyedianya, tampilkan peringatan sebelum menyimpan, tetapi tetap boleh. Form lain ada di daftar di bawah |
+
+### T16: form lain yang memilih akun pertama
+Diperiksa 25 Des 2026 pada semua form. Baru dicatat, belum diubah.
+
+| Form | Yang terisi otomatis | Akibat bila tidak diperiksa | File |
+|---|---|---|---|
+| Bayar tagihan (Kredit, dan detail akun kredit) | Rekening sumber: akun aktif pertama dengan mata uang yang sama | Pelunasan mengurangi saldo rekening yang salah | `pay-credit-bill-dialog.tsx` (`sourceId`) |
+| Terima pelunasan (piutang) | Rekening tujuan: akun aktif pertama dengan mata uang yang sama | Uang masuk ke rekening yang salah | `settle-receivable-dialog.tsx` (`destinationId`) |
+| Investasi: Posisi awal, Beli, Jual | Portofolio dan instrumen aktif pertama, kecuali dibuka dari baris instrumen | Transaksi masuk ke portofolio atau instrumen yang salah. Rekening kasnya sudah kosong | `investment-form-dialog.tsx` (`portfolioId`, `instrumentId`) |
+| Investasi: Perbarui harga | Instrumen aktif pertama, kecuali dibuka dari baris instrumen | Harga tersimpan pada instrumen yang salah | `investment-form-dialog.tsx` (`instrumentId`) |
+
+"Tambah Rekening" dan "Tambah Kredit / PayLater" juga memilih **jenis aset** pertama, tetapi itu bukan akun. Catat, draft email, Cocokkan saldo, Otomatisasi, Rencana, dan Impor tidak memilihkan akun pertama.
 
 ### T10: tabel yang belum ikut di snapshot JSON
 Dibandingkan dengan semua tabel pada migrasi 001–030.

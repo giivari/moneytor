@@ -149,7 +149,7 @@ export function Facilities({
         <p>
           Tambahkan kartu kredit atau fasilitas PayLater untuk memantau tanggal cetak tagihan, jatuh tempo, sisa limit, dan cicilan bulanan Anda di sini.
         </p>
-        <button type="button" className="button-primary" onClick={onAddCredit}>
+        <button type="button" className="finance-secondary" onClick={onAddCredit}>
           <Plus size={ICON_SM} weight="bold" aria-hidden="true" />
           <span>Tambah Kredit / PayLater</span>
         </button>

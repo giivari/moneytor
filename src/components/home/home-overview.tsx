@@ -12,8 +12,9 @@ import { HomeAutomationConfirmations } from "./home-automation-confirmations";
 import { HomeKpiCarousel } from "./home-kpi-carousel";
 import { ActivityDetail, AssetDetail, CreditDetail, activityParts } from "../shared/ui/entity-details";
 import { activityTitle } from "@/lib/finance/activity-title";
-import { Amount, Breakdown, Card, Kpi, PageHeading, shortDate, toneOf } from "../shared/ui/ui";
+import { Amount, Breakdown, Card, Kpi, shortDate, toneOf } from "../shared/ui/ui";
 import { InspectorRow, InspectorRowButton } from "../shared/ui/inspector";
+import { PageHeader } from "../shared/layout/page-header";
 import { PageTabLink, PageTabs } from "../shared/layout/page-tabs";
 import { ICON_SM } from "../shared/ui/icon-size";
 
@@ -133,9 +134,9 @@ export function HomeOverview({ snapshot, date, analytics = null }: { snapshot: S
   const { assets, recent, investment, planningReady, throughDay } = snapshot;
   const currencies = sortNamed(snapshot.currencies, (entry) => entry.currency, (entry) => entry.currency);
   const horizon = shortDate(throughDay);
-  const heading = <PageHeading title="Beranda" description={date} />;
+  const heading = { title: "Beranda", description: date };
   if (!assets.length && !investment.hasHoldings) return <div className="page home-page">
-    <header className="page-header">{heading}</header>
+    <PageHeader {...heading} quiet />
     <section className="ui-card ui-empty"><h2>Mulai dari aset pertama</h2>
       <p>Catat akun atau aset dan saldo awalnya untuk melihat posisi keuangan yang nyata di sini.</p>
       <Link href="/assets" className="button-primary">Tambah aset <ArrowRight size={ICON_SM} aria-hidden="true" /></Link></section>

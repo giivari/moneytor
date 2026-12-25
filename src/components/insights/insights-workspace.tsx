@@ -5,7 +5,7 @@ import type { AnalyticsGranularity } from "@/lib/analytics/periods";
 import type { AnalyticsReport } from "@/lib/analytics/types";
 import { insightsDraft, insightsQuery, periodLabel, type InsightsDraft } from "@/lib/analytics/presentation";
 import { formatMinor } from "@/lib/finance/format";
-import { PageHeading } from "../shared/ui/ui";
+import { PageHeader } from "../shared/layout/page-header";
 import { useInsightsReport } from "./use-insights-report";
 import { InsightsReportView } from "./insights-report";
 import { useInsightsMonth } from "./use-insights-month";
@@ -144,11 +144,7 @@ export function InsightsWorkspace({
 
   return (
     <>
-      <header className="page-header">
-        <PageHeading
-          title="Analitik"
-          description="Pemasukan, belanja, dan konteks keuangan dari transaksi yang tercatat."
-        />
+      <PageHeader title="Analitik" description="Pemasukan, belanja, dan konteks keuangan dari transaksi yang tercatat.">
         <div className="page-tabs" role="tablist" aria-label="Kategori analisis keuangan">
           <button
             type="button"
@@ -181,7 +177,7 @@ export function InsightsWorkspace({
             Bedah Kategori, Akun &amp; Aset
           </button>
         </div>
-      </header>
+      </PageHeader>
 
       <div className="insight-workspace" data-insight-tab={activeTab}>
         <section className="surface insight-toolbar" aria-label="Filter periode dan tampilan grafik">

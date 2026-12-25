@@ -274,7 +274,7 @@ export function WalletRecapPanel({
                   />
                   <button
                     type="button"
-                    className="button-primary sync-btn-compact"
+                    className="finance-secondary sync-btn-compact"
                     disabled={alreadyRecorded || pending || refreshing}
                     onClick={() => void handleRecordBankAdmin(item)}
                   >
@@ -452,7 +452,7 @@ export function WalletRecapPanel({
         <div className="sync-actions">
           <button
             type="submit"
-            className="button-primary"
+            className="finance-secondary"
             disabled={!plan || plan.status === "balanced" || pending || refreshing}
           >
             <BusyLabel busy={pending && !activeAdminAssetId} busyText="Menyimpan…">{plan?.status === "balanced" ? (

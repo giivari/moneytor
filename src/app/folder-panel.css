@@ -9,7 +9,7 @@
 .folder-row-links::-webkit-scrollbar { display: none; }
 .folder-row-links .page-tab { flex: none; gap: var(--space-2); }
 
-/* Halaman tanpa .page-header (Setelan, penyusun otomatisasi) memakai garis bawah sendiri. */
+/* Kerangka muat dan penyusun otomatisasi tidak memakai PageHeader, jadi garis bawahnya diberi di sini. */
 .main-content :not(.page-header) > .folder-row { margin-bottom: var(--space-4); border-bottom: 1px solid var(--line); }
 
 .folder-toggle {

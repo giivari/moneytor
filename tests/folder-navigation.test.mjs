@@ -75,8 +75,9 @@ test("the remembered choice applies before the first paint and only the buttons 
 });
 
 test("every page header in a module with a folder panel carries the row", () => {
-  for (const file of ["shared/layout/page-views", "transactions/transactions-view", "sync/sync-workspace", "automation/automation-workspace", "automation/automation-builder",
-    "imports/import-workspace", "settings/settings-detail-header", "settings/data-tools-workspace", "shared/layout/route-loading"])
+  for (const file of ["shared/layout/page-header", "automation/automation-builder", "shared/layout/route-loading"])
     assert.match(read(`src/components/${file}.tsx`), /<FolderRow \/>/, file);
-  assert.match(read("src/app/settings/page.tsx"), /<FolderRow \/>/);
+  for (const file of ["components/shared/layout/page-views", "components/transactions/transactions-view", "components/sync/sync-workspace", "components/automation/automation-workspace",
+    "components/imports/import-workspace", "components/settings/data-tools-workspace", "app/settings/page", "app/settings/activity-log/page", "app/settings/catalogs/[catalog]/page", "app/settings/security/[section]/page"])
+    assert.match(read(`src/${file}.tsx`), /<PageHeader[ \n]/, file);
 });

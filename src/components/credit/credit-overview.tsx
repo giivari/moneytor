@@ -7,7 +7,8 @@ import { formatMinor } from "@/lib/finance/format";
 import { sortNamed } from "@/lib/list-order";
 import { creditBillsDue, receivablesSummary } from "@/lib/domain/home-briefing";
 import { creditFacilities, creditTotals } from "@/lib/domain/credit-overview";
-import { PageHeading, shortDate } from "../shared/ui/ui";
+import { shortDate } from "../shared/ui/ui";
+import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
 import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { ICON_SM } from "../shared/ui/icon-size";
@@ -45,33 +46,31 @@ export function CreditOverview({ snapshot }: { snapshot: Snapshot }) {
   const totalBillsBig = relevant.reduce((sum, entry) => sum + BigInt(entry.creditDebtMinor), 0n);
   const totalDebtBig = relevant.reduce((sum, entry) => sum + BigInt(entry.liabilitiesMinor), 0n);
 
-  const heading = (
-    <PageHeading
-      title="Kredit"
-      summary={
-        <>
-          <span>
-            Tagihan Berjalan: <strong>{formatMinor(totalBillsBig.toString(), pCurr, pExp)}</strong>
-          </span>
-          <span aria-hidden="true">|</span>
-          <span>
-            Piutang Teman:{" "}
-            <strong>{formatMinor(totalReceivablesBig.toString(), pCurr, pExp)}</strong>
-          </span>
-        </>
-      }
-      actions={
-        <button
-          type="button"
-          className="button-primary"
-          onClick={() => setCreatingCredit(true)}
-        >
-          <Plus size={ICON_SM} weight="bold" aria-hidden="true" />
-          <span>Tambah Kredit / PayLater</span>
-        </button>
-      }
-    />
-  );
+  const heading: PageHeaderProps = {
+    title: "Kredit",
+    summary: (
+      <>
+        <span>
+          Tagihan Berjalan: <strong>{formatMinor(totalBillsBig.toString(), pCurr, pExp)}</strong>
+        </span>
+        <span aria-hidden="true">|</span>
+        <span>
+          Piutang Teman:{" "}
+          <strong>{formatMinor(totalReceivablesBig.toString(), pCurr, pExp)}</strong>
+        </span>
+      </>
+    ),
+    actions: (
+      <button
+        type="button"
+        className="finance-secondary"
+        onClick={() => setCreatingCredit(true)}
+      >
+        <Plus size={ICON_SM} weight="bold" aria-hidden="true" />
+        <span>Tambah Kredit / PayLater</span>
+      </button>
+    ),
+  };
 
   const compactSummaryStrip =
     relevant.length > 0 ? (

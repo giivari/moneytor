@@ -121,7 +121,7 @@ export function PendingOrdersSection({
                 <div className="inv-pending-actions">
                   <button
                     type="button"
-                    className="button-primary inv-btn-sm"
+                    className="finance-secondary inv-btn-sm"
                     disabled={refreshing}
                     onClick={() => onSettle(order)}
                   >

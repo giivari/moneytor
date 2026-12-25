@@ -11,6 +11,7 @@ import { formatMinor } from "@/lib/finance/format";
 import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
 import type { FinanceAsset } from "@/lib/finance/types";
 import { activityHref, showSearch } from "../list/use-search-location";
+import { confirmLeave } from "../ui/use-leave-guard";
 import { ICON_MD, ICON_SM } from "../ui/icon-size";
 import { useActivitySearch } from "./use-activity-search";
 
@@ -94,12 +95,14 @@ export function GlobalSearch() {
   const matchedAssetCount = matchedRegularAssets.length + matchedCreditAndReceivables.length;
 
   function go(href: string) {
+    if (!confirmLeave()) return;
     setOpen(false);
     setMobileOpen(false);
     router.push(href);
   }
 
   function showAll() {
+    if (window.location.pathname !== "/transactions" && !confirmLeave()) return;
     setOpen(false);
     setMobileOpen(false);
     showSearch(query, (href) => router.push(href));

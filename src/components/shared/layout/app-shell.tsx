@@ -13,11 +13,11 @@ import { GlobalSearch } from "./global-search";
 import { PrivacyAmountToggle } from "./privacy-toggle";
 import { PrivacyCover } from "./route-loading";
 import { ThemeToggle } from "./theme-toggle";
-import { QuickAdd } from "@/components/shared/layout/quick-add";
+import { QuickAdd, QuickAddShortcut } from "@/components/shared/layout/quick-add";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import { useFinanceFeedback } from "../ui/finance-feedback";
 import { InspectorPanel, InspectorProvider, useInspector } from "../ui/inspector";
-import { activeArea, dockPrimary, modules, settingsModule, type ModuleArea, type NavModule } from "./navigation";
+import { activeArea, activeFolder, dockPrimary, modules, settingsModule, type ModuleArea, type NavModule } from "./navigation";
 import { ICON_MD } from "../ui/icon-size";
 
 const icons: Record<ModuleArea, ComponentType<IconProps>> = {
@@ -84,14 +84,14 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { refreshing, navigating, loading } = useFinanceFeedback();
   const { entry } = useInspector();
   const pathname = usePathname();
-  const current = activeArea(pathname);
+  const current = activeArea(pathname), hasFolder = activeFolder(pathname) !== null;
   // 1280-1439px tidak cukup untuk panel folder, daftar, dan rincian sekaligus. Lipatan ini sementara: pilihan pemilik tidak diubah.
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
-  return <div className="app-shell" data-area={current ?? undefined} data-inspector={entry ? "open" : "closed"} data-folder={entry && narrow ? "folded" : "shown"}>
+  return <div className="app-shell" data-area={current ?? undefined} data-inspector={entry ? "open" : "closed"} data-folder={!hasFolder ? "none" : entry && narrow ? "folded" : "shown"}>
     <header className="app-header" data-loading={loading}>
       <Link href="/" className="brand" aria-label="moneytor, ke Beranda"><BrandIdentity /></Link>
       <GlobalSearch />
-      <div className="header-actions"><PrivacyAmountToggle /><ThemeToggle /><FeatureOnboarding /><QuickAdd /></div>
+      <div className="header-actions"><PrivacyAmountToggle /><ThemeToggle /><FeatureOnboarding /></div>
     </header>
 
     <nav className="app-rail" data-tour="nav-rail" aria-label="Navigasi utama">
@@ -111,6 +111,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     </main>
 
     <InspectorPanel />
+    <QuickAddShortcut />
 
     <nav className="app-dock" data-tour="nav-dock" aria-label="Navigasi seluler">
       {dockPrimary.slice(0, 2).map((area) => {

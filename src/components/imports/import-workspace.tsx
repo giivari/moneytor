@@ -10,8 +10,8 @@ import type {
   StagedPreviewRow,
 } from "@/lib/imports/types";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { FolderRow } from "../shared/layout/folder-panel";
-import { PageHeading } from "../shared/ui/ui";
+import { PageHeader } from "../shared/layout/page-header";
+import { useLeaveGuard } from "../shared/ui/use-leave-guard";
 import { ImportHistoryList } from "./import-history-list";
 import { ImportMappingPanel } from "./import-mapping-panel";
 import {
@@ -44,6 +44,8 @@ export function ImportWorkspace({ assets, categories, initialBatches }: Props) {
   const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
   const [batches, setBatches] = useState<ImportBatchSummary[]>(initialBatches);
+  // Pemetaan hanya bisa diubah setelah file dipilih, jadi file yang dipilih sudah mencakup keduanya.
+  useLeaveGuard(fileState !== null, "Impor belum selesai. Pindah halaman? File dan pemetaan yang sudah Anda atur akan hilang.");
   const commitReplay = useRef<{ payload: string; key: string } | null>(null);
 
   function applyPreviewSelection(
@@ -293,21 +295,19 @@ export function ImportWorkspace({ assets, categories, initialBatches }: Props) {
 
   return (
     <div className="page import-page">
-        <header className="page-header">
-          <PageHeading
-            title="Impor"
-            summary={
-              <>
-                <span>CSV / Excel</span>
-                <span aria-hidden="true">|</span>
-                <span>
-                  Riwayat batch: <strong>{batches.length}</strong>
-                </span>
-              </>
-            }
-          />
-          <FolderRow />
-        </header>
+      <PageHeader
+        quiet={preview !== null}
+        title="Impor"
+        summary={
+          <>
+            <span>CSV / Excel</span>
+            <span aria-hidden="true">|</span>
+            <span>
+              Riwayat batch: <strong>{batches.length}</strong>
+            </span>
+          </>
+        }
+      />
 
       {error && (
         <p className="finance-error" role="alert">

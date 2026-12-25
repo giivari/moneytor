@@ -143,6 +143,11 @@
   --header-height: 48px;
   --inspector-width: 400px;
   --content-max-width: 1680px;
+  /* Lebar isi per jenis halaman; rata kiri di samping panel supaya tidak bergeser saat panel dilipat. */
+  --page-list-width: 1280px;
+  --page-overview-width: 1440px;
+  --page-form-width: 880px;
+  --command-bar-height: 48px;
   --page-gutter: clamp(12px, 1.5vw, 20px);
   --mobile-dock-height: 58px;
   --mobile-dock-offset: 8px;

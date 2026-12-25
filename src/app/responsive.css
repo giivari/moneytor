@@ -1,5 +1,8 @@
 
-.main-content > .page { width: 100%; min-width: 0; margin-inline: auto; }
+.main-content > .page { width: 100%; max-width: var(--page-width, var(--page-list-width)); min-width: 0; margin-inline: 0; }
+.home-page, .insights-page { --page-width: var(--page-overview-width); }
+.settings-page, .automation-editor { --page-width: var(--page-form-width); }
+.settings-audit-page { --page-width: var(--page-list-width); }
 .page > *, .surface { min-width: 0; }
 .surface, .summary-strip { border-color: var(--line); }
 .surface, .settings-nav-group, .settings-detail-surface { border-radius: var(--radius-lg); }
@@ -218,8 +221,6 @@ select { appearance: none; -webkit-appearance: none; padding-right: 38px; backgr
   }
   .finance-assets-page .investment-row-actions { gap: 7px; }
   .finance-assets-page .investment-row-actions > button { min-height: 38px; }
-  .finance-heading { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
-  .finance-heading .button-primary { width: auto; margin-top: 0; }
   .filter-row { gap: 6px; padding-bottom: 12px; }
 }
 @media (max-width: 390px) {

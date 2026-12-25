@@ -1,8 +1,8 @@
 /* Context belongs to information and actions; the application base stays white. */
 .surface, .summary-strip, .settings-nav-group, .settings-detail-surface { border-color: var(--line); }
 .eyebrow { color: var(--muted); }
-.text-link, .settings-back { color: var(--link); text-decoration: underline; text-decoration-color: var(--link-line); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.text-link:hover, .settings-back:hover { color: var(--link); text-decoration-color: currentColor; }
+.text-link { color: var(--link); text-decoration: underline; text-decoration-color: var(--link-line); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.text-link:hover { color: var(--link); text-decoration-color: currentColor; }
 .text-link:focus-visible { border-radius: var(--radius-sm); outline: 2px solid var(--focus-ring); outline-offset: 3px; text-decoration: underline; }
 .transaction-icon.transfer { color: var(--info); background: var(--info-light); }
 .filter-chip.active[data-kind="expense"] { color: var(--negative); border-color: var(--line-strong); background: var(--negative-light); }

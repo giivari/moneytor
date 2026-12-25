@@ -97,7 +97,7 @@ export function InvestmentMarketTab({
           </button>
           <button
             type="button"
-            className="button-primary inv-btn-sm"
+            className="finance-secondary inv-btn-sm"
             disabled={refreshing}
             onClick={() => onOpenForm({ mode: "instrument" })}
           >

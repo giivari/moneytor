@@ -18,7 +18,7 @@ import { useListPreference, useListSort } from "../shared/list/use-list-sort";
 import { ListOrderControl, ListSortControl } from "../shared/list/list-sort-control";
 import { ExportMenuButton } from "../shared/ui/export-menu-button";
 import { SectionHeading } from "../shared/ui/section-heading";
-import { PageHeading } from "../shared/ui/ui";
+import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
 import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
@@ -168,7 +168,7 @@ export function PlanningManager({
           action={
             <button
               type="button"
-              className="button-primary planning-add-btn"
+              className="finance-secondary planning-add-btn"
               onClick={() => setForm({ kind })}
             >
               <Plus size={15} weight="bold" aria-hidden="true" />
@@ -237,41 +237,39 @@ export function PlanningManager({
     pCurr,
   );
 
-  const heading = (
-    <PageHeading
-      title="Rencana"
-      summary={
-        <>
-          <span>
-            Plafon Anggaran:{" "}
-            <strong>{formatMinor(totalBudgetLimitBig.toString(), pCurr, pExp)}</strong>
-          </span>
-          <span aria-hidden="true">|</span>
-          <span>
-            Sisa Plafon:{" "}
-            <strong>{formatMinor(totalBudgetRemainingBig.toString(), pCurr, pExp)}</strong>
-          </span>
-        </>
-      }
-      actions={
-        <>
-          <label className="planning-horizon-inline">
-            <span>Horizon:</span>
-            <select
-              value={horizon}
-              onChange={(event) => setHorizon(Number(event.target.value) as 7 | 30 | 90)}
-              aria-label="Jangka kewajiban"
-            >
-              <option value={7}>7 Hari</option>
-              <option value={30}>30 Hari</option>
-              <option value={90}>90 Hari</option>
-            </select>
-          </label>
-          <ExportMenuButton dataset="planning" label="Ekspor Rencana" />
-        </>
-      }
-    />
-  );
+  const heading: PageHeaderProps = {
+    title: "Rencana",
+    summary: (
+      <>
+        <span>
+          Plafon Anggaran:{" "}
+          <strong>{formatMinor(totalBudgetLimitBig.toString(), pCurr, pExp)}</strong>
+        </span>
+        <span aria-hidden="true">|</span>
+        <span>
+          Sisa Plafon:{" "}
+          <strong>{formatMinor(totalBudgetRemainingBig.toString(), pCurr, pExp)}</strong>
+        </span>
+      </>
+    ),
+    actions: (
+      <>
+        <label className="planning-horizon-inline">
+          <span>Horizon:</span>
+          <select
+            value={horizon}
+            onChange={(event) => setHorizon(Number(event.target.value) as 7 | 30 | 90)}
+            aria-label="Jangka kewajiban"
+          >
+            <option value={7}>7 Hari</option>
+            <option value={30}>30 Hari</option>
+            <option value={90}>90 Hari</option>
+          </select>
+        </label>
+        <ExportMenuButton dataset="planning" label="Ekspor Rencana" more />
+      </>
+    ),
+  };
 
   const sharedSummaryStrip = (
     <div className="planning-position-grid">

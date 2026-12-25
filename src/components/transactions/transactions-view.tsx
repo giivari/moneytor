@@ -4,8 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowsDownUp,
-  CheckCircle,
-  DownloadSimple,
+  FileCsv,
   Funnel,
 } from "@phosphor-icons/react";
 import type { ActivityTotals } from "@/lib/domain/activity-totals";
@@ -16,10 +15,10 @@ import { useActivityPage } from "../activity-page";
 import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { useFinanceFeedback } from "../shared/ui/finance-feedback";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
-import { FolderRow } from "../shared/layout/folder-panel";
+import { PageHeader } from "../shared/layout/page-header";
+import { DropdownMenu } from "../shared/ui/dropdown-menu";
 import { SettleReceivableDialog } from "../settle-receivable-dialog";
 import { TransactionEditor } from "../transaction-editor";
-import { PageHeading } from "../shared/ui/ui";
 import { forgetDetail, showSearch, useSearchLocation } from "../shared/list/use-search-location";
 import { useListSort } from "../shared/list/use-list-sort";
 import { ActivityInspector } from "./activity-inspector";
@@ -35,7 +34,7 @@ export function TransactionsView(props: {
   totals: ActivityTotals;
 }) {
   const { activities, detail = null, monthly, totals } = props;
-  const { refreshing } = useFinanceFeedback();
+  const { refreshing, notify } = useFinanceFeedback();
   const { entry, open, close } = useInspector();
   const search = useSearchLocation();
   const detailParam = useSearchParams().get("detail");
@@ -51,7 +50,6 @@ export function TransactionsView(props: {
   const [showVoided, setShowVoided] = useState(false);
   const [sortBy, setSortBy] = useState<"occurred" | "created" | "amount">("occurred");
   const [detailMissing, setDetailMissing] = useState(false);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [editing, setEditing] = useState<FinanceActivity | null>(null);
   const [refundPreset, setRefundPreset] = useState<TransactionPreset | null>(null);
@@ -102,14 +100,6 @@ export function TransactionsView(props: {
     return list;
   }, [rawItems, accountFilter, sortBy, sort.direction]);
 
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
-  function triggerToast(msg: string) {
-    setToastMsg(msg);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastMsg(null), 3500);
-  }
-
   function downloadCsv() {
     const headers =
       "Tanggal,Waktu,Waktu Input,Jenis,Akun Sumber,Akun Tujuan,Kategori,Keterangan,Nominal Pokok,Biaya,Total\n";
@@ -135,7 +125,7 @@ export function TransactionsView(props: {
     a.download = `moneytor_buku_mutasi_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    triggerToast(`${filteredItems.length} transaksi di halaman ini diunduh.`);
+    notify(`${filteredItems.length} transaksi di halaman ini diunduh.`);
   }
 
   function openRefund(item: FinanceActivity) {
@@ -320,16 +310,6 @@ export function TransactionsView(props: {
           <option value="created">Urut: Waktu input</option>
           <option value="amount">Urut: Nominal di halaman ini</option>
         </select>
-
-        <button
-          type="button"
-          onClick={downloadCsv}
-          className="mutasi-btn"
-          title="Mengunduh hanya baris yang tampil di halaman ini. Untuk semua transaksi, buka Setelan, Ekspor data."
-        >
-          <DownloadSimple size={14} weight="bold" aria-hidden="true" />
-          <span>Ekspor halaman ini</span>
-        </button>
       </div>
     </div>
   );
@@ -389,24 +369,26 @@ export function TransactionsView(props: {
     </>
   );
 
-  const heading = (
-    <PageHeading
-      title="Transaksi"
-      summary={summaryNode}
-      actions={
-        toastMsg ? (
-          <div className="mutasi-toast" role="status">
-            <CheckCircle size={14} weight="bold" aria-hidden="true" />
-            <span>{toastMsg}</span>
-          </div>
-        ) : undefined
-      }
-    />
+  const moreActions = (
+    <DropdownMenu label="Aksi lain">
+      {(close) => (
+        <button type="button" className="export-dropdown-item" role="menuitem" onClick={() => { close(); downloadCsv(); }}>
+          <span className="export-dropdown-badge" data-format="csv">
+            <FileCsv size={16} weight="duotone" aria-hidden="true" />
+            <span>CSV</span>
+          </span>
+          <span className="export-dropdown-copy">
+            <strong>Ekspor halaman ini</strong>
+            <small>Hanya baris yang tampil di halaman ini. Untuk semua transaksi, buka Setelan, Ekspor data.</small>
+          </span>
+        </button>
+      )}
+    </DropdownMenu>
   );
 
   return (
     <div className="page transactions-page">
-      <header className="page-header">{heading}<FolderRow /></header>
+      <PageHeader title="Transaksi" summary={summaryNode} actions={moreActions} />
       {semuaPanel}
 
       <ExcelStatusBar

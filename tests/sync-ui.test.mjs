@@ -47,7 +47,7 @@ registerHooks({
       return stub("export function GlobalSearch(){ return null; }");
     }
     if (url.endsWith("/components/shared/layout/quick-add.tsx")) {
-      return stub('import React from "react"; export function QuickAdd(){ return React.createElement("button", null, "Catat"); }');
+      return stub('import React from "react"; export function QuickAdd(){ return React.createElement("button", null, "Catat"); } export function QuickAddShortcut(){ return null; }');
     }
     if (/\.tsx?$/.test(url)) {
       return stub(
@@ -425,7 +425,7 @@ test("Catat Admin is disabled once this month is recorded, with a separate way t
   const today = jakartaDay(new Date());
   const show = (extra) => render(React.createElement(WalletRecapPanel, { assets: [], categories: [], bankAdminFees: [{ assetId: "a1", assetName: "Bank Contoh", currency: "IDR", exponent: 0, adminFeeMinor: "12500",
     autoPostAdminFee: false, schedule: null, recordedThisMonth: false, recordedActivityId: null, recordedOccurredAt: null, recordedOn: null, ...extra }] }));
-  const main = (out) => out.match(/<button[^>]*button-primary[^>]*>/)[0];
+  const main = (out) => out.match(/<button[^>]*finance-secondary sync-btn-compact[^>]*>/)[0];
   const open = show({}); assert.doesNotMatch(main(open), /disabled/); assert.doesNotMatch(open, /Catat lagi/);
   const recorded = show({ recordedThisMonth: true, recordedActivityId: "x", recordedOccurredAt: new Date().toISOString(), recordedOn: today });
   assert.match(main(recorded), /disabled=""/); assert.match(recorded, /aria-label="Catat lagi biaya admin Bank Contoh"/);
@@ -443,7 +443,7 @@ test("drafts without a matched account show an empty required choice and a disab
     const out = render(React.createElement(SyncWorkspace, { view: "drafts", workspace: { ready: true, pendingCount: 1, mappings: [], bankAdminFees: [], drafts: [draft] }, assets, categories: [] }));
     return out.slice(out.indexOf("sync-draft-card"), out.indexOf("</article>"));
   };
-  const catat = (card) => card.match(/<button[^>]*button-primary[^>]*>/)[0];
+  const catat = (card) => card.match(/<button[^>]*finance-secondary sync-btn-compact[^>]*>/)[0];
   for (const kind of ["expense", "income", "transfer"]) {
     const card = show(kind);
     assert.match(catat(card), /disabled=""/, kind);

@@ -4,8 +4,8 @@ import { Plus } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
 import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { ExportMenuButton } from "../shared/ui/export-menu-button";
+import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
-import { PageHeading } from "../shared/ui/ui";
 import { InvestmentForm } from "./investment-form-dialog";
 import { InvestmentHoldingsTab } from "./investment-holdings-tab";
 import { InvestmentMarketTab } from "./investment-market-tab";
@@ -22,58 +22,56 @@ export function InvestmentManager(workspace: Workspace) {
   const primaryTotal = snapshot.totals[0];
   const pCurr = primaryTotal?.currency ?? "IDR";
 
-  const heading = (
-    <PageHeading
-      title="Investasi"
-      summary={
-        primaryTotal ? (
-          <>
-            <span>
-              Nilai Pasar:{" "}
-              <strong>
-                {formatMinor(primaryTotal.marketMinor, primaryTotal.currency, primaryTotal.exponent)}
-              </strong>
-            </span>
-            <span aria-hidden="true">|</span>
-            <span>
-              Modal Pokok:{" "}
-              <strong>
-                {formatMinor(
-                  primaryTotal.costBasisMinor,
-                  primaryTotal.currency,
-                  primaryTotal.exponent
-                )}
-              </strong>
-            </span>
-          </>
-        ) : undefined
-      }
-      actions={
+  const heading: PageHeaderProps = {
+    title: "Investasi",
+    summary: (
+      primaryTotal ? (
         <>
-          <ExportMenuButton dataset="investments" label="Ekspor Portofolio" />
-          <button
-            type="button"
-            className="button-primary"
-            disabled={ws.refreshing}
-            onClick={() =>
-              ws.setForm({
-                mode: ws.workflow.canTrade
-                  ? "trade"
-                  : !snapshot.portfolios.length
-                  ? "portfolio"
-                  : !snapshot.instruments.length
-                  ? "instrument"
-                  : "opening",
-              })
-            }
-          >
-            <Plus size={16} weight="bold" aria-hidden="true" />
-            <span>{ws.workflow.canTrade ? "Catat Beli / Jual" : "Mulai Investasi"}</span>
-          </button>
+          <span>
+            Nilai Pasar:{" "}
+            <strong>
+              {formatMinor(primaryTotal.marketMinor, primaryTotal.currency, primaryTotal.exponent)}
+            </strong>
+          </span>
+          <span aria-hidden="true">|</span>
+          <span>
+            Modal Pokok:{" "}
+            <strong>
+              {formatMinor(
+                primaryTotal.costBasisMinor,
+                primaryTotal.currency,
+                primaryTotal.exponent
+              )}
+            </strong>
+          </span>
         </>
-      }
-    />
-  );
+      ) : undefined
+    ),
+    actions: (
+      <>
+        <button
+          type="button"
+          className="finance-secondary"
+          disabled={ws.refreshing}
+          onClick={() =>
+            ws.setForm({
+              mode: ws.workflow.canTrade
+                ? "trade"
+                : !snapshot.portfolios.length
+                ? "portfolio"
+                : !snapshot.instruments.length
+                ? "instrument"
+                : "opening",
+            })
+          }
+        >
+          <Plus size={16} weight="bold" aria-hidden="true" />
+          <span>{ws.workflow.canTrade ? "Catat Beli / Jual" : "Mulai Investasi"}</span>
+        </button>
+        <ExportMenuButton dataset="investments" label="Ekspor Portofolio" more />
+      </>
+    ),
+  };
 
   // Strip Ringkasan Kompak (2x2 pada Mobile)
   const summaryStrip =

@@ -1,8 +1,7 @@
 "use client";
 
-import { ArrowLeft, Database, DownloadSimple, FileCsv, FilePdf, FileXls } from "@phosphor-icons/react";
-import { AppLink as Link } from "@/components/shared/layout/app-link";
-import { FolderRow } from "@/components/shared/layout/folder-panel";
+import { Database, DownloadSimple, FileCsv, FilePdf, FileXls } from "@phosphor-icons/react";
+import { PageHeader } from "@/components/shared/layout/page-header";
 import { SectionHeading } from "../shared/ui/section-heading";
 import type { ExportDatasetKind } from "@/lib/exports/service";
 import { useExportDownload } from "../shared/ui/export-download";
@@ -50,23 +49,8 @@ export function DataToolsWorkspace({
 }) {
   const { pending, error, download } = useExportDownload();
   return (
-    <div className="page import-page data-tools-page" aria-busy={pending}>
-      <div>
-        <Link className="settings-back" href="/settings">
-          <ArrowLeft size={17} /> Kembali ke Setelan
-        </Link>
-        <div className="page-heading finance-heading">
-          <div>
-            <span className="eyebrow">E-STATEMENT &amp; LAPORAN</span>
-            <h1>Ekspor data</h1>
-            <p>
-              Unduh laporan transaksi dan posisi keuangan Anda dalam format <strong>PDF (e-Statement)</strong>,{" "}
-              <strong>Excel (.xlsx)</strong>, <strong>CSV (.csv)</strong>, atau snapshot <strong>JSON</strong>.
-            </p>
-          </div>
-        </div>
-        <FolderRow />
-      </div>
+    <div className="page import-page settings-page data-tools-page" aria-busy={pending}>
+      <PageHeader title="Ekspor data" />
 
       {error && <p className="finance-error" role="alert">{error}</p>}
 

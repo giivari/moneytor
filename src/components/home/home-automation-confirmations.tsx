@@ -145,7 +145,7 @@ export function HomeAutomationConfirmations({ items, limit = Infinity }: { items
                 {item.allocation?.state === "additional" && !item.review?.assessmentStale ? (
                   <button
                     type="button"
-                    className="button-primary home-automation-btn"
+                    className="finance-secondary home-automation-btn"
                     disabled={pending || refreshing}
                     onClick={() => setAllocationReview(item)}
                   >

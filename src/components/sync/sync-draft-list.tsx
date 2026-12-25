@@ -238,7 +238,7 @@ export function SyncDraftList({
               <button type="button" className="finance-secondary" onClick={() => setPasteOpen(false)}>
                 Batal
               </button>
-              <button type="submit" className="button-primary" disabled={pending || refreshing}>
+              <button type="submit" className="finance-secondary" disabled={pending || refreshing}>
                 <BusyLabel busy={pending} busyText="Memproses…">Proses ke Antrean</BusyLabel>
               </button>
             </div>
@@ -413,7 +413,7 @@ export function SyncDraftList({
                     <div className="sync-row-actions">
                       <button
                         type="button"
-                        className="button-primary sync-btn-compact"
+                        className="finance-secondary sync-btn-compact"
                         disabled={pending || refreshing || accountIssue !== null}
                         aria-describedby={accountIssue ? accountIssueId : undefined}
                         onClick={() => void handleConfirm(draft)}

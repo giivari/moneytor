@@ -3,8 +3,7 @@
 import { useState, type ReactNode } from "react";
 import type { CatalogRecord, FinanceAsset } from "@/lib/finance/types";
 import type { SyncWorkspaceData } from "@/lib/sync/types";
-import { FolderRow } from "../shared/layout/folder-panel";
-import { PageHeading } from "../shared/ui/ui";
+import { PageHeader } from "../shared/layout/page-header";
 import { SyncDraftList } from "./sync-draft-list";
 import { SyncSettingsPanel } from "./sync-settings-panel";
 import { WalletRecapPanel } from "./wallet-recap-panel";
@@ -31,8 +30,8 @@ export function SyncWorkspace({ view, workspace: initialWorkspace, assets, categ
     sources: () => <SyncSettingsPanel workspace={workspace} assets={assets} onSyncUpdate={setWorkspace} />,
   };
   return (
-    <div className="page sync-page">
-      <header className="page-header"><PageHeading {...HEADINGS[view]} /><FolderRow /></header>
+    <div className={`page sync-page${view === "sources" ? " settings-page" : ""}`}>
+      <PageHeader {...HEADINGS[view]} />
       {!workspace.ready && (
         <p className="sync-banner" role="alert">
           Skema sinkronisasi belum dimigrasi (<code>027_sync_inbox.sql</code>). Cocokkan saldo tetap bisa dipakai, sedangkan antrean email aktif setelah migrasi dijalankan.

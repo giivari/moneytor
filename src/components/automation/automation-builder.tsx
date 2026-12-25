@@ -1,6 +1,7 @@
 "use client";
 
 import { FolderRow } from "../shared/layout/folder-panel";
+import { CommandBar } from "../shared/layout/command-bar";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { CompactChoice } from "../shared/ui/compact-choice";
@@ -198,6 +199,7 @@ export function AutomationBuilder({ editing, categories }: { editing?: { id: str
   }
   const summary = <RuleSummary summaries={summaries} conditions={draft.conditions} options={options} />;
   return <div className="page automation-editor">
+    <CommandBar quiet />
     <div className="automation-editor-toolbar">
       <button type="button" className="row-action automation-editor-back" disabled={pending || navigating} onClick={leave}><BusyLabel busy={navigating} busyText="Menyiapkan halaman…"><><ArrowLeft size={18} aria-hidden="true" /> <span>Otomatisasi</span></></BusyLabel></button>
       <aside className="automation-editor-context" aria-label="Kontrol dan ringkasan otomatisasi">

@@ -74,7 +74,7 @@ export function InvestmentHoldingsTab({
           <div className="investment-row-actions">
             {workflow.stage === "portfolio" && (
               <button
-                className="button-primary"
+                className="finance-secondary"
                 type="button"
                 disabled={refreshing}
                 onClick={() => onOpenForm({ mode: "portfolio" })}
@@ -84,7 +84,7 @@ export function InvestmentHoldingsTab({
             )}
             {workflow.stage === "instrument" && (
               <button
-                className="button-primary"
+                className="finance-secondary"
                 type="button"
                 disabled={refreshing}
                 onClick={() =>
@@ -97,7 +97,7 @@ export function InvestmentHoldingsTab({
             {workflow.stage === "ownership" && (
               <>
                 <button
-                  className="button-primary"
+                  className="finance-secondary"
                   type="button"
                   disabled={refreshing}
                   onClick={() =>
@@ -135,7 +135,7 @@ export function InvestmentHoldingsTab({
             )}
             {workflow.stage === "price" && (
               <button
-                className="button-primary"
+                className="finance-secondary"
                 type="button"
                 disabled={refreshing}
                 onClick={() =>

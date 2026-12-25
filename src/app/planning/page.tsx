@@ -5,6 +5,7 @@ import { horizonDay, planningToday } from "@/lib/domain/planning";
 import { listPlanning } from "@/lib/planning/repository";
 import { PlanningManager } from "@/components/planning-manager";
 import { folderMetadata } from "@/components/shared/layout/navigation";
+import { PageHeader } from "@/components/shared/layout/page-header";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export default async function PlanningPage() {
     listPlanning(),
     financeSnapshot({ includeRecent: false, includeExpenses: false }),
   ]);
-  if (!planning.ready) return <div className="page planning-page"><PageReady /><div className="page-heading"><div><span className="eyebrow">RENCANA KEUANGAN</span><h1>Rencana</h1></div></div>
+  if (!planning.ready) return <div className="page planning-page"><PageReady /><PageHeader title="Rencana" />
     <section className="surface finance-empty"><h2>Rencana belum diaktifkan di database lokal</h2>
       <p>Migrasi 007_planning.sql perlu diterapkan sebelum Anda dapat mencatat rencana. Data keuangan yang ada tetap utuh.</p></section></div>;
   const positions = snapshot.currencies.map(({ currency, exponent, liquidMinor, eligibleMinor }) => ({ currency, exponent, liquidMinor, eligibleMinor }));

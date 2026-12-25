@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { FolderRow, useActiveFolder } from "./folder-panel";
+import { useActiveFolder } from "./folder-panel";
 import { TITLE_SUFFIX } from "./navigation";
+import { PageHeader, type PageHeaderProps } from "./page-header";
 
 /**
  * Halaman dengan beberapa tampilan di satu alamat (`?view=`). Urutan `panels` mengikuti `folders` di navigation.ts.
  * Semua panel dirender server dan tetap terpasang; yang berubah hanya mana yang terlihat, jadi isian tidak hilang.
  */
-export function PageViews({ heading, shared, panels }: { heading: ReactNode; /** Isi di atas semua tampilan. */ shared?: ReactNode; panels: readonly ReactNode[] }) {
+export function PageViews({ heading, shared, panels }: { heading: PageHeaderProps; /** Isi di atas semua tampilan. */ shared?: ReactNode; panels: readonly ReactNode[] }) {
   const open = useActiveFolder();
   const selected = Math.max(0, open?.folder.views.indexOf(open.active) ?? 0), title = open?.active.title;
   useEffect(() => { if (title) document.title = title + TITLE_SUFFIX; }, [title]);
   return <>
-    <header className="page-header">{heading}<FolderRow /></header>
+    <PageHeader {...heading} />
     {shared}
     {panels.map((panel, index) => <section key={index} className="page-tab-panel" aria-label={open?.folder.views[index]?.label} hidden={index !== selected}>{panel}</section>)}
   </>;

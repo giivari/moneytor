@@ -33,8 +33,7 @@ import { SectionHeading } from "../shared/ui/section-heading";
 import { AutomationRulesSection } from "./automation-rules-section";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { AppLink } from "../shared/layout/app-link";
-import { PageHeading } from "../shared/ui/ui";
-import { FolderRow } from "../shared/layout/folder-panel";
+import { PageHeader } from "../shared/layout/page-header";
 
 const labels: Record<string, string> = { active: "Aktif", paused: "Dijeda", archived: "Diarsipkan", upcoming: "Akan datang", due: "Jatuh tempo",
   pending_confirmation: "Perlu konfirmasi", awaiting_confirmation: "Perlu konfirmasi", failed: "Perlu diperiksa", review_required: "Tinjau sumber",
@@ -90,7 +89,7 @@ export function AutomationWorkspace({ schedules, income, general }: { schedules:
   const openAllocation=(item:WorkspaceInstance)=>setAllocationReview(item);
   const statusLabel=(item:WorkspaceInstance)=>financialStateLabel(activityClassification(item).financialState);
   const renderStatus=(item:WorkspaceInstance)=><span className={`automation-status ${item.status}`} data-financial-state={activityClassification(item).financialState}>{statusLabel(item)}</span>;
-  const renderPrimary=(item:WorkspaceInstance)=>activityClassification(item).tab!=='attention'?undefined:item.allocation?.state==='additional' && !item.review?.assessmentStale ? <button type="button" className="button-primary automation-confirm-button" disabled={pending || refreshing} onClick={()=>openAllocation(item)}>Catat tambahan</button> : item.canPost ? <AutomationConfirmButton disabled={pending || refreshing} busy={busy === `${instanceCommand(item.storage, "post")}:${item.id}`} onClick={() => post(item)} /> : <button type="button" className="row-action" disabled={pending || refreshing} onClick={()=>openDetails(item)}>Tinjau</button>;
+  const renderPrimary=(item:WorkspaceInstance)=>activityClassification(item).tab!=='attention'?undefined:item.allocation?.state==='additional' && !item.review?.assessmentStale ? <button type="button" className="finance-secondary automation-confirm-button" disabled={pending || refreshing} onClick={()=>openAllocation(item)}>Catat tambahan</button> : item.canPost ? <AutomationConfirmButton disabled={pending || refreshing} busy={busy === `${instanceCommand(item.storage, "post")}:${item.id}`} onClick={() => post(item)} /> : <button type="button" className="row-action" disabled={pending || refreshing} onClick={()=>openDetails(item)}>Tinjau</button>;
   const renderSecondary=(item:WorkspaceInstance)=>item.canSkip || (item.storage === "schedule" && item.status === "posted" && item.latestResultStatus !== "voided") ? <>{item.canSkip && <button type="button" className="row-action" data-tone="warning" disabled={pending || refreshing} onClick={() => setConfirm({ action: instanceCommand(item.storage, "skip"), id: item.id, name: item.title })}>Lewati</button>}
               {item.storage === "schedule" && item.status === "posted" && item.latestResultStatus !== "voided" && <button type="button" className="row-action" data-tone="danger" disabled={pending || refreshing} onClick={() => setConfirm({ action: "void", id: item.id, name: item.title })}>Batalkan transaksi</button>}</> : undefined;
   const renderContext=(item:WorkspaceInstance, concise=false)=><>{concise ? new Date(item.at).toLocaleDateString("id-ID", {timeZone:"Asia/Jakarta",day:"numeric",month:"short"}) : date(item.at)}
@@ -117,7 +116,7 @@ export function AutomationWorkspace({ schedules, income, general }: { schedules:
   const createButton = general.ready ? (
     <AppLink
       href="/transactions/automation/new"
-      className="button-primary"
+      className="finance-secondary"
       aria-disabled={pending || refreshing}
       onClick={(event) => {
         if (pending || refreshing) event.preventDefault();
@@ -126,29 +125,26 @@ export function AutomationWorkspace({ schedules, income, general }: { schedules:
       + Tambah Otomatisasi
     </AppLink>
   ) : (
-    <button type="button" className="button-primary" disabled>
+    <button type="button" className="finance-secondary" disabled>
       + Tambah Otomatisasi
     </button>
   );
   return <div className="page automation-page">
-      <header className="page-header">
-        <PageHeading
-          title="Otomatisasi"
-          summary={
-            <>
-              <span>
-                Aturan aktif: <strong>{rules.filter((item) => item.status === "active").length}</strong>
-              </span>
-              <span aria-hidden="true">|</span>
-              <span>
-                Perlu konfirmasi: <strong>{attention.length}</strong>
-              </span>
-            </>
-          }
-          actions={createButton}
-        />
-        <FolderRow />
-      </header>
+      <PageHeader
+        title="Otomatisasi"
+        summary={
+          <>
+            <span>
+              Aturan aktif: <strong>{rules.filter((item) => item.status === "active").length}</strong>
+            </span>
+            <span aria-hidden="true">|</span>
+            <span>
+              Perlu konfirmasi: <strong>{attention.length}</strong>
+            </span>
+          </>
+        }
+        actions={createButton}
+      />
     {!general.ready && <p className="finance-hint">Pembuatan aturan umum menunggu aktivasi lokal. Aturan yang sudah ada tetap dapat dikelola.</p>}
     <ResponsiveDisclosure label="Filter otomatisasi" desktopExpanded className="list-filter-disclosure"
       summary={[source === "time" ? "Waktu tertentu" : source ? "Transaksi terjadi" : "", general.categories.find(item=>item.id===category)?.name].filter(Boolean).join(" · ") || "Semua pemicu & kategori"}>

@@ -3,7 +3,7 @@ import { ChartLineUp, Buildings, ClockCounterClockwise, CreditCard, Database, De
 import { requireOwnerSession } from "@/lib/auth/session";
 import { securityOverview } from "@/lib/auth/service";
 import { catalogSections } from "@/lib/settings/catalog-sections";
-import { FolderRow } from "@/components/shared/layout/folder-panel";
+import { PageHeader } from "@/components/shared/layout/page-header";
 import { SettingsLinkStatus } from "@/components/settings/settings-link-status";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
@@ -22,8 +22,7 @@ export default async function SettingsPage() {
   const session = await requireOwnerSession();
   const security = await securityOverview(session);
   return <div className="page settings-page settings-overview-page"><PageReady />
-    <header className="page-heading settings-heading"><div><h1>Setelan</h1><p>Pilihan keuangan & keamanan.</p></div></header>
-    <FolderRow />
+    <PageHeader title="Setelan" />
     <div className="settings-overview-grid">
       <section className="settings-nav-section" aria-labelledby="settings-finance-title"><h2 id="settings-finance-title">Keuangan</h2>
         <div className="settings-nav-group">{catalogSections.map((item, index) => {

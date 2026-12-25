@@ -2,6 +2,7 @@
 
 import { useEffect, useId } from "react";
 import { usePathname } from "next/navigation";
+import { CommandBar } from "./command-bar";
 import { FolderRow } from "./folder-panel";
 import { useFinanceFeedback } from "../ui/finance-feedback";
 
@@ -22,9 +23,10 @@ export function RouteLoading() {
   </div>;
 }
 
-function LoadingBlocks({ pathname, row = false }: { pathname: string; /** Pilihan tampilan tetap bisa dipakai selama halaman dimuat. */ row?: boolean }) {
+function LoadingBlocks({ pathname, row = false }: { pathname: string; /** Catat dan pilihan tampilan tetap bisa dipakai selama halaman dimuat. */ row?: boolean }) {
   const cards = pathname === "/" || pathname.startsWith("/assets/investments");
   return <>
+    {row && <CommandBar />}
     <div className="loading-skeleton loading-skeleton-heading" aria-hidden="true" />
     {row && <FolderRow />}
     <div className={cards ? "loading-card-grid" : "loading-row-list"} aria-hidden="true">{[0, 1, 2].map((item) => <div className="loading-skeleton loading-content-placeholder" key={item}><span /><span /></div>)}</div>

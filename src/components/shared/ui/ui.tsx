@@ -60,17 +60,15 @@ export function Chip({ tone, children }: { tone?: "negative" | "warning" | "posi
   return <span className="ui-chip" data-tone={tone}>{children}</span>;
 }
 
-/** Page title row; pass to PageTabs `heading` or wrap in <header className="page-header"> when the page has no tabs. */
+/** Page title and its key figures. Pages use it through PageHeader. */
 export function PageHeading({
   title,
   description,
   summary,
-  actions,
 }: {
   title: string;
   description?: ReactNode;
   summary?: ReactNode;
-  actions?: ReactNode;
 }) {
   return (
     <div className="page-heading-row">
@@ -81,7 +79,6 @@ export function PageHeading({
         </div>
         {description && <p>{description}</p>}
       </div>
-      {actions && <div className="page-heading-actions">{actions}</div>}
     </div>
   );
 }
