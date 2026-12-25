@@ -390,6 +390,7 @@ Temuan ini **tidak akan diubah diam-diam** saat redesign.
 | T6 | Kata "Dana" pada nama akun menghasilkan logo DANA | Deposito "Dana Darurat" tampil sebagai DANA | `domain/provider-marks.ts` | Berada di `src/lib/domain/`, perlu izin khusus |
 | T7 | Pencocokan digit akhir rekening tidak memeriksa banknya | Draft BNI bisa dicocokkan ke rekening bank lain yang digit akhirnya sama. Akun yang terisi tetap terlihat dan bisa diubah sebelum dicatat | `sync/service.ts` (`resolveSuggestedAssetId`) | **Aturan:** pencocokan harus memeriksa bank/penyedianya juga. Tetap dipakai apa adanya di T1 |
 | T8 | Pencarian di bar atas hanya memeriksa 50 transaksi terbaru | Dengan lebih dari 500 transaksi, transaksi lama dilaporkan "tidak ditemukan" padahal ada | `global-search.tsx`, `api/finance/activities` | Butuh pencarian di server, sebagai tugas terpisah. Sementara itu tampilkan batasnya di hasil pencarian |
+| T9 | Ekspor Transaksi (PDF, XLSX, CSV) dan cadangan JSON berhenti di 500 transaksi terbaru, termasuk yang dibatalkan | **Data tidak lengkap tanpa pemberitahuan**; total di ekspor ikut kurang, dan jumlah di Setelan → Data berhenti di 500 | `listActivities(true)` memakai batas bawaan 500: `exports/service.ts` (dua tempat), `settings/data/page.tsx` | Baca semua baris dengan batas `null` yang sudah didukung, ditambah tes dengan lebih dari 500 transaksi. Selesaikan sebelum T4, karena T4 bergantung pada ekspor server |
 
 Selain itu, panel transaksi menulis "Kategori: Pengeluaran" saat kategori kosong. Itu tampilan saja dan akan diperbaiki di Tahap 3.
 
