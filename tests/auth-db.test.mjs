@@ -28,6 +28,8 @@ test("P2 disposable PostgreSQL auth lifecycle and constraints", { skip: !enabled
     resolve(specifier, context, next) {
       if (specifier === "next/headers") return { url: "data:text/javascript,export async function cookies(){return globalThis.__monetaTestCookies()}", shortCircuit: true };
       if (specifier === "next/navigation") return { url: "data:text/javascript,export function redirect(path){throw new Error('REDIRECT '+path)}", shortCircuit: true };
+      if (specifier === "next/server") return next("next/server.js", context);
+      if (specifier.startsWith(".") && !context.parentURL?.includes("/node_modules/") && !/\.[a-z]+$/.test(specifier)) return next(`${specifier}.ts`, context);
       if (specifier.startsWith("@/")) return next(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
       return next(specifier, context);
     },
@@ -41,6 +43,10 @@ test("P2 disposable PostgreSQL auth lifecycle and constraints", { skip: !enabled
   try {
     await t.test("bootstrap secret, grant scope, initial registration challenge", async () => {
       await assert.rejects(service.bootstrap("wrong"));
+      const strongSecret = process.env.MONETA_BOOTSTRAP_SECRET;
+      process.env.MONETA_BOOTSTRAP_SECRET = "s".repeat(31);
+      await assert.rejects(service.bootstrap("s".repeat(31)), "a matching but short secret must not open enrollment");
+      process.env.MONETA_BOOTSTRAP_SECRET = strongSecret;
       const grant = await service.bootstrap(process.env.MONETA_BOOTSTRAP_SECRET);
       const options = await service.registrationOptions(null, grant);
       assert.equal(options.purpose, "bootstrap"); assert.equal(options.options.authenticatorSelection.userVerification, "required");
@@ -135,6 +141,23 @@ test("P2 disposable PostgreSQL auth lifecycle and constraints", { skip: !enabled
       await store.assertFailureBudget(attacker, "recovery");
       await store.consumeSessionBudget(session);
       assert.match(store.sessionBucket(session), /^session:[0-9a-f]{32}$/);
+    });
+    await t.test("login challenges are limited per client without spending the failure budget", async () => {
+      const { NextRequest } = await import("next/server.js");
+      const { POST } = await import("../src/app/api/auth/[operation]/route.ts");
+      browserToken = undefined;
+      const call = (ip) => POST(new NextRequest("http://localhost:3000/api/auth/login-options", {
+        method: "POST", body: "{}",
+        headers: { origin: "http://localhost:3000", "content-type": "application/json", "x-forwarded-for": ip },
+      }), { params: Promise.resolve({ operation: "login-options" }) });
+      await admin.query("DELETE FROM auth_challenges");
+      await admin.query("INSERT INTO auth_challenges(binding_hash,challenge,purpose,created_at,expires_at) VALUES($1,'stale','login',now()-interval '2 hours',now()-interval '1 hour')", ["a".repeat(64)]);
+      for (let i = 0; i < 60; i++) assert.equal((await call("203.0.113.50")).status, 200);
+      for (let i = 0; i < 25; i++) assert.equal((await call("203.0.113.50")).status, 400);
+      assert.equal((await admin.query("SELECT count(*)::int AS n FROM auth_challenges")).rows[0].n, 60, "denied calls add no rows and the stale row is gone");
+      const failures = await store.clientBucket("login", new Headers({ "x-forwarded-for": "203.0.113.50" }));
+      assert.equal((await admin.query("SELECT 1 FROM auth_rate_limits WHERE bucket=$1", [failures])).rowCount, 0);
+      assert.equal((await call("198.51.100.50")).status, 200);
     });
     await t.test("origin, cross-site, method and body-size rejection", async () => {
       assertRequestOrigin(new Request("http://localhost:3000/api/auth/logout", { method: "POST", headers: { origin: "http://localhost:3000" } }));

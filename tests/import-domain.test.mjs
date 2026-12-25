@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { deflateRawSync } from "node:zlib";
+import { toXlsxBuffer } from "../src/lib/exports/xlsx-format.ts";
 import {
+  assertImportFileSize,
+  MAX_IMPORT_FILE_BYTES,
+  parseXlsxBuffer,
   parseImportPayload,
   parseImportDate,
   parseImportKind,
@@ -22,6 +27,38 @@ test("P7 parser: Excel serial dates, ISO dates, and DD/MM/YYYY dates normalize d
     occurredDay: "2026-10-03",
   });
   assert.equal(parseImportDate("invalid-date"), null);
+});
+
+test("P7 parser: total unzipped size is bounded across entries, and normal workbooks still parse", () => {
+  // Every directory entry points at the same small compressed block, each below the limit on its own.
+  function zipOf(entryCount, method, data) {
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    const directory = Buffer.concat(Array.from({ length: entryCount }, (_, index) => {
+      const name = Buffer.from(`a${index}.xml`), header = Buffer.alloc(46);
+      header.writeUInt32LE(0x02014b50, 0);
+      header.writeUInt16LE(method, 10);
+      header.writeUInt32LE(data.length, 20);
+      header.writeUInt16LE(name.length, 28);
+      return Buffer.concat([header, name]);
+    }));
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0);
+    end.writeUInt16LE(entryCount, 10);
+    end.writeUInt32LE(30 + data.length, 16);
+    return Buffer.concat([local, data, directory, end]);
+  }
+  const block = Buffer.alloc(24 * 1024 * 1024, 32);
+  assert.throws(() => parseXlsxBuffer(zipOf(3, 8, deflateRawSync(block))), /terlalu besar setelah diekstrak/);
+  assert.throws(() => parseXlsxBuffer(zipOf(3, 0, block)), /terlalu besar setelah diekstrak/);
+  assert.throws(() => parseXlsxBuffer(zipOf(1, 8, Buffer.from("not deflate"))), /tidak valid atau rusak/);
+
+  assert.doesNotThrow(() => assertImportFileSize(Buffer.alloc(MAX_IMPORT_FILE_BYTES)));
+  assert.throws(() => assertImportFileSize(Buffer.alloc(MAX_IMPORT_FILE_BYTES + 1)), /5 MB/);
+
+  const normal = parseXlsxBuffer(toXlsxBuffer("Transaksi", ["Tanggal", "Nominal"], [["2026-12-01", "5000"]]));
+  assert.equal(normal.rows.length, 2);
+  assert.equal(normal.rows[1].cells.B, "5000");
 });
 
 test("P7 parser: kind and exact minor amount parsing for IDR and subunit currencies", () => {

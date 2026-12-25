@@ -286,6 +286,30 @@ test("domain normalization and dynamic Gmail query builder support custom domain
   assert.match(combined.gmailQuery, /from:\(bca\.co\.id OR seabank\.co\.id\)/);
 });
 
+test("automatic ingest rejects forged senders while manual paste stays lenient", () => {
+  const spoofed = '"notif@bca.co.id" <evil@attacker.com>';
+  assert.equal(extractEmailSenderDomain(spoofed), "attacker.com");
+  assert.equal(extractEmailSenderDomain("notif@bca.co.id evil@attacker.com"), null);
+  assert.equal(extractEmailSenderDomain("Bank <notif@bca.co.id> <evil@attacker.com>"), "attacker.com");
+  const receipt = { subject: "Transaksi berhasil", bodyText: "Penerima: X\nNominal: Rp 750.000" };
+  assert.equal(parseSyncEmail({ ...receipt, from: spoofed }, { customDomains: ["bca.co.id"] }), null);
+
+  const presets = [
+    ["mandiri_livin", "bankmandiri.co.id", "Livin by Mandiri\nPenerima: Toko\nNominal Transaksi: Rp 5.000.000"],
+    ["bni_wondr", "bni.co.id", "wondr by BNI\nPenerima: Toko\nNominal: Rp 5.000.000\nTotal: Rp 5.000.000"],
+    ["shopee", "shopee.co.id", "Rincian Pesanan\nTotal Pembayaran: Rp 32,438"],
+  ];
+  for (const [provider, domain, bodyText] of presets) {
+    const parse = (from, options) => parseSyncEmail({ from, subject: "Notifikasi", bodyText }, options);
+    for (const from of ["evil@attacker.com", `"info@${domain}" <evil@attacker.com>`, `x@${domain}.attacker.com`, `x@not${domain}`, undefined]) {
+      assert.equal(parse(from), null, `${provider} must reject ${from}`);
+    }
+    assert.equal(parse(`Bank <info@${domain}>`)?.provider, provider);
+    assert.equal(parse(`Bank <info@notif.${domain}>`)?.provider, provider);
+    assert.equal(parse(undefined, { allowAnyCustomDomain: true })?.provider, provider);
+  }
+});
+
 test("generic receipt parser handles custom Indonesian bank/e-wallet emails and ignores pure OTP alerts", () => {
   const bcaExpense = parseSyncEmail(
     {

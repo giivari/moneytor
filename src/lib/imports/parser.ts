@@ -4,6 +4,25 @@ import type { ImportColumnMapping, ImportSourceFormat, NormalizedImportRow } fro
 
 export class ImportValidationError extends Error {}
 
+export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
+/** Total for the whole workbook, not per entry: a tiny ZIP can hold many highly compressed entries. */
+const MAX_UNZIPPED_BYTES = 64 * 1024 * 1024;
+
+export function assertImportFileSize(buffer: Buffer): void {
+  if (buffer.length > MAX_IMPORT_FILE_BYTES) throw new ImportValidationError("Ukuran file melebihi batas 5 MB.");
+}
+
+function inflateWithin(raw: Buffer, maxBytes: number): Buffer {
+  try {
+    return inflateRawSync(raw, { maxOutputLength: Math.max(1, maxBytes) });
+  } catch (error) {
+    if ((error as { code?: unknown }).code === "ERR_BUFFER_TOO_LARGE") {
+      throw new ImportValidationError("Isi file Excel terlalu besar setelah diekstrak (maksimal 64 MB).");
+    }
+    throw new ImportValidationError("File Excel (.xlsx) tidak valid atau rusak.");
+  }
+}
+
 function decodeXmlEntities(text: string): string {
   return text
     .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
@@ -29,6 +48,7 @@ function readZipEntries(buffer: Buffer): Record<string, string> {
   const totalEntries = buffer.readUInt16LE(eocdOffset + 10);
   const cdOffset = buffer.readUInt32LE(eocdOffset + 16);
   let ptr = cdOffset;
+  let remainingBytes = MAX_UNZIPPED_BYTES;
   for (let idx = 0; idx < totalEntries && ptr + 46 <= buffer.length; idx++) {
     if (buffer.readUInt32LE(ptr) !== 0x02014b50) break;
     const method = buffer.readUInt16LE(ptr + 10);
@@ -46,8 +66,11 @@ function readZipEntries(buffer: Buffer): Record<string, string> {
       const localExtraLen = buffer.readUInt16LE(localHeaderOffset + 28);
       const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
       const raw = buffer.subarray(dataStart, dataStart + compressedSize);
-      const unpacked = method === 8 ? inflateRawSync(raw, { maxOutputLength: 64 * 1024 * 1024 }) : method === 0 ? raw : null;
-      if (unpacked) entries[name] = unpacked.toString("utf8");
+      const unpacked = method === 8 ? inflateWithin(raw, remainingBytes) : method === 0 ? raw : null;
+      if (!unpacked) continue;
+      remainingBytes -= unpacked.length;
+      if (remainingBytes < 0) throw new ImportValidationError("Isi file Excel terlalu besar setelah diekstrak (maksimal 64 MB).");
+      entries[name] = unpacked.toString("utf8");
     }
   }
   return entries;
@@ -485,7 +508,7 @@ export function parseImportPayload(input: {
 } {
   const buffer = Buffer.from(input.contentBase64, "base64");
   if (!buffer.length) throw new ImportValidationError("File impor kosong.");
-  if (buffer.length > 5 * 1024 * 1024) throw new ImportValidationError("Ukuran file melebihi batas 5 MB.");
+  assertImportFileSize(buffer);
   const fileSha256 = createHash("sha256").update(buffer).digest("hex");
   const isXlsx = input.fileName.toLowerCase().endsWith(".xlsx") || (buffer.length >= 4 && buffer.readUInt32LE(0) === 0x04034b50);
   const sourceFormat: ImportSourceFormat = isXlsx ? "xlsx" : "csv";

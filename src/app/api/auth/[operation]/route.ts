@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import { authConfig, cookieName, cookieOptions } from "@/lib/auth/config";
 import { assertRequestOrigin, boundedBody } from "@/lib/auth/http";
-import { assertFailureBudget, clearAttempts, clientBucket, consumeSessionBudget, deny, discardChallenge, pruneAuthData, recordFailure, type RateKind } from "@/lib/auth/store";
+import { assertFailureBudget, clearAttempts, clientBucket, consumeChallengeBudget, consumeSessionBudget, deny, discardChallenge, pruneAuthData, recordFailure, type RateKind } from "@/lib/auth/store";
 import { currentOwnerSession } from "@/lib/auth/session";
 import { authenticate, authenticationOptions, bootstrap, recover, registrationOptions, finishRegistration, securityAction, securityOverview } from "@/lib/auth/service";
 import { CHALLENGE_SECONDS, RECOVERY_SECONDS, SESSION_SECONDS } from "@/lib/auth/primitives";
@@ -28,7 +28,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Hanya kegagalan yang dihitung, per klien (HMAC IP berganti harian); sesi aktif punya bucket sendiri.
     const session = isBootstrap ? null : await currentOwnerSession();
     if (session) await consumeSessionBudget(session);
-    else { bucket = await clientBucket(kind, request.headers); await assertFailureBudget(bucket, kind); }
+    else {
+      const failureBucket = await clientBucket(kind, request.headers);
+      await assertFailureBudget(failureBucket, kind);
+      // Challenge punya jatah sendiri; penolakannya tidak boleh ikut menghabiskan jatah kegagalan login.
+      if (operation === "login-options") await consumeChallengeBudget(request.headers);
+      else bucket = failureBucket;
+    }
     const succeeded = async () => { if (bucket) await clearAttempts(bucket); await pruneAuthData(); };
     const raw = await boundedBody(request);
     if (isBootstrap) {

@@ -12,6 +12,7 @@ import { ownerState, ownerTransaction, deny, consumeChallenge, createSession, re
 
 type Credential = { id: string; public_key: Buffer; sign_counter: string; transports: AuthenticatorTransport[]; revoked_at: Date | null };
 type Purpose = "bootstrap" | "recover" | "register";
+const MIN_BOOTSTRAP_SECRET_LENGTH = 32;
 export function credentialLabel(value: unknown): string {
   if (value === undefined || value === "") return "Passkey";
   if (typeof value !== "string" || !value.trim() || value.trim().length > 80) deny();
@@ -26,8 +27,8 @@ async function grant(client: PoolClient, token: string | undefined) {
 export async function bootstrap(secret: string) {
   const configured = process.env.MONETA_BOOTSTRAP_SECRET?.trim();
   const submitted = secret.trim();
-  // Accept standard 43-char base64url tokens as well as operator-configured secrets (>= 8 chars).
-  if (!configured || configured.length < 8 || !submitted || !equalSecret(submitted, configured)) deny();
+  // Accept standard 43-char base64url tokens as well as operator-configured secrets (>= 32 chars).
+  if (!configured || configured.length < MIN_BOOTSTRAP_SECRET_LENGTH || !submitted || !equalSecret(submitted, configured)) deny();
   await ownerState();
   return ownerTransaction(async (client) => {
     const state = await client.query("SELECT singleton FROM app_owner_state WHERE initialized_at IS NULL");
@@ -116,6 +117,7 @@ export async function authenticationOptions() {
   if (!state.initialized_at) deny();
   const options = await generateAuthenticationOptions({ rpID: authConfig().rpID, userVerification: "required" });
   const binding = randomToken();
+  await database().query("DELETE FROM auth_challenges WHERE expires_at<now()");
   await database().query(`INSERT INTO auth_challenges(binding_hash,challenge,purpose,expires_at)
     VALUES($1,$2,'login',now()+$3*interval '1 second')`, [hashToken(binding), options.challenge, CHALLENGE_SECONDS]);
   return { options, binding };

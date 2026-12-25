@@ -25,10 +25,15 @@ export function normalizeSenderDomain(input: string): string {
   return cleaned;
 }
 
-/** Extracts domain from a From header such as `"Bank BCA <notif@bca.co.id>"`. */
+/**
+ * Extracts the domain of the real address in a From header such as `"Bank BCA <notif@bca.co.id>"`.
+ * The display name is attacker-controlled, so an address written there is never used.
+ */
 export function extractEmailSenderDomain(fromHeader?: string): string | null {
   if (!fromHeader) return null;
-  const emailMatch = /@([a-z0-9.-]+\.[a-z]{2,})/i.exec(fromHeader);
+  const angle = /<([^<>]*)>\s*$/.exec(fromHeader);
+  const address = (angle ? angle[1] : fromHeader).trim();
+  const emailMatch = /^[^\s@<>"]+@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(address);
   if (!emailMatch) return null;
   const candidate = emailMatch[1].toLowerCase().replace(/^\.+|\.+$/g, "");
   return VALID_DOMAIN_RE.test(candidate) ? candidate : null;

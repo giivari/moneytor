@@ -4,6 +4,7 @@ import { requireOwnerSession } from "@/lib/auth/session";
 import { inDatabaseTransaction } from "@/lib/db/pool";
 import { validateCatalogName } from "@/lib/domain/catalog";
 import { assertStoredMinor, parseMinor } from "@/lib/domain/money";
+import { assertImportFileSize } from "@/lib/imports/parser";
 import { listAssets } from "@/lib/repositories/assets";
 import {
   parseWorkbookAccountsSheet,
@@ -21,6 +22,7 @@ export async function previewWorkbookAccountMigration(input: {
 }): Promise<WorkbookAccountMigrationPreview & { availableSheets: string[] }> {
   await requireOwnerSession();
   const buffer = Buffer.from(input.contentBase64, "base64");
+  assertImportFileSize(buffer);
   const existingAssets = await listAssets(true);
   const parsed = parseWorkbookAccountsSheet(
     buffer,

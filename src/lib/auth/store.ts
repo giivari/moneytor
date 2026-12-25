@@ -70,6 +70,8 @@ const WINDOW = "interval '15 minutes'";
 // Batas kegagalan per klien dalam 15 menit; sesi aktif dihitung semua permintaannya di bucket terpisah.
 const FAILURE_LIMIT: Record<RateKind, number> = { bootstrap: 10, login: 20, recovery: 10, security: 20 };
 const SESSION_LIMIT = 120;
+// Permintaan challenge login tanpa sesi: semuanya dihitung, di bucket terpisah dari jatah kegagalan login.
+const CHALLENGE_LIMIT = 60;
 
 async function dailySalt(): Promise<Buffer> {
   await database().query("INSERT INTO auth_rate_salts(day,salt) VALUES((now() AT TIME ZONE 'UTC')::date,$1) ON CONFLICT DO NOTHING", [randomBytes(32)]);
@@ -80,8 +82,9 @@ function clientAddress(headers: Headers): string {
   return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip")?.trim() || "unknown";
 }
 /** Bucket klien: HMAC(IP) dengan garam harian; IP mentah tidak pernah disimpan atau di-log. */
-export async function clientBucket(kind: RateKind, headers: Headers): Promise<string> {
-  const digest = createHmac("sha256", await dailySalt()).update(clientAddress(headers)).digest("hex").slice(0, 32);
+export async function clientBucket(kind: RateKind, headers: Headers, scope?: "challenge"): Promise<string> {
+  const subject = scope ? `${scope}|${clientAddress(headers)}` : clientAddress(headers);
+  const digest = createHmac("sha256", await dailySalt()).update(subject).digest("hex").slice(0, 32);
   return `${kind}:${digest}`;
 }
 export function sessionBucket(session: OwnerSession): string {
@@ -105,6 +108,10 @@ export async function assertFailureBudget(bucket: string, kind: RateKind) {
 }
 export async function recordFailure(bucket: string) { await addAttempt(bucket); }
 export async function clearAttempts(bucket: string) { await database().query("DELETE FROM auth_rate_limits WHERE bucket=$1", [bucket]); }
+/** Setiap challenge menulis baris DB, jadi permintaan yang berhasil pun dihitung dan dibatasi per klien. */
+export async function consumeChallengeBudget(headers: Headers) {
+  if (await addAttempt(await clientBucket("login", headers, "challenge")) > CHALLENGE_LIMIT) deny();
+}
 /** Sesi aktif: setiap permintaan dihitung di bucket sesi, terpisah dari bucket klien tak terautentikasi. */
 export async function consumeSessionBudget(session: OwnerSession) {
   if (await addAttempt(sessionBucket(session)) > SESSION_LIMIT) deny();
