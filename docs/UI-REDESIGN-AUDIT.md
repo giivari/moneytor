@@ -127,6 +127,7 @@ Tombol "Koreksi Saldo" di Aset paling mudah disalahgunakan: namanya terdengar se
 - Persentase memakai titik (`-4.21%`), sedangkan nominal memakai format Indonesia.
 
 ### Rencana dan Otomatisasi
+- **Untuk Tahap 9:** mengubah rencana yang sama dua kali berturut-turut bisa ditolak dengan "Rencana ini sudah berubah. Muat ulang lalu coba lagi." Form kedua dibuka sebelum daftar selesai disegarkan, sehingga membawa versi lama. Data tetap aman. Arah perbaikan: tunggu penyegaran selesai, atau buka form dengan versi terbaru.
 - "Aman harian Rp0/hari" tetap berwarna biru saat anggaran sudah terlampaui.
 - "Plafon", "Horizon", "tercakup", dan "dilepaskan" bukan bahasa sehari-hari.
 - Otomatisasi: kolom nominal, badge "Perlu konfirmasi", dan tombol "Konfirmasi & catat" menyampaikan hal yang sama. Pilihan tampilan, urutan, dan status memakai bentuk tombol yang sama.
@@ -445,8 +446,11 @@ Yang perlu dijaga: aksen Rencana dekat dengan hijau positif, Kredit dekat dengan
 - Aturan T2, T4, dan T5 ada di bagian 9; aturan "Lewati" draft di bagian 10; uji wajib di bagian 13.
 - Jangan memasang skill tambahan dulu.
 
+### Aturan branch
+- Temuan non-tampilan (T7, T4, T2, T3, T6) dikerjakan di `main`, lalu `main` digabung ke `redesign-ui`.
+- Perubahan tampilan hanya di `redesign-ui`.
+
 ### Urutan kerja
-1. T1: sudah dikerjakan.
-2. T5, sebelum 1 Januari 2027.
-3. Rencana Tahap 1 (token warna, gerak, dan primitif bersama), setelah T5 selesai.
-4. T7, T4, T2, T3, T6 sebagai tugas terpisah. T7 paling lambat sebelum Tahap 4.
+1. T1 dan T5: selesai di `main`.
+2. Tahap 1 (token warna, gerak, dan primitif bersama) di `redesign-ui`.
+3. T7, T4, T2, T3, T6 sebagai tugas terpisah di `main`. T7 paling lambat sebelum Tahap 4.
