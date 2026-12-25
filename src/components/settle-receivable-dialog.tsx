@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { CompactChoice } from "./shared/ui/compact-choice";
 import { useFinanceFeedback, useMutationPending } from "./shared/ui/finance-feedback";
 import { useFinanceOptions } from "./shared/ui/finance-form-hooks";
+import { BusyLabel } from "./shared/ui/busy-label";
 import { LoadingIndicator } from "./shared/ui/loading-indicator";
 import { ModalDialog } from "./shared/ui/modal-dialog";
 import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
@@ -118,7 +119,7 @@ function SettleForm({ receivable, assets, onClose }: { receivable: FinanceAsset;
             <div className="finance-actions">
               <button type="button" className="finance-secondary" onClick={close}>Batal</button>
               <button type="submit" className="button-primary" disabled={pending} aria-busy={pending}>
-                {pending ? <LoadingIndicator>Memproses pelunasan…</LoadingIndicator> : "Terima Pelunasan"}
+                <BusyLabel busy={pending} busyText="Memproses pelunasan…">Terima Pelunasan</BusyLabel>
               </button>
             </div>
           </fieldset>

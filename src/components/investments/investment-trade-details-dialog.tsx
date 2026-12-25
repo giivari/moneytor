@@ -8,7 +8,7 @@ import { formatInvestmentPrice, formatQuantity } from "@/lib/investments/display
 import type { InvestmentTrade } from "@/lib/investments/types";
 import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { investmentRequest as request, Pnl, type Confirmation, type Workspace } from "./investment-shared";
 
 export function InvestmentConfirmation({ action, onClose }: { action: Confirmation; onClose: () => void }) {
@@ -41,7 +41,7 @@ export function InvestmentConfirmation({ action, onClose }: { action: Confirmati
   }
   const pendingLabel = action.operation === "pending-order-cancel" || action.operation === "void" ? "Membatalkan..." : action.operation === "delete" ? "Menghapus..." : "Mengarsipkan...";
   const confirmLabel = action.operation === "pending-order-cancel" ? "Batalkan order" : action.operation === "void" ? "Batalkan transaksi" : action.operation === "delete" ? "Hapus permanen" : "Arsipkan";
-  return <dialog ref={dialog} className="security-confirm" aria-labelledby="investment-confirm-title" aria-describedby="investment-confirm-copy" onCancel={(e) => { if (pending) e.preventDefault(); }}><h2 id="investment-confirm-title">{action.title}</h2><p id="investment-confirm-copy">{action.description}</p>{error && <p role="alert" className="finance-error">{error}</p>}<div className="security-confirm-actions"><button autoFocus type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button><button type="button" className="finance-danger" disabled={pending} aria-busy={pending} onClick={() => void confirm()}>{pending ? <LoadingIndicator>{pendingLabel}</LoadingIndicator> : confirmLabel}</button></div></dialog>;
+  return <dialog ref={dialog} className="security-confirm" aria-labelledby="investment-confirm-title" aria-describedby="investment-confirm-copy" onCancel={(e) => { if (pending) e.preventDefault(); }}><h2 id="investment-confirm-title">{action.title}</h2><p id="investment-confirm-copy">{action.description}</p>{error && <p role="alert" className="finance-error">{error}</p>}<div className="security-confirm-actions"><button autoFocus type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button><button type="button" className="finance-danger" disabled={pending} aria-busy={pending} onClick={() => void confirm()}><BusyLabel busy={pending} busyText={pendingLabel}>{confirmLabel}</BusyLabel></button></div></dialog>;
 }
 export function InvestmentTradeDetails({ workspace, trade, refreshing, onClose, onCorrect, onVoid }: {
   workspace: Workspace; trade: InvestmentTrade; refreshing: boolean;

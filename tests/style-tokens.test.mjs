@@ -91,3 +91,83 @@ test("no component TSX hardcodes hex colors outside CSS tokens", () => {
     assert.doesNotMatch(content, /["'`]#[0-9a-fA-F]{3,8}["'`]/, `${file} hardcodes a hex color; use a CSS token in tokens.css`);
   }
 });
+
+const palettes = () => {
+  const css = read("src/app/tokens.css");
+  const light = parseTokens(css.match(/:root\s*\{([\s\S]*?)\n\}/)[1]);
+  return [["light", light], ["dark", { ...light, ...parseTokens(css.match(/html\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/)[1]) }]];
+};
+const AREAS = ["home", "transactions", "sync", "assets", "credit", "investments", "planning", "insights"];
+
+test("every module accent reads at 5:1 on all surfaces and its own soft fill, in both themes", () => {
+  for (const [mode, p] of palettes()) for (const area of AREAS) {
+    for (const bg of ["surface", "bg", "shell-bg", `accent-${area}-soft`]) {
+      const ratio = contrastRatio(p[`accent-${area}`], p[bg]);
+      assert.ok(ratio >= 5, `${mode} --accent-${area} on --${bg} = ${ratio.toFixed(2)}`);
+    }
+    assert.ok(contrastRatio(p["on-accent"], p[`accent-${area}`]) >= 4.5, `${mode} --on-accent on --accent-${area}`);
+  }
+  const shell = read("src/app/shell-nav.css");
+  for (const area of AREAS) assert.match(shell, new RegExp(`\\[data-area="${area}"\\] \\{ --accent: var\\(--accent-${area}\\)`));
+  assert.match(read("src/components/shared/layout/app-shell.tsx"), /className="app-shell" data-area=/);
+});
+
+test("buttons: hover, danger and disabled labels stay readable; disabled is clearly not the active button", () => {
+  for (const [mode, p] of palettes()) {
+    for (const [fg, bg] of [["on-primary", "primary-hover"], ["on-negative", "negative"], ["negative", "surface"], ["disabled-ink", "disabled-bg"]]) {
+      const ratio = contrastRatio(p[fg], p[bg]);
+      assert.ok(ratio >= 4.5, `${mode} --${fg} on --${bg} = ${ratio.toFixed(2)}`);
+    }
+    assert.ok(contrastRatio(p.primary, p["disabled-bg"]) >= 7, `${mode} disabled looks like the primary button`);
+  }
+  for (const file of cssFiles("src/")) {
+    for (const [rule] of read(file).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/[^{}]*:disabled[^{}]*\{[^{}]*\}/g)) {
+      assert.doesNotMatch(rule, /opacity|cursor:\s*(?:wait|not-allowed)/, `${file}: ${rule.trim().slice(0, 80)}`);
+    }
+  }
+  assert.match(read("src/app/controls.css"), /button:disabled:has\(\.busy-label\) \{ cursor: progress; \}/);
+});
+
+test("the keyboard focus ring reads at 3:1 on every surface and is the only focus color", () => {
+  for (const [mode, p] of palettes()) {
+    for (const bg of ["surface", "bg", "shell-bg", "surface-sunken", "neutral-soft", "surface-hover", ...AREAS.map((area) => `accent-${area}-soft`)]) {
+      const ratio = contrastRatio(p["focus-ring"], p[bg]);
+      assert.ok(ratio >= 3, `${mode} --focus-ring on --${bg} = ${ratio.toFixed(2)}`);
+    }
+  }
+  for (const file of cssFiles("src/")) {
+    for (const [rule] of read(file).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/[^{}]*:focus-visible[^{}]*\{[^{}]*\}/g)) {
+      const outline = rule.match(/outline:\s*([^;}]+)/)?.[1];
+      if (outline && !/^(?:0|none)/.test(outline)) assert.match(outline, /var\(--focus-ring\)/, `${file}: ${rule.trim().slice(0, 90)}`);
+    }
+  }
+});
+
+test("dropdowns keep their arrow: no select style uses the background shorthand", () => {
+  const tokens = read("src/app/tokens.css");
+  assert.equal(tokens.match(/--select-arrow: url\(/g).length, 2, "one arrow per theme");
+  assert.match(read("src/app/responsive.css"), /\nselect \{[^}]*background-image: var\(--select-arrow\)/);
+  for (const file of cssFiles("src/")) {
+    for (const [rule] of read(file).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/[^{}]*(?:\bselect|-select)\b[^{}]*\{[^{}]*\}/g)) {
+      const [selector, body] = rule.split("{");
+      if (!/(?:\bselect|-select)(?::[a-z-]+)?\s*(?:,|$)/m.test(selector.trim())) continue;
+      assert.doesNotMatch(body, /(?:^|[;\s])background\s*:/, `${file}: ${selector.trim().slice(0, 80)}`);
+    }
+  }
+});
+
+test("motion uses tokens, and reduced motion removes movement but keeps short fades", () => {
+  const tokens = read("src/app/tokens.css");
+  for (const [name, value] of [["fast", "120ms"], ["normal", "200ms"], ["slow", "320ms"], ["fade", "120ms"]]) assert.match(tokens, new RegExp(`--duration-${name}: ${value};`));
+  const reduced = tokens.match(/prefers-reduced-motion: reduce\) \{([\s\S]*)\n\}/)[1];
+  for (const name of ["fast", "normal", "slow"]) assert.match(reduced, new RegExp(`--duration-${name}: 0ms`));
+  assert.doesNotMatch(reduced, /--duration-fade/);
+  for (const file of cssFiles("src/")) assert.doesNotMatch(read(file), /transition[^;}]*\s\.?\d[\d.]*m?s\b/, `${file}: use --duration-*`);
+});
+
+test("no webfont is loaded and the browser chrome matches the neutral shell", () => {
+  const layout = read("src/app/layout.tsx");
+  assert.doesNotMatch(layout, /next\/font/);
+  for (const [, p] of palettes()) assert.ok(layout.includes(p["shell-bg"]));
+  assert.ok(read("src/app/manifest.ts").includes(palettes()[0][1]["shell-bg"]));
+});

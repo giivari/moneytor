@@ -97,8 +97,8 @@
   color: var(--muted);
 }
 .header-search:focus-within {
-  border-color: var(--primary);
-  box-shadow: inset 0 0 0 1px var(--primary);
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
 }
 .header-search input,
 .header-search input:focus,
@@ -336,10 +336,10 @@
   inset-inline-start: 0;
   width: 3px;
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  background: var(--nav-accent);
+  background: var(--accent);
 }
 .rail-item[aria-current="page"] svg,
-.rail-item[data-active="true"] svg { color: var(--nav-accent); }
+.rail-item[data-active="true"] svg { color: var(--accent); }
 
 /* Submenu popover for mobile dock Transaksi (Buku Mutasi / Sinkronisasi) */
 .dock-more { position: relative; display: grid; min-width: 0; }
@@ -369,20 +369,21 @@
 .nav-sub-item:hover,
 .nav-sub-item:focus-visible { background: var(--surface-hover); color: var(--ink); }
 .nav-sub-item[aria-current="page"] { background: var(--surface-sunken); color: var(--ink); }
-.nav-sub-item[aria-current="page"] svg { color: var(--nav-accent); }
+.nav-sub-item[aria-current="page"] svg { color: var(--accent); }
 .nav-sub-copy { display: grid; gap: 2px; min-width: 0; }
 .nav-sub-copy strong { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--ink); line-height: var(--leading-tight); }
 .nav-sub-copy small { font-size: var(--text-xs); color: var(--muted); line-height: var(--leading-tight); }
 
-[data-area] { --nav-accent: var(--primary); }
-[data-area="transactions"] { --nav-accent: var(--accent-transactions); }
-[data-area="sync"] { --nav-accent: var(--data-teal); }
-[data-area="assets"] { --nav-accent: var(--accent-assets); }
-[data-area="credit"] { --nav-accent: var(--accent-credit); }
-[data-area="investments"] { --nav-accent: var(--accent-investments); }
-[data-area="planning"] { --nav-accent: var(--accent-planning); }
-[data-area="insights"] { --nav-accent: var(--accent-insights); }
-[data-area="settings"] { --nav-accent: var(--primary); }
+/* One accent per page: .app-shell carries the current area, each navigation item its own. */
+[data-area="home"] { --accent: var(--accent-home); --accent-soft: var(--accent-home-soft); }
+[data-area="transactions"] { --accent: var(--accent-transactions); --accent-soft: var(--accent-transactions-soft); }
+[data-area="sync"] { --accent: var(--accent-sync); --accent-soft: var(--accent-sync-soft); }
+[data-area="assets"] { --accent: var(--accent-assets); --accent-soft: var(--accent-assets-soft); }
+[data-area="credit"] { --accent: var(--accent-credit); --accent-soft: var(--accent-credit-soft); }
+[data-area="investments"] { --accent: var(--accent-investments); --accent-soft: var(--accent-investments-soft); }
+[data-area="planning"] { --accent: var(--accent-planning); --accent-soft: var(--accent-planning-soft); }
+[data-area="insights"] { --accent: var(--accent-insights); --accent-soft: var(--accent-insights-soft); }
+[data-area="settings"] { --accent: var(--ink); --accent-soft: var(--neutral-soft); }
 
 /* Main */
 .main-content {
@@ -529,7 +530,7 @@
   }
   .dock-item[aria-current="page"],
   .dock-item[data-active="true"] { background: var(--surface); color: var(--ink); font-weight: var(--weight-semibold); box-shadow: var(--shadow-1); }
-  .dock-item[aria-current="page"] svg { color: var(--nav-accent); }
+  .dock-item[aria-current="page"] svg { color: var(--accent); }
   .dock-add { color: var(--ink); font-weight: var(--weight-semibold); }
   .dock-add-glyph {
     display: grid;
@@ -572,12 +573,11 @@
   .dock-menu-item:hover,
   .dock-menu-item:focus-visible { background: var(--surface-sunken); }
   .dock-menu-item[aria-current="page"] { background: var(--surface-sunken); color: var(--ink); font-weight: var(--weight-semibold); }
-  .dock-menu-item[aria-current="page"] svg { color: var(--nav-accent); }
+  .dock-menu-item[aria-current="page"] svg { color: var(--accent); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .app-header[data-loading="true"]::after { animation: none; background-size: 100% 100%; opacity: .6; }
-  .rail-item, .page-tab, .icon-button, .onboarding-help-trigger { transition: none; }
 }
 
 /* Wordmark sits on the white header: ink lettering, no aurora. */

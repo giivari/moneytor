@@ -5,7 +5,7 @@ import { formatMinor } from "@/lib/finance/format";
 import type { ImportPreviewResult, StagedPreviewRow } from "@/lib/imports/types";
 import { FinancialDataTable } from "../shared/list/financial-data-table";
 import { ListToolbar } from "../shared/list/list-toolbar";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { SectionHeading } from "../shared/ui/section-heading";
 import { IMPORT_KIND_LABELS } from "./import-mapping-panel";
 
@@ -156,13 +156,9 @@ export function ImportPreviewTable({
           aria-busy={pending}
           onClick={onCommitSelected}
         >
-          {pending ? (
-            <LoadingIndicator>Menyimpan {activeSelectedCount} transaksi...</LoadingIndicator>
-          ) : (
-            <>
+          <BusyLabel busy={pending} busyText={`Menyimpan ${activeSelectedCount} transaksi...`}><>
               <FileArrowUp size={17} /> Simpan &amp; Impor {activeSelectedCount} Transaksi
-            </>
-          )}
+            </></BusyLabel>
         </button>
       </div>
 

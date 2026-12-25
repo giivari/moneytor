@@ -28,16 +28,16 @@ html[data-privacy="hidden"] .financial-amount {
   position: fixed;
   z-index: 81;
   border-radius: var(--radius-lg);
-  border: 2px solid var(--primary);
-  outline: 4px solid var(--info-light);
+  border: 2px solid var(--accent);
+  outline: 4px solid var(--accent-soft);
   box-shadow: var(--shadow-2);
   background: transparent;
   pointer-events: none;
   transition:
-    top 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    top var(--duration-normal) var(--ease-enter),
+    left var(--duration-normal) var(--ease-enter),
+    width var(--duration-normal) var(--ease-enter),
+    height var(--duration-normal) var(--ease-enter);
 }
 
 .onboarding-spotlight-badge {
@@ -49,8 +49,8 @@ html[data-privacy="hidden"] .financial-amount {
   gap: 5px;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  background: var(--data-cyan);
-  color: var(--on-primary);
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.01em;
@@ -79,7 +79,7 @@ html[data-privacy="hidden"] .financial-amount {
   box-shadow:
     var(--shadow-3);
   pointer-events: auto;
-  animation: onboarding-pop-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: onboarding-pop-in var(--duration-normal) var(--ease-enter) both;
 }
 
 .onboarding-callout-header {
@@ -104,7 +104,7 @@ html[data-privacy="hidden"] .financial-amount {
   gap: 5px;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(105deg, var(--data-cyan-soft) 0%, var(--data-violet-soft) 100%);
+  background: var(--accent-soft);
   color: var(--muted);
   font-size: var(--text-xs);
   font-weight: var(--weight-strong);
@@ -167,7 +167,7 @@ html[data-privacy="hidden"] .financial-amount {
   margin: 10px 0 0;
   padding: 9px 12px;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--data-cyan-soft);
+  border: 1px solid var(--accent-soft);
   background: var(--bg);
   color: var(--ink-soft);
   font-size: var(--text-xs);
@@ -207,12 +207,12 @@ html[data-privacy="hidden"] .financial-amount {
   border-radius: var(--radius-pill);
   background: var(--line-strong);
   cursor: pointer;
-  transition: width 0.18s ease, background-color 0.18s ease;
+  transition: width var(--duration-normal) ease, background-color var(--duration-normal) ease;
 }
 
 .onboarding-dot.active {
   width: 22px;
-  background: var(--data-cyan);
+  background: var(--accent);
 }
 
 .onboarding-callout-actions {
@@ -332,7 +332,7 @@ html[data-privacy="hidden"] .financial-amount {
 }
 
 .onboarding-callout--anchored {
-  animation: onboarding-fade-in 0.18s ease-out both;
+  animation: onboarding-fade-in var(--duration-fade) ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {

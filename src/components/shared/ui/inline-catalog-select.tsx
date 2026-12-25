@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { financeRequest } from "@/lib/finance/client";
 import type { Catalog, CatalogRecord, CategoryNature } from "@/lib/finance/types";
 import { useFinanceFeedback } from "./finance-feedback";
-import { LoadingIndicator } from "./loading-indicator";
+import { BusyLabel } from "./busy-label";
 
 const CREATE_VALUE = "__create_new__";
 const CREATE_CHILD_VALUE = "__create_child__";
@@ -308,7 +308,7 @@ export function InlineCatalogSelect({
               disabled={saving || !draftName.trim()}
               onClick={() => void submitCreate()}
             >
-              {saving ? <LoadingIndicator>Menambah…</LoadingIndicator> : "Tambah"}
+              <BusyLabel busy={saving} busyText="Menambah…">Tambah</BusyLabel>
             </button>
             <button
               type="button"

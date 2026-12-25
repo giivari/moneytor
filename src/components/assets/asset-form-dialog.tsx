@@ -18,7 +18,7 @@ import { SYNC_PROVIDERS, SYNC_PROVIDER_LABELS, type SyncProvider, type SyncWorks
 import { InlineCatalogSelect } from "../shared/ui/inline-catalog-select";
 import { FinanceOptionsStatus, useFinanceDialog, useFinanceOptions } from "../shared/ui/finance-form-hooks";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 
 const ADMIN_DAY_CHOICES = [
   { value: "0", label: "Akhir bulan" },
@@ -651,11 +651,7 @@ export function AssetForm({
                   disabled={pending}
                   aria-busy={pending && operation === "archive"}
                 >
-                  {pending && operation === "archive" ? (
-                    <LoadingIndicator>Mengarsipkan…</LoadingIndicator>
-                  ) : (
-                    "Ya, arsipkan"
-                  )}
+                  <BusyLabel busy={pending && operation === "archive"} busyText="Mengarsipkan…">Ya, arsipkan</BusyLabel>
                 </button>
                 <button
                   type="button"
@@ -682,11 +678,7 @@ export function AssetForm({
                 disabled={pending}
                 aria-busy={pending && operation === "save"}
               >
-                {pending && operation === "save" ? (
-                  <LoadingIndicator>{initial ? "Memperbarui…" : "Menyimpan…"}</LoadingIndicator>
-                ) : (
-                  "Simpan aset"
-                )}
+                <BusyLabel busy={pending && operation === "save"} busyText={initial ? "Memperbarui…" : "Menyimpan…"}>Simpan aset</BusyLabel>
               </button>
             </div>
           </fieldset>

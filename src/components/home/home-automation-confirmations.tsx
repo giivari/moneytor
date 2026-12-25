@@ -7,7 +7,7 @@ import { AllocationReview } from "../allocation-review";
 import { AutomationConfirmButton } from "../automation-confirm-button";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { bpsToPercent } from "@/lib/automation/composable-domain";
 import { instanceCommand, type WorkspaceInstance } from "@/lib/automation/composable-facade";
 import { requestJson } from "@/lib/finance/client";
@@ -157,11 +157,7 @@ export function HomeAutomationConfirmations({ items, limit = Infinity }: { items
                     onClick={() => post(item)}
                     className="home-automation-btn"
                   >
-                    {busy === `${instanceCommand(item.storage, "post")}:${item.id}` ? (
-                      <LoadingIndicator>Mencatat…</LoadingIndicator>
-                    ) : (
-                      "Konfirmasi"
-                    )}
+                    <BusyLabel busy={busy === `${instanceCommand(item.storage, "post")}:${item.id}`} busyText="Mencatat…">Konfirmasi</BusyLabel>
                   </AutomationConfirmButton>
                 ) : (
                   <AppLink href="/transactions/automation" className="row-action">
@@ -239,7 +235,7 @@ function SkipConfirmDialog({
           Kembali
         </button>
         <button type="button" className="finance-warning" disabled={pending} onClick={onConfirm}>
-          {pending ? <LoadingIndicator>Menyimpan…</LoadingIndicator> : "Ya, lewati"}
+          <BusyLabel busy={pending} busyText="Menyimpan…">Ya, lewati</BusyLabel>
         </button>
       </div>
       {error && (

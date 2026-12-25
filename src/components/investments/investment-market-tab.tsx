@@ -2,7 +2,7 @@
 
 import { PencilSimple, Plus } from "@phosphor-icons/react";
 import type { InvestmentSnapshot } from "@/lib/investments/types";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { SectionHeading } from "../shared/ui/section-heading";
 import type { Confirmation, FormState } from "./investment-shared";
 
@@ -38,7 +38,7 @@ export function InvestmentMarketTab({
         aria-busy={pending && pendingTarget === id}
         onClick={() => void onRestore(kind, id)}
       >
-        {pending && pendingTarget === id ? <LoadingIndicator>Memulihkan...</LoadingIndicator> : label}
+        <BusyLabel busy={pending && pendingTarget === id} busyText="Memulihkan...">{label}</BusyLabel>
       </button>
     );
   }

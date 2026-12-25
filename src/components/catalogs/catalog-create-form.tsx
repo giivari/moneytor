@@ -2,7 +2,7 @@
 
 import { Plus } from "@phosphor-icons/react";
 import type { CURATED_PROVIDERS } from "@/lib/domain/provider-marks";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 
 export type CreationContext = {
@@ -86,11 +86,7 @@ export function CatalogCreateForm({
               Batal
             </button>
             <button type="submit" className="button-primary" aria-busy={pending}>
-              {pending && operationPending === "catalog-create" ? (
-                <LoadingIndicator>Menyimpan…</LoadingIndicator>
-              ) : (
-                `Simpan ${creationContext.isAlias ? "alias" : "subkategori"}`
-              )}
+              <BusyLabel busy={pending && operationPending === "catalog-create"} busyText="Menyimpan…">{`Simpan ${creationContext.isAlias ? "alias" : "subkategori"}`}</BusyLabel>
             </button>
           </div>
         </form>
@@ -126,7 +122,7 @@ export function CatalogCreateForm({
               Batal
             </button>
             <button type="submit" className="button-primary" aria-busy={pending}>
-              {pending && operationPending === "catalog-create" ? <LoadingIndicator>Menyimpan…</LoadingIndicator> : "Simpan pilihan"}
+              <BusyLabel busy={pending && operationPending === "catalog-create"} busyText="Menyimpan…">Simpan pilihan</BusyLabel>
             </button>
           </div>
         </form>

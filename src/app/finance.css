@@ -7,7 +7,6 @@
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .finance-options-status { min-height: 90px; padding-top: 12px; }
 .route-loading > p { color: var(--muted); }
-.finance-dialog button:disabled, .finance-fieldset button:disabled, .finance-fieldset:disabled button, .finance-detail button:disabled { cursor: wait; opacity: .65; }
 .finance-actions .button-primary { min-width: 142px; }
 .loading-skeleton { background: var(--neutral-soft); border-radius: var(--radius-lg); }
 .loading-skeleton-heading { height: 46px; width: min(60%, 320px); margin: 22px 0; }
@@ -47,10 +46,10 @@
 .finance-actions { display: flex; align-items: center; justify-content: flex-end; gap: 9px; flex-wrap: wrap; margin-top: 22px; }
 .finance-secondary, .finance-danger { min-height: 39px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-md); padding: 8px 13px; font-family: inherit; cursor: pointer; }
 .finance-secondary { border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); }
-.finance-danger { border: 1px solid var(--negative-light); background: var(--negative-light); color: var(--data-coral); }
+.finance-danger { border: 1px solid var(--negative); background: var(--surface); color: var(--negative); }
 .finance-secondary:hover { background: var(--surface-hover); }
 .finance-danger:hover { background: var(--negative-light); }
-.finance-confirm { border: 1px solid var(--data-coral-soft); background: var(--bg); border-radius: var(--radius-lg); padding: 14px; margin-top: 15px; }
+.finance-confirm { border: 1px solid var(--negative-light); background: var(--bg); border-radius: var(--radius-lg); padding: 14px; margin-top: 15px; }
 .finance-confirm p { margin: 0 0 10px; line-height: 1.5; }
 .finance-confirm button + button { margin-left: 8px; }
 .finance-checks { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; }
@@ -72,28 +71,28 @@
 
 /* Assets: clear hierarchy and useful color without tinting whole surfaces. */
 .finance-assets-page > .page-heading { margin-bottom: 25px; }
-.finance-assets-page > .page-heading .eyebrow { color: var(--data-blue); letter-spacing: .11em; }
+.finance-assets-page > .page-heading .eyebrow { color: var(--accent); letter-spacing: .11em; }
 .finance-assets-page > .page-heading h1 { color: var(--ink); letter-spacing: -.04em; }
 .finance-assets-page > .page-heading p { color: var(--muted); }
 .finance-assets-page > .surface { border-color: var(--line); box-shadow: var(--shadow-2); }
 .finance-assets-page .section-heading { margin-bottom: 10px; }
 .finance-assets-page .section-heading h2 { color: var(--ink); }
-.finance-assets-page .count-pill { color: var(--data-blue); background: var(--data-blue-soft); border: 1px solid var(--data-blue-soft); }
+.finance-assets-page .count-pill { color: var(--ink-soft); background: var(--neutral-soft); border: 1px solid var(--neutral-soft); }
 .finance-assets-page .asset-row { border-color: var(--line); }
 .finance-assets-page .asset-copy strong { color: var(--ink); }
 .finance-assets-page .asset-copy span { color: var(--ink-soft); }
 .finance-assets-page .asset-copy small { color: var(--subtle); }
-.finance-assets-page .finance-asset-mark { border-color: transparent; color: var(--data-blue); background: var(--data-blue-soft); }
+.finance-assets-page .finance-asset-mark { border-color: transparent; color: var(--accent); background: var(--accent-soft); }
 .finance-assets-page .asset-amount { color: var(--ink); }
-.finance-edit-button { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink-soft); font-family: inherit; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .15s ease; }
-.finance-edit-button:hover { border-color: var(--line-strong); background: var(--neutral-soft); color: var(--data-blue); }
-.finance-edit-button:active { transform: translateY(1px); background: var(--data-blue-soft); }
-.finance-edit-button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.finance-edit-button { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink-soft); font-family: inherit; cursor: pointer; transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease; }
+.finance-edit-button:hover { border-color: var(--line-strong); background: var(--neutral-soft); color: var(--ink); }
+.finance-edit-button:active { transform: translateY(1px); background: var(--surface-hover); }
+.finance-edit-button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .finance-dialog .field { gap: 8px; margin-top: 17px; }
 .finance-dialog .field > span { color: var(--ink-soft); }
 .finance-dialog .finance-checks { gap: 11px 20px; margin-top: 20px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--bg); }
 .finance-dialog .finance-checks label { min-height: 24px; color: var(--ink-soft); }
-.finance-dialog .finance-checks input { width: 16px; height: 16px; accent-color: var(--data-blue); }
+.finance-dialog .finance-checks input { width: 16px; height: 16px; accent-color: var(--primary); }
 .finance-dialog .finance-hint { color: var(--muted); }
 .finance-dialog .finance-actions { padding-top: 15px; border-top: 1px solid var(--track); }
 @media (max-width: 767px) {
@@ -116,7 +115,7 @@
   font-weight: var(--weight-semibold);
   text-decoration: none;
   box-shadow: var(--shadow-1);
-  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 .transactions-import-trigger:hover {
   border-color: var(--line-strong);
@@ -132,7 +131,7 @@
 .import-file-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: end; }
 .import-file-grid--split { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 .import-file-field > .import-file-input.import-file-input { display: flex; align-items: center; padding: 6px 10px; height: auto; min-height: var(--control-height, 46px); cursor: pointer; }
-.import-file-input::file-selector-button { margin-right: 12px; padding: 7px 13px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--neutral-soft); color: var(--ink); font-family: inherit; font-weight: var(--weight-medium); cursor: pointer; transition: background-color .15s ease; }
+.import-file-input::file-selector-button { margin-right: 12px; padding: 7px 13px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--neutral-soft); color: var(--ink); font-family: inherit; font-weight: var(--weight-medium); cursor: pointer; transition: background-color var(--duration-fast) ease; }
 .import-file-input::file-selector-button:hover { background: var(--track); }
 .import-mapping-block { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
 .import-mapping-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
@@ -185,27 +184,27 @@
 }
 
 .finance-asset-mark[data-tone="blue"] {
-  background: var(--data-blue-soft);
-  border-color: var(--data-blue-soft);
-  color: var(--data-blue);
+  background: var(--accent-home-soft);
+  border-color: var(--accent-home-soft);
+  color: var(--accent-home);
 }
 
 .finance-asset-mark[data-tone="teal"] {
-  background: var(--data-teal-soft);
-  border-color: var(--data-teal-soft);
-  color: var(--data-teal);
+  background: var(--accent-investments-soft);
+  border-color: var(--accent-investments-soft);
+  color: var(--accent-investments);
 }
 
 .finance-asset-mark[data-tone="indigo"] {
-  background: var(--data-violet-soft);
-  border-color: var(--data-violet-soft);
-  color: var(--data-violet);
+  background: var(--accent-assets-soft);
+  border-color: var(--accent-assets-soft);
+  color: var(--accent-assets);
 }
 
 .finance-asset-mark[data-tone="rose"] {
-  background: var(--data-rose-soft);
-  border-color: var(--data-rose-soft);
-  color: var(--data-rose);
+  background: var(--accent-credit-soft);
+  border-color: var(--accent-credit-soft);
+  color: var(--accent-credit);
 }
 
 .finance-asset-mark--brand,
@@ -269,7 +268,7 @@
   margin-top: 12px;
   padding: 12px 14px;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--data-blue-soft);
+  border: 1px solid var(--accent-home-soft);
   background: var(--neutral-soft);
 }
 
@@ -296,7 +295,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+  transition: border-color var(--duration-fast) ease, background-color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
 .catalog-preset-chip:hover {
@@ -338,7 +337,7 @@
   white-space: nowrap;
   cursor: pointer;
   box-shadow: var(--shadow-1);
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  transition: border-color var(--duration-fast) ease, background-color var(--duration-fast) ease, color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
 }
 
 .export-trigger-button:hover,
@@ -349,12 +348,12 @@
 }
 
 .export-trigger-button:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
 .export-trigger-caret {
-  transition: transform 150ms ease;
+  transition: transform var(--duration-fast) ease;
 }
 
 .export-dropdown[data-open="true"] .export-trigger-caret {
@@ -387,7 +386,7 @@
   background: var(--surface);
   color: var(--ink);
   text-decoration: none;
-  transition: background-color 120ms ease;
+  transition: background-color var(--duration-fast) ease;
 }
 
 .export-dropdown-item:hover,
@@ -411,9 +410,9 @@
 }
 
 .export-dropdown-badge[data-format="pdf"] {
-  background: var(--data-rose-soft);
-  color: var(--data-rose);
-  border: 1px solid var(--data-rose-soft);
+  background: var(--accent-credit-soft);
+  color: var(--accent-credit);
+  border: 1px solid var(--accent-credit-soft);
 }
 
 .export-dropdown-badge[data-format="xlsx"] {
@@ -423,9 +422,9 @@
 }
 
 .export-dropdown-badge[data-format="csv"] {
-  background: var(--data-blue-soft);
-  color: var(--data-blue);
-  border: 1px solid var(--data-blue-soft);
+  background: var(--accent-home-soft);
+  color: var(--accent-home);
+  border: 1px solid var(--accent-home-soft);
 }
 
 .export-dropdown-copy {
@@ -456,16 +455,16 @@
 }
 
 /* Interactive Asset Rows, Account Fee/Interest Terms & Asset Detail Dialog */
-.asset-row--interactive { cursor: pointer; border-radius: var(--radius-md); transition: background-color 140ms ease; }
+.asset-row--interactive { cursor: pointer; border-radius: var(--radius-md); transition: background-color var(--duration-fast) ease; }
 .asset-row--interactive:hover { background: var(--surface-hover); }
 .asset-title-trigger { display: inline-flex; align-items: center; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; max-width: 100%; }
-.asset-title-trigger:hover strong { color: var(--data-blue); text-decoration: underline; text-underline-offset: 3px; }
-.asset-title-trigger:focus-visible { outline: 2px solid var(--data-blue); outline-offset: 2px; border-radius: var(--radius-sm); }
+.asset-title-trigger:hover strong { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.asset-title-trigger:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
 
 .asset-terms-config { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--bg); display: grid; gap: 10px; }
 .asset-terms-config .field { margin-top: 4px; }
 .asset-auto-admin-check { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-sm); color: var(--ink-soft); cursor: pointer; margin-top: 2px; }
-.asset-auto-admin-check input { width: 16px; height: 16px; accent-color: var(--data-blue); flex: 0 0 auto; }
+.asset-auto-admin-check input { width: 16px; height: 16px; accent-color: var(--primary); flex: 0 0 auto; }
 .asset-terms-preview { margin: 2px 0 0; padding-top: 8px; border-top: 1px dashed var(--line-strong); font-size: var(--text-sm); color: var(--ink-soft); line-height: 1.45; }
 
 .asset-detail-dialog { width: min(600px, calc(100vw - 28px)); }

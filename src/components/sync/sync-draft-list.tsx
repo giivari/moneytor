@@ -14,7 +14,7 @@ import {
 } from "@/lib/sync/types";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { FinancialAmount } from "../shared/ui/financial-amount";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { Card, Chip, shortDate } from "../shared/ui/ui";
 import { TransactionEditor } from "../transaction-editor";
 
@@ -238,7 +238,7 @@ export function SyncDraftList({
                 Batal
               </button>
               <button type="submit" className="button-primary" disabled={pending || refreshing}>
-                {pending ? <LoadingIndicator>Memproses…</LoadingIndicator> : "Proses ke Antrean"}
+                <BusyLabel busy={pending} busyText="Memproses…">Proses ke Antrean</BusyLabel>
               </button>
             </div>
           </form>
@@ -417,7 +417,7 @@ export function SyncDraftList({
                         aria-describedby={accountIssue ? accountIssueId : undefined}
                         onClick={() => void handleConfirm(draft)}
                       >
-                        {isBusy ? <LoadingIndicator>Mencatat…</LoadingIndicator> : "Catat"}
+                        <BusyLabel busy={isBusy} busyText="Mencatat…">Catat</BusyLabel>
                       </button>
                       <button
                         type="button"

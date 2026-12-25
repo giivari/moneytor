@@ -65,7 +65,7 @@ p { color: var(--muted); }
 .field > span { color: var(--ink-soft); }
 .field input,
 .field select,
-.amount-input { border-color: var(--line-strong); }
+.amount-input { border-color: var(--control-border); }
 .segmented { background: var(--surface-sunken); }
 .segmented button.selected { color: var(--ink); }
 .advanced summary { color: var(--ink-soft); }

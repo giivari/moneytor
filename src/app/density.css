@@ -29,7 +29,7 @@
 .section-header h2 { margin: 0; }
 .section-header .eyebrow + h2 { margin-top: 4px; }
 .section-header p { margin: 4px 0 0; color: var(--muted); line-height: 1.45; }
-.section-header-icon { display: grid; place-items: center; flex: none; width: var(--row-icon-size); height: var(--row-icon-size); border-radius: var(--radius-md); background: var(--data-blue-soft); color: var(--data-blue); }
+.section-header-icon { display: grid; place-items: center; flex: none; width: var(--row-icon-size); height: var(--row-icon-size); border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); }
 
 .page .row-action, .optional-charges-editor button.row-action {
   display: inline-flex;
@@ -52,17 +52,16 @@
   cursor: pointer;
 }
 .page .row-action[data-tone="positive"], .optional-charges-editor button.row-action[data-tone="positive"] { color: var(--positive); }
-.page .row-action[data-tone="warning"], .optional-charges-editor button.row-action[data-tone="warning"] { color: var(--data-amber); }
+.page .row-action[data-tone="warning"], .optional-charges-editor button.row-action[data-tone="warning"] { color: var(--warning); }
 .page .row-action[data-tone="danger"], .optional-charges-editor button.row-action[data-tone="danger"] { color: var(--negative); }
 .row-action { text-decoration: none; }
 .row-action:hover, .row-action:focus-visible, .row-action:active { text-decoration: underline; text-underline-offset: 3px; }
-.page .row-action:focus-visible, .optional-charges-editor button.row-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.page .row-action:disabled, .page .row-action[aria-disabled="true"], .optional-charges-editor button.row-action:disabled { opacity: .6; cursor: not-allowed; }
+.page .row-action:focus-visible, .optional-charges-editor button.row-action:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .responsive-disclosure, .context-help, .history-detail { min-width: 0; }
 .disclosure-toggle { display: inline-flex; align-items: flex-start; gap: 6px; min-height: 36px; max-width: 100%; padding: 8px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--ink-soft); font-family: inherit; line-height: 1.5; text-align: left; cursor: pointer; }
 .disclosure-toggle svg { flex: none; margin-top: 1px; }
 .disclosure-toggle:hover span, .disclosure-toggle:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
-.disclosure-toggle:focus-visible { outline: 2px solid var(--data-cyan); outline-offset: 2px; }
+.disclosure-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .responsive-disclosure[data-expanded="true"] > .disclosure-toggle svg { transform: rotate(90deg); }
 .responsive-disclosure > .disclosure-content { margin-top: var(--space-sm); }
 .responsive-disclosure[data-expanded="false"]:not([data-desktop-expanded="true"]) > .disclosure-content { display: none; }
@@ -82,7 +81,7 @@
 .page .compact-management-actions > button,
 .compact-management-item button.row-action { flex: 0 0 auto; width: auto; min-height: 32px; height: auto; padding: 2px 4px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .page .compact-management-actions > button:hover { background: transparent; text-decoration: underline; text-underline-offset: 3px; }
-.page .compact-management-actions > button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.page .compact-management-actions > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .investment-management-grid { gap: var(--space-md); padding: var(--space-sm) var(--space-md) var(--space-md); }
 .investment-management > .finance-history-toggle { margin: var(--space-sm) var(--space-md); }
 

@@ -7,7 +7,6 @@
 .charge-editor-row + .charge-editor-row { border-top: 1px solid var(--line); padding-top: 12px; }
 .charge-editor-row .row-action { justify-self: end; align-self: end; margin-bottom: 5px; }
 .form-row-add { justify-self: start; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 5px 2px; border: 0; background: transparent; font-family: inherit; cursor: pointer; }
-.form-row-add:disabled { opacity: .6; cursor: not-allowed; }
 .compact-form-block { display: grid; justify-items: start; gap: var(--space-sm); min-width: 0; }
 .compact-form-block > .finance-hint, .compact-form-block > .finance-actions { margin: 0; }
 .inline-field-action { display: grid; grid-template-columns: minmax(0,24ch) max-content; align-items: end; gap: 10px; min-width: 0; width: fit-content; max-width: 100%; }
@@ -36,8 +35,8 @@
 .compact-choice-option > span { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 40px; padding: 6px 10px; border-radius: var(--radius-md); color: var(--muted); font-size: var(--type-helper); line-height: 1.35; text-align: center; }
 .compact-choice-option input:checked + span { background: var(--surface); color: var(--ink); font-weight: var(--weight-semibold); box-shadow: var(--shadow-1); }
 .compact-choice-option:hover > span { color: var(--ink); }
-.compact-choice-option input:focus-visible + span { outline: 2px solid var(--data-blue); outline-offset: -2px; }
-.compact-choice-option input:disabled + span { opacity: .6; cursor: not-allowed; }
+.compact-choice-option input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.compact-choice-option input:disabled + span { background: var(--disabled-bg); color: var(--disabled-ink); cursor: default; }
 .disclosure-heading-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 .disclosure-heading-row > .disclosure-toggle, .disclosure-heading-row > .disclosure-heading { flex: 1 1 auto; min-width: 0; width: auto; }
 .disclosure-heading-row > .row-action { flex: none; }
@@ -47,7 +46,7 @@
 .list-sort-control { --list-control-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none'%3E%3Cpath d='M5 13V3m-3 3 3-3 3 3M11 3v10m-3-3 3 3 3-3' stroke='%234c5b64' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; max-inline-size: 100%; min-height: 36px; color: var(--muted); }
 .list-sort-control.list-filter-control { --list-control-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%234c5b64' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .list-sort-control select { width: auto; min-width: 0; max-inline-size: 100%; min-height: 36px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); appearance: none; padding: 5px 38px 5px 10px; background-image: var(--list-control-icon); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; background-color: var(--surface); color: var(--ink); font-family: inherit; cursor: pointer; }
-.list-sort-control select:focus-visible { outline: 2px solid var(--data-blue); outline-offset: 2px; }
+.list-sort-control select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .transaction-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -95,12 +94,12 @@
 }
 .transaction-step[aria-current="step"],
 .transaction-step[data-state="current"] {
-  border-bottom-color: var(--primary);
+  border-bottom-color: var(--accent);
   color: var(--ink);
   font-weight: var(--weight-semibold);
 }
 .transaction-step[aria-current="step"] span,
-.transaction-step[data-state="current"] span { background: var(--primary); color: var(--on-primary); }
+.transaction-step[data-state="current"] span { background: var(--accent); color: var(--on-accent); }
 .transaction-step[data-state="done"] { color: var(--ink-soft); }
 .transaction-step:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 

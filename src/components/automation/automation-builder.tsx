@@ -12,7 +12,7 @@ import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import { requestJson, type FinanceOptions } from "@/lib/finance/client";
 import { useFinanceOptions, FinanceOptionsStatus } from "../shared/ui/finance-form-hooks";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { OptionalChargesEditor } from "../shared/ui/optional-charges-editor";
 import { OptionalFormSection } from "../shared/ui/optional-form-section";
 import { CompactFormSection } from "../shared/ui/compact-form-section";
@@ -198,12 +198,12 @@ export function AutomationBuilder({ editing, categories }: { editing?: { id: str
   const summary = <RuleSummary summaries={summaries} conditions={draft.conditions} options={options} />;
   return <div className="page automation-editor">
     <div className="automation-editor-toolbar">
-      <button type="button" className="row-action automation-editor-back" disabled={pending || navigating} onClick={leave}>{navigating ? <LoadingIndicator>Menyiapkan halaman…</LoadingIndicator> : <><ArrowLeft size={18} aria-hidden="true" /> <span>Otomatisasi</span></>}</button>
+      <button type="button" className="row-action automation-editor-back" disabled={pending || navigating} onClick={leave}><BusyLabel busy={navigating} busyText="Menyiapkan halaman…"><><ArrowLeft size={18} aria-hidden="true" /> <span>Otomatisasi</span></></BusyLabel></button>
       <aside className="automation-editor-context" aria-label="Kontrol dan ringkasan otomatisasi">
       <div className="automation-editor-actions">
-        <button type="button" className="finance-secondary automation-editor-cancel" disabled={pending || navigating} onClick={leave}>{navigating ? <LoadingIndicator>Membuka…</LoadingIndicator> : "Batal"}</button>
+        <button type="button" className="finance-secondary automation-editor-cancel" disabled={pending || navigating} onClick={leave}><BusyLabel busy={navigating} busyText="Membuka…">Batal</BusyLabel></button>
         <button type="submit" form="automation-editor-form" className="button-primary" disabled={pending || !options}>
-          {pending ? <LoadingIndicator>Menyimpan…</LoadingIndicator> : <><span className="automation-editor-save-long">Simpan otomatisasi</span><span className="automation-editor-save-short">Simpan</span></>}
+          <BusyLabel busy={pending} busyText="Menyimpan…"><><span className="automation-editor-save-long">Simpan otomatisasi</span><span className="automation-editor-save-short">Simpan</span></></BusyLabel>
         </button>
       </div>
       <div className="automation-editor-summary" tabIndex={0} role="region" aria-labelledby="automation-rule-summary-title"><h2 id="automation-rule-summary-title">Ringkasan aturan</h2>{summary}</div>

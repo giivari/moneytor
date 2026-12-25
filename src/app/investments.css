@@ -230,9 +230,9 @@
   height: 28px;
   padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
-  background: var(--data-violet-soft);
+  background: var(--accent-assets-soft);
   border: 1px solid var(--line);
-  color: var(--data-violet);
+  color: var(--accent-assets);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: var(--weight-strong);
@@ -515,7 +515,7 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   border: 1px solid var(--line-strong);
-  background: var(--data-blue-soft);
+  background: var(--neutral-soft);
 }
 .investment-preview > div {
   display: flex;
@@ -534,7 +534,7 @@
   border-top: 1px solid var(--line);
 }
 .investment-preview > div:last-child dd {
-  color: var(--data-blue);
+  color: var(--ink);
 }
 .investment-dialog .segmented {
   border-radius: var(--radius-md);
@@ -578,15 +578,15 @@
   font-size: var(--text-xs);
 }
 .investment-steps li[aria-current="step"] {
-  color: var(--data-violet);
+  color: var(--accent-assets);
 }
 .investment-steps li[aria-current="step"] > span {
-  border-color: var(--data-violet);
-  background: var(--data-violet-soft);
+  border-color: var(--accent-assets);
+  background: var(--accent-assets-soft);
 }
 .investment-steps li[data-complete="true"] > span {
-  background: var(--data-teal-soft);
-  color: var(--data-teal);
+  background: var(--accent-investments-soft);
+  color: var(--accent-investments);
   border-color: var(--line-strong);
 }
 .investment-optional {
@@ -597,19 +597,19 @@
 .investment-optional summary {
   cursor: pointer;
   min-height: var(--control-md);
-  color: var(--data-blue);
+  color: var(--link);
 }
 .investment-optional summary span {
   color: var(--muted);
   margin-left: var(--space-1);
 }
 .investment-kind[data-kind="buy"] button.selected {
-  color: var(--data-blue);
-  background: var(--data-blue-soft);
+  color: var(--accent-home);
+  background: var(--accent-home-soft);
 }
 .investment-kind[data-kind="sell"] button.selected {
-  color: var(--data-violet);
-  background: var(--data-violet-soft);
+  color: var(--accent-assets);
+  background: var(--accent-assets-soft);
 }
 
 /* Desktop vs Mobile Visibility */

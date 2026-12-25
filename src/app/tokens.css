@@ -10,25 +10,32 @@
   color-scheme: light;
 
   /* Neutral palette */
-  --ink: #1f2328;
-  --ink-soft: #334155;
-  --muted: #4b5563;
-  --subtle: #57606a;
-  --line: #e1e6eb;
-  --line-soft: #edf2f7;
-  --line-strong: #d0d7de;
-  --bg: #f3f5f8;
-  --shell-bg: #eef2f6;
+  --ink: #1d2225;
+  --ink-soft: #3b4449;
+  --muted: #4f585d;
+  --subtle: #5a6368;
+  --line: #e1e4e6;
+  --line-soft: #eceeef;
+  --line-strong: #c6cbce;
+  --bg: #fafafa;
+  --shell-bg: #f3f4f5;
   --surface: #ffffff;
-  --surface-sunken: #f8fafc;
-  --surface-hover: #f0f6fc;
-  --neutral-soft: #f3f5f8;
-  --track: #e2e8f0;
-  --primary: #0f6cbd;
-  --primary-hover: #115ea3;
+  --surface-sunken: #f7f8f8;
+  --surface-hover: #f0f1f2;
+  --neutral-soft: #f1f2f3;
+  --track: #e0e3e5;
+  --primary: #23282b;
+  --primary-hover: #3a4146;
   --on-primary: #ffffff;
-  --focus-ring: #0f6cbd;
-  --scrim: rgb(15 23 42 / 48%);
+  --focus-ring: #1d2225;
+  --link: var(--ink);
+  --link-line: #7f888e;
+  --control-border: #7f888e;
+  --disabled-bg: #e3e6e8;
+  --disabled-ink: #5a6368;
+  --on-negative: #ffffff;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4.25 6.25 3.75 3.75 3.75-3.75' stroke='%234f585d' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --scrim: rgb(20 23 25 / 48%);
 
   /* Semantic (AA contrast verified >= 4.5:1 on surface, bg, shell-bg, and -light) */
   --positive: #107c41;
@@ -56,13 +63,26 @@
   --data-coral-soft: #fde7e9;
   --data-rose-soft: #fde7e9;
 
-  /* Module accents (navigation only) */
-  --accent-transactions: #0f6cbd;
-  --accent-assets: #5c2e91;
-  --accent-credit: #a4262c;
-  --accent-investments: #0f6cbd;
-  --accent-planning: #107c41;
-  --accent-insights: #9e3600;
+  /* Module accents: active navigation, tabs and selected rows only. Never amounts (see semantic colors) or charts. */
+  --accent-home: #1e63a1;
+  --accent-home-soft: #e5f2ff;
+  --accent-transactions: #4e58a3;
+  --accent-transactions-soft: #eceffe;
+  --accent-sync: #026c7f;
+  --accent-sync-soft: #e0f4f9;
+  --accent-assets: #704c96;
+  --accent-assets-soft: #f3edfc;
+  --accent-credit: #8e4170;
+  --accent-credit-soft: #fcebf3;
+  --accent-investments: #017067;
+  --accent-investments-soft: #e1f5f2;
+  --accent-planning: #516b07;
+  --accent-planning-soft: #edf3e3;
+  --accent-insights: #865400;
+  --accent-insights-soft: #faeee1;
+  --accent: var(--accent-home);
+  --accent-soft: var(--accent-home-soft);
+  --on-accent: #ffffff;
 
   /* Chart series (SVG composition & trend) */
   --chart-series-1: #526f99;
@@ -113,9 +133,9 @@
   --space-8: 32px;
 
   /* Elevation */
-  --shadow-1: 0 1px 3px rgb(15 23 42 / 4%);
-  --shadow-2: 0 4px 16px rgb(15 23 42 / 8%);
-  --shadow-3: 0 16px 48px rgb(15 23 42 / 16%);
+  --shadow-1: 0 1px 3px rgb(20 23 25 / 4%);
+  --shadow-2: 0 4px 16px rgb(20 23 25 / 8%);
+  --shadow-3: 0 16px 48px rgb(20 23 25 / 16%);
 
   /* Layout */
   --rail-width: 72px;
@@ -132,7 +152,14 @@
   --z-dock: 30;
   --z-inspector: 40;
   --z-dialog: 50;
-  --duration-fast: .15s;
+
+  /* Motion: hover and color use fast, panels normal, large surfaces slow. Fades survive reduced motion, movement does not. */
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --duration-fade: 120ms;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
   /* Legacy aliases (scale-bound) */
   --radius: var(--radius-lg);
@@ -174,23 +201,29 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --ink: #f5f5f5;
-  --ink-soft: #d1d5db;
-  --muted: #a3adb8;
-  --subtle: #8b949e;
+  --ink-soft: #d3d6d8;
+  --muted: #a8aeb2;
+  --subtle: #92999e;
   --line: #333333;
   --line-soft: #2a2a2a;
-  --line-strong: #454c54;
+  --line-strong: #4a4f53;
   --bg: #141414;
   --shell-bg: #1f1f1f;
   --surface: #242424;
   --surface-sunken: #1b1b1b;
-  --surface-hover: #292f36;
-  --neutral-soft: #2a2d32;
-  --track: #333840;
-  --primary: #4ba3f5;
-  --primary-hover: #6cb4f7;
-  --on-primary: #0a1420;
-  --focus-ring: #4ba3f5;
+  --surface-hover: #2e3133;
+  --neutral-soft: #2b2d2f;
+  --track: #3a3e41;
+  --primary: #e6e8ea;
+  --primary-hover: #ffffff;
+  --on-primary: #17191b;
+  --focus-ring: #f5f5f5;
+  --link-line: #92999e;
+  --control-border: #6f777c;
+  --disabled-bg: #33373a;
+  --disabled-ink: #a8aeb2;
+  --on-negative: #17191b;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4.25 6.25 3.75 3.75 3.75-3.75' stroke='%23d3d6d8' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --scrim: rgb(0 0 0 / 64%);
 
   /* Semantic dark (AA contrast >= 4.5:1 on surface, bg, shell-bg, and -light) */
@@ -220,12 +253,23 @@ html[data-theme="dark"] {
   --data-rose-soft: #331624;
 
   /* Module accents dark */
-  --accent-transactions: #4ba3f5;
-  --accent-assets: #b392f0;
-  --accent-credit: #f472b6;
-  --accent-investments: #4ba3f5;
-  --accent-planning: #54b07b;
-  --accent-insights: #f59f42;
+  --accent-home: #7fb6ee;
+  --accent-home-soft: #1e2d3c;
+  --accent-transactions: #9eacf1;
+  --accent-transactions-soft: #262a3d;
+  --accent-sync: #5bc1d9;
+  --accent-sync-soft: #153036;
+  --accent-assets: #c0a1e4;
+  --accent-assets-soft: #2f2739;
+  --accent-credit: #df97c0;
+  --accent-credit-soft: #38242f;
+  --accent-investments: #5cc6b9;
+  --accent-investments-soft: #15312e;
+  --accent-planning: #a2bc75;
+  --accent-planning-soft: #272e1b;
+  --accent-insights: #daa668;
+  --accent-insights-soft: #372818;
+  --on-accent: #17191b;
 
   /* Chart series dark */
   --chart-series-1: #7da1d4;
@@ -249,5 +293,13 @@ html[data-theme="dark"] {
     --kpi-padding: var(--space-2);
     --type-amount-primary: var(--text-lg);
     --type-value-entity: var(--text-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
   }
 }

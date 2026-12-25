@@ -9,7 +9,7 @@ import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-fee
 import { useFinanceOptions } from "../shared/ui/finance-form-hooks";
 import { useInspector } from "../shared/ui/inspector";
 import { InspectorFacts } from "../shared/ui/inspector-facts";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { Amount, Chip } from "../shared/ui/ui";
 import {
   ACTIVITY_KIND_TONES,
@@ -275,7 +275,7 @@ export function ActivityInspector({
                 disabled={pending}
                 aria-busy={pending}
               >
-                {pending ? <LoadingIndicator>Membatalkan…</LoadingIndicator> : "Ya, batalkan"}
+                <BusyLabel busy={pending} busyText="Membatalkan…">Ya, batalkan</BusyLabel>
               </button>
               <button
                 type="button"

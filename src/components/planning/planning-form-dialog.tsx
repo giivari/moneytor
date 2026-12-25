@@ -4,7 +4,7 @@ import { useState } from "react";
 import { InlineCatalogSelect } from "../shared/ui/inline-catalog-select";
 import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { inputToMinor, minorToInput } from "@/lib/finance/format";
 import { budgetPeriodForm, budgetPeriodRequest } from "@/lib/planning/period";
 import { isDedicatedCategory } from "@/lib/domain/catalog";
@@ -82,7 +82,7 @@ export function PlanningForm({ kind, initial, data, sources, positions, today, o
         {creatingLabel && <div className="inline-catalog-creator"><div className="inline-field-action"><label className="field"><span>Jenis rencana baru</span><input autoFocus maxLength={120} disabled={savingLabel} value={newLabelName} onChange={(e) => setNewLabelName(e.target.value)} onKeyDown={(e) => {
           if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (newLabelName.trim() && !savingLabel) { setSavingLabel(true); void send({ action: "label-save", kind, displayName: newLabelName.trim() }).then((res) => { setLocalLabels((prev) => [...prev, { id: res.id, displayName: newLabelName.trim() }]); setLabelId(res.id); setNewLabelName(""); setCreatingLabel(false); notify("Jenis rencana ditambahkan."); refresh(); }).catch((err) => setError(errorMessage(err))).finally(() => setSavingLabel(false)); } }
         }} /></label>
-        <button type="button" className="button-primary" disabled={savingLabel || !newLabelName.trim()} onClick={() => { setSavingLabel(true); void send({ action: "label-save", kind, displayName: newLabelName.trim() }).then((res) => { setLocalLabels((prev) => [...prev, { id: res.id, displayName: newLabelName.trim() }]); setLabelId(res.id); setNewLabelName(""); setCreatingLabel(false); notify("Jenis rencana ditambahkan."); refresh(); }).catch((err) => setError(errorMessage(err))).finally(() => setSavingLabel(false)); }}>{savingLabel ? <LoadingIndicator>Menambah…</LoadingIndicator> : "Tambah"}</button>
+        <button type="button" className="button-primary" disabled={savingLabel || !newLabelName.trim()} onClick={() => { setSavingLabel(true); void send({ action: "label-save", kind, displayName: newLabelName.trim() }).then((res) => { setLocalLabels((prev) => [...prev, { id: res.id, displayName: newLabelName.trim() }]); setLabelId(res.id); setNewLabelName(""); setCreatingLabel(false); notify("Jenis rencana ditambahkan."); refresh(); }).catch((err) => setError(errorMessage(err))).finally(() => setSavingLabel(false)); }}><BusyLabel busy={savingLabel} busyText="Menambah…">Tambah</BusyLabel></button>
         <button type="button" className="finance-secondary" disabled={savingLabel} onClick={() => { setCreatingLabel(false); setNewLabelName(""); }}>Batal</button></div></div>}
       </div>
         <label className="field"><span>Mata uang</span><select value={currency} disabled={!!initial} onChange={(event) => { setCurrency(event.target.value); setSourceAssetId(""); setGoalId(""); setObligationId(""); }}>
@@ -120,7 +120,7 @@ export function PlanningForm({ kind, initial, data, sources, positions, today, o
       <p className="finance-hint">{kind === "budget" ? "Batas hanya membandingkan pengeluaran. Tidak ada dana yang disisihkan." : kind === "goal" ? "Kemajuan hanya berasal dari cadangan yang ditautkan." : kind === "reserve" ? "Cadangan mengurangi Spendable tanpa memindahkan uang." : "Menandai selesai tidak mencatat pembayaran. Catat transaksi terpisah."}</p>
       {error && <p className="finance-error" role="alert">{error}</p>}
       <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button>
-        <button type="submit" className="button-primary" disabled={pending} aria-busy={pending}>{pending ? <LoadingIndicator>Menyimpan...</LoadingIndicator> : "Simpan"}</button></div>
+        <button type="submit" className="button-primary" disabled={pending} aria-busy={pending}><BusyLabel busy={pending} busyText="Menyimpan...">Simpan</BusyLabel></button></div>
     </form>
   </dialog>;
 }
@@ -141,6 +141,6 @@ export function ConfirmAction({ item, action, onClose }: { item: PlanningItem; a
     <p>{action === "delete" ? "Rencana ini dikeluarkan dari daftar aktif dan cadangannya dilepas. Riwayatnya tetap tersimpan dan dapat dipulihkan." : action === "archive" ? "Rencana tidak lagi memengaruhi ringkasan. Riwayat tetap ada dan dapat dipulihkan." : "Status Planning berubah, tetapi tidak ada transaksi atau saldo aset yang berubah. Cadangan terkait tetap disisihkan sampai dilepaskan."}</p>
     {error && <p className="finance-error" role="alert">{error}</p>}
     <div className="security-confirm-actions"><button autoFocus type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button>
-      <button type="button" className={action === "settle" ? "finance-secondary planning-success" : "planning-warning"} disabled={pending} aria-busy={pending} onClick={() => void confirm()}>{pending ? <LoadingIndicator>Menyimpan...</LoadingIndicator> : label}</button></div>
+      <button type="button" className={action === "settle" ? "finance-secondary planning-success" : "planning-warning"} disabled={pending} aria-busy={pending} onClick={() => void confirm()}><BusyLabel busy={pending} busyText="Menyimpan...">{label}</BusyLabel></button></div>
   </dialog>;
 }

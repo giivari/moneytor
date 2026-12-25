@@ -102,10 +102,11 @@
 
 .sync-inline-select {
   min-height: var(--control-md);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
+  padding: 0 28px 0 var(--space-2);
+  background-position: right 8px center;
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--ink);
   font-family: inherit;
   font-size: var(--text-sm);

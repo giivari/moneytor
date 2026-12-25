@@ -185,7 +185,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { entry } = useInspector();
   const pathname = usePathname();
   const current = activeArea(pathname);
-  return <div className="app-shell" data-inspector={entry ? "open" : "closed"}>
+  return <div className="app-shell" data-area={current ?? undefined} data-inspector={entry ? "open" : "closed"}>
     <header className="app-header" data-loading={loading}>
       <Link href="/" className="brand" aria-label="moneytor, ke Beranda"><BrandIdentity /></Link>
       <GlobalSearch />

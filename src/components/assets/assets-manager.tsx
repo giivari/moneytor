@@ -26,7 +26,7 @@ import { PageHeading } from "../shared/ui/ui";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 import { ExportMenuButton } from "../shared/ui/export-menu-button";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { SectionHeading } from "../shared/ui/section-heading";
 import { AssetForm } from "./asset-form-dialog";
 import { ASSET_CLASS_LABEL, AssetDetailDialog } from "./asset-detail-dialog";
@@ -570,11 +570,7 @@ export function AssetsManager({
                             aria-busy={pending && restoringId === asset.id}
                             onClick={() => void restore(asset.id)}
                           >
-                            {pending && restoringId === asset.id ? (
-                              <LoadingIndicator>Memulihkan...</LoadingIndicator>
-                            ) : (
-                              "Pulihkan"
-                            )}
+                            <BusyLabel busy={pending && restoringId === asset.id} busyText="Memulihkan...">Pulihkan</BusyLabel>
                           </button>
                         </div>
                       </div>

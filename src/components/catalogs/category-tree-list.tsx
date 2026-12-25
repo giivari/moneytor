@@ -4,7 +4,7 @@ import { LockKey, PencilSimple, Plus, SlidersHorizontal, Tag } from "@phosphor-i
 import type { CatalogRecord } from "@/lib/finance/types";
 import { sortNamed } from "@/lib/list-order";
 import { CATEGORY_NATURE_LABELS } from "../shared/ui/inline-catalog-select";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 
 type CategoryTreeListProps = {
   visibleItems: CatalogRecord[];
@@ -159,7 +159,7 @@ export function CategoryTreeList({
                           aria-busy={pending && pendingId === root.id}
                           onClick={() => onRestore(root.id)}
                         >
-                          {pending && pendingId === root.id ? <LoadingIndicator>Mengaktifkan...</LoadingIndicator> : "Aktifkan"}
+                          <BusyLabel busy={pending && pendingId === root.id} busyText="Mengaktifkan...">Aktifkan</BusyLabel>
                         </button>
                         {root.canDelete && (
                           <button
@@ -193,7 +193,7 @@ export function CategoryTreeList({
                         Batal
                       </button>
                       <button type="submit" className="button-primary" aria-busy={pending}>
-                        {pending && operationPending === "catalog-rename" ? <LoadingIndicator>Memperbarui…</LoadingIndicator> : "Simpan nama"}
+                        <BusyLabel busy={pending && operationPending === "catalog-rename"} busyText="Memperbarui…">Simpan nama</BusyLabel>
                       </button>
                     </div>
                   </form>
@@ -230,7 +230,7 @@ export function CategoryTreeList({
                         Batal
                       </button>
                       <button type="submit" className="button-primary" aria-busy={pending}>
-                        {pending && operationPending === "category-nature" ? <LoadingIndicator>Menyimpan…</LoadingIndicator> : "Simpan sifat"}
+                        <BusyLabel busy={pending && operationPending === "category-nature"} busyText="Menyimpan…">Simpan sifat</BusyLabel>
                       </button>
                     </div>
                   </form>
@@ -318,7 +318,7 @@ export function CategoryTreeList({
                                 aria-busy={pending && pendingId === child.id}
                                 onClick={() => onRestore(child.id)}
                               >
-                                {pending && pendingId === child.id ? <LoadingIndicator>Mengaktifkan...</LoadingIndicator> : "Aktifkan"}
+                                <BusyLabel busy={pending && pendingId === child.id} busyText="Mengaktifkan...">Aktifkan</BusyLabel>
                               </button>
                               {child.canDelete && (
                                 <button
@@ -351,7 +351,7 @@ export function CategoryTreeList({
                                 Batal
                               </button>
                               <button type="submit" className="button-primary" aria-busy={pending}>
-                                {pending && operationPending === "catalog-rename" ? <LoadingIndicator>Memperbarui…</LoadingIndicator> : "Simpan nama"}
+                                <BusyLabel busy={pending && operationPending === "catalog-rename"} busyText="Memperbarui…">Simpan nama</BusyLabel>
                               </button>
                             </div>
                           </form>
@@ -388,7 +388,7 @@ export function CategoryTreeList({
                                 Batal
                               </button>
                               <button type="submit" className="button-primary" aria-busy={pending}>
-                                {pending && operationPending === "category-nature" ? <LoadingIndicator>Menyimpan…</LoadingIndicator> : "Simpan sifat"}
+                                <BusyLabel busy={pending && operationPending === "category-nature"} busyText="Menyimpan…">Simpan sifat</BusyLabel>
                               </button>
                             </div>
                           </form>

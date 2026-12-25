@@ -3,7 +3,7 @@
 import { PencilSimple } from "@phosphor-icons/react";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
 import type { CatalogRecord } from "@/lib/finance/types";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 
 type CatalogFlatListProps = {
@@ -82,7 +82,7 @@ export function CatalogFlatList({
                         aria-busy={pending && pendingId === item.id}
                         onClick={() => onRestore(item.id)}
                       >
-                        {pending && pendingId === item.id ? <LoadingIndicator>Memulihkan...</LoadingIndicator> : "Pulihkan"}
+                        <BusyLabel busy={pending && pendingId === item.id} busyText="Memulihkan...">Pulihkan</BusyLabel>
                       </button>
                       {item.canDelete && (
                         <button
@@ -115,7 +115,7 @@ export function CatalogFlatList({
                     Batal
                   </button>
                   <button type="submit" className="button-primary" aria-busy={pending}>
-                    {pending && operationPending === "catalog-rename" ? <LoadingIndicator>Memperbarui…</LoadingIndicator> : "Simpan nama"}
+                    <BusyLabel busy={pending && operationPending === "catalog-rename"} busyText="Memperbarui…">Simpan nama</BusyLabel>
                   </button>
                 </div>
               </form>

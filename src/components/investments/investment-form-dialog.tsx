@@ -17,7 +17,7 @@ import {
 import type { PendingOrderDraft, TradeDraft } from "@/lib/investments/types";
 import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { OpeningHistory } from "./opening-history";
 import { TradeFormFields } from "./trade-form-fields";
 import { decimalInput, investmentRequest as request, localDate, type FormMode, type FormState, type Workspace } from "./investment-shared";
@@ -206,7 +206,7 @@ export function InvestmentForm({ workspace, state, onClose }: { workspace: Works
       {state.mode === "portfolio" && <label className="field"><span>Catatan (opsional)</span><textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></label>}
       {initial && <p className="finance-hint">Koreksi mempertahankan catatan lama dan memeriksa ulang semua transaksi berikutnya. Laba/rugi penjualan berikutnya dapat berubah.</p>}
       {error && <p className="finance-error" role="alert">{error}</p>}
-      <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button><button className="button-primary" type="submit" disabled={pending || (state.mode === "opening-correct" && (!openingPreview || (quantity === state.opening?.quantity && inputToMinor(costBasis, exponent) === state.opening?.costBasisMinor)))} aria-busy={pending}>{pending ? <LoadingIndicator>{isPendingOrder ? "Menyimpan order..." : state.mode === "trade" ? "Mencatat transaksi..." : ["price", "price-correct"].includes(state.mode) ? "Menyimpan harga..." : "Menyimpan..."}</LoadingIndicator> : isPendingSell ? "Simpan order jual pending" : isPendingBuy ? "Simpan order beli pending" : state.mode === "trade" ? "Catat transaksi" : "Simpan"}</button></div>
+      <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button><button className="button-primary" type="submit" disabled={pending || (state.mode === "opening-correct" && (!openingPreview || (quantity === state.opening?.quantity && inputToMinor(costBasis, exponent) === state.opening?.costBasisMinor)))} aria-busy={pending}><BusyLabel busy={pending} busyText={isPendingOrder ? "Menyimpan order..." : state.mode === "trade" ? "Mencatat transaksi..." : ["price", "price-correct"].includes(state.mode) ? "Menyimpan harga..." : "Menyimpan..."}>{isPendingSell ? "Simpan order jual pending" : isPendingBuy ? "Simpan order beli pending" : state.mode === "trade" ? "Catat transaksi" : "Simpan"}</BusyLabel></button></div>
     </fieldset></form>
   </dialog>;
 }

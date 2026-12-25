@@ -17,10 +17,11 @@
 
 .planning-horizon-inline select {
   height: var(--control-md);
-  padding: 0 var(--space-2);
+  padding: 0 28px 0 var(--space-2);
+  background-position: right 8px center;
   border-radius: var(--radius-md);
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
+  border: 1px solid var(--control-border);
+  background-color: var(--surface);
   color: var(--ink);
   font-family: inherit;
   font-size: var(--text-xs);
@@ -124,18 +125,18 @@
 }
 
 .planning-section[data-kind="goal"] .section-header-icon {
-  background: var(--data-teal-soft);
-  color: var(--data-teal);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .planning-section[data-kind="reserve"] .section-header-icon {
-  background: var(--data-violet-soft);
-  color: var(--data-violet);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .planning-section[data-kind="obligation"] .section-header-icon {
   background: var(--warning-light);
-  color: var(--data-amber);
+  color: var(--warning);
 }
 
 .planning-add-btn {
@@ -216,11 +217,11 @@
 }
 
 .planning-row[data-state="over"] .planning-row-title-col strong {
-  color: var(--data-coral);
+  color: var(--negative);
 }
 
 .planning-row[data-state="near"] .planning-row-title-col strong {
-  color: var(--data-amber);
+  color: var(--warning);
 }
 
 .planning-row-sub {
@@ -256,11 +257,11 @@
 }
 
 .planning-section[data-kind="goal"] .ui-meter > span {
-  background: var(--data-teal);
+  background: var(--positive);
 }
 
 .planning-row[data-state="near"] .ui-meter > span {
-  background: var(--data-amber);
+  background: var(--warning);
 }
 
 .planning-row-bottom {
@@ -390,7 +391,7 @@
 
 .planning-labels summary {
   cursor: pointer;
-  color: var(--data-blue);
+  color: var(--link);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
 }

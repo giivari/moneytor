@@ -38,15 +38,15 @@
 .financial-data-table td > small, .financial-data-table td > span > small, .u-cell-sub { display:block; font-size:var(--text-xs); font-weight:var(--weight-regular); color:var(--subtle); margin-top:2px; line-height:1.35; }
 .u-pill { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:var(--radius-sm); font-style:normal; font-size:var(--text-xs); font-weight:var(--weight-semibold); background:var(--surface-sunken); color:var(--muted); vertical-align:middle; white-space:nowrap; }
 .u-pill[data-tone="warning"], .u-pill[data-status="Berjalan"] { background:var(--warning-light); color:var(--warning); }
-.u-pill[data-tone="credit"] { background:var(--data-coral-soft); color:var(--data-coral); }
-.u-pill[data-tone="positive"] { background:var(--data-teal-soft); color:var(--data-teal); }
+.u-pill[data-tone="credit"] { background:var(--accent-credit-soft); color:var(--accent-credit); }
+.u-pill[data-tone="positive"] { background:var(--positive-light); color:var(--positive); }
 .u-subgrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 28px; align-items:start; min-width:0; }
 .u-table-section { min-width:0; }
 .u-table-title { margin:0 0 6px; font-size:var(--text-sm); font-weight:var(--weight-semibold); color:var(--ink); }
 .u-inline-bar { width:72px; height:6px; border-radius:var(--radius-pill); background:var(--line-soft); overflow:hidden; display:inline-block; vertical-align:middle; }
 .u-inline-bar > span { display:block; height:100%; border-radius:inherit; background:var(--data-cyan); }
-.u-inline-bar > span[data-tone="negative"] { background:var(--data-coral); }
-.u-inline-bar > span[data-tone="positive"] { background:var(--data-teal); }
+.u-inline-bar > span[data-tone="negative"] { background:var(--negative); }
+.u-inline-bar > span[data-tone="positive"] { background:var(--positive); }
 @media (max-width: 1023px) { .u-subgrid { grid-template-columns:minmax(0,1fr); gap:16px; } }
 .financial-data-table time { color:var(--muted); font-size:var(--type-helper); }
 .financial-data-table .financial-value { white-space:nowrap; overflow-wrap:normal; }

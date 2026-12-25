@@ -80,7 +80,7 @@ Semua aksen punya tingkat terang dan kejenuhan yang sama, hanya rona yang berbed
 | Rencana | `#516b07` | `#edf3e3` | `#a2bc75` | `#272e1b` |
 | Analitik | `#865400` | `#faeee1` | `#daa668` | `#372818` |
 
-- Aksen dipakai untuk: ikon dan penanda navigasi aktif, tab aktif, latar baris terpilih, dan seri grafik. Bukan untuk latar besar, dan bukan untuk semua tombol.
+- Aksen dipakai untuk: ikon dan penanda navigasi aktif, tab aktif, dan latar baris terpilih. **Bukan untuk grafik:** terangnya sama, sehingga sulit dibedakan pada buta warna. `--chart-series` dipertahankan; palet grafik dirancang di Tahap 10 dengan label langsung dan uji buta warna. Bukan untuk latar besar, dan bukan untuk semua tombol.
 - Satu halaman memakai satu aksen modul. Beranda boleh menampilkan aksen modul lain sebagai penanda.
 - **Warna makna terpisah dari aksen.** Hijau untuk positif, merah untuk negatif atau gagal, oranye untuk peringatan. Selalu disertai tanda +/−, ikon, atau teks.
 - Font: pertahankan `"Segoe UI Variable", "Segoe UI", system-ui`, karena selaras dengan Outlook dan dikunci oleh tes. Inter dimuat di `layout.tsx` tetapi `--font-inter` tidak dipakai di mana pun; hapus pemuatannya dan perbaiki dokumennya.

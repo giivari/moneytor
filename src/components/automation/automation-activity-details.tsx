@@ -12,7 +12,7 @@ import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-fee
 import { requestJson } from "@/lib/finance/client";
 import { activityClassification, financialStateLabel, type ActivityReviewDetail, type ReviewDecision } from "@/lib/automation/review-domain";
 import { ResponsiveDisclosure } from "../shared/ui/responsive-disclosure";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 
 function date(value: string) {
   return new Date(value).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) + " WIB";
@@ -92,10 +92,10 @@ export function AutomationActivityDetails({ item, status, onClose }: { item: Wor
     {detail && !detail.context.ready && ['needs_review','needs_action'].includes(detail.context.attention) && <p className="finance-hint">Pencatatan tinjauan menunggu aktivasi migration 012.</p>}
     {detail?.context.assessmentStale && <p className="finance-hint">Sumber / hasil berubah sejak assessment terakhir. Keputusan akan memeriksa revisi terbaru terlebih dahulu.</p>}
     {(item.resultId || item.status === "review_required") && <AppLink href="/transactions" prefetch={false} className="text-link">Tinjau di Transactions →</AppLink>}
-    {detail?.context.canAcknowledge && <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={()=>void review('acknowledged')}>{pending?<LoadingIndicator>Menyimpan…</LoadingIndicator>:'Tandai sudah ditinjau'}</button></div>}
+    {detail?.context.canAcknowledge && <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={()=>void review('acknowledged')}><BusyLabel busy={pending} busyText="Menyimpan…">Tandai sudah ditinjau</BusyLabel></button></div>}
     {detail?.context.canDecline && <div className="compact-form-block">
       {declining ? <><p className="finance-hint">Tidak mencatat tambahan untuk revisi ini? Kekurangan alokasi tetap tersimpan; tidak ada transaksi baru. Perubahan sumber / hasil berikutnya dapat memerlukan tinjauan lagi.</p>
-        <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={()=>setDeclining(false)}>Kembali</button><button type="button" className="finance-warning" disabled={pending} onClick={()=>void review('declined_allocation')}>{pending?<LoadingIndicator>Menyimpan…</LoadingIndicator>:'Ya, tidak catat tambahan'}</button></div></>:
+        <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={()=>setDeclining(false)}>Kembali</button><button type="button" className="finance-warning" disabled={pending} onClick={()=>void review('declined_allocation')}><BusyLabel busy={pending} busyText="Menyimpan…">Ya, tidak catat tambahan</BusyLabel></button></div></>:
         <button type="button" className="row-action" data-tone="warning" disabled={pending} onClick={()=>setDeclining(true)}>Tidak catat tambahan untuk revisi ini</button>}
     </div>}
   </dialog>;

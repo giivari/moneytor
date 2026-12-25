@@ -31,7 +31,7 @@ import { AutomationConfirmButton } from "./automation-confirm-button";
 import { ResponsiveDisclosure } from "../shared/ui/responsive-disclosure";
 import { SectionHeading } from "../shared/ui/section-heading";
 import { AutomationRulesSection } from "./automation-rules-section";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { AppLink } from "../shared/layout/app-link";
 import { PageHeading } from "../shared/ui/ui";
 import { TransactionsTabs } from "../transactions-tabs";
@@ -90,7 +90,7 @@ export function AutomationWorkspace({ schedules, income, general, embedded = fal
   const openAllocation=(item:WorkspaceInstance)=>setAllocationReview(item);
   const statusLabel=(item:WorkspaceInstance)=>financialStateLabel(activityClassification(item).financialState);
   const renderStatus=(item:WorkspaceInstance)=><span className={`automation-status ${item.status}`} data-financial-state={activityClassification(item).financialState}>{statusLabel(item)}</span>;
-  const renderPrimary=(item:WorkspaceInstance)=>activityClassification(item).tab!=='attention'?undefined:item.allocation?.state==='additional' && !item.review?.assessmentStale ? <button type="button" className="button-primary automation-confirm-button" disabled={pending || refreshing} onClick={()=>openAllocation(item)}>Catat tambahan</button> : item.canPost ? <AutomationConfirmButton disabled={pending || refreshing} onClick={() => post(item)}>{busy === `${instanceCommand(item.storage, "post")}:${item.id}` ? <LoadingIndicator>Mencatat…</LoadingIndicator> : undefined}</AutomationConfirmButton> : <button type="button" className="row-action" disabled={pending || refreshing} onClick={()=>openDetails(item)}>Tinjau</button>;
+  const renderPrimary=(item:WorkspaceInstance)=>activityClassification(item).tab!=='attention'?undefined:item.allocation?.state==='additional' && !item.review?.assessmentStale ? <button type="button" className="button-primary automation-confirm-button" disabled={pending || refreshing} onClick={()=>openAllocation(item)}>Catat tambahan</button> : item.canPost ? <AutomationConfirmButton disabled={pending || refreshing} busy={busy === `${instanceCommand(item.storage, "post")}:${item.id}`} onClick={() => post(item)} /> : <button type="button" className="row-action" disabled={pending || refreshing} onClick={()=>openDetails(item)}>Tinjau</button>;
   const renderSecondary=(item:WorkspaceInstance)=>item.canSkip || (item.storage === "schedule" && item.status === "posted" && item.latestResultStatus !== "voided") ? <>{item.canSkip && <button type="button" className="row-action" data-tone="warning" disabled={pending || refreshing} onClick={() => setConfirm({ action: instanceCommand(item.storage, "skip"), id: item.id, name: item.title })}>Lewati</button>}
               {item.storage === "schedule" && item.status === "posted" && item.latestResultStatus !== "voided" && <button type="button" className="row-action" data-tone="danger" disabled={pending || refreshing} onClick={() => setConfirm({ action: "void", id: item.id, name: item.title })}>Batalkan transaksi</button>}</> : undefined;
   const renderContext=(item:WorkspaceInstance, concise=false)=><>{concise ? new Date(item.at).toLocaleDateString("id-ID", {timeZone:"Asia/Jakarta",day:"numeric",month:"short"}) : date(item.at)}
@@ -178,7 +178,7 @@ export function AutomationWorkspace({ schedules, income, general, embedded = fal
         ]} compact={item=><div className="automation-occurrence" data-actionable={!pending && !refreshing} onClick={event=>{if (!isFinancialRowControl(event.target as Element)) openDetails(item);}}>{renderCompact(item)}</div>} /></div>)}
       </ListContent>
       {view !== "attention" && (reveal.canShowMore || reveal.canCollapse) && <div className="list-reveal">
-        {reveal.canShowMore && <div className="list-reveal-more"><button type="button" className="text-link list-disclosure" aria-controls="automation-activity-list" aria-expanded={reveal.canCollapse} disabled={view==="history"&&historyReveal.loading} onClick={reveal.showMore}>{view==='history'&&historyReveal.loading?<LoadingIndicator>Memuat lainnya…</LoadingIndicator>:<>Tampilkan {reveal.nextBatchCount} lagi <ArrowDown size={15} aria-hidden="true" /></>}</button>
+        {reveal.canShowMore && <div className="list-reveal-more"><button type="button" className="text-link list-disclosure" aria-controls="automation-activity-list" aria-expanded={reveal.canCollapse} disabled={view==="history"&&historyReveal.loading} onClick={reveal.showMore}><BusyLabel busy={view==='history'&&historyReveal.loading} busyText="Memuat lainnya…"><>Tampilkan {reveal.nextBatchCount} lagi <ArrowDown size={15} aria-hidden="true" /></></BusyLabel></button>
           <span className="list-reveal-remaining" aria-live="polite">{reveal.hiddenCount} tersisa</span></div>}
         {reveal.canCollapse && <button type="button" className="text-link list-disclosure list-disclosure--quiet" aria-controls="automation-activity-list" aria-expanded={true} onClick={reveal.collapse}>Tampilkan lebih sedikit <ArrowUp size={15} aria-hidden="true" /></button>}
       </div>}
@@ -217,7 +217,7 @@ function AutomationConfirmation({ value, pending, error, onClose, onConfirm }: {
     <h2 id="workspace-confirm-title">{skipping ? "Lewati aktivitas ini?" : voiding ? "Batalkan transaksi?" : "Arsipkan otomatisasi?"}</h2>
     <p>{skipping ? `“${value.name}” dilewati tanpa mencatat transaksi.` : voiding ? "Pergerakan transaksi dibalik; riwayat tetap tersimpan." : `“${value.name}” berhenti menjalankan aturan. Riwayat tetap tersimpan dan aturan dapat dipulihkan.`}</p>
     <div className="finance-actions"><button autoFocus type="button" className="finance-secondary" disabled={pending} onClick={onClose}>Kembali</button>
-      <button type="button" className={voiding ? "finance-danger" : "finance-warning"} disabled={pending} onClick={onConfirm}>{pending ? <LoadingIndicator>Menyimpan…</LoadingIndicator> : "Ya, lanjutkan"}</button></div>
+      <button type="button" className={voiding ? "finance-danger" : "finance-warning"} disabled={pending} onClick={onConfirm}><BusyLabel busy={pending} busyText="Menyimpan…">Ya, lanjutkan</BusyLabel></button></div>
     {error && <p role="alert" className="finance-error">{error}</p>}
   </dialog>;
 }

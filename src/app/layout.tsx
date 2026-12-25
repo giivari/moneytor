@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import { AppShell } from "@/components/shared/layout/app-shell";
 import { FinanceFeedbackProvider } from "@/components/shared/ui/finance-feedback";
 import "./tokens.css";
@@ -24,13 +23,16 @@ import "./typography.css";
 import "./data-presentation.css";
 import "./home.css";
 import "./onboarding.css";
+import "./controls.css";
 
-const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 // Runs before first paint so dark-mode users never see a light flash; falls back to the system preference.
 const THEME_SCRIPT = 'try{var t=localStorage.getItem("moneytor-theme");if(!t&&matchMedia("(prefers-color-scheme: dark)").matches)t="dark";document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")}catch(e){}';
 
 export const viewport: Viewport = {
-  themeColor: "#0f6cbd",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3f4f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#1f1f1f" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
@@ -46,5 +48,5 @@ export const metadata: Metadata = {
   },
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="id" className={inter.variable} data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head><body suppressHydrationWarning><a className="skip-link" href="#main-content">Lewati ke konten</a><FinanceFeedbackProvider><AppShell>{children}</AppShell></FinanceFeedbackProvider></body></html>;
+  return <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head><body suppressHydrationWarning><a className="skip-link" href="#main-content">Lewati ke konten</a><FinanceFeedbackProvider><AppShell>{children}</AppShell></FinanceFeedbackProvider></body></html>;
 }

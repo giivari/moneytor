@@ -25,7 +25,7 @@ import type { ActivityDraft, AdjustmentReason, AnyActivityKind, FinanceActivity 
 import { useFinanceFeedback, useMutationPending } from "../../shared/ui/finance-feedback";
 import { FinanceOptionsStatus, invalidateFinanceOptions, useFinanceDialog, useFinanceOptions } from "../../shared/ui/finance-form-hooks";
 import { ICON_SM } from "../../shared/ui/icon-size";
-import { LoadingIndicator } from "../../shared/ui/loading-indicator";
+import { BusyLabel } from "../../shared/ui/busy-label";
 import { OptionalChargesEditor, type ChargeEditorRow } from "../../shared/ui/optional-charges-editor";
 import { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin, type RequiredAccountChoice } from "./account-selection";
 import {
@@ -698,7 +698,7 @@ export function TransactionEditor({
           </button>
         )}
         {step > 1 && <button type="submit" className="button-primary" disabled={pending || !active.length} aria-busy={pending}>
-          {pending ? <LoadingIndicator>{initial ? "Memperbarui..." : "Menyimpan..."}</LoadingIndicator> : "Simpan transaksi"}
+          <BusyLabel busy={pending} busyText={initial ? "Memperbarui..." : "Menyimpan..."}>Simpan transaksi</BusyLabel>
         </button>}
       </div>
     </fieldset></form>}

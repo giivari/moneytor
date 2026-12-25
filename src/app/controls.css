@@ -1,0 +1,46 @@
+/*
+ * Button states, shared by every page and loaded last. Disabled is a flat, readable gray; busy keeps the button's own
+ * look and width with a spinner over the label. Buttons are never faded with opacity.
+ */
+button:disabled { cursor: default; }
+button:disabled:has(.busy-label) { cursor: progress; }
+
+/* Text-only actions */
+:is(button, .row-action, .finance-text-button, .text-link, .form-row-add):is(:disabled, [aria-disabled="true"]):not(:has(.busy-label)) {
+  color: var(--disabled-ink);
+  text-decoration: none;
+}
+.page .row-action[aria-disabled="true"] { color: var(--disabled-ink); cursor: default; text-decoration: none; }
+
+/* Buttons with a shape */
+:is(.button-primary, .auth-primary, .finance-secondary, .finance-danger, .finance-warning, .finance-edit-button, .planning-warning, .planning-success, .security-button, .icon-button, .mutasi-btn, .audit-btn, .assets-topup-btn, .settings-catalog-add, .export-trigger-button, .split-add-friend-btn):disabled:not(:has(.busy-label)),
+:is(.button-primary, .auth-primary, .finance-secondary, .finance-danger, .finance-warning, .finance-edit-button, .planning-warning, .planning-success, .security-button, .icon-button, .mutasi-btn, .audit-btn, .assets-topup-btn, .settings-catalog-add, .export-trigger-button, .split-add-friend-btn):disabled:not(:has(.busy-label)):hover {
+  border-color: var(--disabled-bg);
+  background: var(--disabled-bg);
+  color: var(--disabled-ink);
+  box-shadow: none;
+  transform: none;
+}
+
+/* The last step of a destructive action is the only solid red button. */
+:is(.finance-confirm, .security-confirm, .detail-dialog .finance-actions) :is(.finance-danger, .security-button-danger):not(:disabled),
+:is(.finance-confirm, .security-confirm, .detail-dialog .finance-actions) :is(.finance-danger, .security-button-danger):has(.busy-label) {
+  border-color: var(--negative);
+  background: var(--negative);
+  color: var(--on-negative);
+}
+
+/* Busy: the idle label still takes its space, so the button cannot change size. */
+button:has(> .busy-label) { position: relative; }
+.busy-label__idle { display: contents; visibility: hidden; }
+.busy-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: inherit;
+}
+
+/* Edge-to-edge inside a clipping container: draw the focus ring inside, or it would be cut off. */
+.page-tab:focus-visible,
+.assets-group-header:focus-visible { outline-offset: -2px; }

@@ -9,7 +9,7 @@ import { requestJson } from '@/lib/finance/client';
 import { useFinanceDialog, useFinanceOptions, FinanceOptionsStatus } from '../shared/ui/finance-form-hooks';
 import { useMutationPending, useFinanceFeedback } from '../shared/ui/finance-feedback';
 import { OptionalChargesEditor, type ChargeEditorRow } from '../shared/ui/optional-charges-editor';
-import { LoadingIndicator } from '../shared/ui/loading-indicator';
+import { BusyLabel } from '../shared/ui/busy-label';
 import { AppLink } from '../shared/layout/app-link';
 
 function AdjustmentCharges({enabled,onEnabledChange,rows,onChange,disabled}:{enabled:boolean;onEnabledChange:(value:boolean)=>void;rows:ChargeEditorRow[];onChange:(value:ChargeEditorRow[])=>void;disabled:boolean}) {
@@ -76,7 +76,7 @@ export function AllocationReview({storage,id,title,onClose}:{storage:AllocationS
     <div className="finance-actions">
       {!value && error && <button type="button" className="finance-secondary" onClick={()=>setAttempt(current=>current+1)}>Coba lagi</button>}
       <button type="button" className="finance-secondary" disabled={pending} onClick={()=>dialog.current?.close()}>Tutup</button>
-      {canConfirm && <button type="button" className="button-primary" disabled={pending} onClick={()=>void confirm()}>{pending?<LoadingIndicator>Mencatat…</LoadingIndicator>:'Konfirmasi tambahan'}</button>}
+      {canConfirm && <button type="button" className="button-primary" disabled={pending} onClick={()=>void confirm()}><BusyLabel busy={pending} busyText="Mencatat…">Konfirmasi tambahan</BusyLabel></button>}
     </div>
   </dialog>;
 }

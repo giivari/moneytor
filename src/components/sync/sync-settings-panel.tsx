@@ -10,7 +10,7 @@ import {
   type SyncWorkspaceData,
 } from "@/lib/sync/types";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { Card } from "../shared/ui/ui";
 
 const GMAIL_SCRIPT_SNIPPET = `const SYNC_LABEL_NAME = "moneytor/synced";
@@ -234,7 +234,7 @@ export function SyncSettingsPanel({
           )}
           <div className="sync-actions">
             <button type="submit" className="button-primary" disabled={!assetId || pending || refreshing}>
-              {pending ? <LoadingIndicator>Menyimpan…</LoadingIndicator> : "Simpan Pemetaan"}
+              <BusyLabel busy={pending} busyText="Menyimpan…">Simpan Pemetaan</BusyLabel>
             </button>
           </div>
         </form>

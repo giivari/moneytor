@@ -8,7 +8,7 @@ import { planWalletRecap } from "@/lib/sync/merge";
 import type { SyncBankAdminFeeItem, SyncWorkspaceData } from "@/lib/sync/types";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { FinancialAmount } from "../shared/ui/financial-amount";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { Card, Chip, shortDate } from "../shared/ui/ui";
 
 function todayJakartaInput(): string {
@@ -219,7 +219,7 @@ export function WalletRecapPanel({
                     disabled={pending || refreshing}
                     onClick={() => void handleRecordBankAdmin(item)}
                   >
-                    {isBusy ? <LoadingIndicator>Mencatat…</LoadingIndicator> : "Catat Admin"}
+                    <BusyLabel busy={isBusy} busyText="Mencatat…">Catat Admin</BusyLabel>
                   </button>
                 </div>
               </div>
@@ -373,13 +373,11 @@ export function WalletRecapPanel({
             className="button-primary"
             disabled={!plan || plan.status === "balanced" || pending || refreshing}
           >
-            {pending && !activeAdminAssetId ? (
-              <LoadingIndicator>Menyimpan…</LoadingIndicator>
-            ) : plan?.status === "balanced" ? (
+            <BusyLabel busy={pending && !activeAdminAssetId} busyText="Menyimpan…">{plan?.status === "balanced" ? (
               "Saldo Sudah Cocok"
             ) : (
               "Simpan Rekap Dompet"
-            )}
+            )}</BusyLabel>
           </button>
         </div>
       </form>

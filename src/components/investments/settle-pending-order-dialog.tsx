@@ -14,7 +14,7 @@ import {
 import type { InvestmentPendingOrder } from "@/lib/investments/types";
 import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { investmentRequest as request, type Workspace } from "./investment-shared";
 
 export interface SettlePendingOrderDialogProps {
@@ -365,13 +365,11 @@ export function SettlePendingOrderDialog({
               disabled={pending || !canSubmit}
               aria-busy={pending}
             >
-              {pending ? (
-                <LoadingIndicator>Menyelesaikan order...</LoadingIndicator>
-              ) : isSell ? (
+              <BusyLabel busy={pending} busyText="Menyelesaikan order...">{isSell ? (
                 "Selesaikan & terima kas"
               ) : (
                 "Selesaikan order"
-              )}
+              )}</BusyLabel>
             </button>
           </div>
         </fieldset>

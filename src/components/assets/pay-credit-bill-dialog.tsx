@@ -8,7 +8,7 @@ import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import type { ActivityDraft, FinanceAsset } from "@/lib/finance/types";
 import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 
 export function PayCreditBillDialog({
   creditAsset,
@@ -176,7 +176,7 @@ export function PayCreditBillDialog({
                 Batal
               </button>
               <button type="submit" className="button-primary" disabled={pending} aria-busy={pending}>
-                {pending ? <LoadingIndicator>Memproses pembayaran…</LoadingIndicator> : "Bayar tagihan"}
+                <BusyLabel busy={pending} busyText="Memproses pembayaran…">Bayar tagihan</BusyLabel>
               </button>
             </div>
           </fieldset>

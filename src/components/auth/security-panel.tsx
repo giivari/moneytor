@@ -9,7 +9,7 @@ import { formatDateId } from "@/lib/format/date";
 import { AppLink as Link } from "@/components/shared/layout/app-link";
 import { ArrowClockwise, CheckCircle, Devices, Key, Lifebuoy, Plus, SignOut, Trash, WarningCircle } from "@phosphor-icons/react";
 import { authRequest, registerPasskey, RecoveryCodes } from "./auth-panel";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { useMutationPending } from "../shared/ui/finance-feedback";
 
 type Overview = { credentials: { id: string; label: string; createdAt: string; lastUsedAt: string | null }[]; recoveryRemaining: number };
@@ -95,7 +95,7 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
           <button type="button" className="security-button security-button-danger" disabled={busy || overview.credentials.length <= 1} title={overview.credentials.length <= 1 ? "Passkey terakhir tidak dapat dicabut" : undefined} onClick={event => ask({ operation: "revoke", body: { id: item.id }, title: `Cabut passkey “${item.label}”?`, description: "Passkey ini tidak dapat dipakai lagi. Sesi yang dibuat dengannya juga akan berakhir.", confirmLabel: "Cabut passkey", tone: "danger" }, event.currentTarget)}><Trash size={17} aria-hidden="true" />Cabut passkey</button>
         </li>)}</ul>
         <p className="security-help">Passkey terakhir dilindungi. Tambahkan cadangan sebelum mencabutnya.</p>
-        <form className="security-add-form" aria-busy={busy} onSubmit={event => { event.preventDefault(); void action("add"); }}><label>Nama passkey baru<input disabled={busy} value={label} onChange={event => setLabel(event.target.value)} maxLength={80} placeholder="Contoh: perangkat cadangan" /></label><button className="auth-primary" disabled={busy} aria-busy={busy && pendingOperation === "add"}>{busy && pendingOperation === "add" ? <LoadingIndicator>{pendingLabel}</LoadingIndicator> : <><Plus size={18} aria-hidden="true" />Tambah passkey</>}</button></form>
+        <form className="security-add-form" aria-busy={busy} onSubmit={event => { event.preventDefault(); void action("add"); }}><label>Nama passkey baru<input disabled={busy} value={label} onChange={event => setLabel(event.target.value)} maxLength={80} placeholder="Contoh: perangkat cadangan" /></label><button className="auth-primary" disabled={busy} aria-busy={busy && pendingOperation === "add"}><BusyLabel busy={busy && pendingOperation === "add"} busyText={pendingLabel}><><Plus size={18} aria-hidden="true" />Tambah passkey</></BusyLabel></button></form>
       </div>}
 
       {section === "recovery" && <div className="security-group security-recovery" aria-labelledby="recovery-title">
@@ -117,7 +117,7 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
     </section>
 
     <dialog ref={dialogRef} className="security-confirm" aria-busy={busy} aria-labelledby="security-confirm-title" aria-describedby="security-confirm-description" onCancel={(event) => { if (busy) event.preventDefault(); }} onClose={() => { setConfirmation(null); invokingButtonRef.current?.focus(); }}>
-      {confirmation && <><span className={`security-confirm-icon ${confirmation.tone}`} aria-hidden="true">{confirmation.tone === "danger" ? <Trash size={22} /> : <Lifebuoy size={22} />}</span><h2 id="security-confirm-title">{confirmation.title}</h2><p id="security-confirm-description">{confirmation.description}</p>{notice?.tone === "error" && <p className="auth-error" role="alert">{notice.text}</p>}<div className="security-confirm-actions"><button ref={cancelRef} type="button" className="security-button" disabled={busy} onClick={closeConfirmation}>Batal</button><button type="button" className={`security-button security-button-${confirmation.tone}`} disabled={busy} aria-busy={busy} onClick={() => void action(confirmation.operation, confirmation.body)}>{busy ? <LoadingIndicator>{pendingLabel}</LoadingIndicator> : confirmation.confirmLabel}</button></div></>}
+      {confirmation && <><span className={`security-confirm-icon ${confirmation.tone}`} aria-hidden="true">{confirmation.tone === "danger" ? <Trash size={22} /> : <Lifebuoy size={22} />}</span><h2 id="security-confirm-title">{confirmation.title}</h2><p id="security-confirm-description">{confirmation.description}</p>{notice?.tone === "error" && <p className="auth-error" role="alert">{notice.text}</p>}<div className="security-confirm-actions"><button ref={cancelRef} type="button" className="security-button" disabled={busy} onClick={closeConfirmation}>Batal</button><button type="button" className={`security-button security-button-${confirmation.tone}`} disabled={busy} aria-busy={busy} onClick={() => void action(confirmation.operation, confirmation.body)}><BusyLabel busy={busy} busyText={pendingLabel}>{confirmation.confirmLabel}</BusyLabel></button></div></>}
     </dialog>
 
     {notice && <div className="security-notice" data-success={notice.tone === "success"} role={notice.tone === "success" ? "status" : "alert"}>

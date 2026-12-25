@@ -11,7 +11,7 @@ import {
 } from "@/lib/domain/credit";
 import { FinanceOptionsStatus, useFinanceOptions } from "../shared/ui/finance-form-hooks";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
+import { BusyLabel } from "../shared/ui/busy-label";
 import { ModalDialog } from "../shared/ui/modal-dialog";
 
 export function CreateCreditFacilityDialog({ onClose }: { onClose: () => void }) {
@@ -214,7 +214,7 @@ export function CreateCreditFacilityDialog({ onClose }: { onClose: () => void })
                   Batal
                 </button>
                 <button type="submit" className="button-primary" disabled={pending} aria-busy={pending}>
-                  {pending ? <LoadingIndicator>Menyimpan…</LoadingIndicator> : "Simpan Kredit / PayLater"}
+                  <BusyLabel busy={pending} busyText="Menyimpan…">Simpan Kredit / PayLater</BusyLabel>
                 </button>
               </div>
             </fieldset>
