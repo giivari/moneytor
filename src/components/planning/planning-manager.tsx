@@ -20,7 +20,6 @@ import { ExportMenuButton } from "../shared/ui/export-menu-button";
 import { SectionHeading } from "../shared/ui/section-heading";
 import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
-import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
 import { useFinanceFeedback } from "../shared/ui/finance-feedback";
 import { errorMessage, kinds, usePlanningRequest, type Position, type Source } from "./planning-shared";
@@ -202,34 +201,6 @@ export function PlanningManager({
   }
 
   const primaryPos = positions[0];
-  const primaryTotal = primaryPos
-    ? planningPosition(
-        primaryPos.eligibleMinor,
-        primaryPos.currency,
-        data.reserves
-          .filter((row) => row.currency === primaryPos.currency)
-          .map((row) => ({
-            currency: row.currency,
-            amountMinor: row.amountMinor,
-            isActive: row.isActive,
-            goalId: row.goalId,
-            obligationId: row.obligationId,
-          })),
-        data.obligations
-          .filter((row) => row.currency === primaryPos.currency)
-          .map((row) => ({
-            id: row.id,
-            currency: row.currency,
-            amountMinor: row.amountMinor,
-            dueOn: row.dueOn,
-            status: row.status,
-            note: row.note,
-          })),
-        end,
-        creditDebt[primaryPos.currency]?.[horizon] ?? "0"
-      )
-    : null;
-
   const pCurr = primaryPos?.currency ?? "IDR";
   const pExp = primaryPos?.exponent ?? 0;
   const { limitMinor: totalBudgetLimitBig, remainingMinor: totalBudgetRemainingBig } = summarizeBudgets(
@@ -237,10 +208,16 @@ export function PlanningManager({
     pCurr,
   );
 
+  const activePlans = all.filter((item) => (item.kind === "obligation" ? item.status === "open" : item.isActive)).length;
+
   const heading: PageHeaderProps = {
     title: "Rencana",
     summary: (
       <>
+        <span>
+          <strong>{activePlans}</strong> rencana aktif
+        </span>
+        <span aria-hidden="true">|</span>
         <span>
           Plafon Anggaran:{" "}
           <strong>{formatMinor(totalBudgetLimitBig.toString(), pCurr, pExp)}</strong>
@@ -406,31 +383,6 @@ export function PlanningManager({
       )}
 
       <LabelManager data={data} />
-
-      <ExcelStatusBar
-        rowCount={
-          all.filter((item) =>
-            item.kind === "obligation" ? item.status === "open" : item.isActive
-          ).length
-        }
-        totalIn={
-          primaryTotal && primaryPos
-            ? formatMinor(primaryTotal.reservedMinor, primaryPos.currency, primaryPos.exponent)
-            : undefined
-        }
-        totalOut={
-          primaryTotal && primaryPos
-            ? formatMinor(primaryTotal.dueMinor, primaryPos.currency, primaryPos.exponent)
-            : undefined
-        }
-        customNetLabel="Dana Siap Pakai"
-        customNetValue={
-          primaryTotal && primaryPos
-            ? formatMinor(primaryTotal.availableMinor, primaryPos.currency, primaryPos.exponent)
-            : undefined
-        }
-        isNetNegative={primaryTotal ? BigInt(primaryTotal.availableMinor) < 0n : false}
-      />
 
       {form && (
         <PlanningForm

@@ -10,7 +10,6 @@ import { creditFacilities, creditTotals } from "@/lib/domain/credit-overview";
 import { shortDate } from "../shared/ui/ui";
 import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
-import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { ICON_SM } from "../shared/ui/icon-size";
 import { CreateCreditFacilityDialog } from "./create-credit-facility-dialog";
 import { Facilities } from "./credit-facility-card";
@@ -44,7 +43,6 @@ export function CreditOverview({ snapshot }: { snapshot: Snapshot }) {
     0n
   );
   const totalBillsBig = relevant.reduce((sum, entry) => sum + BigInt(entry.creditDebtMinor), 0n);
-  const totalDebtBig = relevant.reduce((sum, entry) => sum + BigInt(entry.liabilitiesMinor), 0n);
 
   const heading: PageHeaderProps = {
     title: "Kredit",
@@ -141,15 +139,6 @@ export function CreditOverview({ snapshot }: { snapshot: Snapshot }) {
           <Installments key="cicilan" facilities={facilities} />,
           <Receivables key="piutang" assets={assets} currencies={relevant.map((entry) => entry.currency)} />,
         ]}
-      />
-
-      <ExcelStatusBar
-        rowCount={facilities.length}
-        totalIn={formatMinor(totalReceivablesBig.toString(), pCurr, pExp)}
-        totalOut={formatMinor(totalBillsBig.toString(), pCurr, pExp)}
-        customNetLabel="Total Seluruh Utang"
-        customNetValue={formatMinor(totalDebtBig.toString(), pCurr, pExp)}
-        isNetNegative={totalDebtBig > 0n}
       />
 
       {creatingCredit && (

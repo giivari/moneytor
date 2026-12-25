@@ -55,3 +55,14 @@ test("an unfinished import asks before it is lost, and only then", async () => {
   for (const text of ['addEventListener("beforeunload"', 'addEventListener("popstate"', 'addEventListener("click", onClick, true)']) assert.ok(read("src/components/shared/ui/use-leave-guard.ts").includes(text), text);
   assert.match(read("src/components/shared/layout/global-search.tsx"), /confirmLeave\(\)/);
 });
+
+test("the bottom bar is gone and money totals never come from the loaded rows", () => {
+  assert.equal(fs.existsSync(new URL("../src/components/shared/layout/excel-status-bar.tsx", import.meta.url)), false);
+  const view = read("src/components/transactions/transactions-view.tsx"), head = view.slice(view.indexOf("const listHead"), view.indexOf("const semuaPanel"));
+  assert.doesNotMatch(view, /filteredItems\s*\.(filter|reduce)/);
+  assert.match(head, /^const listHead = pageOnly \?/);
+  assert.match(head, /di halaman ini/); assert.match(head, /totals\.counts\[kindFilter\]/);
+  for (const field of ["inMinor", "outMinor", "feeMinor"]) assert.ok(head.includes(`overall.${field}`), field);
+  assert.match(read("src/components/assets/assets-manager.tsx"), /regularActive\.length\}<\/strong> rekening/);
+  assert.match(read("src/components/planning/planning-manager.tsx"), /activePlans\}<\/strong> rencana aktif/);
+});

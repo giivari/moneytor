@@ -12,7 +12,6 @@ import type { TransactionPreset } from "@/lib/domain/transaction-preset";
 import { formatMinor, minorToInput } from "@/lib/finance/format";
 import type { FinanceActivity } from "@/lib/finance/types";
 import { useActivityPage } from "../activity-page";
-import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { useFinanceFeedback } from "../shared/ui/finance-feedback";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
 import { PageHeader } from "../shared/layout/page-header";
@@ -22,7 +21,7 @@ import { TransactionEditor } from "../transaction-editor";
 import { forgetDetail, showSearch, useSearchLocation } from "../shared/list/use-search-location";
 import { useListSort } from "../shared/list/use-list-sort";
 import { ActivityInspector } from "./activity-inspector";
-import { ACTIVITY_LABELS, feeMinor, isFlowKind, totalMinor } from "./activity-meta";
+import { ACTIVITY_LABELS, feeMinor, totalMinor } from "./activity-meta";
 import { ActivityTable } from "./activity-table";
 
 export function TransactionsView(props: {
@@ -195,35 +194,12 @@ export function TransactionsView(props: {
     else if (shownDetail.current === detailParam) forgetDetail();
   }, [entry, detailParam]);
 
-  const totalInMinor = filteredItems
-    .filter((t) => t.kind === "income" && t.status === "posted")
-    .reduce((sum, t) => sum + BigInt(t.baseAmountMinor), 0n);
-
-  const totalOutMinor = filteredItems
-    .filter((t) => (t.kind === "expense" || isFlowKind(t.kind)) && t.status === "posted")
-    .reduce((sum, t) => {
-      if (t.kind === "expense") return sum + BigInt(totalMinor(t));
-      return sum + BigInt(feeMinor(t));
-    }, 0n);
-
-  const totalFeeMinor = filteredItems
-    .filter((t) => t.status === "posted")
-    .reduce((sum, t) => sum + BigInt(feeMinor(t)), 0n);
-
   const primary = filteredItems[0];
   const pCurr = primary?.currency ?? "IDR";
-  const pExp = primary?.exponent ?? 0;
 
-  // Unfiltered, the header and status bar speak for the whole ledger; with a filter the status bar describes the rows on screen.
-  const unfiltered = kindFilter === "all" && accountFilter === "ALL" && !showVoided && !search;
+  // Total uang hanya untuk seluruh catatan, dihitung server. Saat disaring, menjumlahkan baris yang dimuat akan tampak seperti total semuanya.
+  const pageOnly = accountFilter !== "ALL" || showVoided;
   const overall = totals.currencies.find((entry) => entry.currency === pCurr) ?? totals.currencies[0];
-  const useOverall = unfiltered && overall !== undefined;
-  const barCurrency = useOverall ? overall.currency : pCurr;
-  const barExponent = useOverall ? overall.exponent : pExp;
-  const barIn = useOverall ? BigInt(overall.inMinor) : totalInMinor;
-  const barOut = useOverall ? BigInt(overall.outMinor) : totalOutMinor;
-  const barFee = useOverall ? BigInt(overall.feeMinor) : totalFeeMinor;
-  const barNet = barIn - barOut;
   const others = totals.total - (totals.counts.expense ?? 0) - (totals.counts.income ?? 0) - (totals.counts.transfer ?? 0);
 
   const currentMonthExpense = useMemo(() => {
@@ -314,6 +290,21 @@ export function TransactionsView(props: {
     </div>
   );
 
+  const money = (value: string | bigint) => (overall ? formatMinor(value.toString(), overall.currency, overall.exponent) : "");
+  const net = overall ? BigInt(overall.inMinor) - BigInt(overall.outMinor) : 0n;
+  const listHead = pageOnly ? (
+    <p className="mutasi-list-head">{activityPage.loading ? "Memuat…" : <><strong>{filteredItems.length} baris</strong> di halaman ini</>}</p>
+  ) : search ? null : kindFilter !== "all" ? (
+    <p className="mutasi-list-head"><strong>{totals.counts[kindFilter] ?? 0}</strong> {ACTIVITY_LABELS[kindFilter].toLowerCase()}</p>
+  ) : overall ? (
+    <dl className="mutasi-list-head" aria-label="Total semua transaksi">
+      <div><dt>Masuk</dt><dd className="pnl-positive">+{money(overall.inMinor)}</dd></div>
+      <div><dt>Keluar</dt><dd className="pnl-negative">−{money(overall.outMinor)}</dd></div>
+      <div><dt>Selisih</dt><dd className={net < 0n ? "pnl-negative" : "pnl-positive"}>{net < 0n ? "−" : "+"}{money(net < 0n ? -net : net)}</dd></div>
+      <div><dt>Biaya admin</dt><dd>{money(overall.feeMinor)}</dd></div>
+    </dl>
+  ) : null;
+
   const semuaPanel = (
     <div className="mutasi-workspace" data-tour="transactions-table">
       {detailMissing && (
@@ -338,6 +329,7 @@ export function TransactionsView(props: {
           <button type="button" className="mutasi-btn" onClick={activityPage.retry}>Coba lagi</button>
         </div>
       )}
+      {listHead}
       <ActivityTable
         emptyText={activityPage.error ? "Daftar belum dimuat." : search ? "Tidak ada transaksi yang cocok." : undefined}
         items={filteredItems}
@@ -390,26 +382,6 @@ export function TransactionsView(props: {
     <div className="page transactions-page">
       <PageHeader title="Transaksi" summary={summaryNode} actions={moreActions} />
       {semuaPanel}
-
-      <ExcelStatusBar
-        rowCount={useOverall ? totals.total : filteredItems.length}
-        rowPrefix={useOverall ? "Total" : undefined}
-        ofTotal={search ? activityPage.total : useOverall || showVoided || accountFilter !== "ALL" ? undefined : kindFilter === "all" ? totals.total : totals.counts[kindFilter] ?? 0}
-        totalIn={formatMinor(barIn.toString(), barCurrency, barExponent)}
-        totalOut={formatMinor(barOut.toString(), barCurrency, barExponent)}
-        customNetLabel="Selisih Bersih"
-        customNetValue={`${barNet >= 0n ? "+" : "−"}${formatMinor(
-          (barNet < 0n ? -barNet : barNet).toString(),
-          barCurrency,
-          barExponent
-        )}`}
-        isNetNegative={barNet < 0n}
-        extraLabel={
-          barFee > 0n
-            ? `Total Biaya Admin: ${formatMinor(barFee.toString(), barCurrency, barExponent)}`
-            : undefined
-        }
-      />
 
       {editing && (
         <TransactionEditor

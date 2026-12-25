@@ -21,7 +21,6 @@ import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
 import { TransactionEditor } from "../transaction-editor";
 import { SettleReceivableDialog } from "../settle-receivable-dialog";
-import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 import { ExportMenuButton } from "../shared/ui/export-menu-button";
@@ -464,6 +463,10 @@ export function AssetsManager({
     summary: (
       <>
         <span>
+          <strong>{regularActive.length}</strong> rekening
+        </span>
+        <span aria-hidden="true">|</span>
+        <span>
           Total Tercatat:{" "}
           <strong>{formatMinor(totalBalanceBig.toString(), pCurr, pExp)}</strong>
         </span>
@@ -571,14 +574,6 @@ export function AssetsManager({
           {error}
         </p>
       )}
-
-      <ExcelStatusBar
-        rowCount={regularActive.length}
-        totalIn={formatMinor(totalEstInterestBig.toString(), pCurr, pExp)}
-        totalOut={formatMinor(totalAdminBig.toString(), pCurr, pExp)}
-        customNetLabel="Total Nilai Tercatat"
-        customNetValue={formatMinor(totalBalanceBig.toString(), pCurr, pExp)}
-      />
 
       {liveViewingAsset && (
         <AssetDetailDialog

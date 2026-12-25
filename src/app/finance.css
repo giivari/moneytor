@@ -371,6 +371,7 @@
 }
 
 .export-dropdown-item {
+  border: 0;
   text-align: start;
   cursor: pointer;
   display: grid;

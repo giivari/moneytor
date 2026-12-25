@@ -13,7 +13,6 @@ import "./shell-nav.css";
 import "./inspector.css";
 import "./page-header.css";
 import "./folder-panel.css";
-import "./status-bar.css";
 import "./ui.css";
 import "./visual.css";
 import "./auth.css";

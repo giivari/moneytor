@@ -463,7 +463,7 @@ Yang perlu dijaga: aksen Rencana dekat dengan hijau positif, Kredit dekat dengan
 
 ## 13. Penyesuaian tahap
 
-- **Tahap 2 dipecah:** 2a rail, bar atas, dock, dan nama; 2b dibagi dua: **2b-1 (selesai 25 Des 2026)** panel folder dan alamat tampilan; 2b-2 command bar, bilah bawah, dan lebar isi.
+- **Tahap 2 dipecah:** 2a rail, bar atas, dock, dan nama; 2b dibagi dua: **2b-1 (selesai 25 Des 2026)** panel folder dan alamat tampilan; **2b-2 (selesai 25 Des 2026)** command bar, kepala daftar pengganti bilah bawah, dan lebar isi; 2b-3 konsistensi antar halaman (menunggu rencana disetujui).
 - **Tahap 3 dipecah:** 3a form Catat; 3b daftar dan detail Transaksi. 3a memberi manfaat terbesar.
 - **T1–T7 di luar tahap redesign.** T1 dan T5 selesai sebelum rencana Tahap 1 dibuat.
 - **Tahap 1 mencakup gaya tombol nonaktif:** jelas berbeda dari tombol aktif di tema terang dan gelap, dengan tulisan yang tetap terbaca.

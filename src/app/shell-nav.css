@@ -389,7 +389,7 @@
   max-width: var(--content-max-width);
   margin: 0;
   overflow-x: clip; /* garis baris perintah dibuat selebar layar lalu dipotong di tepi ini */
-  padding: var(--desktop-content-top-space) var(--page-gutter) calc(var(--space-8) + var(--control-md));
+  padding: var(--desktop-content-top-space) var(--page-gutter) var(--space-8);
 }
 @media (min-width: 768px) {
   .main-content {

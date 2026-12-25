@@ -2,7 +2,6 @@
 
 import { Plus } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
-import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 import { ExportMenuButton } from "../shared/ui/export-menu-button";
 import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
@@ -20,7 +19,6 @@ export function InvestmentManager(workspace: Workspace) {
   const ws = useInvestmentWorkspace(workspace);
 
   const primaryTotal = snapshot.totals[0];
-  const pCurr = primaryTotal?.currency ?? "IDR";
 
   const heading: PageHeaderProps = {
     title: "Investasi",
@@ -205,34 +203,6 @@ export function InvestmentManager(workspace: Workspace) {
           {ws.error}
         </p>
       )}
-
-      <ExcelStatusBar
-        rowCount={snapshot.holdings.length}
-        totalIn={
-          primaryTotal
-            ? formatMinor(primaryTotal.marketMinor, primaryTotal.currency, primaryTotal.exponent)
-            : undefined
-        }
-        totalOut={
-          primaryTotal
-            ? formatMinor(primaryTotal.costBasisMinor, primaryTotal.currency, primaryTotal.exponent)
-            : undefined
-        }
-        customNetLabel="Unrealized P/L"
-        customNetValue={
-          primaryTotal?.unrealizedMinor
-            ? formatMinor(
-                primaryTotal.unrealizedMinor,
-                primaryTotal.currency,
-                primaryTotal.exponent
-              )
-            : undefined
-        }
-        isNetNegative={
-          primaryTotal?.unrealizedMinor ? BigInt(primaryTotal.unrealizedMinor) < 0n : false
-        }
-        extraLabel={`${pCurr} Mark-to-Market`}
-      />
 
       {ws.selectedTrade && (
         <InvestmentTradeDetails

@@ -9,7 +9,6 @@ import { PageHeader } from "../shared/layout/page-header";
 import { useInsightsReport } from "./use-insights-report";
 import { InsightsReportView } from "./insights-report";
 import { useInsightsMonth } from "./use-insights-month";
-import { ExcelStatusBar } from "../shared/layout/excel-status-bar";
 
 const QUICK_PERIODS = [
   { kind: "last_7_days", label: "1 Minggu" },
@@ -144,7 +143,28 @@ export function InsightsWorkspace({
 
   return (
     <>
-      <PageHeader title="Analitik" description="Pemasukan, belanja, dan konteks keuangan dari transaksi yang tercatat.">
+      <PageHeader
+        title="Analitik"
+        description="Pemasukan, belanja, dan konteks keuangan dari transaksi yang tercatat."
+        summary={
+          // Tab Ringkasan sudah menampilkan ketiganya sebagai kartu.
+          activeTab !== "ringkasan" && summaryItem ? (
+            <>
+              <span>
+                Pemasukan: <strong>{formatMinor(summaryItem.incomeMinor, summaryItem.currency, summaryItem.exponent)}</strong>
+              </span>
+              <span aria-hidden="true">|</span>
+              <span>
+                Belanja: <strong>{formatMinor(summaryItem.spendingMinor, summaryItem.currency, summaryItem.exponent)}</strong>
+              </span>
+              <span aria-hidden="true">|</span>
+              <span>
+                Net operasional: <strong>{formatMinor(summaryItem.netMinor, summaryItem.currency, summaryItem.exponent)}</strong>
+              </span>
+            </>
+          ) : undefined
+        }
+      >
         <div className="page-tabs" role="tablist" aria-label="Kategori analisis keuangan">
           <button
             type="button"
@@ -331,34 +351,6 @@ export function InsightsWorkspace({
         )}
       </div>
 
-      <ExcelStatusBar
-        rowCount={
-          state.report
-            ? (state.report.byCategory?.length ?? 0) + (state.report.byAccount?.length ?? 0)
-            : 0
-        }
-        totalIn={
-          summaryItem?.incomeMinor !== undefined
-            ? formatMinor(summaryItem.incomeMinor, summaryItem.currency, summaryItem.exponent ?? 0)
-            : undefined
-        }
-        totalOut={
-          summaryItem?.spendingMinor !== undefined
-            ? formatMinor(
-                summaryItem.spendingMinor,
-                summaryItem.currency,
-                summaryItem.exponent ?? 0
-              )
-            : undefined
-        }
-        customNetLabel="Net Operasional"
-        customNetValue={
-          summaryItem?.netMinor !== undefined
-            ? formatMinor(summaryItem.netMinor, summaryItem.currency, summaryItem.exponent ?? 0)
-            : undefined
-        }
-        isNetNegative={summaryItem?.netMinor ? BigInt(summaryItem.netMinor) < 0n : false}
-      />
       </div>
     </>
   );
