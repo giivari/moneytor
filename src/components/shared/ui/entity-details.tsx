@@ -66,7 +66,7 @@ export function ActivityDetail({ item }: { item: FinanceActivity }) {
           <Chip tone={activityKindTone[item.kind]}>{kind}</Chip>
         </div>
         <div className="inspector-hero-metric">
-          <span className="inspector-hero-caption">{isFlow ? "Nominal Dipindahkan" : "Total Mutasi Rekening"}</span>
+          <span className="inspector-hero-caption">{isFlow ? "Nominal Dipindahkan" : "Total Transaksi"}</span>
           <div className="inspector-hero-amount">
             <Amount value={`${sign}${money(total)}`} level="summary" tone={amountTone} />
           </div>
@@ -104,7 +104,7 @@ export function ActivityDetail({ item }: { item: FinanceActivity }) {
               value: <Amount value={money(charge.amountMinor)} />,
             })),
             {
-              label: isFlow ? "Dipindahkan" : "Total mutasi",
+              label: isFlow ? "Dipindahkan" : "Total transaksi",
               value: <Amount value={`${sign}${money(total)}`} tone={amountTone} />,
             },
             ...(item.refundedMinor && BigInt(item.refundedMinor) > 0n
@@ -137,7 +137,7 @@ export function ActivityDetail({ item }: { item: FinanceActivity }) {
           </div>
         )}
         <Link href="/transactions" className="text-link">
-          Buka di Mutasi <ArrowRight size={ICON_SM} aria-hidden="true" />
+          Buka di Transaksi <ArrowRight size={ICON_SM} aria-hidden="true" />
         </Link>
       </section>
     </div>
@@ -235,7 +235,7 @@ export function CreditDetail({ asset, link = true }: { asset: FinanceAsset; link
         )}
         {link && (
           <Link href="/credit" className="text-link">
-            Buka Kredit &amp; Talangan <ArrowRight size={ICON_SM} aria-hidden="true" />
+            Buka Kredit <ArrowRight size={ICON_SM} aria-hidden="true" />
           </Link>
         )}
       </section>

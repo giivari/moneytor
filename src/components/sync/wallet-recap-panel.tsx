@@ -191,7 +191,7 @@ export function WalletRecapPanel({
                     {item.recordedThisMonth && item.recordedOccurredAt ? (
                       <span>Tercatat {shortDate(item.recordedOccurredAt)}</span>
                     ) : (
-                      <span>{item.autoPostAdminFee ? "Jadwal otomatis aktif" : "Catat manual sesuai tanggal mutasi"}</span>
+                      <span>{item.autoPostAdminFee ? "Jadwal otomatis aktif" : "Catat manual sesuai tanggal transaksi"}</span>
                     )}
                   </div>
                 </div>

@@ -100,7 +100,7 @@ export function ActivityInspector({
         </div>
         <div className="inspector-hero-metric">
           <span className="inspector-hero-caption">
-            {isFlowKind(item.kind) ? "Total Arus Kas Dipindahkan" : "Total Mutasi Rekening"}
+            {isFlowKind(item.kind) ? "Total Arus Kas Dipindahkan" : "Total Transaksi"}
           </span>
           <div className="inspector-hero-amount">
             <Amount value={`${sign}${money(totalMinor(item))}`} level="summary" tone={amountTone} />

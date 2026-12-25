@@ -63,14 +63,50 @@ registerHooks({
 const { SyncWorkspace } = await import("../src/components/sync-workspace.tsx");
 const { HomeOverview } = await import("../src/components/home/home-overview.tsx");
 const { AppShell } = await import("../src/components/shared/layout/app-shell.tsx");
+const { DraftBadge } = await import("../src/components/shared/layout/draft-count.tsx");
 
 const render = (el) => readableMoneyMarkup(renderToStaticMarkup(el));
 
-test("AppShell separates Transaksi and Sinkron on desktop rail while keeping Transaksi submenu on mobile dock", () => {
+test("AppShell keeps Draft directly under Transaksi on the rail and inside the Transaksi menu on the dock", () => {
   const out = render(React.createElement(AppShell, null, React.createElement("div", null, "Konten")));
-  assert.match(out, /<nav class="app-rail"[^>]*>[\s\S]*href="\/transactions"[^>]*>[\s\S]*Transaksi/);
-  assert.match(out, /<nav class="app-rail"[^>]*>[\s\S]*href="\/transactions\/sync"[^>]*>[\s\S]*Sinkron/);
-  assert.match(out, /id="dock-transactions-menu"[\s\S]*Buku Mutasi[\s\S]*Sinkronisasi/);
+  const rail = /<nav class="app-rail"[\s\S]*?<\/nav>/.exec(out)[0];
+  assert.deepEqual([...rail.matchAll(/class="nav-label">([^<]+)</g)].map((m) => m[1]), ["Beranda", "Transaksi", "Draft", "Aset", "Kredit", "Investasi", "Rencana", "Analitik", "Setelan"]);
+  assert.match(rail, /href="\/transactions\/sync"[^>]*>[\s\S]*?Draft/);
+  assert.match(out, /id="dock-transactions-menu"[\s\S]*Semua transaksi[\s\S]*Draft email/);
+  assert.doesNotMatch(out, /Buku Mutasi|Sinkron|nav-count/);
+});
+
+test("the draft badge hides at zero, caps at 99+, and always tells screen readers the real count", () => {
+  const badge = (count) => render(React.createElement(DraftBadge, { count }));
+  assert.equal(badge(0), "");
+  for (const [count, shown] of [[4, "4"], [99, "99"], [100, "99+"], [120, "99+"]]) {
+    assert.match(badge(count), new RegExp(`<span aria-hidden="true">${shown.replace("+", "\\+")}</span><span class="sr-only">, ${count} draft menunggu</span>`));
+  }
+});
+
+test("the layout reads the draft count only for a signed-in owner and never blocks or breaks the page", () => {
+  const layout = fs.readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
+  assert.match(layout, /\(await currentOwnerSession\(\)\) \? \(await readPendingSyncSummary\(\)\)\.count : 0/);
+  assert.match(layout, /catch \{\s*return 0;/);
+  assert.doesNotMatch(layout, /await pendingDraftCount\(\)/);
+  const shell = fs.readFileSync(new URL("../src/components/shared/layout/app-shell.tsx", import.meta.url), "utf8");
+  assert.match(shell, /\["\/unlock", "\/recover", "\/enroll"\]\.includes\(pathname\)\) return <>\{children\}<\/>;[\s\S]*DraftCountProvider/);
+});
+
+test("the page title follows the open tab", () => {
+  const source = fs.readFileSync(new URL("../src/components/sync/sync-workspace.tsx", import.meta.url), "utf8");
+  for (const [tab, title] of [["drafts", "Draft email"], ["wallet", "Cocokkan saldo"], ["settings", "Sumber email"]])
+    assert.match(source, new RegExp(`${tab}: \\{ title: "${title}"`));
+  assert.match(source, /heading=\{\(tab\) => <PageHeading/);
+});
+
+test("old place names are gone from the interface", () => {
+  const files = fs.readdirSync(new URL("../src/", import.meta.url), { recursive: true }).map(String).map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => /^(?:components|app)\/.*\.tsx?$/.test(f) && !f.startsWith("app/api/"));
+  assert.ok(files.length > 100);
+  for (const file of files)
+    assert.doesNotMatch(fs.readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"),
+      /Buku Mutasi|Semua Mutasi|Mutasi terakhir|Otomatisasi (?:&|&amp;) Jadwal|Rekap Dompet (?:&|&amp;) Admin|Skrip Gmail<|Rekening (?:&|&amp;) Aset|Kredit (?:&|&amp;) Talangan|Portofolio Investasi"|title="Perencanaan"|(?:ke|>) ?Settings\b/, file);
 });
 
 test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet recap tab, and Gmail setup tab", () => {
@@ -191,10 +227,10 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet 
   ];
 
   const out = render(React.createElement(SyncWorkspace, { workspace, assets, categories }));
-  assert.match(out, /<h1>Sinkronisasi<\/h1>/);
-  assert.match(out, /Draft Email \(1\)/);
-  assert.match(out, /Rekap Dompet &amp; Admin/);
-  assert.match(out, /Sumber &amp; Skrip Gmail/);
+  assert.match(out, /<h1>Draft email<\/h1>/);
+  assert.match(out, /Draft email \(1\)/);
+  assert.match(out, /Cocokkan saldo/);
+  assert.match(out, /Sumber email/);
   assert.match(out, /Bank \/ E-Wallet Lain/);
   assert.match(out, /fetchDynamicGmailQuery/);
   assert.match(out, /Shopee · Produk Contoh/);
@@ -350,7 +386,7 @@ test("HomeOverview displays pendingSync alert card linking to /transactions/sync
     },
   };
   const out = render(React.createElement(HomeOverview, { snapshot, date: "Senin, 7 Desember 2026" }));
-  assert.match(out, /Sinkronisasi email \(2\)/);
+  assert.match(out, /Draft email \(2\)/);
   assert.match(out, /Toko Roti Contoh/);
   assert.match(out, /Rp80\.000/);
   assert.match(out, /href="\/transactions\/sync"/);

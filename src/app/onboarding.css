@@ -174,16 +174,6 @@ html[data-privacy="hidden"] .financial-amount {
   line-height: 1.45;
 }
 
-.onboarding-reset-confirm {
-  margin: 9px 0 0;
-  padding: 7px 10px;
-  border-radius: var(--radius-md);
-  background: var(--positive-light);
-  color: var(--positive);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-}
-
 .onboarding-callout-footer {
   margin-top: 15px;
   padding-top: 12px;
@@ -281,28 +271,6 @@ html[data-privacy="hidden"] .financial-amount {
 
 .onboarding-next-btn:hover {
   background: var(--primary-hover);
-}
-
-.onboarding-callout-subfooter {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.onboarding-reset-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 4px;
-  border: 0;
-  background: transparent;
-  color: var(--subtle);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.onboarding-reset-btn:hover {
-  color: var(--primary);
-  text-decoration: underline;
 }
 
 @media (max-width: 767px) {

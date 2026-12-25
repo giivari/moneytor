@@ -171,3 +171,12 @@ test("no webfont is loaded and the browser chrome matches the neutral shell", ()
   for (const [, p] of palettes()) assert.ok(layout.includes(p["shell-bg"]));
   assert.ok(read("src/app/manifest.ts").includes(palettes()[0][1]["shell-bg"]));
 });
+
+test("rail labels are never cut: one width on every size, at least 12px, no ellipsis", () => {
+  const nav = read("src/app/shell-nav.css"), tokens = read("src/app/tokens.css");
+  assert.match(tokens, /--rail-width: 76px;/); assert.match(tokens, /--text-xs: 12px;/);
+  assert.doesNotMatch(tokens + nav, /rail-width-collapsed/);
+  const item = /\n\.rail-item \{([^}]*)\}/.exec(nav)[1];
+  assert.match(item, /font-size: var\(--text-xs\)/); assert.doesNotMatch(item, /overflow|ellipsis/);
+  assert.match(nav, /\.rail-item \.nav-label \{ white-space: nowrap; \}/);
+});

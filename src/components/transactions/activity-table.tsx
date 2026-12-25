@@ -47,14 +47,14 @@ export function ActivityTable({
               <th className="mutasi-col-category mutasi-col-secondary">Kategori</th>
               <th className="mutasi-col-note">Catatan / Keterangan</th>
               <th className="mutasi-col-fee mutasi-col-secondary mutasi-text-right">Biaya Admin</th>
-              <th className="mutasi-col-total mutasi-text-right">Total Mutasi</th>
+              <th className="mutasi-col-total mutasi-text-right">Total</th>
             </tr>
           </thead>
           <tbody>
             {!items.length ? (
               <tr>
                 <td colSpan={7} className="mutasi-empty-state">
-                  {loading ? "Memuat data mutasi…" : "Tidak ada transaksi pada filter ini."}
+                  {loading ? "Memuat transaksi…" : "Tidak ada transaksi pada filter ini."}
                 </td>
               </tr>
             ) : (
@@ -169,7 +169,7 @@ export function ActivityTable({
       <div className="mutasi-list-mobile" role="list" aria-label="Daftar transaksi">
         {!items.length ? (
           <div className="mutasi-empty-state">
-            {loading ? "Memuat data mutasi…" : "Tidak ada transaksi pada filter ini."}
+            {loading ? "Memuat transaksi…" : "Tidak ada transaksi pada filter ini."}
           </div>
         ) : (
           items.map((item) => {

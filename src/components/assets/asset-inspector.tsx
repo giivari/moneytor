@@ -44,7 +44,7 @@ export function openAssetInspectorEntry(
       {
         id: `asset:${asset.id}`,
         title: asset.displayName,
-        subtitle: subtitle || "Rekening & Aset",
+        subtitle: subtitle || "Aset",
         body: (
           <div className="inspector-cards">
             {/* Kartu 1: Ringkasan Hero Rekening */}
@@ -168,7 +168,7 @@ export function openAssetInspectorEntry(
                     setViewingAsset(asset);
                   }}
                 >
-                  Riwayat &amp; Mutasi Akun
+                  Riwayat Transaksi Akun
                 </button>
                 <button
                   type="button"

@@ -133,7 +133,7 @@ export function TransactionsView(props: {
     a.download = `moneytor_buku_mutasi_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    triggerToast("Berkas CSV Buku Mutasi berhasil diunduh.");
+    triggerToast("Berkas CSV transaksi berhasil diunduh.");
   }
 
   function openRefund(item: FinanceActivity) {
@@ -216,7 +216,7 @@ export function TransactionsView(props: {
   }, [monthly, pCurr]);
 
   const commandRibbon = (
-    <div className="mutasi-ribbon" data-tour="transactions-ribbon" role="region" aria-label="Filter dan kontrol mutasi">
+    <div className="mutasi-ribbon" data-tour="transactions-ribbon" role="region" aria-label="Filter dan urutan transaksi">
       <div className="mutasi-ribbon-group mutasi-ribbon-filters">
         <span className="mutasi-ribbon-label">
           <Funnel size={14} aria-hidden="true" />
@@ -295,7 +295,7 @@ export function TransactionsView(props: {
           type="button"
           onClick={downloadCsv}
           className="mutasi-btn"
-          title="Unduh data mutasi format CSV"
+          title="Unduh transaksi dalam format CSV"
         >
           <DownloadSimple size={14} weight="bold" aria-hidden="true" />
           <span>Ekspor .CSV</span>
@@ -339,7 +339,7 @@ export function TransactionsView(props: {
 
   const heading = (
     <PageHeading
-      title="Buku Mutasi"
+      title="Transaksi"
       summary={summaryNode}
       actions={
         toastMsg ? (
@@ -373,12 +373,12 @@ export function TransactionsView(props: {
   return (
     <div className="page transactions-page">
       <PageTabs
-        label="Lembar Kerja Buku Mutasi"
+        label="Bagian Transaksi"
         heading={heading}
         tabs={[
-          { id: "semua", label: "Semua Mutasi", panel: semuaPanel },
-          { id: "otomatisasi", label: "Otomatisasi & Jadwal", panel: otomatisasiPanel },
-          { id: "impor", label: "Impor Mutasi (CSV)", panel: imporPanel },
+          { id: "semua", label: "Semua", panel: semuaPanel },
+          { id: "otomatisasi", label: "Otomatisasi", panel: otomatisasiPanel },
+          { id: "impor", label: "Impor", panel: imporPanel },
         ]}
       />
 

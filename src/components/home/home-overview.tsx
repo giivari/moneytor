@@ -21,7 +21,7 @@ type Snapshot = Awaited<ReturnType<typeof financeSnapshot>>;
 type CurrencyEntry = Snapshot["currencies"][number];
 
 function RecentActivity({ recent }: { recent: FinanceActivity[] }) {
-  return <Card className="home-recent" title="Mutasi terakhir" action={<Link href="/transactions" className="text-link">Lihat semua <ArrowRight size={ICON_SM} aria-hidden="true" /></Link>}>
+  return <Card className="home-recent" title="Transaksi terakhir" action={<Link href="/transactions" className="text-link">Lihat semua <ArrowRight size={ICON_SM} aria-hidden="true" /></Link>}>
     {!recent.length ? <p className="ui-muted ui-card-body">Belum ada transaksi tercatat.</p> : <>
       <div className="home-recent-head" aria-hidden="true"><span>Tanggal</span><span>Jenis</span><span>Keterangan</span><span>Total</span></div>
       <ul className="home-recent-list">{recent.slice(0, 6).map((item) => {
@@ -87,13 +87,13 @@ function Investments({ investment }: { investment: Snapshot["investment"] }) {
 function PendingSyncAlert({ pendingSync }: { pendingSync?: Snapshot["pendingSync"] }) {
   if (!pendingSync || pendingSync.count <= 0) return null;
   return (
-    <section className="surface home-automation-alert" aria-label="Antrean sinkronisasi email">
+    <section className="surface home-automation-alert" aria-label="Draft email">
       <div className="home-automation-header">
         <div className="home-automation-header-left">
           <span className="home-automation-sparkle" aria-hidden="true">
             <ArrowsClockwise size={18} weight="bold" />
           </span>
-          <h3>Sinkronisasi email ({pendingSync.count})</h3>
+          <h3>Draft email ({pendingSync.count})</h3>
         </div>
         <div className="home-automation-header-right">
           <span className="ui-chip" data-tone="info">{pendingSync.count} Draft</span>
@@ -207,7 +207,7 @@ export function HomeOverview({ snapshot, date, analytics = null }: { snapshot: S
           total={{ label: "Dana siap pakai", value: money(planningReady ? entry.availableMinor : entry.spendableMinor), tone: toneOf(BigInt(planningReady ? entry.availableMinor : entry.spendableMinor)) }} />
       </div>;
     })}
-    <p className="ui-muted home-reading">Saldo dihitung dari saldo awal dan seluruh mutasi yang tercatat. Pembelian cicilan sudah dibukukan penuh, jadi kewajiban kredit memuat cicilan yang belum jatuh tempo. Grafik memakai periode enam bulan terpisah dari posisi saat ini.</p>
+    <p className="ui-muted home-reading">Saldo dihitung dari saldo awal dan seluruh transaksi yang tercatat. Pembelian cicilan sudah dibukukan penuh, jadi kewajiban kredit memuat cicilan yang belum jatuh tempo. Grafik memakai periode enam bulan terpisah dari posisi saat ini.</p>
   </div>;
 
   return <div className="page home-page">

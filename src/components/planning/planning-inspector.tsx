@@ -40,7 +40,7 @@ export function openPlanInspectorEntry(
     emit(
       {
         id: `plan:${item.kind}:${item.id}`,
-        title: "Rincian Perencanaan",
+        title: "Rincian Rencana",
         subtitle: `${kindMeta.name} · ${item.labelName}`,
         body: (
           <div className="inspector-cards">

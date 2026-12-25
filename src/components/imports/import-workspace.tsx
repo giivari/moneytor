@@ -297,10 +297,10 @@ export function ImportWorkspace({ assets, categories, initialBatches, embedded =
       {!embedded && (
         <header className="page-header">
           <PageHeading
-            title="Buku Mutasi"
+            title="Transaksi"
             summary={
               <>
-                <span>Impor Mutasi (CSV / Excel)</span>
+                <span>Impor CSV / Excel</span>
                 <span aria-hidden="true">|</span>
                 <span>
                   Riwayat batch: <strong>{batches.length}</strong>

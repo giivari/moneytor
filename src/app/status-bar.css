@@ -58,11 +58,6 @@
 .status-bar-icon {
   flex: none;
 }
-@media (max-width: 1279px) {
-  .excel-status-bar {
-    inset-inline-start: var(--rail-width-collapsed);
-  }
-}
 @media (min-width: 1280px) {
   .app-shell[data-inspector="open"] .excel-status-bar {
     inset-inline-end: var(--inspector-width);

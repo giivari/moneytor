@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
-  ArrowCounterClockwise,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -13,7 +12,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { computeCalloutPosition, computeSpotlightRect, type SpotlightRect } from "./geometry";
-import { findVisibleTarget, readSeenTours, writeSeenTours } from "./storage";
+import { findVisibleTarget } from "./target";
 import { resolveFeatureTour } from "./tours";
 
 const DEFAULT_CARD_SIZE = { width: 420, height: 320 };
@@ -27,27 +26,10 @@ export function FeatureOnboarding() {
   const [stepIndex, setStepIndex] = useState(0);
   const [spotlight, setSpotlight] = useState<SpotlightRect | null>(null);
   const [cardSize, setCardSize] = useState(DEFAULT_CARD_SIZE);
-  const [resetNotice, setResetNotice] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
 
-  // Auto-open on first visit to each feature route
-  useEffect(() => {
-    if (!tour) {
-      setOpen(false);
-      return;
-    }
-    setResetNotice(false);
-    const seen = readSeenTours();
-    if (!seen[tour.key]) {
-      const timer = window.setTimeout(() => {
-        setStepIndex(0);
-        setOpen(true);
-      }, 260);
-      return () => window.clearTimeout(timer);
-    } else {
-      setOpen(false);
-    }
-  }, [tour]);
+  // Tur hanya dibuka lewat tombol "?"; berpindah halaman menutupnya.
+  useEffect(() => setOpen(false), [tour]);
 
   const currentStep = tour?.steps[stepIndex] ?? tour?.steps[0] ?? null;
 
@@ -70,7 +52,7 @@ export function FeatureOnboarding() {
     const observer = new ResizeObserver(measureCard);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [open, stepIndex, resetNotice]);
+  }, [open, stepIndex]);
 
   const measureTarget = useCallback(
     (el: HTMLElement | null) => {
@@ -140,21 +122,14 @@ export function FeatureOnboarding() {
     };
   }, [open, stepIndex, currentStep, measureTarget]);
 
-  const markCompleteAndClose = useCallback(() => {
-    if (tour) {
-      const seen = readSeenTours();
-      seen[tour.key] = true;
-      writeSeenTours(seen);
-    }
-    setOpen(false);
-  }, [tour]);
+  const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     if (!open || !tour) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        markCompleteAndClose();
+        close();
       } else if (event.key === "ArrowRight") {
         if (stepIndex < tour.steps.length - 1) {
           event.preventDefault();
@@ -169,7 +144,7 @@ export function FeatureOnboarding() {
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, tour, stepIndex, markCompleteAndClose]);
+  }, [open, tour, stepIndex, close]);
 
   if (!tour) return null;
 
@@ -197,15 +172,8 @@ export function FeatureOnboarding() {
   })();
 
   function replayCurrentTour() {
-    setResetNotice(false);
     setStepIndex(0);
     setOpen(true);
-  }
-
-  function resetAllTours() {
-    writeSeenTours({});
-    setResetNotice(true);
-    setStepIndex(0);
   }
 
   return (
@@ -224,7 +192,7 @@ export function FeatureOnboarding() {
         <div className="onboarding-layer" role="presentation">
           <div
             className="onboarding-backdrop"
-            onClick={markCompleteAndClose}
+            onClick={close}
             aria-hidden="true"
             style={
               spotlight
@@ -277,7 +245,7 @@ export function FeatureOnboarding() {
               <button
                 type="button"
                 className="onboarding-close-btn"
-                onClick={markCompleteAndClose}
+                onClick={close}
                 aria-label="Tutup panduan"
                 title="Tutup panduan (Esc)"
               >
@@ -300,11 +268,6 @@ export function FeatureOnboarding() {
               {currentStep.tip && (
                 <p className="onboarding-callout-tip">{currentStep.tip}</p>
               )}
-              {resetNotice && (
-                <p className="onboarding-reset-confirm" role="status">
-                  Seluruh panduan pertama kali berhasil diaktifkan ulang untuk semua halaman.
-                </p>
-              )}
             </div>
 
             <footer className="onboarding-callout-footer">
@@ -326,7 +289,7 @@ export function FeatureOnboarding() {
                 <button
                   type="button"
                   className="onboarding-skip-btn"
-                  onClick={markCompleteAndClose}
+                  onClick={close}
                 >
                   Lewati
                 </button>
@@ -352,22 +315,12 @@ export function FeatureOnboarding() {
                     <button
                       type="button"
                       className="onboarding-next-btn onboarding-done-btn"
-                      onClick={markCompleteAndClose}
+                      onClick={close}
                     >
                       <Check size={15} weight="bold" /> Mengerti
                     </button>
                   )}
                 </div>
-              </div>
-
-              <div className="onboarding-callout-subfooter">
-                <button
-                  type="button"
-                  className="onboarding-reset-btn"
-                  onClick={resetAllTours}
-                >
-                  <ArrowCounterClockwise size={13} /> Tampilkan ulang panduan di semua fitur
-                </button>
               </div>
             </footer>
           </section>

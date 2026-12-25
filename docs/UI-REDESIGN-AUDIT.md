@@ -63,7 +63,7 @@ Kolom terakhir menghitung tinggi elemen. Sebagian mungkin punya area sentuh lebi
 | G10 | Eyebrow kapital dan istilah asing | "CATAT PERGERAKAN", "JEMBATAN REKONSILIASI", "Unrealized Profit / Loss", "Traceability", "ledger" | Hapus eyebrow; ganti istilah | Tiap tahap |
 | G11 | Isi melebar tanpa batas | Lebar isi 2.448 px di layar 2560; nominal terpisah jauh dari keterangannya | Batas lebar per jenis tampilan | 2 |
 | G12 | Tiga bahasa warna biru | `layout.tsx` `#0f6cbd`, `manifest.ts` ungu `#5044dc`, dokumen menyebut netral | Netral di semua tempat | 1 |
-| G13 | Label rail terpotong ("Transa…", "Invest…", "Renca…") | Dilaporkan pemilik di web live pada lebar sekitar 1150 px. Di 768–1279 px rail selebar 64 px hanya menyisakan 45 px untuk teks; "Transaksi" butuh 49 px, "Investasi" 47 px, "Rencana" 46 px | Semua label terbaca utuh di setiap lebar yang menampilkan rail | 2a |
+| G13 | **Selesai di 2a.** Label rail terpotong ("Transa…", "Invest…", "Renca…") | Dilaporkan pemilik di web live pada lebar sekitar 1150 px. Di 768–1279 px rail selebar 64 px hanya menyisakan 45 px untuk teks; "Transaksi" butuh 49 px, "Investasi" 47 px, "Rencana" 46 px | Semua label terbaca utuh di setiap lebar yang menampilkan rail | 2a |
 
 ## 4. Masalah per halaman
 
@@ -392,6 +392,7 @@ Temuan ini **tidak akan diubah diam-diam** saat redesign.
 | T8 | Pencarian di bar atas hanya memeriksa 50 transaksi terbaru | Dengan lebih dari 500 transaksi, transaksi lama dilaporkan "tidak ditemukan" padahal ada | `global-search.tsx`, `api/finance/activities` | Butuh pencarian di server, sebagai tugas terpisah. Sementara itu tampilkan batasnya di hasil pencarian |
 | T9 | **Selesai 25 Des 2026.** Ekspor Transaksi (PDF, XLSX, CSV) dan cadangan JSON berhenti di 500 transaksi terbaru, termasuk yang dibatalkan | **Data tidak lengkap tanpa pemberitahuan**; total di ekspor ikut kurang, dan jumlah di Setelan → Data berhenti di 500 | `listActivities(true)` memakai batas bawaan 500: `exports/service.ts` (dua tempat), `settings/data/page.tsx` | Baca semua baris dengan batas `null` yang sudah didukung, ditambah tes dengan lebih dari 500 transaksi. Selesaikan sebelum T4, karena T4 bergantung pada ekspor server |
 | T10 | Snapshot JSON belum memuat semua tabel | Tidak bisa dipakai sebagai satu-satunya cadangan: aturan otomatisasi, sumber email, dan jadwal cicilan hilang bila database dipulihkan darinya | `exports/service.ts` (`exportFullSnapshotJson`) | Belum dikerjakan; daftar tabelnya di bawah. Sampai selesai, UI dan dokumen tidak menyebutnya "cadangan penuh" |
+| T11 | Saat nominal disembunyikan, React melaporkan ketidakcocokan (*hydration*) di Rencana, Beranda, dan Transaksi | Halaman digambar ulang di browser setelah dimuat. Sudah ada sebelum Tahap 2a. Kemungkinan nominal sempat terlihat sekejap; ini belum dibuktikan | `privacy-toggle.tsx` mengubah teks sebelum React selesai memasang halaman | Perlu rencana sendiri, misalnya menutup nominal dengan CSS sejak sebelum halaman digambar |
 
 ### T10: tabel yang belum ikut di snapshot JSON
 Dibandingkan dengan semua tabel pada migrasi 001–030.
@@ -452,6 +453,7 @@ Yang perlu dijaga: aksen Rencana dekat dengan hijau positif, Kredit dekat dengan
 - **Uji wajib:** zoom 200% dan navigasi keyboard penuh mulai Tahap 2; ratusan transaksi di Tahap 3b.
 - **Tambahan 2a (dari web live):** label rail terbaca utuh, diuji juga di 1150 px (G13).
 - **Tambahan 3b (dari web live):** badge "Transfer / Top-Up" di tabel Transaksi terpotong di sekitar 1150 px, karena kolom Jenis hanya 112 px di bawah 1280 px. Data live berisi lebih dari 500 transaksi, jadi Transaksi diuji dengan sedikitnya 600 transaksi sintetis di database lokal: waktu muat, halaman, urutan, filter, dan pencarian.
+- **Tambahan 5 dan 3b (dari 2a):** rail 76 px mengurangi lebar isi 12 px di bawah 1280 px. Akibatnya nama akun panjang di Aset (1024 px) dan catatan "Gaji bulanan" di Transaksi (768 px) terpotong sedikit lebih awal. Dibereskan saat kedua tabel dirancang ulang.
 - Gerakan yang rumit (KPI bergulir, tema menyebar) dikerjakan di Tahap 12, setelah tata letak stabil.
 
 ## 14. Keputusan pemilik

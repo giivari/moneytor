@@ -540,7 +540,7 @@ export function AssetDetailDialog({
                 <thead>
                   <tr>
                     <th scope="col">Transaksi</th>
-                    <th scope="col">Mutasi</th>
+                    <th scope="col">Perubahan</th>
                   </tr>
                 </thead>
                 <tbody>

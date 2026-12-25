@@ -47,7 +47,7 @@ export function CreditOverview({ snapshot }: { snapshot: Snapshot }) {
 
   const heading = (
     <PageHeading
-      title="Kredit & Talangan"
+      title="Kredit"
       summary={
         <>
           <span>
@@ -135,7 +135,7 @@ export function CreditOverview({ snapshot }: { snapshot: Snapshot }) {
   return (
     <div className="page credit-page">
       <PageTabs
-        label="Tampilan Kredit & Talangan"
+        label="Bagian Kredit"
         heading={heading}
         shared={compactSummaryStrip}
         tabs={[

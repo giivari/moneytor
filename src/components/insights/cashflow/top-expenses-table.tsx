@@ -98,12 +98,12 @@ export function TopExpensesTable({ expenseItems, mobile, money }: TopExpensesTab
         {uncategorizedCount > 0 ? (
           <>
             Ada {uncategorizedCount} pengeluaran tanpa kategori ·{" "}
-            <AppLink href="/transactions?kind=expense">Ubah detail di Mutasi →</AppLink>
+            <AppLink href="/transactions?kind=expense">Ubah detail di Transaksi →</AppLink>
           </>
         ) : (
           <>
             Semua transaksi memiliki kategori ·{" "}
-            <AppLink href="/transactions?kind=expense">Lihat seluruh mutasi di Mutasi →</AppLink>
+            <AppLink href="/transactions?kind=expense">Lihat semuanya di Transaksi →</AppLink>
           </>
         )}
       </p>

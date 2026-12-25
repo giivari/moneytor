@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { AppShell } from "@/components/shared/layout/app-shell";
 import { FinanceFeedbackProvider } from "@/components/shared/ui/finance-feedback";
+import { currentOwnerSession } from "@/lib/auth/session";
+import { readPendingSyncSummary } from "@/lib/sync/service";
 import "./tokens.css";
 import "./globals.css";
 import "./shell-nav.css";
@@ -47,6 +50,18 @@ export const metadata: Metadata = {
     title: "moneytor",
   },
 };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head><body suppressHydrationWarning><a className="skip-link" href="#main-content">Lewati ke konten</a><FinanceFeedbackProvider><AppShell>{children}</AppShell></FinanceFeedbackProvider></body></html>;
+
+/** Jumlah draft untuk navigasi. Tanpa sesi pemilik tidak ada yang dibaca; bila gagal, angkanya hanya tidak tampil. */
+async function pendingDraftCount(): Promise<number> {
+  try {
+    return (await currentOwnerSession()) ? (await readPendingSyncSummary()).count : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  await cookies(); // di luar try di atas, supaya Next tetap tahu halaman ini bergantung pada sesi
+  const draftCount = pendingDraftCount();
+  return <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head><body suppressHydrationWarning><a className="skip-link" href="#main-content">Lewati ke konten</a><FinanceFeedbackProvider><AppShell draftCount={draftCount}>{children}</AppShell></FinanceFeedbackProvider></body></html>;
 }

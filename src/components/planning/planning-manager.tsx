@@ -239,7 +239,7 @@ export function PlanningManager({
 
   const heading = (
     <PageHeading
-      title="Perencanaan"
+      title="Rencana"
       summary={
         <>
           <span>
@@ -431,7 +431,7 @@ export function PlanningManager({
   return (
     <div className="page planning-page">
       <PageTabs
-        label="Lembar Kerja Perencanaan"
+        label="Bagian Rencana"
         heading={heading}
         shared={sharedSummaryStrip}
         tabs={tabs}

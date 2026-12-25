@@ -14,7 +14,7 @@ const EXPORT_DATASETS: {
 }[] = [
   {
     kind: "transactions",
-    title: "Mutasi & Riwayat Transaksi",
+    title: "Riwayat Transaksi",
     tag: "e-Statement · Buku Besar",
     description:
       "Seluruh aktivitas pemasukan, pengeluaran, transfer antar rekening, rincian biaya tambahan, kategori, dan status koreksi/pembatalan.",
@@ -35,7 +35,7 @@ const EXPORT_DATASETS: {
   },
   {
     kind: "planning",
-    title: "Perencanaan & Kewajiban",
+    title: "Rencana & Kewajiban",
     tag: "Budget · Target · Cadangan",
     description:
       "Daftar batas anggaran pengeluaran bulanan, target tabungan, dana cadangan darurat yang disisihkan, dan jadwal kewajiban jatuh tempo.",
@@ -52,14 +52,14 @@ export function DataToolsWorkspace({
     <div className="page import-page data-tools-page" aria-busy={pending}>
       <div>
         <Link className="settings-back" href="/settings">
-          <ArrowLeft size={17} /> Settings
+          <ArrowLeft size={17} /> Kembali ke Setelan
         </Link>
         <div className="page-heading finance-heading">
           <div>
             <span className="eyebrow">E-STATEMENT &amp; LAPORAN</span>
             <h1>Ekspor Data Keuangan</h1>
             <p>
-              Unduh laporan mutasi rekening dan posisi keuangan Anda dalam format <strong>PDF (e-Statement)</strong>,{" "}
+              Unduh laporan transaksi dan posisi keuangan Anda dalam format <strong>PDF (e-Statement)</strong>,{" "}
               <strong>Excel (.xlsx)</strong>, <strong>CSV (.csv)</strong>, atau snapshot <strong>JSON</strong>.
             </p>
           </div>
@@ -69,7 +69,7 @@ export function DataToolsWorkspace({
       {error && <p className="finance-error" role="alert">{error}</p>}
 
       <section className="surface import-section">
-        <SectionHeading title="Laporan & Mutasi per Modul" eyebrow="PILIH FORMAT UNDUHAN (PDF / XLSX / CSV)" />
+        <SectionHeading title="Laporan per Modul" eyebrow="PILIH FORMAT UNDUHAN (PDF / XLSX / CSV)" />
         <div className="summary-strip">
           <div>
             <span>Aset tercatat</span>

@@ -19,8 +19,7 @@ export default async function SettingsPage() {
   const session = await requireOwnerSession();
   const security = await securityOverview(session);
   return <div className="page settings-page settings-overview-page">
-    <header className="page-heading settings-heading"><div><span className="eyebrow">PENGATURAN PRIBADI</span>
-      <h1>Settings</h1><p>Pilihan keuangan & keamanan.</p></div></header>
+    <header className="page-heading settings-heading"><div><h1>Setelan</h1><p>Pilihan keuangan & keamanan.</p></div></header>
     <div className="settings-overview-grid">
       <section className="settings-nav-section" aria-labelledby="settings-finance-title"><h2 id="settings-finance-title">Keuangan</h2>
         <div className="settings-nav-group">{catalogSections.map((item, index) => {

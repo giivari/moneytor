@@ -18,6 +18,8 @@ export function GlobalSearch() {
   useEffect(() => () => { if (focusTimer.current) clearTimeout(focusTimer.current); }, []);
   const [assets, setAssets] = useState<FinanceAsset[]>([]);
   const [activities, setActivities] = useState<FinanceActivity[]>([]);
+  /** API mengirim satu halaman transaksi; true berarti masih ada yang lebih lama dan belum ikut dicari (T8). */
+  const [olderSkipped, setOlderSkipped] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -44,7 +46,7 @@ export function GlobalSearch() {
   }, []);
 
   async function ensureLoaded() {
-    // Muat ulang bila data lebih tua dari 30 detik, sehingga hasil pencarian mengikuti mutasi terbaru.
+    // Muat ulang bila data lebih tua dari 30 detik, sehingga hasil pencarian mengikuti transaksi terbaru.
     if (Date.now() - loadedAt.current < 30_000) return;
     loadedAt.current = Date.now();
     try {
@@ -59,6 +61,7 @@ export function GlobalSearch() {
       if (actRes.ok) {
         const actData = await actRes.json();
         setActivities(actData.items ?? []);
+        setOlderSkipped(Boolean(actData.next));
       }
     } catch {
       loadedAt.current = 0; // izinkan percobaan ulang saat dibuka lagi
@@ -135,7 +138,7 @@ export function GlobalSearch() {
         type="button"
         className="icon-button mobile-search-btn"
         onClick={openMobileSearch}
-        aria-label="Cari transaksi, rekening, atau talangan"
+        aria-label="Cari transaksi atau akun"
         title="Cari"
       >
         <MagnifyingGlass size={ICON_MD} weight="bold" />
@@ -156,8 +159,8 @@ export function GlobalSearch() {
               setQuery(e.target.value);
               setOpen(true);
             }}
-            placeholder="Cari transaksi, rekening, atau talangan..."
-            aria-label="Cari di seluruh fitur moneytor"
+            placeholder="Cari transaksi, akun…"
+            aria-label="Cari transaksi atau akun"
           />
           {(query || mobileOpen) && (
             <button
@@ -176,17 +179,17 @@ export function GlobalSearch() {
           <div className="header-search-dropdown" role="region" aria-label="Hasil pencarian">
             <div className="header-search-head">
               <span>Hasil pencarian &ldquo;{query}&rdquo;</span>
-              <span>Pilih untuk membuka</span>
-            </div>
+              </div>
+            {olderSkipped && <p className="header-search-scope">Mencari di {activities.length} transaksi terbaru. Transaksi yang lebih lama belum ikut dicari.</p>}
 
             {!hasResults ? (
-              <p className="header-search-empty">Tidak ditemukan rekening, talangan, atau transaksi yang cocok.</p>
+              <p className="header-search-empty">Tidak ada akun atau transaksi yang cocok.</p>
             ) : (
               <div className="header-search-groups">
                 {matchedRegularAssets.length > 0 && (
-                  <div className="header-search-group" role="group" aria-label="Rekening dan aset">
+                  <div className="header-search-group" role="group" aria-label="Akun">
                     <div className="header-search-group-title" aria-hidden="true">
-                      REKENING &amp; ASET ({matchedRegularAssets.length})
+                      Akun ({matchedRegularAssets.length})
                     </div>
                     {matchedRegularAssets.map((acc) => (
                       <button
@@ -211,9 +214,9 @@ export function GlobalSearch() {
                 )}
 
                 {matchedCreditAndReceivables.length > 0 && (
-                  <div className="header-search-group" role="group" aria-label="Kredit dan talangan">
+                  <div className="header-search-group" role="group" aria-label="Kredit dan piutang">
                     <div className="header-search-group-title" aria-hidden="true">
-                      KREDIT &amp; TALANGAN ({matchedCreditAndReceivables.length})
+                      Kredit &amp; piutang ({matchedCreditAndReceivables.length})
                     </div>
                     {matchedCreditAndReceivables.map((cr) => (
                       <button
@@ -226,7 +229,7 @@ export function GlobalSearch() {
                           {isReceivableAsset(cr) ? <Users size={ICON_SM} /> : <CreditCard size={ICON_SM} />}
                           <span>
                             <strong>{cr.displayName}</strong>
-                            <small>{isReceivableAsset(cr) ? "Piutang & Talangan" : cr.providerName || cr.assetTypeName}</small>
+                            <small>{isReceivableAsset(cr) ? "Piutang" : cr.providerName || cr.assetTypeName}</small>
                           </span>
                         </span>
                         <strong className="financial-value">
@@ -238,9 +241,9 @@ export function GlobalSearch() {
                 )}
 
                 {matchedActivities.length > 0 && (
-                  <div className="header-search-group" role="group" aria-label="Buku mutasi">
+                  <div className="header-search-group" role="group" aria-label="Transaksi">
                     <div className="header-search-group-title" aria-hidden="true">
-                      BUKU MUTASI ({matchedActivities.length})
+                      Transaksi ({matchedActivities.length})
                     </div>
                     {matchedActivities.map((act) => (
                       <button

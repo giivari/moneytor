@@ -73,7 +73,7 @@ export function ExportMenuButton({
             </span>
             <span className="export-dropdown-copy">
               <strong>e-Statement (.pdf)</strong>
-              <small>Mutasi &amp; laporan siap cetak</small>
+              <small>Laporan siap cetak</small>
             </span>
           </a>
           <a

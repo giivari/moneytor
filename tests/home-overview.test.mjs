@@ -82,7 +82,7 @@ test('ordinary Home lifecycle reads once, without preferences or additional reco
 
 test('KPIs, warnings and every Beranda module show exact snapshot values and links', () => {
  const output=html(fixture());
- for (const label of ['Kekayaan bersih','Dana siap pakai','Tagihan kredit terdekat','Piutang belum kembali','Arus kas 6 bulan','Mutasi terakhir','Jatuh tempo terdekat','Akun &amp; aset','Investasi','Rincian kalkulasi']) assert.ok(output.includes(label),label);
+ for (const label of ['Kekayaan bersih','Dana siap pakai','Tagihan kredit terdekat','Piutang belum kembali','Arus kas 6 bulan','Transaksi terakhir','Jatuh tempo terdekat','Akun &amp; aset','Investasi','Rincian kalkulasi']) assert.ok(output.includes(label),label);
  for (const value of ['23778769','-1732500','500000']) assert.ok(output.includes(money(value)),value);
  assert.match(output,/1 posisi tanpa harga belum termasuk/);
  assert.match(output,/Kewajiban belum tercakup cadangan/);

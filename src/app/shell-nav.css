@@ -1,6 +1,6 @@
 /*
  * Application shell: header across the top, module rail on the left, page in the middle and the
- * inspector as a third column (>= 1280px). 768-1279: compact rail, inspector overlays as a drawer.
+ * inspector as a third column (>= 1280px). 768-1279: same rail, inspector overlays as a drawer.
  * <= 767: no rail, bottom dock, inspector as a bottom sheet.
  */
 .app-shell {
@@ -22,11 +22,12 @@
   position: sticky;
   top: 0;
   z-index: var(--z-header);
-  display: flex;
+  /* Two equal sides keep the search in the middle of the window; on narrow screens the search gives way first. */
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 480px) minmax(max-content, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-4);
-  padding-inline: var(--space-2) var(--space-4);
+  padding-inline: var(--space-4);
   border-bottom: 1px solid var(--line);
   background: var(--shell-bg);
 }
@@ -41,8 +42,10 @@
 .brand {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   gap: 10px;
   min-height: var(--control-lg);
+  margin-inline-start: calc(-1 * var(--space-2));
   padding-inline: var(--space-2);
   font-family: var(--font-sans);
   font-size: var(--text-lg);
@@ -73,9 +76,7 @@
 
 .header-search-wrap {
   position: relative;
-  flex: 1;
   min-width: 0;
-  max-width: 480px;
 }
 
 .header-search-bar-wrap {
@@ -154,6 +155,14 @@
   border-bottom: 1px solid var(--line);
 }
 
+.header-search-scope {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
 .header-search-empty {
   padding: var(--space-4) var(--space-3);
   font-size: var(--text-xs);
@@ -179,9 +188,7 @@
   padding: var(--space-1) var(--space-3);
   font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.05em;
   color: var(--muted);
-  text-transform: uppercase;
 }
 
 .header-search-item {
@@ -233,6 +240,7 @@
 .header-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-2);
   flex-shrink: 0;
 }
@@ -303,8 +311,7 @@
   width: 100%;
   min-width: 0;
   min-height: 52px;
-  padding: var(--space-1);
-  overflow: hidden;
+  padding: var(--space-1) 0;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   color: var(--ink-soft);
@@ -314,12 +321,7 @@
   text-align: center;
   transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease, border-color var(--duration-fast) ease;
 }
-.rail-item span {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.rail-item .nav-label { white-space: nowrap; }
 .rail-item:hover { background: var(--surface-hover); color: var(--ink); }
 .rail-item[aria-current="page"],
 .rail-item[data-active="true"] {
@@ -340,6 +342,24 @@
 }
 .rail-item[aria-current="page"] svg,
 .rail-item[data-active="true"] svg { color: var(--accent); }
+
+/* Draft count: sits on the icon's corner so labels never move when it appears; inside menus it closes the row. */
+.nav-count {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: calc(50% + 5px);
+  min-width: 18px;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+  text-align: center;
+}
+.nav-sub-item .nav-count { position: static; margin-inline-start: auto; }
 
 /* Submenu popover for mobile dock Transaksi (Buku Mutasi / Sinkronisasi) */
 .dock-more { position: relative; display: grid; min-width: 0; }
@@ -400,17 +420,7 @@
   }
 }
 
-/* Compact rail (icon over label) and overlay inspector */
 @media (max-width: 1279px) {
-  .app-shell { grid-template-columns: var(--rail-width-collapsed) minmax(0, 1fr); }
-  .app-rail { padding-inline: var(--space-1); }
-  .rail-item {
-    min-height: 52px;
-    padding: var(--space-1);
-    font-size: var(--text-xs);
-    line-height: var(--leading-tight);
-    text-align: center;
-  }
   .rail-item[aria-current="page"]::before { inset-block: var(--space-3); }
 }
 
@@ -424,28 +434,37 @@
   }
   .app-rail { display: none; }
   .app-header {
+    display: flex;
+    justify-content: space-between;
     height: var(--space-12);
-    gap: var(--space-1);
-    padding-inline: 0 var(--space-3);
+    gap: 0;
+    padding-inline: 0 var(--space-2);
   }
   .brand {
+    margin-inline-start: 0;
     padding-inline: var(--space-3);
     min-width: 0;
   }
-  .header-actions {
-    gap: var(--space-1);
-  }
-  .header-actions .icon-button,
-  .header-actions .onboarding-help-trigger {
+  .header-actions { gap: 0; }
+  /* 30px to look at, 44px to touch. */
+  .app-header .icon-button,
+  .app-header .onboarding-help-trigger {
+    position: relative;
     width: var(--control-md);
     height: var(--control-md);
+    margin: 7px;
+  }
+  .app-header .icon-button::after,
+  .app-header .onboarding-help-trigger::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
   }
   .header-actions .button-primary { display: none; }
   .main-content { padding: var(--space-4) var(--space-4) var(--dock-clearance); }
 
   .header-search-wrap {
     flex: none;
-    max-width: none;
     position: static;
     margin-left: auto;
   }
@@ -512,6 +531,7 @@
   }
   .dock-item,
   .dock-add {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;

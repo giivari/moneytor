@@ -1,30 +1,3 @@
-import type { SpotlightRect } from "./geometry";
-
-export type { SpotlightRect };
-
-const STORAGE_KEY = "moneytor:feature-onboarding:v1";
-
-export function readSeenTours(): Record<string, boolean> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? (parsed as Record<string, boolean>) : {};
-  } catch {
-    return {};
-  }
-}
-
-export function writeSeenTours(map: Record<string, boolean>) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-  } catch {
-    // Ignore storage quota or private mode restrictions
-  }
-}
-
 export function findVisibleTarget(selectorList?: string): HTMLElement | null {
   if (typeof document === "undefined" || !selectorList) return null;
   const selectors = selectorList

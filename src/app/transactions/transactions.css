@@ -309,7 +309,8 @@
   }
 }
 
-.mutasi-text-right {
+.mutasi-text-right,
+.mutasi-table th.mutasi-text-right {
   text-align: right;
 }
 

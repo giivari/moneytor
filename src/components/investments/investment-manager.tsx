@@ -24,7 +24,7 @@ export function InvestmentManager(workspace: Workspace) {
 
   const heading = (
     <PageHeading
-      title="Portofolio Investasi"
+      title="Investasi"
       summary={
         primaryTotal ? (
           <>
@@ -201,7 +201,7 @@ export function InvestmentManager(workspace: Workspace) {
   return (
     <div className="page investment-page">
       <PageTabs
-        label="Tampilan Portofolio Investasi"
+        label="Bagian Investasi"
         heading={heading}
         shared={summaryStrip}
         tabs={[

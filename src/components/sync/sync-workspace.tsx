@@ -11,6 +11,13 @@ import { WalletRecapPanel } from "./wallet-recap-panel";
 
 type SyncSubView = "drafts" | "wallet" | "settings";
 
+/** Judul halaman mengikuti tab, supaya tempat ini punya nama yang sama dengan isinya. */
+const HEADINGS: Record<SyncSubView, { title: string; description: string }> = {
+  drafts: { title: "Draft email", description: "Periksa transaksi dari email Livin' Mandiri, wondr BNI, dan Shopee sebelum dicatat." },
+  wallet: { title: "Cocokkan saldo", description: "Samakan uang tunai yang sebenarnya dengan catatan, dan catat biaya admin bank." },
+  settings: { title: "Sumber email", description: "Atur email yang dibaca dan skrip Gmail yang mengirimnya." },
+};
+
 export function SyncWorkspace({
   workspace: initialWorkspace,
   assets,
@@ -25,10 +32,10 @@ export function SyncWorkspace({
   const [workspace, setWorkspace] = useState<SyncWorkspaceData>(initialWorkspace);
   const [subView, setSubView] = useState<SyncSubView>("drafts");
 
-  const draftsLabel = workspace.pendingCount > 0 ? `Draft Email (${workspace.pendingCount})` : "Draft Email";
+  const draftsLabel = workspace.pendingCount > 0 ? `Draft email (${workspace.pendingCount})` : "Draft email";
   const migrationWarning = !workspace.ready ? (
     <p className="sync-banner" role="alert">
-      Skema sinkronisasi belum dimigrasi (<code>027_sync_inbox.sql</code>). Fitur Rekap Dompet tetap bisa dipakai, sedangkan antrean email aktif setelah migrasi dijalankan.
+      Skema sinkronisasi belum dimigrasi (<code>027_sync_inbox.sql</code>). Cocokkan saldo tetap bisa dipakai, sedangkan antrean email aktif setelah migrasi dijalankan.
     </p>
   ) : null;
 
@@ -57,7 +64,7 @@ export function SyncWorkspace({
       <div className="sync-workspace">
         {migrationWarning}
         <div>
-          <div className="sync-subtabs" role="tablist" aria-label="Bagian Sinkronisasi">
+          <div className="sync-subtabs" role="tablist" aria-label="Bagian Draft email">
             <button
               type="button"
               role="tab"
@@ -74,7 +81,7 @@ export function SyncWorkspace({
               className="sync-subtab"
               onClick={() => setSubView("wallet")}
             >
-              Rekap Dompet &amp; Admin
+              Cocokkan saldo
             </button>
             <button
               type="button"
@@ -83,7 +90,7 @@ export function SyncWorkspace({
               className="sync-subtab"
               onClick={() => setSubView("settings")}
             >
-              Sumber &amp; Skrip Gmail
+              Sumber email
             </button>
           </div>
         </div>
@@ -95,18 +102,13 @@ export function SyncWorkspace({
   return (
     <div className="page sync-page">
       <PageTabs
-        label="Ruang kerja Sinkronisasi"
-        heading={
-          <PageHeading
-            title="Sinkronisasi"
-            description="Konfirmasi draft transaksi dari Gmail (Livin' Mandiri, wondr BNI, Shopee) dan rekap sisa dompet tunai."
-          />
-        }
+        label="Draft email, saldo, dan sumber"
+        heading={(tab) => <PageHeading {...(HEADINGS[tab as SyncSubView] ?? HEADINGS.drafts)} />}
         shared={migrationWarning}
         tabs={[
           { id: "drafts", label: draftsLabel, panel: draftsPanel },
-          { id: "wallet", label: "Rekap Dompet & Admin", panel: walletPanel },
-          { id: "settings", label: "Sumber & Skrip Gmail", panel: settingsPanel },
+          { id: "wallet", label: "Cocokkan saldo", panel: walletPanel },
+          { id: "settings", label: "Sumber email", panel: settingsPanel },
         ]}
       />
     </div>

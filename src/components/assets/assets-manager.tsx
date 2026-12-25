@@ -461,7 +461,7 @@ export function AssetsManager({
 
   const heading = (
     <PageHeading
-      title="Rekening & Aset"
+      title="Aset"
       summary={
         <>
           <span>
@@ -494,7 +494,7 @@ export function AssetsManager({
   return (
     <div className="page finance-assets-page">
       <PageTabs
-        label="Lembar Kerja Rekening & Aset"
+        label="Bagian Aset"
         heading={heading}
         tabs={[
           {

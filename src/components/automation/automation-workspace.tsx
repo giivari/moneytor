@@ -134,10 +134,10 @@ export function AutomationWorkspace({ schedules, income, general, embedded = fal
     {!embedded && (
       <header className="page-header">
         <PageHeading
-          title="Buku Mutasi"
+          title="Transaksi"
           summary={
             <>
-              <span>Otomatisasi &amp; Jadwal</span>
+              <span>Otomatisasi</span>
               <span aria-hidden="true">|</span>
               <span>
                 Aturan aktif: <strong>{rules.filter((item) => item.status === "active").length}</strong>

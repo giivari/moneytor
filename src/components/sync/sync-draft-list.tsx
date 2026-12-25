@@ -98,7 +98,7 @@ export function SyncDraftList({
         cache: "no-store",
       });
       await reloadWorkspace();
-      notify("Draft berhasil dikonfirmasi dan dicatat ke Buku Mutasi.");
+      notify("Draft berhasil dikonfirmasi dan dicatat ke Transaksi.");
       refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Gagal mengonfirmasi draft.");
@@ -248,7 +248,7 @@ export function SyncDraftList({
       {!visiblePending.length ? (
         <Card title="Antrean draft bersih" meta="Tidak ada transaksi email yang menunggu konfirmasi">
           <p className="ui-card-body ui-muted">
-            Semua transaksi dari Gmail sudah dikonfirmasi atau belum ada email baru masuk. Anda bisa menyalin skrip Gmail di tab Sumber &amp; Skrip Gmail atau memakai tombol Tempel email manual.
+            Semua transaksi dari Gmail sudah dikonfirmasi atau belum ada email baru masuk. Anda bisa menyalin skrip Gmail di tab Sumber email atau memakai tombol Tempel email manual.
           </p>
         </Card>
       ) : (
@@ -451,7 +451,7 @@ export function SyncDraftList({
       )}
 
       {resolvedDrafts.length > 0 && (
-        <Card title="Riwayat sinkronisasi terakhir" meta={`${resolvedDrafts.length} entri terbaru`}>
+        <Card title="Draft yang sudah diproses" meta={`${resolvedDrafts.length} entri terbaru`}>
           <ul className="sync-history-list">
             {resolvedDrafts.map((row) => (
               <li className="sync-history-row" key={row.id}>

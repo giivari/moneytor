@@ -2,6 +2,7 @@
 
 import { useLinkStatus } from "next/link";
 import { AppLink as Link } from "./app-link";
+import { DraftCount, DraftCountProvider } from "./draft-count";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { ArrowsClockwise, CalendarCheck, ChartBar, CreditCard, DotsThree, GearSix, House, Rows, TrendUp, Wallet, type IconProps } from "@phosphor-icons/react";
@@ -33,7 +34,7 @@ function NavigationIcon({ area, active }: { area: ModuleArea; active: boolean })
 function NavItem({ item, current, className, onSelect, role }: { item: NavModule; current: ModuleArea | null; className: string; onSelect?: () => void; role?: "menuitem" }) {
   const active = current === item.area;
   return <Link href={item.href} data-area={item.area} className={className} aria-current={active ? "page" : undefined} onClick={onSelect} role={role}>
-    <NavigationIcon area={item.area} active={active} /><span>{item.label}</span>
+    <NavigationIcon area={item.area} active={active} /><span className="nav-label">{item.label}</span>{item.area === "sync" && <DraftCount />}
   </Link>;
 }
 
@@ -142,6 +143,7 @@ function TransactionsNavMenu({
       >
         <NavigationIcon area={item.area} active={active || open} />
         <span>{item.label}</span>
+        <DraftCount />
       </button>
       <div
         id={menuId}
@@ -172,6 +174,7 @@ function TransactionsNavMenu({
                 <strong>{sub.label}</strong>
                 <small>{sub.description}</small>
               </span>
+              {sub.icon === "sync" && <DraftCount />}
             </Link>
           );
         })}
@@ -221,8 +224,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   </div>;
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, draftCount }: { children: React.ReactNode; draftCount?: Promise<number> }) {
   const pathname = usePathname();
   if (["/unlock", "/recover", "/enroll"].includes(pathname)) return <>{children}</>;
-  return <InspectorProvider><Shell>{children}</Shell></InspectorProvider>;
+  return <DraftCountProvider count={draftCount}><InspectorProvider><Shell>{children}</Shell></InspectorProvider></DraftCountProvider>;
 }

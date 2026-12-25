@@ -148,5 +148,12 @@ test("every onboarding step provides structured guidance points and valid select
   assert.match(read("src/components/settings/activity-log-workspace.tsx"), /data-tour="audit-timeline"/);
 
   const html = renderToStaticMarkup(React.createElement(FeatureOnboarding));
-  assert.match(html, /Panduan fitur Sinkronisasi Email &amp; Dompet/);
+  assert.match(html, /Panduan fitur Draft Email/);
+});
+
+test("tours open only from the ? button", () => {
+  const source = fs.readFileSync(new URL("../src/components/onboarding/feature-onboarding.tsx", import.meta.url), "utf8");
+  assert.equal((source.match(/setOpen\(true\)/g) ?? []).length, 1);
+  assert.match(source, /function replayCurrentTour\(\) \{\s*setStepIndex\(0\);\s*setOpen\(true\);/);
+  assert.doesNotMatch(source, /localStorage|Tampilkan ulang/);
 });

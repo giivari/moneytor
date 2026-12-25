@@ -56,7 +56,7 @@ export function InvestmentTradesTab({
             Tampilkan koreksi &amp; pembatalan
           </label>
         </div>
-        <ExportMenuButton dataset="investments" label="Ekspor Mutasi" />
+        <ExportMenuButton dataset="investments" label="Ekspor Riwayat" />
       </div>
 
       {!trades.length ? (
