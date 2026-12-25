@@ -31,4 +31,5 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **Pencarian (T8):** kotak di bar atas dan daftar Transaksi memakai `POST /api/finance/search`. Kata pencarian hanya boleh ada di isi permintaan dan di `/transactions#cari=...`; jangan memindahkannya ke `?`, karena URL masuk log server. Baca dan ubah lewat `shared/list/use-search-location.ts`.
 - **Rincian lewat alamat:** `/transactions?detail=<id>` membuka panel, dan menutup panel menghapus `?detail=`.
 - **"di halaman ini":** filter akun, urutan nominal, dan ekspor di Transaksi hanya berlaku pada baris yang dimuat sampai T3 dan T4 selesai. Jangan hapus keterangannya sebelum itu.
+- **Akun tidak dipilihkan:** formulir yang mencatat uang mulai dengan akun kosong bila akunnya belum pasti (draft T1, rekap dompet T13).
 - **Tur** hanya terbuka lewat tombol "?".

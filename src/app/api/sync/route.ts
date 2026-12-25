@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertRequestOrigin, boundedBody } from "@/lib/auth/http";
 import { currentOwnerSession } from "@/lib/auth/session";
+import { AdminFeeConfirmationRequired, recordBankAdminFee } from "@/lib/sync/admin-fee";
 import { publicMessage } from "@/lib/http/public-error";
 import {
   confirmSyncDraft,
@@ -9,7 +10,6 @@ import {
   ingestSyncEmail,
   linkConfirmedSyncDraft,
   readSyncWorkspace,
-  recordBankAdminFee,
   saveAssetSyncPreference,
   saveSyncSourceMapping,
   submitWalletRecap,
@@ -106,6 +106,7 @@ export async function POST(request: NextRequest) {
           occurredOn: String(body.occurredOn ?? ""),
           note: typeof body.note === "string" ? body.note : undefined,
           idempotencyKey: String(body.idempotencyKey ?? ""),
+          confirmation: typeof body.confirmation === "string" ? body.confirmation : undefined,
         });
         await recordAuditLog({
           domain: "sync",
@@ -234,6 +235,7 @@ export async function POST(request: NextRequest) {
         return json({ error: "Tindakan tidak tersedia." }, 404);
     }
   } catch (error) {
+    if (error instanceof AdminFeeConfirmationRequired) return json({ error: error.message, confirmation: error.confirmation }, 409);
     return json({ error: publicMessage(error, "Permintaan sinkronisasi gagal.") }, 400);
   }
 }

@@ -97,9 +97,23 @@ export type SyncBankAdminFeeItem = {
   exponent: number;
   adminFeeMinor: string;
   autoPostAdminFee: boolean;
+  schedule: SyncAdminFeeSchedule | null;
   recordedThisMonth: boolean;
   recordedActivityId: string | null;
   recordedOccurredAt: string | null;
+  /** Tanggal Jakarta (YYYY-MM-DD) pencatatan terakhir bulan ini. */
+  recordedOn: string | null;
+};
+
+/** Jadwal biaya admin yang aktif; `nextOn` null bila tanggal berikutnya belum dibuat. */
+export type SyncAdminFeeSchedule = { nextOn: string | null };
+
+/** Isi respons 409 saat pencatatan biaya admin butuh konfirmasi. `token` hanya sah untuk akun, bulan, nominal, dan keadaan ini. */
+export type SyncAdminFeeConfirmation = {
+  token: string;
+  month: string;
+  recorded: { count: number; on: string; amountMinor: string } | null;
+  schedule: SyncAdminFeeSchedule | null;
 };
 
 export type SyncWorkspaceData = {

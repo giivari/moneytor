@@ -32,6 +32,7 @@ export const databaseSuites = [
   { name: "reconcile", confirm: "MONEYTOR_RECONCILE_DB_TEST", database: RECONCILE, port: "55434" },
   { name: "search", confirm: "MONEYTOR_SEARCH_DB_TEST", database: SHARED, port: "55433" },
   { name: "split-bill", confirm: "MONEYTOR_CREDIT_DB_TEST", database: CREDIT, port: "55434" },
+  { name: "sync", confirm: "MONEYTOR_SYNC_DB_TEST", database: SHARED, port: "55433" },
   { name: "user-migrate", confirm: "MONEYTOR_CREDIT_DB_TEST", database: CREDIT, port: "55434" },
 ];
 

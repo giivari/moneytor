@@ -125,6 +125,8 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, wallet 
         recordedThisMonth: false,
         recordedActivityId: null,
         recordedOccurredAt: null,
+        recordedOn: null,
+        schedule: null,
       },
     ],
     drafts: [
@@ -272,6 +274,8 @@ test("SyncWorkspace displays Sub-kategori select alongside parent Kategori when 
         recordedThisMonth: false,
         recordedActivityId: null,
         recordedOccurredAt: null,
+        recordedOn: null,
+        schedule: null,
       },
     ],
     drafts: [
@@ -392,8 +396,33 @@ test("HomeOverview displays pendingSync alert card linking to /transactions/sync
   assert.match(out, /href="\/transactions\/sync"/);
 });
 
+const { WalletRecapPanel } = await import("../src/components/sync/wallet-recap-panel.tsx");
+const jakartaDay = (at) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+
+test("wallet recap starts without an account and cannot be filled in until one is chosen", () => {
+  const account = (id, displayName, assetTypeName) => ({ id, displayName, assetTypeName, currency: "IDR", exponent: 0, isActive: true, assetClass: "asset", note: null, balanceMinor: "5000" });
+  const out = render(React.createElement(WalletRecapPanel, { categories: [], assets: [account("a1", "Bank Contoh", "Rekening bank"), account("a2", "ShopeePay", "Dompet digital"), account("a3", "Uang saku", "Tunai")] }));
+  assert.match(out, /<option value="" disabled="" selected="">Pilih akun<\/option>/);
+  assert.doesNotMatch(out, /<option value="a[123]" selected/);
+  assert.deepEqual([...out.matchAll(/<option value="(a\d)"/g)].map((match) => match[1]), ["a3", "a1", "a2"]);
+  assert.match(out, /<input[^>]*disabled=""[^>]*placeholder="Pilih akun lebih dulu"/);
+  assert.match(out, /<button type="submit"[^>]*disabled=""/);
+});
+
+test("Catat Admin is disabled once this month is recorded, with a separate way to record again", () => {
+  const today = jakartaDay(new Date());
+  const show = (extra) => render(React.createElement(WalletRecapPanel, { assets: [], categories: [], bankAdminFees: [{ assetId: "a1", assetName: "Bank Contoh", currency: "IDR", exponent: 0, adminFeeMinor: "12500",
+    autoPostAdminFee: false, schedule: null, recordedThisMonth: false, recordedActivityId: null, recordedOccurredAt: null, recordedOn: null, ...extra }] }));
+  const main = (out) => out.match(/<button[^>]*button-primary[^>]*>/)[0];
+  const open = show({}); assert.doesNotMatch(main(open), /disabled/); assert.doesNotMatch(open, /Catat lagi/);
+  const recorded = show({ recordedThisMonth: true, recordedActivityId: "x", recordedOccurredAt: new Date().toISOString(), recordedOn: today });
+  assert.match(main(recorded), /disabled=""/); assert.match(recorded, /aria-label="Catat lagi biaya admin Bank Contoh"/);
+  assert.match(show({ schedule: { nextOn: "2027-01-05" } }), /Jadwal otomatis aktif, berikutnya 5 Januari 2027/);
+  const undated = show({ schedule: { nextOn: null } }); assert.match(undated, /Jadwal otomatis aktif/); assert.doesNotMatch(undated, /berikutnya/);
+});
+
 test("drafts without a matched account show an empty required choice and a disabled Catat for every kind", () => {
-  const account = (id, displayName, currency = "IDR") => ({ id, displayName, currency, exponent: 0, isActive: true, assetClass: "asset", note: null, balanceMinor: "0" });
+  const account = (id, displayName, currency = "IDR") => ({ id, displayName, currency, exponent: 0, isActive: true, assetClass: "asset", assetTypeName: "Rekening", note: null, balanceMinor: "0" });
   const assets = [account("a1", "BCA Pertama"), account("a2", "Mandiri Kedua"), account("a3", "Rekening Dolar", "USD")];
   const show = (kind, extra = {}) => {
     const draft = { id: "d1", externalKey: "k", provider: "bni_wondr", kind, status: "pending", occurredAt: "2026-12-06T02:34:31.000Z", amountMinor: "1000", feeMinor: "0",

@@ -742,10 +742,12 @@ Tanpa sesi passkey; otorisasi Bearer `SYNC_INGEST_SECRET` (timing-safe). Body JS
 Respons: `{ "ok": true, "results": [{ "status": "created" | "merged" | "duplicate" | "ignored", "draftId"?: "<uuid>", "reason"?: "..." }] }`.
 
 ### `GET /api/sync` (Sesi pemilik)
-Respons: `{ "ready": boolean, "pendingCount": number, "drafts": SyncDraftRecord[], "mappings": SyncSourceMapping[], "activeDomains"?: string[], "gmailQuery"?: string }`.
+Respons: `{ "ready": boolean, "pendingCount": number, "drafts": SyncDraftRecord[], "mappings": SyncSourceMapping[], "bankAdminFees"?: SyncBankAdminFeeItem[], "activeDomains"?: string[], "gmailQuery"?: string }`.
+
+`SyncBankAdminFeeItem` memuat `recordedOn` (tanggal Jakarta pencatatan terakhir bulan berjalan, atau `null`) dan `schedule` (`{ "nextOn": "YYYY-MM-DD" | null }` bila ada jadwal biaya admin aktif, selain itu `null`). `nextOn` hanya diisi dari kejadian jadwal yang sudah dibuat, tidak pernah diperkirakan.
 
 ### `POST /api/sync` (Sesi pemilik + Origin)
-Aksi: `confirm`, `dismiss`, `paste-email`, `mapping-save` (mendukung `provider: "custom"` & `senderDomain`), `mapping-delete`, `asset-sync-save` (pantauan Gmail langsung per rekening), `wallet-recap`.
+Aksi: `confirm`, `dismiss`, `paste-email`, `mapping-save` (mendukung `provider: "custom"` & `senderDomain`), `mapping-delete`, `asset-sync-save` (pantauan Gmail langsung per rekening), `wallet-recap`, `record-bank-admin`.
 Contoh `wallet-recap`:
 ```json
 {
@@ -759,6 +761,23 @@ Contoh `wallet-recap`:
 }
 ```
 Respons: `{ "balanced": boolean, "activityId"?: "<uuid>", "differenceMinor": "-85000" }`.
+
+Contoh `record-bank-admin`:
+```json
+{ "action": "record-bank-admin", "assetId": "<uuid>", "amountMinor": "12500", "occurredOn": "2026-12-20", "idempotencyKey": "<uuid>", "confirmation": "<token, opsional>" }
+```
+Berhasil: `{ "activityId": "<uuid>" }`. Tidak ada yang dicatat dan jawabannya `409` bila akun itu sudah punya biaya admin aktif pada bulan `occurredOn` (waktu Jakarta, dari jalur mana pun), atau punya jadwal biaya admin aktif:
+```json
+{
+  "error": "Biaya admin bulan itu sudah dicatat.",
+  "confirmation": {
+    "token": "<sha256>", "month": "2026-12",
+    "recorded": { "count": 1, "on": "2026-12-05", "amountMinor": "12500" },
+    "schedule": { "nextOn": "2027-01-05" }
+  }
+}
+```
+Untuk tetap mencatat, kirim ulang dengan `confirmation` berisi `token`. Token hanya sah untuk akun, bulan, nominal, dan keadaan yang ditampilkan, sehingga gugur setelah dipakai. Kategori biaya admin yang nonaktif -> `400`.
 
 ## `/api/audit/logs` (migrasi 028 &amp; backfill 029)
 
