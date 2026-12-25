@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
@@ -33,7 +34,10 @@ test("P5 planning and Home on a disposable PostgreSQL database", { skip: !enable
     const hooks = registerHooks({ resolve(specifier,context,next) {
       if (specifier === "@/lib/auth/session") return { url: "data:text/javascript,export async function requireOwnerSession(){if(!globalThis.__planningTestAuthorized)throw new Error('Unauthorized');return {credentialId:'synthetic-test'}}",shortCircuit:true };
       if (specifier.startsWith("@/")) return next(new URL(`../src/${specifier.slice(2)}.ts`,import.meta.url).href,context);
-      if (specifier.startsWith(".") && !/\.[a-z]+$/i.test(specifier)) return next(new URL(`${specifier}.ts`,context.parentURL).href,context);
+      if (specifier.startsWith(".") && !/\.[a-z]+$/i.test(specifier)) {
+        const file = new URL(`${specifier}.ts`,context.parentURL);
+        return next((existsSync(file) ? file : new URL(`${specifier}/index.ts`,context.parentURL)).href,context);
+      }
       return next(specifier,context);
     } });
     const planning = await import("../src/lib/planning/repository.ts");
@@ -59,7 +63,7 @@ test("P5 planning and Home on a disposable PostgreSQL database", { skip: !enable
     const common = (kind,title,currency="IDR") => ({ labelId:label(kind),title,currency });
     const now = new Intl.DateTimeFormat("en-US",{ timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit" }).formatToParts(new Date());
     const today = `${now.find((p)=>p.type==="year").value}-${now.find((p)=>p.type==="month").value}-${now.find((p)=>p.type==="day").value}`;
-    const monthStart = `${today.slice(0,7)}-01`, periodEnd = horizonDay(monthStart,30);
+    const monthStart = `${today.slice(0,7)}-01`, periodEnd = `${horizonDay(monthStart,32).slice(0,7)}-01`;
     const occurredAt = new Date(`${monthStart}T12:00:00+07:00`).toISOString();
     const category = (await admin.query("SELECT id FROM transaction_categories WHERE applies_to='expense' LIMIT 1")).rows[0].id;
     const incomeCategory = (await admin.query("SELECT id FROM transaction_categories WHERE applies_to='income' LIMIT 1")).rows[0].id;
@@ -91,6 +95,33 @@ test("P5 planning and Home on a disposable PostgreSQL database", { skip: !enable
       await mutate("archive",{kind:"budget",id:global,version:row.version});
       await mutate("restore",{kind:"budget",id:global,version:row.version+1});
       assert.equal((await get()).budgets.find((item)=>item.id===global).id,global);
+    });
+
+    await t.test("budget end is exclusive: consecutive months count every expense exactly once",async () => {
+      const { exportDatasetFile } = await import("../src/lib/exports/service.ts");
+      const scope = (await catalogs.insertCustomCategory("Disposable T5 category","expense")).id;
+      const month = async (title,periodStart,periodEnd) => mutate("save-budget",{ ...common("budget",title),limitMinor:"1000000",periodStart,periodEnd,categoryId:scope });
+      const december = await month("T5 Desember","2026-12-01","2027-01-01"), january = await month("T5 Januari","2027-01-01","2027-02-01");
+      const spent = async () => { const rows = (await get()).budgets; return [december,january].map((id)=>rows.find((row)=>row.id===id).spentMinor); };
+      const spend = (amountMinor,at) => postActivity({ kind:"expense",amountMinor,sourceAssetId:cash,categoryId:scope,charges:[],occurredAt:new Date(at).toISOString() },randomUUID());
+      const made = [];
+      for (const [amount,at,expected] of [
+        ["1","2026-12-01T00:00:00+07:00",["1","0"]],
+        ["10","2026-12-31T23:59:59.999+07:00",["11","0"]],
+        ["100","2027-01-01T00:00:00+07:00",["11","100"]],
+        ["1000","2027-01-31T23:59:59.999+07:00",["11","1100"]],
+        ["10000","2027-02-01T00:00:00+07:00",["11","1100"]],
+      ]) { made.push(await spend(amount,at)); assert.deepEqual(await spent(),expected,at); }
+      // Saving the converted form without a change keeps the stored dates.
+      const { budgetPeriodForm,budgetPeriodRequest } = await import("../src/lib/planning/period.ts");
+      const stored = (await get()).budgets.find((row)=>row.id===december);
+      await mutate("save-budget",{ ...common("budget","T5 Desember"),id:december,version:stored.version,limitMinor:"1000000",categoryId:scope,...budgetPeriodRequest(budgetPeriodForm(stored,today)) });
+      const saved = (await get()).budgets.find((row)=>row.id===december);
+      assert.deepEqual([saved.periodStart,saved.periodEnd],["2026-12-01","2027-01-01"]);
+      const csv = (await exportDatasetFile("planning","csv")).body;
+      assert.match(csv,/T5 Desember,IDR,1000000,11,2026-12-01,2026-12-31,/);
+      assert.match(csv,/T5 Januari,IDR,1000000,1100,2027-01-01,2027-01-31,/);
+      for (const id of made) await voidActivity(id,randomUUID());
     });
 
     await t.test("budget reference protects a custom category from hard deletion",async () => {

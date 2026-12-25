@@ -747,3 +747,18 @@ Query: `domain=transaction|asset|catalog|investment|planning|automation|sync|imp
 Respons: `{ "ready": boolean, "items": AuditLogEntry[], "next": { "at": string, "id": string } | null, "stats"?: { "total": number, "last24Hours": number, "byDomain": Record<string, number> } }`.
 Parameter salah -> `400 {"error":"Filter log aktivitas tidak valid"}`; tanpa sesi -> `401 {"error":"Sesi berakhir"}`.
 Tabel `activity_audit_logs` bersifat append-only (dilindungi trigger DB); metadata disanitasi otomatis tanpa menyimpan secret, token, atau isi email mentah.
+
+## Arti `periodEnd` anggaran: batas yang tidak termasuk (2026-12-25)
+Bentuk data tidak berubah. `periodEnd` (kolom `period_end`) adalah hari pertama yang **tidak** dihitung; belanja dihitung untuk
+`periodStart 00.00 WIB <= waktu < periodEnd 00.00 WIB`. Berlaku untuk `listPlanning().budgets[]`, `POST /api/planning` aksi `save-budget`, dan
+snapshot JSON. Anggaran 1–31 Desember:
+
+```json
+{ "action": "save-budget", "periodStart": "2026-12-01", "periodEnd": "2027-01-01" }
+```
+
+- **Yang dilihat pengguna adalah hari terakhir yang dihitung** (31 Des 2026): form "Hari terakhir", daftar, panel detail, dan ekspor CSV/Excel/PDF.
+  Konversinya hanya di `src/lib/planning/period.ts`.
+- **Jangan menambahkan `+ 1` pada `period_end`.** Commit `2e305db` (2026-11-04) menambahkannya supaya tanggal akhir yang diketik ikut dihitung.
+  Tujuan itu kini dipenuhi lewat isian "Hari terakhir"; menambahkannya lagi membuat belanja tanggal 1 terhitung di dua anggaran bulanan.
+- Anggaran lama yang `periodEnd`-nya diketik sebagai tanggal 30/31 kini berakhir sehari lebih awal dan perlu diperbaiki lewat "Ubah". Tidak ada migrasi data.

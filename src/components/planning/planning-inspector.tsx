@@ -3,6 +3,7 @@
 import { Archive, ArrowCounterClockwise, PencilSimple } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
 import type { PlanKind } from "@/lib/domain/planning";
+import { periodEndToLastDay } from "@/lib/planning/period";
 import type { PlanningItem } from "@/lib/planning/repository";
 import type { InspectorEntry } from "../shared/ui/inspector";
 import { InspectorFacts } from "../shared/ui/inspector-facts";
@@ -95,7 +96,7 @@ export function openPlanInspectorEntry(
                     ? [
                         {
                           label: "Periode anggaran",
-                          value: `${fmtDay(item.periodStart)} – ${fmtDay(item.periodEnd)}`,
+                          value: `${fmtDay(item.periodStart)} – ${fmtDay(periodEndToLastDay(item.periodEnd))}`,
                         },
                         {
                           label: "Cakupan kategori",

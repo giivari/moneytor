@@ -6,6 +6,7 @@ import { useFinanceDialog } from "../shared/ui/finance-form-hooks";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { LoadingIndicator } from "../shared/ui/loading-indicator";
 import { inputToMinor, minorToInput } from "@/lib/finance/format";
+import { budgetPeriodForm, budgetPeriodRequest } from "@/lib/planning/period";
 import { isDedicatedCategory } from "@/lib/domain/catalog";
 import type { PlanKind, ReservePurpose } from "@/lib/domain/planning";
 import type { PlanningData, PlanningItem } from "@/lib/planning/repository";
@@ -29,10 +30,7 @@ export function PlanningForm({ kind, initial, data, sources, positions, today, o
   const [number, setNumber] = useState(initial ? minorToInput(initial.kind === "budget" ? initial.limitMinor : initial.kind === "goal" ? initial.targetMinor : initial.amountMinor, initial.exponent) : "");
   const [note, setNote] = useState(initial?.note ?? "");
   const [categoryId, setCategoryId] = useState(initial?.kind === "budget" ? initial.categoryId ?? "" : "");
-  const monthStart = `${today.slice(0,7)}-01`;
-  const nextMonth = new Date(`${monthStart}T00:00:00Z`); nextMonth.setUTCMonth(nextMonth.getUTCMonth()+1);
-  const [periodStart, setPeriodStart] = useState(initial?.kind === "budget" ? initial.periodStart : monthStart);
-  const [periodEnd, setPeriodEnd] = useState(initial?.kind === "budget" ? initial.periodEnd : nextMonth.toISOString().slice(0,10));
+  const [period, setPeriod] = useState(() => budgetPeriodForm(initial?.kind === "budget" ? initial : undefined, today));
   const [targetOn, setTargetOn] = useState(initial?.kind === "goal" ? initial.targetOn ?? "" : "");
   const [dueOn, setDueOn] = useState(initial?.kind === "obligation" ? initial.dueOn : "");
   const [purpose, setPurpose] = useState<ReservePurpose>(initial?.kind === "reserve" ? initial.purpose : "general");
@@ -60,7 +58,7 @@ export function PlanningForm({ kind, initial, data, sources, positions, today, o
       const amountMinor = inputToMinor(number,exponent);
       const common = { action: `save-${kind}`,id: initial?.id,version: initial?.version,
         labelId,title: name,currency,note: note || undefined };
-      const specific = kind === "budget" ? { limitMinor: amountMinor,periodStart,periodEnd,categoryId: categoryId || undefined }
+      const specific = kind === "budget" ? { limitMinor: amountMinor,...budgetPeriodRequest(period),categoryId: categoryId || undefined }
         : kind === "goal" ? { targetMinor: amountMinor,targetOn: targetOn || undefined }
         : kind === "reserve" ? { amountMinor,purpose,sourceAssetId: sourceAssetId || undefined,
           goalId: purpose === "goal" ? goalId || undefined : undefined,obligationId: purpose === "obligation" ? obligationId || undefined : undefined }
@@ -91,8 +89,8 @@ export function PlanningForm({ kind, initial, data, sources, positions, today, o
           {data.currencies.map((row) => <option value={row.code} key={row.code}>{row.code}</option>)}</select></label></div>
       <label className="field"><span>{kind === "budget" ? "Batas pengeluaran" : kind === "goal" ? "Target tabungan" : kind === "reserve" ? "Jumlah yang disisihkan" : "Jumlah kewajiban"}</span>
         <input inputMode="decimal" value={number} onChange={(event) => setNumber(event.target.value)} required placeholder="0" /></label>
-      {kind === "budget" && <><div className="planning-form-grid"><label className="field"><span>Mulai (termasuk)</span><input type="date" required value={periodStart} onChange={(event) => setPeriodStart(event.target.value)} /></label>
-        <label className="field"><span>Akhir (tidak termasuk)</span><input type="date" required value={periodEnd} onChange={(event) => setPeriodEnd(event.target.value)} /></label></div>
+      {kind === "budget" && <><div className="planning-form-grid"><label className="field"><span>Hari mulai</span><input type="date" required value={period.periodStart} onChange={(event) => setPeriod({ ...period,periodStart: event.target.value })} /></label>
+        <label className="field"><span>Hari terakhir</span><input type="date" required min={period.periodStart || undefined} value={period.lastDay} onChange={(event) => setPeriod({ ...period,lastDay: event.target.value })} /></label></div>
         <InlineCatalogSelect
           label="Kategori (opsional)"
           catalog="transactionCategories"

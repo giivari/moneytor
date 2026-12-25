@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {
   budgetAlertState,
   goalProgress,
@@ -9,6 +10,7 @@ import {
   safeDailyAllowanceMinor,
   summarizeBudgets,
 } from "../src/lib/domain/planning.ts";
+import { budgetPeriodForm, budgetPeriodRequest, lastDayToPeriodEnd, periodEndToLastDay } from "../src/lib/planning/period.ts";
 
 const reserve = (amountMinor,extra={}) => ({ currency:"IDR",amountMinor,isActive:true,...extra });
 const obligation = (id,amountMinor,dueOn,status="open") => ({ id,currency:"IDR",amountMinor,dueOn,status });
@@ -68,4 +70,43 @@ test("budget summary, alert threshold, progress ratio, and safe daily allowance"
     ], "IDR"),
     { limitMinor: 800000n, spentMinor: 300000n, remainingMinor: 500000n },
   );
+});
+
+test("budget period: the form shows the last counted day and stores the exclusive end", () => {
+  assert.equal(lastDayToPeriodEnd("2026-12-31"), "2027-01-01");
+  for (const [periodEnd, lastDay] of [["2027-01-01", "2026-12-31"], ["2027-03-01", "2027-02-28"], ["2028-03-01", "2028-02-29"], ["2026-12-31", "2026-12-30"]]) {
+    assert.equal(periodEndToLastDay(periodEnd), lastDay);
+  }
+  for (const [day, lastDay] of [["2026-12-25", "2026-12-31"], ["2027-01-31", "2027-01-31"], ["2028-02-10", "2028-02-29"]]) {
+    assert.deepEqual(budgetPeriodForm(undefined, day), { periodStart: `${day.slice(0, 7)}-01`, lastDay });
+  }
+  assert.deepEqual(budgetPeriodRequest({ periodStart: "2026-12-05", lastDay: "2026-12-05" }), { periodStart: "2026-12-05", periodEnd: "2026-12-06" });
+  assert.throws(() => budgetPeriodRequest({ periodStart: "2026-12-05", lastDay: "2026-12-04" }), /tidak boleh sebelum hari mulai/);
+  assert.throws(() => budgetPeriodRequest({ periodStart: "2026-12-05", lastDay: "" }), /Isi hari mulai/);
+});
+
+test("editing an existing budget and saving it unchanged never moves its dates", () => {
+  for (const stored of [
+    { periodStart: "2026-12-01", periodEnd: "2027-01-01" },
+    { periodStart: "2026-12-01", periodEnd: "2026-12-31" },
+    { periodStart: "2026-12-01", periodEnd: "2026-12-30" },
+    { periodStart: "2028-02-29", periodEnd: "2028-03-01" },
+  ]) {
+    let current = stored;
+    for (let save = 0; save < 3; save++) current = budgetPeriodRequest(budgetPeriodForm(current, "2026-12-25"));
+    assert.deepEqual(current, stored);
+  }
+});
+
+test("every reader of the budget end uses the same exclusive meaning", () => {
+  const read = (file) => fs.readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+  assert.equal(safeDailyAllowanceMinor({ limitMinor: "90000", spentMinor: "0", today: "2026-12-31", periodEnd: "2027-01-01" }), 90000n);
+  assert.equal(safeDailyAllowanceMinor({ limitMinor: "90000", spentMinor: "0", today: "2026-12-29", periodEnd: "2027-01-01" }), 30000n);
+  // Commit 2e305db widened the bound so the typed end day counted; "Hari terakhir" now does that, so widening again would count a day twice.
+  assert.doesNotMatch(read("lib/planning/repository.ts"), /period_end\s*\+/);
+  for (const file of ["components/planning/planning-row.tsx", "components/planning/planning-inspector.tsx"]) {
+    assert.match(read(file), /fmtDay\(periodEndToLastDay\(item\.periodEnd\)\)/, file);
+    assert.doesNotMatch(read(file), /fmtDay\(item\.periodEnd\)/, file);
+  }
+  assert.equal(read("lib/exports/service.ts").match(/periodEndToLastDay\(b\.periodEnd\)/g).length, 2);
 });

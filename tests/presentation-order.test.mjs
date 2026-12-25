@@ -11,13 +11,20 @@ registerHooks({load(url,context,next){if(url.endsWith('.tsx'))return {format:'mo
 const {FinancialDataTable,FinancialTable}=await import('../src/components/shared/list/financial-data-table.tsx');
 const today='2026-10-09';
 const common={currency:'IDR',isActive:true,createdAt:'2026-10-08T00:00:00Z'};
-const budget=(id,extra={})=>({...common,id,kind:'budget',limitMinor:'100',spentMinor:'0',periodStart:'2026-10-01',periodEnd:'2026-10-31',...extra});
+const budget=(id,extra={})=>({...common,id,kind:'budget',limitMinor:'100',spentMinor:'0',periodStart:'2026-10-01',periodEnd:'2026-11-01',...extra});
 const goal=(id,extra={})=>({...common,id,kind:'goal',targetMinor:'100',progressMinor:'0',targetOn:null,...extra});
 const obligation=(id,extra={})=>({...common,id,kind:'obligation',amountMinor:'100',uncoveredMinor:'100',dueOn:'2026-10-20',status:'open',...extra});
 const reserve=(id,extra={})=>({...common,id,kind:'reserve',amountMinor:'100',...extra});
 const ids=(rows,mode)=>orderPlanning(rows,mode,today).map(row=>row.id);
 test('budgets prioritize active period, nearest future, then most recent past',()=>{
- assert.deepEqual(ids([budget('past',{periodStart:'2026-09-01',periodEnd:'2026-09-30'}),budget('later',{periodStart:'2027-01-01',periodEnd:'2027-01-31'}),budget('active'),budget('next',{periodStart:'2026-11-01',periodEnd:'2026-11-30'})],'current'),['active','next','later','past']);
+ assert.deepEqual(ids([budget('past',{periodStart:'2026-09-01',periodEnd:'2026-10-01'}),budget('later',{periodStart:'2027-01-01',periodEnd:'2027-02-01'}),budget('active'),budget('next',{periodStart:'2026-11-01',periodEnd:'2026-12-01'})],'current'),['active','next','later','past']);
+});
+test('a budget is no longer active on its exclusive end day',()=>{
+ const rows=[budget('desember',{periodStart:'2026-12-01',periodEnd:'2027-01-01'}),budget('januari',{periodStart:'2027-01-01',periodEnd:'2027-02-01'})];
+ assert.deepEqual(orderPlanning(rows,'current','2026-12-31').map(row=>row.id),['desember','januari']);
+ assert.deepEqual(orderPlanning(rows,'current','2027-01-01').map(row=>row.id),['januari','desember']);
+ const lama=budget('a-lama',{periodStart:'2026-12-15',periodEnd:'2027-01-01'});
+ assert.deepEqual(orderPlanning([lama,budget('b-aktif',{periodStart:'2026-12-01',periodEnd:'2027-02-01'})],'current','2027-01-01').map(row=>row.id),['b-aktif','a-lama']);
 });
 test('budget usage uses exact existing spent/limit ratio, including overspending',()=>{
  assert.deepEqual(ids([budget('b',{spentMinor:'80'}),budget('a',{spentMinor:'120'}),budget('c',{limitMinor:'1000000000000000000000000',spentMinor:'1100000000000000000000000'})],'usage'),['a','c','b']);

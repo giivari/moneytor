@@ -323,7 +323,8 @@ export async function listPlanning(): Promise<PlanningData> {
       COALESCE((SELECT sum(se.amount_minor) FROM spending_effects se
         WHERE se.currency_code=b.currency_code
           AND se.occurred_at >= (b.period_start::timestamp AT TIME ZONE 'Asia/Jakarta')
-          AND se.occurred_at < ((b.period_end + 1)::timestamp AT TIME ZONE 'Asia/Jakarta')
+          -- period_end tidak termasuk (lihat planning/period.ts); jangan tambahkan + 1.
+          AND se.occurred_at < (b.period_end::timestamp AT TIME ZONE 'Asia/Jakarta')
           AND (b.category_id IS NULL OR se.category_id=b.category_id)),0)::text AS "spentMinor"
       FROM planning_budgets b JOIN planning_labels l ON l.id=b.label_id JOIN currencies c ON c.code=b.currency_code
       LEFT JOIN transaction_categories tc ON tc.id=b.category_id ORDER BY b.is_active DESC,b.created_at DESC,b.id DESC`);

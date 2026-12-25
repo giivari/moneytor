@@ -50,7 +50,7 @@ export function orderPlanning(items: readonly PlanningItem[], choice: string, to
       }
     } else if (a.kind === "budget" && b.kind === "budget") {
       if (choice === "current") {
-        const periodRank = (item:typeof a) => item.periodStart <= today && today <= item.periodEnd ? 0 : item.periodStart > today ? 1 : 2;
+        const periodRank = (item:typeof a) => item.periodStart <= today && today < item.periodEnd ? 0 : item.periodStart > today ? 1 : 2;
         result = periodRank(a)-periodRank(b);
         if (!result && periodRank(a) === 1) result = compareIdentity(a.periodStart,b.periodStart);
       }

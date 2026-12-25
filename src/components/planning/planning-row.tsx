@@ -3,6 +3,7 @@
 import { PencilSimple } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
 import { budgetAlertState } from "@/lib/domain/planning";
+import { periodEndToLastDay } from "@/lib/planning/period";
 import type { PlanningItem } from "@/lib/planning/repository";
 import { Amount, Chip } from "../shared/ui/ui";
 import { fmtDay, percent, purposeNames, safeDailyAllowance } from "./planning-shared";
@@ -93,7 +94,7 @@ export function PlanRow({
               <>
                 {item.labelName}
                 {item.kind === "budget"
-                  ? ` · ${fmtDay(item.periodStart)} – ${fmtDay(item.periodEnd)}${
+                  ? ` · ${fmtDay(item.periodStart)} – ${fmtDay(periodEndToLastDay(item.periodEnd))}${
                       item.categoryName ? ` · ${item.categoryName}` : " · Semua pengeluaran"
                     }`
                   : item.kind === "goal"

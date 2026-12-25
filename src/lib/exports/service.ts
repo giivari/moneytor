@@ -8,6 +8,7 @@ import { formatMinor, minorToInput } from "@/lib/finance/format";
 import { listActivities } from "@/lib/finance/service";
 import { listImportBatches } from "@/lib/imports/service";
 import { investmentSnapshot } from "@/lib/investments/read";
+import { periodEndToLastDay } from "@/lib/planning/period";
 import { listPlanning } from "@/lib/planning/repository";
 import { listAssets } from "@/lib/repositories/assets";
 import { listCatalog } from "@/lib/repositories/catalogs";
@@ -404,7 +405,7 @@ async function prepareDataset(kind: ExportDatasetKind): Promise<PreparedDataset>
         moneyCell(b.limitMinor, b.exponent),
         moneyCell(b.spentMinor, b.exponent),
         b.periodStart,
-        b.periodEnd,
+        periodEndToLastDay(b.periodEnd),
         b.isActive ? "Aktif" : "Diarsipkan",
         b.isActive ? "Ya" : "Tidak",
         b.note ?? "",
@@ -412,7 +413,7 @@ async function prepareDataset(kind: ExportDatasetKind): Promise<PreparedDataset>
       pdfRows.push([
         "Anggaran",
         b.title,
-        `${b.periodStart} s.d. ${b.periodEnd}`,
+        `${b.periodStart} s.d. ${periodEndToLastDay(b.periodEnd)}`,
         b.isActive ? "Aktif" : "Diarsipkan",
         formatMinor(b.spentMinor, b.currency, b.exponent),
         formatMinor(b.limitMinor, b.currency, b.exponent),
