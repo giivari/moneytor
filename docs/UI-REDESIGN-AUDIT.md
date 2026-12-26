@@ -507,7 +507,7 @@ Yang perlu dijaga: aksen Rencana dekat dengan hijau positif, Kredit dekat dengan
 
 ### Urutan kerja
 
-Urutan terbaru (26 Des 2026): **2b-3a (selesai) → submenu ☰ dan lebar penuh (selesai) → Tahap 3a (form Catat satu layar, gambarnya disetujui dulu).** 2b-3b dan T16 ditunda pemilik; tugas sesudahnya butuh rencana yang disetujui dulu. T8, T11, T12, dan T13 sudah selesai.
+Urutan terbaru (26 Des 2026): **2b-3a (selesai) → submenu ☰ dan lebar penuh (selesai) → Tahap 3a (form Catat satu layar, selesai).** 2b-3b dan T16 ditunda pemilik; tugas sesudahnya butuh rencana yang disetujui dulu. T8, T11, T12, dan T13 sudah selesai.
 
 1. T1 dan T5: selesai di `main`.
 2. Tahap 1 (token warna, gerak, dan primitif bersama) di `redesign-ui`.

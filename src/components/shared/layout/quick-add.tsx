@@ -8,7 +8,7 @@ import { ICON_MD } from "../ui/icon-size";
 import { opensQuickAdd } from "./quick-add-shortcut";
 
 /**
- * The Catat button. With `kind` the editor opens on "Akun & nominal" with that type chosen; without it, on "Jenis".
+ * The Catat button. With `kind` the form opens with that type chosen; without it, on Pengeluaran.
  * `quiet` is for pages whose own main action is the one dark button on screen.
  */
 export function QuickAdd({ compact = false, quiet = false, kind, label = "Catat" }: { compact?: boolean; quiet?: boolean; kind?: AnyActivityKind; label?: string }) {

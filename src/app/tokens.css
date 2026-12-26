@@ -1,7 +1,7 @@
 /*
  * moneytor design tokens: the only :root in the app and the only file allowed to hold
  * raw colors, font sizes, radii, shadows or control heights (enforced by .stylelintrc.json).
- * Fixed scales: font 12/13/14/16/20/24, radius 4/6/8/pill, control 28/32/40, icon 16/20,
+ * Fixed scales: font 12/13/14/16/20/24 (36 for the Catat amount only), radius 4/6/8/pill, control 28/32/40, icon 16/20,
  * space 4/8/12/16/20/24/32. Breakpoints (media queries cannot read custom properties):
  * phone <= 767px, rail collapses <= 1023px, side inspector >= 1280px.
  * Legacy names at the bottom alias the scale so files not yet migrated keep rendering.
@@ -103,6 +103,7 @@
   --text-lg: 16px;
   --text-xl: 20px;
   --text-2xl: 24px;
+  --text-amount: 36px; /* hanya nominal di form Catat */
   --leading-tight: 1.2;
   --leading-normal: 1.5;
   --weight-regular: 400;

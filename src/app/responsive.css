@@ -51,13 +51,6 @@ select { appearance: none; -webkit-appearance: none; padding-right: 38px; backgr
 .security-panel input { min-height: var(--control-height); border-radius: var(--radius-md); }
 
 .transaction-dialog .field { margin-top: 15px; gap: 7px; }
-.transaction-dialog .transaction-amount-field input { font-variant-numeric: tabular-nums; }
-.transaction-dialog .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--neutral-soft); }
-.transaction-dialog .segmented button { min-width: 0; min-height: 40px; padding: 6px 4px; border-radius: var(--radius-md); color: var(--ink-soft); line-height: 1.25; }
-.transaction-dialog .segmented button.selected { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
-.transaction-dialog .segmented button:hover:not(.selected) { background: var(--track); }
-.transaction-dialog .segmented button:focus-visible { outline-offset: -2px; }
-.transaction-dialog .finance-actions { margin-top: 20px; }
 
 @media (max-width: 767px) {
   .insights-page .insight-summary { grid-column: auto; }
@@ -67,43 +60,6 @@ select { appearance: none; -webkit-appearance: none; padding-right: 38px; backgr
   .finance-dialog .finance-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
   .finance-dialog .finance-actions > :only-child { grid-column: 1 / -1; }
   .finance-dialog .finance-actions > button { width: 100%; }
-  .transaction-dialog {
-    padding: var(--space-3) var(--space-3);
-  }
-  .transaction-steps {
-    gap: var(--space-1);
-  }
-  .transaction-step {
-    padding: var(--space-1) 2px;
-    gap: 3px;
-  }
-  .transaction-step > span {
-    width: 18px;
-    height: 18px;
-  }
-  .finance-dialog.transaction-dialog .finance-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-  .finance-dialog.transaction-dialog .finance-actions > button {
-    flex: 1 1 calc(50% - var(--space-1));
-    width: auto;
-    min-height: var(--control-lg);
-  }
-  .finance-dialog.transaction-dialog .finance-actions > :only-child {
-    flex: 1 1 100%;
-    width: 100%;
-  }
-  .finance-dialog.transaction-dialog .finance-actions .button-primary {
-    display: inline-flex;
-    flex: 1 1 100%;
-    width: 100%;
-    max-width: 100%;
-    order: 3;
-  }
   .detail-dialog { padding: 20px; }
   .auth-card { max-height: none; overflow: visible; }
   .auth-card .auth-primary { min-height: 52px; }

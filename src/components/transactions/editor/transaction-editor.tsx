@@ -28,7 +28,13 @@ import { ICON_SM } from "../../shared/ui/icon-size";
 import { BusyLabel } from "../../shared/ui/busy-label";
 import { OptionalChargesEditor, type ChargeEditorRow } from "../../shared/ui/optional-charges-editor";
 import { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin, type RequiredAccountChoice } from "./account-selection";
+import { CategoryCombobox, NO_CATEGORY } from "./category-combobox";
+import { CreditInstallmentFields } from "./credit-installment-fields";
+import { AccountRow, AmountField, DateRow, SelectRow } from "./entry-rows";
+import { KindPicker } from "./kind-picker";
+import { cachedLastUsed, lastUsedAccounts, loadLastUsed, NOTHING_USED, rememberLastUsed, withLatest, type LastUsed } from "./last-used";
 import {
+  computeBalanceAfter,
   computeSplitBreakdown,
   computeTransferFeeAmounts,
   computeTransferFeeSummaryHint,
@@ -37,9 +43,15 @@ import {
   type SplitFriendRow,
   type TransferFeeMode,
 } from "./payload-builders";
-import { StepAmountAccounts } from "./step-amount-accounts";
-import { KIND_LABELS, StepKind } from "./step-kind";
+import { SplitBillFields } from "./split-bill-fields";
 import { TransferFeeFields } from "./transfer-fee-fields";
+import { useVisibleHeight } from "./use-visible-height";
+
+const EMPTY_SPLIT: SplitFriendRow[] = [{ id: "f-1", name: "", amount: "" }];
+const ADJUSTMENT_REASONS: Partial<Record<AdjustmentReason, string>> = {
+  reconciliation: "Samakan saldo",
+  opening_debt: "Saldo awal utang",
+};
 
 export type SavedEditorActivity = {
   activityId: string;
@@ -68,22 +80,24 @@ export function TransactionEditor({
   const splitReplay = useRef<{ payload: string; key: string } | null>(null);
   const { options, optionsError, retry, reload } = useFinanceOptions();
   const [error, setError] = useState("");
-  // Steps: 1 jenis, 2 akun & nominal, 3 opsi lanjutan. All field state lives here, so switching steps loses nothing.
-  // A correction or a preset kind (Catat per jenis, Bayar tagihan) starts at step 2.
   const formRef = useRef<HTMLFormElement>(null);
-  const [step, setStep] = useState<1 | 2 | 3>(initial || preset?.kind ? 2 : 1);
-  function goTo(next: 1 | 2 | 3) {
-    const target = step === 1 && next === 3 ? 2 : next;
-    // Moving on from step 2 needs its required fields (amount, accounts); moving back never does.
-    if (step === 2 && target === 3 && formRef.current && !formRef.current.reportValidity()) return;
-    setStep(target);
-  }
+  const amountRef = useRef<HTMLInputElement>(null);
+  // `touched`: ada isian yang akan hilang bila form ditutup. `leaving`: pertanyaannya sedang tampil.
+  const [touched, setTouched] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const focusBeforeLeaving = useRef<HTMLElement | null>(null);
+  // "Simpan & catat lagi": `round` bertambah setiap kali form dikosongkan untuk transaksi berikutnya.
+  const repeat = useRef(false);
+  const [round, setRound] = useState(0);
+  useVisibleHeight(dialog);
   const { pending, begin, finish } = useMutationPending();
   const [kind, setKind] = useState<AnyActivityKind>(initial?.kind ?? preset?.kind ?? "expense");
   const [amount, setAmount] = useState(initial ? minorToInput(initial.baseAmountMinor, initial.exponent) : preset?.amount ?? "");
   const [accountId, setAccountId] = useState(initial?.sourceAssetId ?? initial?.destinationAssetId ?? preset?.accountId ?? "");
   const [destinationId, setDestinationId] = useState(initial?.destinationAssetId ?? preset?.destinationId ?? "");
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? preset?.categoryId ?? "");
+  // Kosong berarti belum dipilih; "Tanpa kategori" harus dipilih dengan sengaja.
+  const [withoutCategory, setWithoutCategory] = useState(Boolean(initial && !initial.categoryId));
   const [occurredAt, setOccurredAt] = useState(localDate(initial?.occurredAt ?? preset?.occurredAt));
   const [note, setNote] = useState(initial?.note ?? preset?.note ?? "");
   const [refundOfActivityId, setRefundOfActivityId] = useState(initial?.refundOfActivityId ?? preset?.refundOfActivityId ?? "");
@@ -94,6 +108,7 @@ export function TransactionEditor({
   const [repayInterest, setRepayInterest] = useState(
     initial?.kind === "repay" && initial.charges[0] ? minorToInput(initial.charges[0].amountMinor, initial.exponent) : "",
   );
+  const [interestShown, setInterestShown] = useState(Boolean(repayInterest));
   const [refundExpenses, setRefundExpenses] = useState<FinanceActivity[]>([]);
   const [refundExpensesLoading, setRefundExpensesLoading] = useState(false);
 
@@ -126,12 +141,28 @@ export function TransactionEditor({
   const [deductedFee, setDeductedFee] = useState("");
 
   const [splitEnabled, setSplitEnabled] = useState(false);
-  const [splitFriends, setSplitFriends] = useState<SplitFriendRow[]>([
-    { id: "f-1", name: "", amount: "" },
-  ]);
+  const [splitFriends, setSplitFriends] = useState<SplitFriendRow[]>(EMPTY_SPLIT);
   const [splitMode, setSplitMode] = useState<"custom" | "equal">("custom");
 
   const accountChoiceRequired = Boolean(requireAccountChoice);
+  // Awal Catat: akun dan kategori yang terakhir dipakai untuk jenis ini. Koreksi memakai data aslinya, draft email dipilih sendiri.
+  const usesLastUsed = !initial && !accountChoiceRequired;
+  const assets = options?.assets;
+  const [lastUsedByKind, setLastUsedByKind] = useState<Partial<Record<AnyActivityKind, LastUsed>>>({});
+  const lastUsed = lastUsedByKind[kind] ?? cachedLastUsed(kind) ?? NOTHING_USED;
+  useEffect(() => {
+    if (!assets || cachedLastUsed(kind)) return;
+    let current = true;
+    loadLastUsed(kind, assets)
+      .then((value) => {
+        rememberLastUsed(kind, value);
+        if (current) setLastUsedByKind((previous) => ({ ...previous, [kind]: value }));
+      })
+      // Tanpa riwayat, akun dan kategori tetap kosong dan dipilih sendiri.
+      .catch(() => undefined);
+    return () => { current = false; };
+  }, [assets, kind]);
+  const defaults = usesLastUsed ? lastUsedAccounts(lastUsed, assets ?? [], preset?.destinationId) : null;
   const {
     active,
     requiresLiabilityPrimary,
@@ -144,19 +175,34 @@ export function TransactionEditor({
     destination,
     accountEmptyReason,
     destinationEmptyReason,
-  } = resolveEditorAccounts({ assets: options?.assets ?? [], kind, adjustmentReason, accountId, destinationId, requireAccountChoice });
+  } = resolveEditorAccounts({ assets: assets ?? [], kind, adjustmentReason, accountId: accountId || defaults?.accountId || "", destinationId: destinationId || defaults?.destinationId || "", requireAccountChoice });
   function changeKind(next: AnyActivityKind) {
     // A receiving account must not silently become the paying one (or the reverse) in a draft.
     if (accountChoiceRequired && !keepsAccountRole(kind, next)) {
       setAccountId("");
       setDestinationId("");
     }
+    // Di Catat, setiap jenis dimulai dari akun yang terakhir dipakai untuk jenis itu.
+    if (usesLastUsed) {
+      setAccountId(preset?.accountId ?? "");
+      setDestinationId(preset?.destinationId ?? "");
+    }
     setKind(next);
+  }
+  function selectKind(next: AnyActivityKind) {
+    if (next === kind) return;
+    changeKind(next);
+    setSplitEnabled(false);
+    setCategoryId("");
+    setWithoutCategory(false);
   }
   const categories =
     options?.catalogs.transactionCategories.filter(
       (item) => item.appliesTo === kind && (!isDedicatedCategory(item) || item.id === initial?.categoryId),
     ) ?? [];
+  // Setelah "Simpan & catat lagi" kategori sengaja kosong, jadi yang terakhir dipakai hanya mengisi putaran pertama.
+  const effectiveCategoryId = categoryId || (usesLastUsed && round === 0 && !withoutCategory && (kind === "expense" || kind === "income")
+    ? lastUsed.categoryIds.find((id) => categories.some((item) => item.id === id)) ?? "" : "");
   const chargeTypes = useMemo(
     () => options?.catalogs.chargeTypes.filter((item) => item.systemKey !== "transfer_fee") ?? [],
     [options?.catalogs.chargeTypes],
@@ -194,7 +240,7 @@ export function TransactionEditor({
         setRefundExpensesLoading(false);
       });
     return () => { activeRequest = false; };
-  }, [kind, currency, initial?.refundOfActivityId, preset?.refundOfActivityId, accountChoiceRequired]);
+  }, [kind, currency, initial?.refundOfActivityId, preset?.refundOfActivityId, accountChoiceRequired, round]);
 
   const selectedRefundOrigin = refundExpenses.find((item) => item.id === refundOfActivityId);
 
@@ -260,12 +306,80 @@ export function TransactionEditor({
     exponent,
   });
 
+  function touch() {
+    setTouched(true);
+    setLeaving(false);
+  }
+  function requestClose() {
+    if (pending) return;
+    if (!touched) return dialog.current?.close();
+    if (!leaving) focusBeforeLeaving.current = document.activeElement as HTMLElement | null;
+    setLeaving(true);
+  }
+  function stay() {
+    setLeaving(false);
+    (focusBeforeLeaving.current?.isConnected ? focusBeforeLeaving.current : amountRef.current)?.focus();
+  }
+  const canRepeat = !initial && !onSaved && !preset?.destinationId && !preset?.refundOfActivityId;
+  function saveAndRepeat() {
+    if (!formRef.current?.reportValidity()) return;
+    repeat.current = true;
+    formRef.current.requestSubmit();
+  }
+  /** Setelah tersimpan: tutup, atau kosongkan form. Akun dan tanggal tetap; semua isian milik transaksi tadi dibuang. */
+  function done(again: boolean) {
+    if (!initial && account) {
+      const next = withLatest(lastUsed, { accountId: account.id, destinationId: destination?.id ?? "", categoryId: effectiveCategoryId });
+      rememberLastUsed(kind, next);
+      setLastUsedByKind((previous) => ({ ...previous, [kind]: next }));
+    }
+    if (!again) return onClose();
+    // Kunci lama harus dibuang: transaksi kedua yang isinya sama persis bukan pengulangan kiriman pertama.
+    replay.current = null;
+    splitReplay.current = null;
+    setAccountId(account?.id ?? "");
+    setDestinationId(destination?.id ?? "");
+    setAmount("");
+    setCategoryId("");
+    setWithoutCategory(false);
+    setNote("");
+    setRefundOfActivityId("");
+    setCharges([]);
+    setChargesEnabled(false);
+    setFee("");
+    setDeductedFee("");
+    setFeeMode("addon");
+    setFeeEnabled(false);
+    setRepayInterest("");
+    setInterestShown(false);
+    setTenorMonths(1);
+    setInterestValue("");
+    setInterestMode("percent");
+    setCycleOverride("auto");
+    setSplitEnabled(false);
+    setSplitFriends(EMPTY_SPLIT);
+    setSplitMode("custom");
+    setTouched(false);
+    setRound((value) => value + 1);
+  }
+  // Kursor di nominal saat form siap dan setiap mulai putaran baru (setelah fieldset aktif lagi).
+  const ready = Boolean(options);
+  const focusedRound = useRef(-1);
+  useEffect(() => {
+    if (!ready || pending || focusedRound.current === round) return;
+    focusedRound.current = round;
+    amountRef.current?.focus();
+  }, [ready, pending, round]);
+
   async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!begin()) return; setError("");
+    event.preventDefault();
+    const again = repeat.current;
+    repeat.current = false;
+    if (!begin()) return; setError("");
     try {
       const occurredAtIso = safeOccurredAtIso(occurredAt);
       if (!occurredAtIso) throw new Error("Isi waktu transaksi yang valid.");
-      if (!account) throw new Error(accountChoiceRequired ? "Pilih akun dulu." : "Buat aset terlebih dahulu.");
+      if (!account) throw new Error(accountChoiceRequired ? "Pilih akun dulu." : active.length ? "Pilih akun dulu." : "Buat aset terlebih dahulu.");
       if ((kind === "transfer" || kind === "borrow" || kind === "repay") && !destination) {
         throw new Error("Pilih dua aset aktif dengan mata uang yang sama.");
       }
@@ -278,6 +392,7 @@ export function TransactionEditor({
       if (kind === "refund" && !refundOfActivityId) {
         throw new Error("Pilih pengeluaran asal yang di-refund.");
       }
+      if ((kind === "expense" || kind === "income") && !effectiveCategoryId && !withoutCategory) throw new Error("Pilih kategori dulu.");
       const rawPrincipalMinor = inputToMinor(amount, exponent);
       const parsedPercent =
         !isDebtScheduleApplicable && interestMode === "percent" && interestValue.trim()
@@ -324,7 +439,7 @@ export function TransactionEditor({
           const splitPayload = JSON.stringify({
             amount,
             accountId: account.id,
-            categoryId,
+            categoryId: effectiveCategoryId,
             occurredAt,
             note,
             splitCharges,
@@ -344,7 +459,7 @@ export function TransactionEditor({
             sourceAssetId: account.id,
             totalMinor: rawPrincipalMinor,
             occurredAt: occurredAtIso,
-            categoryId: categoryId || undefined,
+            categoryId: effectiveCategoryId || undefined,
             charges: splitCharges.length ? splitCharges : undefined,
             note: note.trim() || undefined,
             splits,
@@ -356,7 +471,7 @@ export function TransactionEditor({
             await onSaved({
               activityId: splitResult.personalActivityId ?? splitResult.transferActivityId,
               kind: "expense",
-              categoryId: categoryId || undefined,
+              categoryId: effectiveCategoryId || undefined,
             });
           }
 
@@ -368,7 +483,7 @@ export function TransactionEditor({
                 ? "Transaksi berhasil dicatat (Akun Piutang dibuat otomatis)."
                 : "Transaksi berhasil dicatat (Porsi talangan dialihkan ke akun Piutang)."
           );
-          onClose();
+          done(again);
           return;
         }
       }
@@ -439,7 +554,7 @@ export function TransactionEditor({
         note: effectiveNote,
         primaryAssetId: account.id,
         destinationAssetId: destination?.id,
-        categoryId: categoryId || undefined,
+        categoryId: effectiveCategoryId || undefined,
         transferFeeMinor: finalTransferFeeMinor,
         expenseCharges,
         repayInterestMinor,
@@ -476,14 +591,14 @@ export function TransactionEditor({
         await onSaved({
           activityId: savedResult.id,
           kind,
-          categoryId: kind === "expense" || kind === "income" ? categoryId || undefined : undefined,
+          categoryId: kind === "expense" || kind === "income" ? effectiveCategoryId || undefined : undefined,
         });
       }
 
       // Reminders were created with the original purchase; a correction does not add a second set.
       if (!initial && isCreditPurchase && plan && plan.futureInstallmentsMinor.length > 0) {
         const startOffset = targetCycle === "next" ? 2 : 1;
-        const labelBase = note.trim() || categories.find((c) => c.id === categoryId)?.displayName || account.displayName;
+        const labelBase = note.trim() || categories.find((c) => c.id === effectiveCategoryId)?.displayName || account.displayName;
         const installments = plan.futureInstallmentsMinor.map((amt, idx) => ({
           title: `Cicilan ${idx + 2}/${tenorMonths} · ${account.displayName} (${labelBase})`.slice(0, 120),
           amountMinor: amt,
@@ -516,117 +631,101 @@ export function TransactionEditor({
               : `Transaksi masuk ke tagihan jatuh tempo ${targetCycle === "next" ? nextDueShort : currentDueShort}.`
             : "Transaksi berhasil dicatat.",
       );
-      onClose();
+      done(again);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Transaksi gagal disimpan."); }
     finally { finish(); }
   }
 
-  const stepTitles = ["Jenis", "Akun & nominal", "Opsi lanjutan"] as const;
-  const kindLabel = kind === "expense" && splitEnabled ? "Pengeluaran (Split Bill / Talangan)" : KIND_LABELS[kind];
-  return <dialog ref={dialog} className="finance-dialog transaction-dialog" aria-labelledby="transaction-editor-title"
-    onCancel={(event) => { if (pending) event.preventDefault(); }}>
-    <div className="dialog-heading"><div><h2 id="transaction-editor-title">{initial ? "Koreksi transaksi" : preset?.sourceLabel ? "Konfirmasi transaksi" : "Transaksi baru"}</h2></div>
-      <button className="icon-button" type="button" onClick={() => dialog.current?.close()} aria-label="Tutup" disabled={pending}><X size={ICON_SM} /></button></div>
-    {initial && <p className="finance-hint">Koreksi membalik catatan lama dan menyimpan penggantinya. Riwayat lama tetap tersedia.</p>}
-    {!initial && preset?.sourceLabel && <p className="finance-hint">{preset.sourceLabel}</p>}
-    {!options ? <FinanceOptionsStatus error={optionsError} retry={retry} /> : <form ref={formRef} onSubmit={save} aria-busy={pending}><fieldset className="finance-fieldset" disabled={pending}>
-      <ol className="transaction-steps" aria-label="Langkah pencatatan">
-        {stepTitles.map((title, index) => <li key={title}><button type="button" className="transaction-step" data-state={step === index + 1 ? "current" : step > index + 1 ? "done" : "todo"}
-          aria-current={step === index + 1 ? "step" : undefined} onClick={() => goTo((index + 1) as 1 | 2 | 3)}><span aria-hidden="true">{index + 1}</span>{title}</button></li>)}
-      </ol>
-      {!active.length && !accountChoiceRequired && <p className="finance-hint">Buat aset di halaman Assets sebelum mencatat transaksi.</p>}
+  const isPair = kind === "transfer" || kind === "borrow" || kind === "repay";
+  const isCategorized = kind === "expense" || kind === "income";
+  const canSplit = kind === "expense" && !initial;
+  const balanceAfter = initial ? null : computeBalanceAfter({
+    kind, account, destination, adjustmentReason, adjustmentDirection, amount,
+    extras: kind === "expense" && chargesEnabled ? charges.map((charge) => charge.amount)
+      : kind === "transfer" && feeEnabled && feeMode !== "deducted" ? [fee]
+        : kind === "repay" ? [repayInterest] : [],
+  });
+  const accountLabel = kind === "transfer" ? "Dari" : kind === "repay" ? "Bayar dari" : kind === "refund" ? "Masuk ke" : requiresLiabilityPrimary ? "Akun utang" : "Akun";
 
-      {step === 1 && <>
-        <StepKind
-          kind={kind}
-          splitEnabled={splitEnabled}
-          allowedKinds={preset?.allowedKinds}
-          onSelectKind={(item) => {
-            changeKind(item);
-            setSplitEnabled(false);
-            setCategoryId("");
-            goTo(2);
-          }}
-          onSelectSplitBill={() => {
-            changeKind("expense");
-            setSplitEnabled(true);
-            setCategoryId("");
-            goTo(2);
-          }}
-        />
-      </>}
-      {step === 2 && <>
-        <StepAmountAccounts
-          kind={kind}
-          kindLabel={kindLabel}
-          currency={currency}
-          exponent={exponent}
-          amount={amount}
-          account={account}
-          destination={destination}
-          effectivePrimaryPool={effectivePrimaryPool}
-          primaryPoolLength={primaryPool.length}
-          requiresLiabilityPrimary={requiresLiabilityPrimary}
-          effectiveDestinationOptions={effectiveDestinationOptions}
-          accountEmptyReason={accountEmptyReason}
-          destinationEmptyReason={destinationEmptyReason}
-          categories={categories}
-          categoryId={categoryId}
-          note={note}
-          adjustmentReason={adjustmentReason}
-          adjustmentDirection={adjustmentDirection}
-          refundOfActivityId={refundOfActivityId}
-          refundExpenses={refundExpenses}
-          refundExpensesLoading={refundExpensesLoading}
-          selectedRefundOrigin={selectedRefundOrigin}
-          isCreditPurchase={isCreditPurchase}
-          isDebtScheduleApplicable={isDebtScheduleApplicable}
-          tenorMonths={tenorMonths}
-          cycleOverride={cycleOverride}
-          cutoffDay={cutoffDay}
-          autoAfterCutoff={autoAfterCutoff}
-          currentDueShort={currentDueShort}
-          nextDueShort={nextDueShort}
-          targetCycle={targetCycle}
-          interestValue={interestValue}
-          interestMode={interestMode}
-          creditPlan={creditPlan}
-          splitEnabled={splitEnabled}
-          splitMode={splitMode}
-          splitFriends={splitFriends}
-          splitBreakdown={splitBreakdown}
-          onChangeKindStep={() => goTo(1)}
-          onQuickSplitBill={
-            !initial && preset?.sourceLabel
-              ? () => {
-                  setKind("expense");
-                  setSplitEnabled(true);
-                }
-              : undefined
-          }
-          onAmountChange={setAmount}
-          onAccountIdChange={setAccountId}
-          onDestinationIdChange={setDestinationId}
-          onCategoryIdChange={setCategoryId}
-          onCategoryCreated={() => void reload()}
-          onNoteChange={setNote}
-          onAdjustmentReasonChange={setAdjustmentReason}
-          onAdjustmentDirectionChange={setAdjustmentDirection}
-          onRefundOfActivityIdChange={setRefundOfActivityId}
-          onTenorChange={setTenorMonths}
-          onCycleOverrideChange={setCycleOverride}
-          onInterestValueChange={setInterestValue}
-          onInterestModeChange={setInterestMode}
-          onSplitModeChange={setSplitMode}
-          onSplitFriendsChange={setSplitFriends}
-          onCancelSplit={() => {
-            setSplitEnabled(false);
-            setSplitFriends([{ id: "f-1", name: "", amount: "" }]);
-          }}
-        />
-      </>}
-      {step === 3 && <>
-        {kind === "transfer" && (
+  return <dialog ref={dialog} className="finance-dialog transaction-dialog" aria-labelledby="transaction-editor-title"
+    onCancel={(event) => { if (event.target === event.currentTarget && (pending || touched)) { event.preventDefault(); requestClose(); } }}
+    onKeyDown={(event) => {
+      // Chrome menutup dialog pada Esc kedua walau `cancel` dicegah; mencegah tombolnya berlaku selalu.
+      if (event.key !== "Escape" || !(pending || touched)) return;
+      event.preventDefault();
+      if (leaving) stay(); else requestClose();
+    }}>
+    <div className="dialog-heading"><h2 id="transaction-editor-title">{initial ? "Koreksi transaksi" : preset?.sourceLabel ? "Konfirmasi transaksi" : "Catat transaksi"}</h2>
+      <button className="icon-button" type="button" onClick={requestClose} aria-label="Tutup" disabled={pending}><X size={ICON_SM} /></button></div>
+    {!options ? <FinanceOptionsStatus error={optionsError} retry={retry} /> : <form ref={formRef} onSubmit={save} onChange={touch} aria-busy={pending}><fieldset className="finance-fieldset" disabled={pending}>
+      <div className="entry-body">
+        {initial && <p className="finance-hint">Koreksi membalik catatan lama dan menyimpan penggantinya. Riwayat lama tetap tersedia.</p>}
+        {!initial && preset?.sourceLabel && <p className="finance-hint">{preset.sourceLabel}</p>}
+        {!active.length && !accountChoiceRequired && <p className="finance-hint">Buat akun di halaman Aset sebelum mencatat transaksi.</p>}
+        <KindPicker kind={kind} allowedKinds={preset?.allowedKinds} onSelectKind={selectKind} />
+        <AmountField label={isCreditPurchase ? "Harga pokok" : "Nominal"} currency={currency} exponent={exponent} value={amount} inputRef={amountRef} onChange={(value) => { touch(); setAmount(value); }} />
+
+        <div className="entry-rows">
+          {kind === "adjustment" && <SelectRow label="Alasan" value={adjustmentReason} placeholder="Pilih alasan" onChange={(value) => setAdjustmentReason(value as AdjustmentReason)}
+            shown={<strong>{ADJUSTMENT_REASONS[adjustmentReason] ?? adjustmentReason}</strong>}>
+            <option value="reconciliation">{ADJUSTMENT_REASONS.reconciliation}</option>
+            <option value="opening_debt">{ADJUSTMENT_REASONS.opening_debt}</option>
+          </SelectRow>}
+          {kind === "adjustment" && adjustmentReason === "reconciliation" && <SelectRow label="Arah" value={adjustmentDirection} placeholder="Pilih arah"
+            onChange={(value) => setAdjustmentDirection(value as "increase" | "decrease")} shown={<strong>{adjustmentDirection === "increase" ? "Tambah saldo" : "Kurangi saldo"}</strong>}>
+            <option value="increase">Tambah saldo</option>
+            <option value="decrease">Kurangi saldo</option>
+          </SelectRow>}
+          <AccountRow label={accountLabel} account={account} options={effectivePrimaryPool} onChange={setAccountId}
+            emptyReason={accountEmptyReason ?? (requiresLiabilityPrimary && primaryPool.length === 0 ? "Belum ada akun utang. Tambahkan dulu di halaman Aset." : null)} />
+          {isPair && <AccountRow label={kind === "repay" ? "Utang" : kind === "borrow" ? "Masuk ke" : "Ke"} account={destination} options={effectiveDestinationOptions}
+            onChange={setDestinationId} emptyReason={destinationEmptyReason} />}
+          {kind === "refund" && <SelectRow label="Refund dari" value={refundOfActivityId} disabled={refundExpensesLoading} onChange={setRefundOfActivityId}
+            placeholder={refundExpensesLoading ? "Memuat pengeluaran…" : "Pilih pengeluaran asal"}
+            shown={selectedRefundOrigin && <span className="entry-copy">
+              <strong>{selectedRefundOrigin.note || selectedRefundOrigin.categoryName || "Pengeluaran"}</strong>
+              <small className="entry-always">
+                Sisa {formatMinor(selectedRefundOrigin.netMinor ?? selectedRefundOrigin.baseAmountMinor, selectedRefundOrigin.currency, selectedRefundOrigin.exponent)}
+                {" · "}sudah di-refund {formatMinor(selectedRefundOrigin.refundedMinor ?? "0", selectedRefundOrigin.currency, selectedRefundOrigin.exponent)}
+              </small>
+            </span>}>
+            {refundExpenses.map((item) => <option key={item.id} value={item.id}>
+              {(item.note || item.categoryName || "Pengeluaran")} · {item.sourceName} · Sisa {formatMinor(item.netMinor ?? item.baseAmountMinor, item.currency, item.exponent)}
+            </option>)}
+          </SelectRow>}
+          {isCategorized && <CategoryCombobox key={`${kind}:${round}`} kind={kind} items={categories} recentIds={lastUsed.categoryIds}
+            value={effectiveCategoryId || (withoutCategory ? NO_CATEGORY : "")} savedName={initial?.categoryId === categoryId ? initial?.categoryName : null}
+            onCreated={() => void reload()}
+            onChange={(value) => { touch(); setWithoutCategory(value === NO_CATEGORY); setCategoryId(value === NO_CATEGORY ? "" : value); }} />}
+          <DateRow value={occurredAt} onChange={(value) => { touch(); setOccurredAt(value); }} />
+          <label className="entry-row">
+            <span className="entry-label">Catatan</span>
+            <input className="entry-text" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Boleh kosong" maxLength={1000} autoComplete="off" />
+          </label>
+        </div>
+
+        {(isCreditPurchase || isDebtScheduleApplicable) && (
+          <CreditInstallmentFields
+            tenorMonths={tenorMonths}
+            cycleOverride={cycleOverride}
+            cutoffDay={cutoffDay}
+            autoAfterCutoff={autoAfterCutoff}
+            currentDueShort={currentDueShort}
+            nextDueShort={nextDueShort}
+            targetCycle={targetCycle}
+            isDebtScheduleApplicable={isDebtScheduleApplicable}
+            interestValue={interestValue}
+            interestMode={interestMode}
+            currency={currency}
+            exponent={exponent}
+            creditPlan={creditPlan}
+            onTenorChange={setTenorMonths}
+            onCycleOverrideChange={setCycleOverride}
+            onInterestValueChange={setInterestValue}
+            onInterestModeChange={setInterestMode}
+          />
+        )}
+        {kind === "transfer" && feeEnabled && (
           <TransferFeeFields
             currency={currency}
             feeEnabled={feeEnabled}
@@ -640,66 +739,58 @@ export function TransactionEditor({
             onDeductedFeeChange={setDeductedFee}
           />
         )}
-      {kind === "expense" && <OptionalChargesEditor enabled={chargesEnabled} onEnabledChange={setChargesEnabled}
-        rows={charges} onChange={setCharges} chargeTypes={chargeTypes} maxRows={20} onChargeTypeCreated={() => void reload()} />}
-      {kind === "repay" && (
-        <label className="field">
-          <span>Bunga pinjaman ({currency}, opsional)</span>
-          <input
-            inputMode="decimal"
-            value={repayInterest}
-            onChange={(event) => setRepayInterest(event.target.value)}
-            placeholder="0"
+        {kind === "expense" && chargesEnabled && <OptionalChargesEditor enabled={chargesEnabled} onEnabledChange={setChargesEnabled}
+          rows={charges} onChange={setCharges} chargeTypes={chargeTypes} maxRows={20} onChargeTypeCreated={() => void reload()} />}
+        {kind === "repay" && interestShown && (
+          <label className="field">
+            <span>Bunga pinjaman ({currency}, opsional)</span>
+            <input inputMode="decimal" value={repayInterest} onChange={(event) => setRepayInterest(event.target.value)} placeholder="0" />
+            <small className="finance-hint">Pokok mengurangi saldo utang; bunga pinjaman tercatat sebagai beban biaya.</small>
+          </label>
+        )}
+        {canSplit && splitEnabled && (
+          <SplitBillFields
+            amount={amount}
+            currency={currency}
+            exponent={exponent}
+            splitMode={splitMode}
+            splitFriends={splitFriends}
+            splitBreakdown={splitBreakdown}
+            onSplitModeChange={setSplitMode}
+            onSplitFriendsChange={setSplitFriends}
+            onCancelSplit={() => { setSplitEnabled(false); setSplitFriends(EMPTY_SPLIT); }}
           />
-          <small className="finance-hint">Pokok mengurangi saldo utang; bunga pinjaman tercatat sebagai beban biaya.</small>
-        </label>
-      )}
-      {!initial && kind === "expense" && !isCreditPurchase && (
-        <small className="finance-hint">
-          Catatan &amp; Split Bill dapat diatur langsung di langkah 2.
-        </small>
-      )}
-      <section className="transaction-step-group" aria-label="Waktu transaksi">
-        <label className="field">
-          <span>Waktu transaksi</span>
-          <input required type="datetime-local" value={occurredAt} onChange={(event) => setOccurredAt(event.target.value)} />
-        </label>
-      </section>
-      </>}
-      {error && <p className="finance-error" role="alert">{error}</p>}
-      <div className="finance-actions">
-        {step === 1 ? (
-          <button
-            className="finance-secondary"
-            type="button"
-            onClick={() => dialog.current?.close()}
-            disabled={pending}
-          >
-            Batal
-          </button>
-        ) : (
-          <button
-            className="finance-secondary"
-            type="button"
-            onClick={() => goTo((step - 1) as 1 | 2)}
-            disabled={pending}
-          >
-            Kembali
-          </button>
         )}
-        {step === 2 && (
-          <button
-            className="finance-secondary"
-            type="button"
-            onClick={() => goTo(3)}
-            disabled={pending}
-          >
-            Opsi lanjutan
-          </button>
-        )}
-        {step > 1 && <button type="submit" className="button-primary" disabled={pending || !active.length} aria-busy={pending}>
-          <BusyLabel busy={pending} busyText={initial ? "Memperbarui..." : "Menyimpan..."}>Simpan transaksi</BusyLabel>
-        </button>}
+        <div className="entry-more">
+          {kind === "transfer" && !feeEnabled && <button type="button" className="entry-chip" onClick={() => setFeeEnabled(true)}>+ Biaya transfer</button>}
+          {kind === "expense" && !chargesEnabled && <button type="button" className="entry-chip" onClick={() => {
+            if (!charges.length) setCharges([{ id: crypto.randomUUID(), typeId: "", amount: "" }]);
+            setChargesEnabled(true);
+          }}>+ Biaya tambahan</button>}
+          {kind === "repay" && !interestShown && <button type="button" className="entry-chip" onClick={() => setInterestShown(true)}>+ Bunga pinjaman</button>}
+          {canSplit && !splitEnabled && <button type="button" className="entry-chip" onClick={() => setSplitEnabled(true)}>+ Split bill</button>}
+        </div>
+      </div>
+
+      <div className="entry-foot">
+        {error && <p className="finance-error" role="alert">{error}</p>}
+        {leaving ? <div className="entry-leave" role="alertdialog" aria-labelledby="transaction-leave-title">
+          <p id="transaction-leave-title"><strong>Buang isian ini?</strong> Yang sudah diisi belum disimpan.</p>
+          <div className="entry-actions">
+            <button type="button" className="finance-danger" onClick={onClose}>Buang</button>
+            <button type="button" className="button-primary" autoFocus onClick={stay}>Lanjut mengisi</button>
+          </div>
+        </div> : <>
+          {balanceAfter
+            ? <p className="entry-after"><span>Saldo {balanceAfter.name} sesudahnya</span><strong>{balanceAfter.amount}</strong></p>
+            : round > 0 && !touched && <p className="entry-after" role="status">Tersimpan. Isi transaksi berikutnya.</p>}
+          <div className="entry-actions">
+            {canRepeat && <button type="button" className="finance-secondary" disabled={pending || !active.length} onClick={saveAndRepeat}>Simpan &amp; catat lagi</button>}
+            <button type="submit" className="button-primary" disabled={pending || !active.length} aria-busy={pending}>
+              <BusyLabel busy={pending} busyText={initial ? "Memperbarui..." : "Menyimpan..."}>Simpan</BusyLabel>
+            </button>
+          </div>
+        </>}
       </div>
     </fieldset></form>}
   </dialog>;

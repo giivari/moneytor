@@ -26,6 +26,7 @@ registerHooks({
 
 const { draftAccountIssue, draftAccountOptions, initialDraftState } = await import("../src/lib/sync/draft-form.ts");
 const { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin } = await import("../src/components/transactions/editor/account-selection.ts");
+const { lastUsedAccounts, lastUsedFrom, NOTHING_USED, withLatest } = await import("../src/components/transactions/editor/last-used.ts");
 
 const asset = (id, extra = {}) => ({ id, displayName: id, currency: "IDR", exponent: 0, isActive: true, assetClass: "asset",
   normallySpendable: true, normallyLiquid: true, note: null, balanceMinor: "100", ...extra });
@@ -144,13 +145,46 @@ test("Ubah: ganti jenis tidak membalik akun penerima menjadi akun pembayar", () 
   assert.equal(keepsAccountRole("expense", "refund"), false);
 });
 
-test("di luar draft, pengisian akun otomatis editor tidak berubah", () => {
-  const pick = (input) => { const r = editor(input); return [r.account?.id, r.destination?.id, r.currency, r.exponent, r.accountEmptyReason, r.destinationEmptyReason]; };
-  assert.deepEqual(pick({ kind: "expense", assets: [bca, mandiri, card] }), ["bca", "mandiri", "IDR", 0, null, null]);
-  assert.deepEqual(pick({ kind: "transfer", assets: [card, bca, mandiri], destinationId: "kartu" }), ["bca", "kartu", "IDR", 0, null, null]);
-  assert.deepEqual(pick({ kind: "repay", assets: [mandiri, bca, card] }), ["mandiri", "kartu", "IDR", 0, null, null]);
-  assert.deepEqual(pick({ kind: "borrow", assets: [bca, card] }), ["kartu", "bca", "IDR", 0, null, null]);
-  assert.deepEqual(pick({ kind: "transfer", assets: [bca, receivable, mandiri], accountId: "piutang" }), ["piutang", "bca", "IDR", 0, null, null]);
-  assert.deepEqual(pick({ kind: "borrow", assets: [bca, mandiri] }), ["bca", "mandiri", "IDR", 0, null, null]);
-  assert.deepEqual(pick({ kind: "expense" }), ["usd", undefined, "USD", 2, null, null]);
+test("di luar draft pun akun pertama di daftar tidak pernah dipilihkan", () => {
+  for (const kind of ["expense", "income", "transfer", "borrow", "repay", "refund", "adjustment"]) {
+    const empty = editor({ kind });
+    assert.equal(empty.account, undefined, kind);
+    assert.equal(empty.destination, undefined, kind);
+    assert.deepEqual([empty.currency, empty.exponent], ["IDR", 0], kind);
+  }
+  const picked = editor({ kind: "transfer", accountId: "bca", destinationId: "kartu" });
+  assert.deepEqual([picked.account.id, picked.destination.id], ["bca", "kartu"]);
+  // Bayar tagihan: tujuan sudah pasti dan menentukan mata uang sampai akun asal dipilih.
+  const dollars = [bca, usd, asset("kartu-usd", { currency: "USD", exponent: 2, assetClass: "liability" })];
+  const bill = editor({ kind: "transfer", assets: dollars, destinationId: "kartu-usd" });
+  assert.deepEqual([bill.account, bill.destination.id, bill.currency, bill.exponent], [undefined, "kartu-usd", "USD", 2]);
+  assert.equal(editor({ kind: "transfer", assets: dollars, accountId: "bca", destinationId: "kartu-usd" }).destination, undefined);
+});
+
+test("akun dan kategori terakhir dipakai dibaca per jenis, tanpa hasil otomatisasi dan talangan split bill", () => {
+  const item = (kind, sourceAssetId, destinationAssetId, categoryId = null, extra = {}) => ({ kind, sourceAssetId, destinationAssetId, categoryId, ...extra });
+  const history = [
+    item("expense", "kartu", null, "listrik", { recurringRuleName: "PLN" }),
+    item("transfer", "mandiri", "piutang"),
+    item("expense", "bca", null, "kopi"),
+    item("income", null, "mandiri", "gaji"),
+    item("transfer", "bca", "mandiri"),
+    item("expense", "mandiri", null, "makan"),
+    item("expense", "mandiri", null, "kopi"),
+  ];
+  assert.deepEqual(lastUsedFrom("expense", history, all), { accountId: "bca", destinationId: "", categoryIds: ["kopi", "makan"] });
+  assert.deepEqual(lastUsedFrom("income", history, all), { accountId: "mandiri", destinationId: "", categoryIds: ["gaji"] });
+  assert.deepEqual(lastUsedFrom("transfer", history, all), { accountId: "bca", destinationId: "mandiri", categoryIds: [] });
+  assert.deepEqual(lastUsedFrom("borrow", history, all), NOTHING_USED);
+  const next = withLatest(lastUsedFrom("expense", history, all), { accountId: "mandiri", destinationId: "", categoryId: "makan" });
+  assert.deepEqual(next, { accountId: "mandiri", destinationId: "", categoryIds: ["makan", "kopi"] });
+});
+
+test("akun terakhir dipakai diabaikan bila sudah tidak aktif, atau tidak cocok membayar tujuan yang sudah ditentukan", () => {
+  const activeOnly = all.filter((entry) => entry.isActive);
+  const from = (accountId, fixed) => lastUsedAccounts({ accountId, destinationId: "mandiri", categoryIds: [] }, activeOnly, fixed);
+  assert.deepEqual(from("bca"), { accountId: "bca", destinationId: "mandiri" });
+  assert.equal(from("lama").accountId, "");
+  assert.deepEqual(from("bca", "kartu"), { accountId: "bca", destinationId: "kartu" });
+  for (const id of ["kartu", "piutang", "usd", "lama"]) assert.equal(from(id, "kartu").accountId, "", id);
 });

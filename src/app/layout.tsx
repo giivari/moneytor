@@ -30,6 +30,7 @@ import "./data-presentation.css";
 import "./home.css";
 import "./onboarding.css";
 import "./controls.css";
+import "./transaction-form.css";
 
 // Runs before first paint so dark-mode users never see a light flash; falls back to the system preference.
 const THEME_SCRIPT = 'try{var t=localStorage.getItem("moneytor-theme");if(!t&&matchMedia("(prefers-color-scheme: dark)").matches)t="dark";document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")}catch(e){}';

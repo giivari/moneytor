@@ -40,7 +40,7 @@ Panduan cepat lokasi file per fitur tanpa detail fungsi/nomor baris agar tahan l
 
 ## 3. Panduan Cepat ("Kalau mau ubah X, buka Y")
 
-1. **Tambah atau ubah field/langkah transaksi:** buka `src/components/transactions/editor/*` (state tetap di induk), lalu `src/lib/domain/transaction-preset.ts` & `src/lib/finance/service.ts` (+ perbarui `docs/CONTRACT.md` bila payload/respons berubah).
+1. **Tambah atau ubah field transaksi:** buka `src/components/transactions/editor/*` (state tetap di induk), lalu `src/lib/domain/transaction-preset.ts` & `src/lib/finance/service.ts` (+ perbarui `docs/CONTRACT.md` bila payload/respons berubah).
 2. **Ubah aturan kredit, cicilan, atau jatuh tempo:** buka `src/lib/domain/{credit,credit-purchase,credit-overview}.ts`, `src/lib/repositories/assets.ts`, dan UI di `src/components/credit/*` + `src/components/assets/*`.
 3. **Ubah perhitungan analitik, arus kas, atau grafik:** buka `src/lib/analytics/{cashflow-metrics,domain,queries,visuals}.ts` dan UI di `src/components/insights/{cashflow,report,visuals}/*`.
 4. **Ubah tampilan kartu, warna, atau tema gelap/terang:** ubah token di `src/app/tokens.css` dan primitif di `src/app/{ui,forms,shell-nav,inspector}.css` (selalu patuhi `docs/FRONTEND.md` & `npm run lint:css`).

@@ -125,7 +125,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   font-size: var(--type-copy);
   font-weight: var(--weight-regular);
 }
-.transaction-amount-field input, .amount-input input { font-size: var(--type-position-value); font-weight: var(--weight-medium); }
+.amount-input input { font-size: var(--type-position-value); font-weight: var(--weight-medium); }
 .amount-input span { font-size: var(--type-copy); font-weight: var(--weight-medium); }
 .recovery-codes code { font-size: var(--type-meta); }
 

@@ -1,47 +1,123 @@
-// The transaction editor is split into steps (jenis, akun & nominal, opsi lanjutan) without changing what it saves.
+// The transaction editor is one screen; what it saves is unchanged from the three-step version.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { buildEditorDraft, safeOccurredAtIso } from "../src/lib/domain/transaction-preset.ts";
+import { registerHooks } from "node:module";
+import ts from "typescript";
+
+registerHooks({
+  resolve(specifier, context, next) {
+    const url = specifier.startsWith("@/")
+      ? new URL(`../src/${specifier.slice(2)}`, import.meta.url)
+      : specifier.startsWith(".") && context.parentURL ? new URL(specifier, context.parentURL) : null;
+    if (url && !/\.[a-z]+$/i.test(url.pathname)) {
+      const file = new URL(`${url.href}.ts`);
+      if (fs.existsSync(file)) return next(file.href, context);
+    }
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    if (!/\.ts$/.test(url)) return next(url, context);
+    return { format: "module", shortCircuit: true, source: ts.transpileModule(fs.readFileSync(new URL(url), "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    }).outputText };
+  },
+});
+
+const { buildEditorDraft, safeOccurredAtIso } = await import("../src/lib/domain/transaction-preset.ts");
+const { inputToMinor } = await import("../src/lib/finance/format.ts");
+const { groupAmount, pastedAmount, ungroupAmount } = await import("../src/components/transactions/editor/amount-text.ts");
+const { dayBefore, describeEntryDate, onDay } = await import("../src/components/transactions/editor/entry-date.ts");
+const { categoryOptions } = await import("../src/components/transactions/editor/category-options.ts");
+const { computeBalanceAfter } = await import("../src/components/transactions/editor/payload-builders.ts");
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const editor = read("src/components/transactions/editor/transaction-editor.tsx");
-const stepBody = (n) => {
-  const start = editor.indexOf(`{step === ${n} && <>`);
-  assert.ok(start > 0, `step ${n} exists`);
-  const end = editor.indexOf("</>}", start);
-  const block = editor.slice(start, end);
-  if (n === 1) return [block, read("src/components/transactions/editor/step-kind.tsx")].join("\n");
-  if (n === 2) {
-    return [
-      block,
-      read("src/components/transactions/editor/step-amount-accounts.tsx"),
-      read("src/components/transactions/editor/credit-installment-fields.tsx"),
-      read("src/components/transactions/editor/split-bill-fields.tsx"),
-    ].join("\n");
-  }
-  return [block, read("src/components/transactions/editor/transfer-fee-fields.tsx")].join("\n");
-};
+const part = (name) => read(`src/components/transactions/editor/${name}`);
 
-test("three steps with a stepper, and a preset kind or a correction starts at step 2", () => {
-  assert.match(editor, /const stepTitles = \["Jenis", "Akun & nominal", "Opsi lanjutan"\] as const/);
-  assert.match(editor, /useState<1 \| 2 \| 3>\(initial \|\| preset\?\.kind \? 2 : 1\)/);
-  assert.match(editor, /aria-current=\{step === index \+ 1 \? "step" : undefined\}/);
+test("one screen: no steps, every kind reachable, and the extra fields open from their own button", () => {
+  assert.doesNotMatch(editor, /step === \d|stepTitles|transaction-steps/);
+  const kinds = part("kind-picker.tsx");
+  for (const kind of ["expense", "income", "transfer", "borrow", "repay", "refund", "adjustment"]) assert.match(kinds, new RegExp(`"${kind}"`));
+  for (const text of [/KindPicker/, /AmountField/, /AccountRow/, /CategoryCombobox/, /DateRow/, />Catatan</, /CreditInstallmentFields/, /TransferFeeFields/, /OptionalChargesEditor/, /SplitBillFields/, /Bunga pinjaman/, /Refund dari/, /Alasan/, /Arah/]) assert.match(editor, text);
+  for (const text of [/\+ Biaya transfer/, /\+ Biaya tambahan/, /\+ Bunga pinjaman/, /\+ Split bill/]) assert.match(editor, text);
+  assert.doesNotMatch(editor, /\+ Catatan/);
+  assert.match(part("entry-rows.tsx"), /type="datetime-local"/);
 });
 
-test("every field sits in the step it belongs to", () => {
-  const one = stepBody(1), two = stepBody(2), three = stepBody(3);
-  assert.match(one, /Jenis transaksi/);
-  assert.match(one, /goTo\(2\)/);
-  for (const text of [/Jumlah \(\$\{currency\}\)/, /Aset penerima/, /Aset tujuan/, /credit-payment-scheme/, /InlineCatalogSelect/, /Catatan/]) assert.match(two, text);
-  for (const text of [/Ada biaya transfer/, /OptionalChargesEditor/, /Split Bill/, /type="datetime-local"/]) assert.match(three, text);
-  assert.doesNotMatch(two, /OptionalChargesEditor|datetime-local|Ada biaya transfer/);
+test("dropdowns in the form use the shared arrow, never a text triangle", () => {
+  for (const file of ["transaction-editor.tsx", "kind-picker.tsx", "entry-rows.tsx", "category-combobox.tsx"]) assert.doesNotMatch(part(file), /[▼▾⌄]/, file);
+  assert.match(read("src/app/transaction-form.css"), /\.entry-row\[data-arrow="true"\] \{[^}]*background-image: var\(--select-arrow\)/);
 });
 
-test("saving is possible from step 2 and 3; going forward from step 2 validates required fields", () => {
-  assert.match(editor, /\{step > 1 && <button type="submit"/);
-  assert.match(editor, /formRef\.current\.reportValidity\(\)/);
-  assert.match(editor, /step === 1 && next === 3 \? 2 : next/);
+test("Enter submits; Simpan & catat lagi is not the default button and starts with fresh idempotency keys", () => {
+  assert.equal(editor.match(/type="submit"/g).length, 1);
+  assert.match(editor, /<button type="button"[^>]*onClick=\{saveAndRepeat\}>Simpan &amp; catat lagi/);
+  const done = editor.slice(editor.indexOf("function done("), editor.indexOf("const ready ="));
+  assert.ok(done.indexOf("if (!again) return onClose()") < done.indexOf("replay.current = null"));
+  assert.match(done, /splitReplay\.current = null/);
+  for (const text of [/setAmount\(""\)/, /setCategoryId\(""\)/, /setNote\(""\)/, /setCharges\(\[\]\)/, /setFee\(""\)/, /setAccountId\(account\?\.id/]) assert.match(done, text);
+  assert.doesNotMatch(done, /setOccurredAt|setKind/);
+});
+
+test("closing a filled form asks first, and a failed save keeps the fields", () => {
+  assert.match(editor, /Buang isian ini\?/);
+  assert.match(editor, /if \(!touched\) return dialog\.current\?\.close\(\)/);
+  assert.match(editor, /catch \(cause\) \{ setError\([^}]*\); \}\n\s*finally \{ finish\(\); \}/);
+});
+
+test("typed amounts: dots only decorate whole-number currencies and are never guessed", () => {
+  assert.equal(groupAmount("1500000", 0), "1.500.000");
+  assert.equal(groupAmount("150", 0), "150");
+  assert.equal(groupAmount("12.50", 2), "12.50");
+  assert.equal(groupAmount("1500000", 2), "1500000");
+  assert.equal(ungroupAmount("45.0001", "45000", 0), "450001");
+  assert.equal(ungroupAmount("45.00", "45000", 0), "4500");
+  assert.equal(ungroupAmount("", "4", 0), "");
+  assert.equal(ungroupAmount("45,5", "45", 0), "45,5");
+  assert.equal(ungroupAmount("45.55", "45.5", 0), "45.55");
+  assert.equal(ungroupAmount("12.50", "12.5", 2), "12.50");
+  assert.equal(pastedAmount("Rp1.500.000,00"), "1500000");
+  assert.equal(pastedAmount(" 45000 "), "45000");
+  for (const text of ["45.5", "1.50.000", "12,5", "abc", "-5", ""]) assert.equal(pastedAmount(text), null, text);
+  for (const raw of ["1", "45000", "27384000"]) assert.equal(inputToMinor(ungroupAmount(groupAmount(raw, 0), raw, 0), 0), raw);
+});
+
+test("dates: today, yesterday across a year boundary, and other days", () => {
+  assert.equal(dayBefore("2027-01-01T08:00"), "2026-12-31");
+  assert.equal(onDay("2026-12-25", "2026-12-26T14:30"), "2026-12-25T14:30");
+  assert.equal(describeEntryDate("2026-12-26T14:30", "2026-12-26T20:00").title, "Hari ini");
+  assert.equal(describeEntryDate("2026-12-25T14:30", "2026-12-26T00:01").title, "Kemarin");
+  assert.match(describeEntryDate("2026-12-20T14:30", "2026-12-26T00:01").title, /^20 Des 2026$/);
+  assert.deepEqual(describeEntryDate("2026-12-26T14:30", "2026-12-26T20:00").time, "14.30");
+  assert.equal(describeEntryDate("", "2026-12-26T20:00"), null);
+});
+
+test("category search: last used first, children found through their parent, nothing listed twice", () => {
+  const items = [["makan", "Makan"], ["kopi", "Kopi", "makan"], ["rumah", "Rumah"], ["listrik", "Listrik", "rumah"], ["perumahan", "Perumahan"]]
+    .map(([id, displayName, parentId = null]) => ({ id, displayName, parentId, appliesTo: "expense" }));
+  const ids = (recent, query) => categoryOptions(items, recent, query).map((item) => item.id);
+  assert.deepEqual(ids([], ""), ["makan", "kopi", "rumah", "listrik", "perumahan"]);
+  assert.deepEqual(ids(["listrik", "hilang", "kopi"], ""), ["listrik", "kopi", "makan", "rumah", "perumahan"]);
+  assert.deepEqual(ids([], "RUMAH"), ["rumah", "perumahan", "listrik"]);
+  assert.deepEqual(ids(["listrik"], "l"), ["listrik"]);
+  assert.deepEqual(ids([], "zzz"), []);
+});
+
+test("balance after saving follows the direction and extra costs of each kind, and stays empty for debt accounts", () => {
+  const account = (extra = {}) => ({ id: "a", displayName: "BCA", currency: "IDR", exponent: 0, assetClass: "asset", note: null, balanceMinor: "100000", ...extra });
+  const after = (input) => computeBalanceAfter({ account: account(), destination: undefined, adjustmentReason: "reconciliation", adjustmentDirection: "increase", amount: "30000", extras: [], ...input })?.amount ?? null;
+  assert.equal(after({ kind: "expense", extras: ["2500", ""] }), "Rp67.500");
+  assert.equal(after({ kind: "income" }), "Rp130.000");
+  assert.equal(after({ kind: "refund" }), "Rp130.000");
+  assert.equal(after({ kind: "transfer", extras: ["6500"] }), "Rp63.500");
+  assert.equal(after({ kind: "repay", extras: ["1000"] }), "Rp69.000");
+  assert.equal(after({ kind: "borrow", account: account({ assetClass: "liability" }), destination: account({ balanceMinor: "5000" }) }), "Rp35.000");
+  assert.equal(after({ kind: "adjustment", adjustmentDirection: "decrease" }), "Rp70.000");
+  assert.equal(after({ kind: "adjustment", adjustmentReason: "opening_debt" }), null);
+  assert.equal(after({ kind: "expense", account: account({ assetClass: "liability" }) }), null);
+  assert.equal(after({ kind: "expense", amount: "" }), null);
+  assert.equal(after({ kind: "expense", amount: "45,5" }), null);
 });
 
 test("save keeps the same request, idempotent replay and credit/split handling", () => {
@@ -167,12 +243,12 @@ test("manual date typing with empty or partial datetime-local values never throw
   assert.doesNotMatch(editor, /new Date\(occurredAt\)\.toISOString\(\)/);
 });
 
-test("preset supports sync draft filtering (allowedKinds), quick Split Bill shortcut, and onSaved callback", () => {
+test("preset supports sync draft filtering (allowedKinds), Split Bill, and onSaved callback", () => {
   assert.match(editor, /allowedKinds=\{preset\?\.allowedKinds\}/);
-  assert.match(editor, /onQuickSplitBill=\{/);
+  assert.match(editor, /const canSplit = kind === "expense" && !initial;/);
   assert.match(editor, /await onSaved\(/);
-  assert.match(read("src/components/transactions/editor/step-kind.tsx"), /allowedKinds\?: readonly AnyActivityKind\[\]/);
-  assert.match(read("src/components/transactions/editor/step-amount-accounts.tsx"), /Split Bill/);
+  assert.match(read("src/components/transactions/editor/kind-picker.tsx"), /allowedKinds\?: readonly AnyActivityKind\[\]/);
+  assert.match(read("src/components/transactions/editor/split-bill-fields.tsx"), /Split Bill/);
 });
 
 test("only email drafts require an explicit account choice, and the save path guards it", () => {

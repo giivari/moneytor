@@ -1,0 +1,109 @@
+/* Form Catat, Koreksi, dan konfirmasi draft: satu layar, isi menggulir, tombol simpan selalu terlihat. */
+.finance-dialog.transaction-dialog { width: min(520px, calc(100vw - 28px)); padding: 0; overflow: hidden; }
+.transaction-dialog[open] { display: flex; flex-direction: column; }
+.transaction-dialog > .dialog-heading { flex: none; padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5); }
+.transaction-dialog .dialog-heading h2 { margin: 0; font-size: var(--text-lg); }
+.transaction-dialog .dialog-heading .icon-button { border: 0; width: var(--control-md); height: var(--control-md); background: transparent; }
+.transaction-dialog .dialog-heading .icon-button:hover { background: var(--surface-hover); }
+.transaction-dialog > .finance-options-status { padding: 0 var(--space-5) var(--space-5); }
+.transaction-dialog > form, .transaction-dialog > form > fieldset { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin: 0; }
+.entry-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px var(--space-5) var(--space-4); }
+.entry-body > .finance-hint { margin: 0 0 var(--space-3); }
+
+.entry-kinds { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-md); background-color: var(--neutral-soft); }
+.entry-kinds > * { flex: 1 1 0; min-width: 0; min-height: var(--control-lg); border: 0; border-radius: var(--radius-sm); background-color: transparent; color: var(--ink-soft); font-family: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; white-space: nowrap; cursor: pointer; }
+.entry-kinds > select { padding: 0 24px 0 var(--space-2); background-position: right 6px center; text-align-last: center; }
+.entry-kinds > :hover { background-color: var(--track); }
+.entry-kinds > :is([aria-pressed="true"], [data-selected="true"]) { background-color: var(--surface); color: var(--ink); font-weight: var(--weight-semibold); box-shadow: var(--shadow-1); }
+.entry-kinds > :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+
+.entry-amount { display: block; margin-top: var(--space-3); padding: var(--space-2) var(--space-4) var(--space-3); border: 1px solid var(--control-border); border-radius: var(--radius-lg); cursor: text; }
+.entry-amount:focus-within { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); }
+.entry-amount > span:first-child { color: var(--muted); font-size: var(--text-xs); }
+.entry-amount-line { display: flex; align-items: center; gap: var(--space-2); }
+.entry-amount-line > span { flex: none; color: var(--muted); font-size: var(--text-xl); font-weight: var(--weight-medium); }
+.transaction-dialog .entry-amount-line > input { flex: 1 1 auto; width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-family: inherit; font-size: var(--text-amount); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; line-height: var(--leading-tight); }
+.entry-amount-line > input::placeholder { color: var(--line-strong); }
+
+.entry-rows { margin-top: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.entry-rows > * + * { border-top: 1px solid var(--line-soft); }
+.entry-row { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: 52px; padding: 6px 14px; }
+.entry-row[data-arrow="true"] { padding-right: 40px; background-image: var(--select-arrow); background-repeat: no-repeat; background-position: right 13px center; background-size: 15px 15px; }
+.entry-rows > :first-child, .entry-rows > :first-child .entry-row { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
+.entry-label { flex: 0 0 74px; color: var(--muted); font-size: var(--text-sm); }
+.entry-value { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-3); min-width: 0; font-size: var(--text-md); }
+.entry-value strong { font-weight: var(--weight-semibold); }
+.entry-copy { display: grid; min-width: 0; }
+.entry-copy > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-copy small { color: var(--muted); font-size: var(--text-xs); }
+.entry-placeholder { color: var(--muted); }
+.entry-row:is(label, .entry-date):hover { background-color: var(--surface-hover); }
+/* Select dan tanggal asli menutupi barisnya; yang terlihat adalah tulisan di bawahnya. */
+.entry-row > .entry-select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; opacity: 0; color: var(--ink); background-color: var(--surface); font-size: var(--text-md); }
+.entry-row:focus-within { z-index: 1; border-radius: var(--radius-md); outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.entry-text { flex: 1 1 auto; width: 100%; min-width: 0; min-height: var(--control-lg); padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-family: inherit; }
+.transaction-dialog .entry-text--strong.entry-text { font-weight: var(--weight-semibold); text-overflow: ellipsis; }
+.transaction-dialog :is(.entry-text, .entry-amount-line > input, .entry-date-field > input):focus-visible { outline: 0; }
+.entry-text::placeholder { color: var(--muted); font-weight: var(--weight-regular); }
+.entry-parent { flex: none; max-width: 40%; overflow: hidden; color: var(--muted); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
+.entry-note { display: block; padding: var(--space-2) 14px; }
+
+.entry-date-field { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-3); min-width: 0; }
+.entry-date-field > input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 128px 0 100px; border: 0; outline: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); font-family: inherit; opacity: 0; cursor: pointer; }
+.entry-date-field > input:focus { opacity: 1; }
+.entry-date-field > input:focus::-webkit-calendar-picker-indicator { display: none; }
+.entry-date-field:has(> input:focus) > .entry-value { visibility: hidden; }
+.entry-date > .entry-chip { position: relative; }
+
+.entry-chip { flex: none; min-height: var(--control-md); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-family: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); white-space: nowrap; cursor: pointer; }
+.entry-chip:hover { background: var(--surface-hover); }
+.entry-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.entry-body > :is(.credit-payment-scheme, .split-bill-box, .optional-form-section, .field) { margin-top: var(--space-3); }
+.entry-body > .credit-payment-scheme { padding-top: var(--space-3); }
+.entry-body > .credit-payment-scheme > .field-grid:first-child > .field { margin-top: 0; }
+.entry-more { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-3); }
+.entry-more:empty { display: none; }
+
+.entry-options { max-height: 248px; margin: 0; padding: var(--space-1); overflow-y: auto; border-top: 1px solid var(--line-soft); list-style: none; }
+.entry-options-heading { display: block; padding: 6px 10px 2px; color: var(--muted); font-size: var(--text-xs); }
+.entry-option { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 36px; padding: 4px 10px; border-radius: var(--radius-md); font-size: var(--text-md); cursor: pointer; }
+.entry-option > small { color: var(--muted); font-size: var(--text-xs); }
+.entry-option[aria-selected="true"] { font-weight: var(--weight-semibold); }
+.entry-option:hover, .entry-option[data-active="true"] { background: var(--surface-hover); }
+.entry-option[data-active="true"] { outline: 1px solid var(--line-strong); outline-offset: -1px; }
+.entry-create { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: var(--space-2) 14px var(--space-3); border-top: 1px solid var(--line-soft); }
+.entry-create > .field { margin: 0; }
+.entry-create > :not(.field) { grid-column: 1 / -1; margin: 0; }
+.entry-create-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+.entry-foot { flex: none; padding: var(--space-3) var(--space-5) var(--space-4); border-top: 1px solid var(--line); background: var(--surface); }
+.entry-foot > .finance-error { margin: 0 0 var(--space-2); }
+.entry-after { display: flex; justify-content: space-between; gap: var(--space-3); margin: 0 0 var(--space-2); color: var(--muted); font-size: var(--text-sm); }
+.entry-after > strong { flex: none; color: var(--ink); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.entry-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.finance-dialog .entry-actions > button { min-height: 40px; }
+.finance-dialog .entry-actions > .button-primary { min-width: 120px; }
+.entry-leave > p { margin: 0 0 var(--space-2); font-size: var(--text-md); }
+
+@media (max-width: 767px) {
+  .finance-dialog.transaction-dialog { position: fixed; inset: var(--visible-top, 0) 0 auto; width: 100%; max-width: none; height: var(--visible-height, 100dvh); max-height: none; margin: 0; border: 0; border-radius: 0; }
+  .transaction-dialog > .dialog-heading { min-height: 48px; margin-bottom: var(--space-2); padding: 0 var(--space-1) 0 var(--space-4); border-bottom: 1px solid var(--line); }
+  .transaction-dialog .dialog-heading .icon-button { width: var(--touch-target); height: var(--touch-target); }
+  .entry-body { padding: 2px var(--space-4) var(--space-3); }
+  .entry-kinds > select { padding: 0 20px 0 2px; background-position: right 4px center; }
+  .entry-amount { padding: 6px 14px var(--space-2); }
+  .entry-row { min-height: 48px; padding-block: 3px; }
+  .entry-label { flex-basis: 64px; }
+  .entry-date-field > input { padding-left: 90px; }
+  /* Satu baris: "Hari ini · 14.30". Saldo akun ada di daftar pilihannya. */
+  .entry-copy { display: flex; align-items: baseline; gap: 4px; }
+  .entry-copy small:not(.entry-always), .entry-day { display: none; }
+  .entry-date .entry-copy small { display: inline; color: var(--ink); font-size: var(--text-md); }
+  .entry-copy:has(> .entry-always) { display: grid; }
+  .entry-option { min-height: var(--touch-target); }
+  .entry-chip { min-height: 36px; }
+  .entry-foot { padding: var(--space-2) var(--space-4) max(var(--space-2), env(safe-area-inset-bottom)); }
+  .entry-after { margin-bottom: 6px; font-size: var(--text-xs); }
+  .finance-dialog .entry-actions > button { flex: 1 1 0; min-height: var(--touch-target); padding-inline: var(--space-2); }
+  .finance-dialog .entry-actions > .button-primary { flex-grow: 1.3; min-width: 0; }
+}

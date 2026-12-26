@@ -1,6 +1,6 @@
 import { computeCreditBills, isCreditAsset } from "@/lib/domain/credit";
 import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
-import type { AnyActivityKind, FinanceAsset } from "@/lib/finance/types";
+import type { AdjustmentReason, AnyActivityKind, FinanceAsset } from "@/lib/finance/types";
 
 export type SplitFriendRow = { id: string; name: string; amount: string };
 
@@ -30,6 +30,42 @@ export function formatAssetOptionLabel(item: FinanceAsset) {
     return `${item.displayName} (Kredit · Tagihan ${formatMinor(bills.totalUnpaidMinor.toString(), item.currency, item.exponent)})`;
   }
   return `${item.displayName} · ${formatMinor(item.balanceMinor, item.currency, item.exponent)}`;
+}
+
+/** Baris kecil di bawah nama akun. */
+export function formatAssetBalance(item: FinanceAsset) {
+  if (!isCreditAsset(item)) return `Saldo ${formatMinor(item.balanceMinor, item.currency, item.exponent)}`;
+  const bills = computeCreditBills(item);
+  return bills.availableLimitMinor !== null
+    ? `Sisa limit ${formatMinor(bills.availableLimitMinor.toString(), item.currency, item.exponent)}`
+    : `Tagihan ${formatMinor(bills.totalUnpaidMinor.toString(), item.currency, item.exponent)}`;
+}
+
+/**
+ * Perkiraan saldo setelah disimpan, hanya untuk ditampilkan; yang tercatat tetap dihitung server.
+ * null bila belum bisa dihitung, atau akunnya utang (di sana yang berlaku tagihan, bukan saldo).
+ */
+export function computeBalanceAfter({ kind, account, destination, adjustmentReason, adjustmentDirection, amount, extras }: {
+  kind: AnyActivityKind;
+  account: FinanceAsset | undefined;
+  destination: FinanceAsset | undefined;
+  adjustmentReason: AdjustmentReason;
+  adjustmentDirection: "increase" | "decrease";
+  amount: string;
+  /** Biaya yang ikut keluar dari akun ini, sebagai teks isian. */
+  extras: readonly string[];
+}): { name: string; amount: string } | null {
+  const shown = kind === "borrow" ? destination : account;
+  if (!shown || !amount.trim() || isCreditAsset(shown) || shown.assetClass === "liability") return null;
+  if (kind === "adjustment" && adjustmentReason === "opening_debt") return null;
+  const adds = kind === "income" || kind === "refund" || kind === "borrow" || (kind === "adjustment" && adjustmentDirection === "increase");
+  try {
+    const moved = [amount, ...extras].filter((text) => text.trim()).reduce((sum, text) => sum + BigInt(inputToMinor(text, shown.exponent)), 0n);
+    const after = BigInt(shown.balanceMinor) + (adds ? moved : -moved);
+    return { name: shown.displayName, amount: formatMinor(after, shown.currency, shown.exponent) };
+  } catch {
+    return null;
+  }
 }
 
 export function computeTransferFeeAmounts({
