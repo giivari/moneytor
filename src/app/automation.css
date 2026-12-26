@@ -101,9 +101,8 @@
 .compact-form-section[data-builder-section="conditions"] .disclosure-content:empty { display: none; }
 .automation-editor .automation-builder-feedback { margin-bottom: var(--space-md); }
 @media (min-width: 1024px) {
-  .automation-editor { display: grid; grid-template-columns: minmax(0,1fr) minmax(16rem,18rem); column-gap: var(--space-xl); grid-template-areas: "command command" "views views" "feedback sidebar" "body sidebar"; align-items: start; }
+  .automation-editor { display: grid; grid-template-columns: minmax(0,1fr) minmax(16rem,18rem); column-gap: var(--space-xl); grid-template-areas: "command command" "feedback sidebar" "body sidebar"; align-items: start; }
   .automation-editor .command-bar { grid-area: command; }
-  .automation-editor .folder-row { grid-area: views; }
   .automation-editor > .automation-builder-feedback { grid-area: feedback; }
   .automation-editor-summary-inline { display: none; }
   .automation-editor-layout, .automation-editor > .finance-options-status { grid-area: body; }

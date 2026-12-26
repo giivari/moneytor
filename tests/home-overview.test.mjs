@@ -82,7 +82,7 @@ test('ordinary Home lifecycle reads once, without preferences or additional reco
 
 test('KPIs, warnings and every Beranda module show exact snapshot values and links', () => {
  const output=html(fixture());
- for (const label of ['Kekayaan bersih','Dana siap pakai','Tagihan kredit terdekat','Piutang belum kembali','Arus kas 6 bulan','Transaksi terakhir','Jatuh tempo terdekat','Akun &amp; aset','Investasi','Rincian kalkulasi']) assert.ok(output.includes(label),label);
+ for (const label of ['Kekayaan bersih','Dana siap pakai','Tagihan kredit terdekat','Piutang belum kembali','Arus kas 6 bulan','Transaksi terakhir','Jatuh tempo terdekat','Akun &amp; aset','Investasi','Lihat rincian']) assert.ok(output.includes(label),label);
  for (const value of ['23778769','-1732500','500000']) assert.ok(output.includes(money(value)),value);
  assert.match(output,/1 posisi tanpa harga belum termasuk/);
  assert.match(output,/Kewajiban belum tercakup cadangan/);
@@ -94,7 +94,7 @@ test('KPIs, warnings and every Beranda module show exact snapshot values and lin
 
 test('Rincian kalkulasi reconciles net worth and Dana siap pakai from the same snapshot', () => {
  const output=html(fixture());
- assert.match(output,/role="tab"[^>]*aria-selected="true"[^>]*>Ringkasan</);
+ assert.match(output,/<section class="page-tab-panel">/); assert.equal((output.match(/<section class="page-tab-panel" hidden="">/g)??[]).length,1);
  assert.match(output,/Komponen kekayaan bersih · IDR/);
  assert.match(output,/Rumus dana siap pakai · IDR/);
  // cash 10.767.500 + investments 13.011.269 − liabilities 0 = 23.778.769 (netWorthMinor)
@@ -262,7 +262,7 @@ test('Home reuses real P6A trend/category report with visible scope and exact, i
 test('shared foundations retain readable type and control targets without masking money overflow', () => {
  const tokens=source('src/app/tokens.css'), typography=source('src/app/typography.css'), shell=source('src/app/shell-nav.css');
  assert.equal((tokens.match(/^:root \{/gm)||[]).length,1);
- assert.match(tokens,/--content-max-width: 1680px/);
+ assert.match(tokens,/--content-max-width: 1840px/);
  assert.match(tokens,/--control-target: 44px/);
  assert.match(tokens,/--surface-padding: var\(--space-[34]\)/);
  assert.match(shell,/max-width: var\(--content-max-width\)/);

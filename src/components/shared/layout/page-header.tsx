@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { FolderRow } from "./folder-panel";
+import { FolderMenuButton, FolderRow } from "./folder-panel";
 import { QuickAdd } from "./quick-add";
 
 export type PageHeaderProps = {
@@ -9,17 +9,17 @@ export type PageHeaderProps = {
 };
 
 /**
- * Satu-satunya kepala halaman: judul dan aksi sebaris, pilihan tampilan tepat di bawahnya, lalu ringkasan.
- * Ringkasan selalu paling bawah supaya isinya tidak pernah menggeser judul, pilihan, atau tombol (npm run test:layout).
- * `children` untuk tab milik halaman itu sendiri. Di ponsel Catat ada di dock (page-header.css).
+ * Satu-satunya kepala halaman: ☰, judul, dan aksi dalam satu baris yang membentang di atas submenu dan isi, lalu ringkasan.
+ * Letaknya sama di semua halaman, dengan submenu terbuka maupun tertutup (npm run test:layout).
+ * Di ponsel pilihan tampilan ada di bawah judul dan Catat ada di dock (page-header.css).
  */
-export function PageHeader({ title, description, summary, actions, quiet, children }: PageHeaderProps & { children?: ReactNode }) {
+export function PageHeader({ title, description, summary, actions, quiet }: PageHeaderProps) {
   return <header className="page-header">
     <div className="command-bar">
+      <FolderMenuButton />
       {title ? <h1>{title}</h1> : <span className="loading-skeleton page-title-skeleton" aria-hidden="true" />}
       <div className="page-heading-actions" role="group" aria-label="Aksi halaman">{actions}<QuickAdd quiet={quiet} /></div>
     </div>
-    {children}
     <FolderRow />
     {(summary || description) && <div className="page-heading-summary">{summary}{description && <p>{description}</p>}</div>}
   </header>;

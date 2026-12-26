@@ -151,14 +151,14 @@ Diperbarui 26 Des 2026 sesuai `UI-2B-3.md` bagian A dan B, yang berlaku bila ada
 ```
 Rail (72 px)        Panel folder (200 px)
 ──────────────────  ─────────────────────────────────────────────
-Beranda             (tanpa panel)
+Beranda             Ringkasan · Rincian kalkulasi
 Transaksi           Semua · Otomatisasi · Impor
 Sinkron 4           Draft email (4) · Cocokkan saldo · Sumber email
 Aset                Semua · Kas & bank · Tabungan & deposito · Bunga & biaya · Diarsipkan
 Kredit              Kartu & PayLater · Cicilan · Piutang
 Investasi           Posisi · Riwayat · Portofolio & instrumen
 Rencana             Anggaran · Target & cadangan · Tagihan
-Analitik            (tab: Ringkasan · Arus kas · Rincian)
+Analitik            Ringkasan · Arus kas · Rincian
 ──────────────────
 Setelan             Katalog: Kategori · Biaya tambahan · Jenis aset · Grup aset · Penyedia · Jaringan kartu · Jenis instrumen
                     Data: Ekspor data · Log aktivitas
@@ -167,7 +167,7 @@ Setelan             Katalog: Kategori · Biaya tambahan · Jenis aset · Grup as
 
 Setiap tampilan hanya ada di satu modul (dijaga `npm run test:layout` dan `tests/folder-navigation.test.mjs`).
 
-**Ponsel:** Beranda, Transaksi, Catat, Sinkron, Lainnya; Aset ada di Lainnya. Isi panel folder menjadi baris pilihan di bawah judul. Setelan tidak memakai baris itu: `/settings` menjadi daftar berkelompok, dan setiap halamannya punya tautan "‹ Setelan".
+**Ponsel:** Beranda, Transaksi, Catat, Sinkron, Lainnya; Aset ada di Lainnya. Submenu menjadi baris pilihan di bawah judul. Mulai 768 px submenu ada di samping dan dibuka lewat ☰ di kiri judul; tidak ada baris tab pengganti. Setelan tidak memakai baris itu: `/settings` menjadi daftar berkelompok, dan setiap halamannya punya tautan "‹ Setelan".
 
 ### Usulan perbaikan atas panduan
 1. **Sinkron adalah modul sendiri** (diganti 26 Des 2026). Sebelumnya baris "Draft" di rail membuka panel Transaksi, sehingga dua modul berbagi submenu yang sama. Sekarang Sinkron punya panelnya sendiri, dan jumlah draft hanya tampil di sana. Barisnya **selalu tampil**; hanya angkanya yang muncul saat ada draft.
@@ -507,7 +507,7 @@ Yang perlu dijaga: aksen Rencana dekat dengan hijau positif, Kredit dekat dengan
 
 ### Urutan kerja
 
-Urutan terbaru (26 Des 2026): **2b-3a (selesai) → 2b-3b → T16 → Tahap 3a (form Catat satu layar).** 2b-3b dimulai setelah pemilik membalas "2b-3a aman"; tugas sesudahnya butuh rencana yang disetujui dulu. T8, T11, T12, dan T13 sudah selesai.
+Urutan terbaru (26 Des 2026): **2b-3a (selesai) → submenu ☰ dan lebar penuh (selesai) → Tahap 3a (form Catat satu layar, gambarnya disetujui dulu).** 2b-3b dan T16 ditunda pemilik; tugas sesudahnya butuh rencana yang disetujui dulu. T8, T11, T12, dan T13 sudah selesai.
 
 1. T1 dan T5: selesai di `main`.
 2. Tahap 1 (token warna, gerak, dan primitif bersama) di `redesign-ui`.

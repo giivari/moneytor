@@ -420,17 +420,17 @@ html[data-privacy="hidden"] .insights-page .insight-axis--mask { display: inline
 }
 
 /* Tab 3 (bedah): Filter periode, Pengeluaran terbesar, Aktivitas menurut akun, Posisi aset & investasi */
-.insights-page .insight-workspace[data-insight-tab="bedah"] .insight-overview,
-.insights-page .insight-workspace[data-insight-tab="bedah"] .insight-reconciliation,
-.insights-page .insight-workspace[data-insight-tab="bedah"] .insight-visual-workspace,
-.insights-page .insight-workspace[data-insight-tab="bedah"] .insight-detail-groups:has([aria-label="Grafik pemasukan dan kategori"]),
-.insights-page .insight-workspace[data-insight-tab="bedah"] .insight-deep-dive,
-.insights-page .insight-workspace[data-insight-tab="bedah"] .insight-credit-card,
-.insights-page .insight-workspace[data-insight-tab="bedah"] .insight-bills-card,
-.insights-page .insight-workspace[data-insight-tab="bedah"] .insight-mobile-gatekeep {
+.insights-page .insight-workspace[data-insight-tab="rincian"] .insight-overview,
+.insights-page .insight-workspace[data-insight-tab="rincian"] .insight-reconciliation,
+.insights-page .insight-workspace[data-insight-tab="rincian"] .insight-visual-workspace,
+.insights-page .insight-workspace[data-insight-tab="rincian"] .insight-detail-groups:has([aria-label="Grafik pemasukan dan kategori"]),
+.insights-page .insight-workspace[data-insight-tab="rincian"] .insight-deep-dive,
+.insights-page .insight-workspace[data-insight-tab="rincian"] .insight-credit-card,
+.insights-page .insight-workspace[data-insight-tab="rincian"] .insight-bills-card,
+.insights-page .insight-workspace[data-insight-tab="rincian"] .insight-mobile-gatekeep {
   display: none;
 }
 
-.insights-page .insight-workspace[data-insight-tab="bedah"] .insight-top-expenses-card {
+.insights-page .insight-workspace[data-insight-tab="rincian"] .insight-top-expenses-card {
   grid-column: 1 / -1;
 }

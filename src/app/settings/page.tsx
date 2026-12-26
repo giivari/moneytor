@@ -11,7 +11,7 @@ import { PageReady } from "@/components/shared/layout/page-ready";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Setelan" };
 
-/** Dengan panel terbuka (>= 1280px) halaman ini menampilkan Kategori; selain itu daftar semua pilihan (folder-panel.css). */
+/** Mulai 768px halaman ini menampilkan Kategori; di ponsel daftar semua pilihan (folder-panel.css). */
 export default async function SettingsPage() {
   const session = await requireOwnerSession();
   const [security, categories] = await Promise.all([securityOverview(session), listCatalog("transactionCategories", true)]);
@@ -20,8 +20,8 @@ export default async function SettingsPage() {
     "/settings/security/recovery": `${security.recoveryRemaining} tersisa`,
   };
   return <div className="page settings-page"><PageReady />
-    <PageHeader title={<><span className="panel-closed-only">Setelan</span><span className="panel-open-only">Kategori</span></>} />
-    <nav className="settings-list panel-closed-only" aria-label="Semua setelan">
+    <PageHeader title={<><span className="phone-only">Setelan</span><span className="wide-only">Kategori</span></>} />
+    <nav className="settings-list phone-only" aria-label="Semua setelan">
       {folderGroups(folders.settings!).map(({ title, views }) => <section key={title} aria-label={title}>
         <h2 className="folder-group-title">{title}</h2>
         <div className="settings-list-group">{views.map((item) => <Link key={item.href} href={item.href} className="settings-list-row">
@@ -29,6 +29,6 @@ export default async function SettingsPage() {
         </Link>)}</div>
       </section>)}
     </nav>
-    <div className="panel-open-only"><SettingsCategories items={categories} /></div>
+    <div className="wide-only"><SettingsCategories items={categories} /></div>
   </div>;
 }

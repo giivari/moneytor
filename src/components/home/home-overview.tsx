@@ -15,7 +15,8 @@ import { activityTitle } from "@/lib/finance/activity-title";
 import { Amount, Breakdown, Card, Kpi, shortDate, toneOf } from "../shared/ui/ui";
 import { InspectorRow, InspectorRowButton } from "../shared/ui/inspector";
 import { PageHeader } from "../shared/layout/page-header";
-import { PageTabLink, PageTabs } from "../shared/layout/page-tabs";
+import { FolderViewLink } from "../shared/layout/folder-panel";
+import { PageViews } from "../shared/layout/page-views";
 import { ICON_SM } from "../shared/ui/icon-size";
 
 type Snapshot = Awaited<ReturnType<typeof financeSnapshot>>;
@@ -151,9 +152,9 @@ export function HomeOverview({ snapshot, date, analytics = null }: { snapshot: S
       <HomeKpiCarousel currency={entry.currency}>
         <div className="ui-kpis" aria-label={`Ringkasan ${entry.currency}`}>
           <Kpi title="Kekayaan bersih" icon={Scales} tone="neutral" value={money(entry.netWorthMinor)} valueTone={toneOf(BigInt(entry.netWorthMinor))}
-            note={<>Aset − seluruh kewajiban · {entry.currency}</>} action={<PageTabLink tab="rincian">Lihat rincian</PageTabLink>} />
+            note={<>Aset − seluruh kewajiban · {entry.currency}</>} action={<FolderViewLink view="rincian">Lihat rincian</FolderViewLink>} />
           <Kpi title="Dana siap pakai" icon={Wallet} tone="info" value={money(ready)} valueTone={toneOf(ready)}
-            note={planningReady ? <>Setelah cadangan &amp; kewajiban s.d. {horizon}</> : "Rencana belum diaktifkan"} action={<PageTabLink tab="rincian">Cara hitung</PageTabLink>} />
+            note={planningReady ? <>Setelah cadangan &amp; kewajiban s.d. {horizon}</> : "Rencana belum diaktifkan"} action={<FolderViewLink view="rincian">Cara hitung</FolderViewLink>} />
           <Kpi title="Tagihan kredit terdekat" icon={CreditCard} tone="negative" value={money(nearest?.amountMinor ?? 0n)}
             note={nearest ? <><span className="ui-chip">{shortDate(nearest.dueIso)}</span> <span className="ui-kpi-names">{nearest.names.join(", ")}</span></> : "Tidak ada tagihan dalam 30 hari"}
             action={<Link href="/credit" className="text-link">Kredit</Link>} />
@@ -212,8 +213,8 @@ export function HomeOverview({ snapshot, date, analytics = null }: { snapshot: S
   </div>;
 
   return <div className="page home-page">
-    <PageTabs label="Tampilan Beranda" heading={heading}
+    <PageViews heading={heading}
       shared={<div className="home-currencies" data-tour="home-kpis">{kpis}</div>}
-      tabs={[{ id: "ringkasan", label: "Ringkasan", panel: summary }, { id: "rincian", label: "Rincian kalkulasi", panel: details }]} />
+      panels={[summary, details]} />
   </div>;
 }

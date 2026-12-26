@@ -16,7 +16,7 @@ import { assertLocal, cleanEnvironment } from "./test-db-all.mjs";
 const root = new URL("../", import.meta.url);
 const SAMPLE_DATABASE = "moneytor_ui_audit";
 const WIDTHS = [390, 768, 1150, 1366, 1536, 1920, 2560];
-const PANEL_FROM = 1280, PHONE_TO = 767, BROWSERS = 2, TOLERANCE = 0.6;
+const PANEL_FROM = 1280, PHONE_TO = 767, FOLDER_WIDTH = 200, BROWSERS = 2, TOLERANCE = 0.6;
 const SHOT_WIDTHS = [1536, 390];
 /** Satu-satunya layar yang tombol utamanya bukan Catat: form penuh. Impor yang sudah berisi file dijaga tests/command-bar.test.mjs. */
 const FULL_FORM = /^\/transactions\/automation\/(new$|[^/]+\/edit)/;
@@ -33,14 +33,14 @@ export function ownershipProblems(registry = folders, areaOf = activeArea) {
   return problems;
 }
 
-/** Berjalan di halaman. Semua angka dalam px; `nav` adalah tepi kanan rail atau panel yang terlihat. */
+/** Berjalan di halaman. Semua angka dalam px; `nav` adalah tepi kanan rail, `sides` jarak kosong di kiri dan kanan isi. */
 function measurePage() {
   const visible = (element) => element.checkVisibility({ visibilityProperty: true }) && element.getBoundingClientRect().width > 0;
   const all = (selector, from = document) => [...from.querySelectorAll(selector)].filter(visible);
   const round = (value) => Math.round(value * 10) / 10;
   const main = document.querySelector("#main-content"), page = main.querySelector(".page");
   const box = (element) => { const rect = element.getBoundingClientRect(); return { left: round(rect.left), top: round(rect.top), right: round(rect.right), height: round(rect.height) }; };
-  const nav = Math.max(0, ...all(".app-rail, .folder-panel").map((element) => box(element).right));
+  const nav = Math.max(0, ...all(".app-rail").map((element) => box(element).right));
   const probe = document.body.appendChild(document.createElement("i"));
   probe.style.background = "var(--primary)";
   const primary = getComputedStyle(probe).backgroundColor;
@@ -54,9 +54,12 @@ function measurePage() {
   return {
     nav, main: box(main).left,
     titles: all("h1", main).map((h1) => { const style = getComputedStyle(h1); return { ...box(h1), text: h1.innerText, size: style.fontSize, weight: style.fontWeight, cut: h1.scrollWidth > h1.clientWidth + 1, lines: Math.round(h1.getBoundingClientRect().height / parseFloat(style.lineHeight) || 1) }; }),
-    rows: all(".folder-row, .page-header .page-tabs[role=tablist], .page-header .settings-back", main).filter((row) => !row.parentElement.closest(".folder-row")).map(box),
-    panel: all(".folder-panel").length > 0,
+    rows: all(".folder-row", main).map(box),
+    menu: all(".folder-menu").map(box),
+    panel: all(".folder-panel").map(box),
+    openMenu: document.querySelector(".folder-menu")?.ariaExpanded === "true",
     content: content.length ? Math.min(...content.map((child) => box(child).left)) : null,
+    sides: content.length ? [Math.min(...content.map((child) => box(child).left)) - box(main).left, box(main).right - Math.max(...content.map((child) => box(child).right))].map(round) : null,
     quickAdd: all("[data-tour=quick-add]").map((button) => ({ ...box(button), dark: isDark(button) })),
     more: all(".command-more > button", main).map(box),
     dark: all("button, a, summary, input[type=submit]").filter((element) => !element.closest("dialog, .inspector") && isDark(element)).map((element) => element.innerText.trim() || element.ariaLabel),
@@ -69,39 +72,48 @@ function measurePage() {
 /** Aturan yang berlaku di satu halaman, lalu perbandingan antarhalaman di lebar yang sama. */
 export function findProblems(samples) {
   const problems = [];
-  const report = (sample, text) => problems.push({ page: sample.page, at: `${sample.width}${sample.collapsed ? " terlipat" : ""}`, theme: sample.theme, text });
+  const report = (sample, text) => problems.push({ page: sample.page, at: `${sample.width} ${sample.menuState}`, theme: sample.theme, text });
   for (const sample of samples) {
     const phone = sample.width <= PHONE_TO, title = sample.titles[0], form = FULL_FORM.test(sample.page);
     if (sample.titles.length !== 1) report(sample, `h1 yang aktif ${sample.titles.length}, seharusnya 1`);
     if (title && (title.size !== (phone ? "16px" : "20px") || title.weight !== "600")) report(sample, `gaya judul ${title.size}/${title.weight}`);
     if (title && (title.lines > 1 || title.cut)) report(sample, `judul "${title.text}" ${title.cut ? "terpotong" : "turun baris"}`);
     if (Math.abs(sample.main - sample.nav) > TOLERANCE) report(sample, `ruang kosong ${sample.main - sample.nav}px di samping navigasi`);
+    const docked = sample.menuState === "terbuka" ? FOLDER_WIDTH : 0;
+    if (sample.sides && Math.abs(sample.sides[0] - docked - sample.sides[1]) > TOLERANCE) report(sample, `jarak kiri isi ${sample.sides[0] - docked}px, kanan ${sample.sides[1]}px`);
     if (sample.scrollX > 0) report(sample, `scroll horizontal ${sample.scrollX}px`);
     if (sample.clipped.length) report(sample, `isi melewati tepi kanan: ${sample.clipped.join(", ")}`);
     if (sample.duplicateIds.length) report(sample, `id ganda: ${sample.duplicateIds.join(", ")}`);
-    if (sample.rows.length > 1 || (sample.panel && sample.rows.length && folders[activeArea(sample.page.split("?")[0])])) report(sample, "pilihan tampilan muncul dua kali");
+    const area = folders[activeArea(sample.page.split("?")[0])], shown = sample.menuState !== "tertutup", bar = sample.menu[0];
+    if (sample.menu.length !== (phone ? 0 : 1)) report(sample, `tombol ☰ terlihat ${sample.menu.length}`);
+    if (sample.panel.length !== (shown && !phone ? 1 : 0)) report(sample, `submenu terlihat ${sample.panel.length}, seharusnya ${shown && !phone ? 1 : 0}`);
+    if (!phone && sample.openMenu !== shown) report(sample, "aria-expanded ☰ tidak sesuai");
+    if (sample.panel[0] && bar && sample.panel[0].top < bar.top + bar.height) report(sample, "submenu menutupi baris judul");
+    if (sample.rows.length !== (phone && area?.home !== sample.page ? 1 : 0)) report(sample, `baris pilihan terlihat ${sample.rows.length}`);
     if (sample.quickAdd.length !== 1) report(sample, `tombol Catat terlihat ${sample.quickAdd.length}`);
     else if (!form && !sample.quickAdd[0].dark) report(sample, "tombol Catat tidak gelap");
     const dark = sample.dark.length - (form && phone ? 1 : 0);
     if (dark !== 1) report(sample, `tombol gelap ${sample.dark.length}: ${sample.dark.join(", ") || "tidak ada"}`);
   }
   const compare = (label, groupOf, valueOf) => {
-    const groups = Map.groupBy(samples.filter((sample) => valueOf(sample) !== undefined), groupOf);
+    const groups = Map.groupBy(samples.filter((sample) => valueOf(sample) !== undefined && valueOf(sample) !== null), groupOf);
     for (const group of groups.values()) {
       const count = Map.groupBy(group, valueOf), expected = [...count].sort((a, b) => b[1].length - a[1].length)[0][0];
       for (const sample of group) if (Math.abs(valueOf(sample) - expected) > TOLERANCE) report(sample, `${label} ${valueOf(sample)}, halaman lain ${expected}`);
     }
   };
-  const layout = (sample) => `${sample.width}|${sample.theme}|${sample.collapsed}`, size = (sample) => String(sample.width <= PHONE_TO), width = (sample) => String(sample.width);
+  const size = (sample) => String(sample.width <= PHONE_TO), width = (sample) => String(sample.width);
   compare("posisi y judul", size, (sample) => sample.titles[0]?.top);
   compare("posisi x judul dari navigasi", width, (sample) => sample.titles[0] && Math.round((sample.titles[0].left - sample.nav) * 10) / 10);
-  compare("tepi kiri isi dari navigasi", width, (sample) => (sample.content === null ? undefined : Math.round((sample.content - sample.nav) * 10) / 10));
+  compare("jarak tepi isi", (sample) => `${sample.width} ${sample.menuState}`, (sample) => sample.sides?.[1]);
+  compare("posisi x ☰", width, (sample) => sample.menu[0]?.left);
+  compare("posisi y ☰", width, (sample) => sample.menu[0]?.top);
   compare("posisi y baris pilihan", size, (sample) => sample.rows[0]?.top);
   compare("tinggi baris pilihan", size, (sample) => sample.rows[0]?.height);
-  compare("posisi x Catat", layout, (sample) => sample.quickAdd[0]?.left);
-  compare("posisi y Catat", layout, (sample) => sample.quickAdd[0]?.top);
-  compare('posisi x "⋯"', layout, (sample) => sample.more[0]?.left);
-  compare('posisi y "⋯"', layout, (sample) => sample.more[0]?.top);
+  compare("posisi x Catat", width, (sample) => sample.quickAdd[0]?.left);
+  compare("posisi y Catat", width, (sample) => sample.quickAdd[0]?.top);
+  compare('posisi x "⋯"', width, (sample) => sample.more[0]?.left);
+  compare('posisi y "⋯"', width, (sample) => sample.more[0]?.top);
   return problems;
 }
 
@@ -217,10 +229,13 @@ async function measureView(tab, base, page, shots) {
   const samples = [];
   for (const width of WIDTHS) {
     await tab.resize(width);
-    for (const collapsed of width >= PANEL_FROM ? [false, true] : [false]) for (const theme of ["light", "dark"]) {
-      await tab.run(`document.documentElement.toggleAttribute("data-folder-panel", false);${collapsed ? 'document.documentElement.setAttribute("data-folder-panel", "collapsed");' : ""}document.documentElement.setAttribute("data-theme", "${theme}");scrollTo(0, 0);${SETTLE}`);
-      samples.push({ page, width, collapsed, theme, ...await tab.run(`(${measurePage})()`) });
-      if (shots && theme === "light" && !collapsed && SHOT_WIDTHS.includes(width)) {
+    // Di layar lebar pilihannya diingat di <html>; laci tablet dibuka lewat ☰ dan ditutup dengan Esc.
+    const states = width >= PANEL_FROM ? ["terbuka", "tertutup"] : width > PHONE_TO ? ["laci", "tertutup"] : ["tertutup"];
+    for (const menuState of states) for (const theme of ["light", "dark"]) {
+      if (theme === "light" && width < PANEL_FROM && width > PHONE_TO) await tab.run(menuState === "laci" ? "document.querySelector('.folder-menu').click()" : "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))");
+      await tab.run(`document.documentElement.toggleAttribute("data-folder-panel", false);${width >= PANEL_FROM && menuState === "tertutup" ? 'document.documentElement.setAttribute("data-folder-panel", "collapsed");' : ""}document.documentElement.setAttribute("data-theme", "${theme}");scrollTo(0, 0);${SETTLE}`);
+      samples.push({ page, width, menuState, theme, ...await tab.run(`(${measurePage})()`) });
+      if (shots && theme === "light" && menuState === states[0] && SHOT_WIDTHS.includes(width)) {
         const { data } = await tab.send("Page.captureScreenshot", { format: "png" });
         writeFileSync(join(shots, `${width}${page.replace(/[^a-z]+/gi, "_").slice(0, 60) || "_"}.png`), Buffer.from(data, "base64"));
       }
@@ -231,11 +246,11 @@ async function measureView(tab, base, page, shots) {
 
 function printReport(samples, problems) {
   const unique = (values) => [...new Set(values.filter((value) => value !== undefined))].sort((a, b) => a - b).join(", ") || "-";
-  console.log("\nLebar     y judul            y baris pilihan    x Catat            isi dari navigasi");
+  console.log("\nLebar     y judul            x ☰                x Catat            tepi isi");
   for (const width of WIDTHS) {
     const here = samples.filter((sample) => sample.width === width);
-    console.log([String(width).padEnd(9), unique(here.map((s) => s.titles[0]?.top)).padEnd(18), unique(here.map((s) => s.rows[0]?.top)).padEnd(18),
-      unique(here.map((s) => s.quickAdd[0]?.left)).padEnd(18), unique(here.map((s) => (s.content === null ? undefined : Math.round(s.content - s.nav))))].join(" "));
+    console.log([String(width).padEnd(9), unique(here.map((s) => s.titles[0]?.top)).padEnd(18), unique(here.map((s) => s.menu[0]?.left)).padEnd(18),
+      unique(here.map((s) => s.quickAdd[0]?.left)).padEnd(18), unique(here.map((s) => s.sides?.[1]))].join(" "));
   }
   const grouped = Map.groupBy(problems, (problem) => problem.text);
   const list = (values, max) => { const names = [...new Set(values)]; return names.slice(0, max).join(", ") + (names.length > max ? `, +${names.length - max}` : ""); };

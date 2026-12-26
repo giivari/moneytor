@@ -1,8 +1,8 @@
 /*
- * Satu kepala untuk semua halaman (PageHeader). Dari 768px: baris judul selebar area isi yang tetap di atas saat digulir,
- * lalu pilihan tampilan tepat di bawahnya, lalu ringkasan. Tinggi baris judul dan baris pilihan tetap, jadi letaknya
- * tidak bergantung pada isi (npm run test:layout). `display: contents` membuat baris judul menempel sepanjang halaman.
- * Di ponsel: baris yang sama ikut tergulir dan Catat ada di dock.
+ * Satu kepala untuk semua halaman (PageHeader). Dari 768px: ☰, judul, dan aksi membentang di atas submenu dan isi, dan tetap
+ * di atas saat digulir. Lebarnya selebar .main-content, bukan .page, jadi letaknya tidak bergantung pada submenu atau batas
+ * lebar isi (npm run test:layout). `display: contents` membuat baris ini menempel sepanjang halaman.
+ * Di ponsel: baris yang sama ikut tergulir, pilihan tampilan di bawahnya, dan Catat ada di dock.
  */
 @property --main-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .page { --main-width: 100cqi; } /* dihitung di sini: di dalam .page, cqi mengacu ke .page sendiri */
@@ -17,9 +17,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  width: var(--main-width); /* selebar area isi, bukan selebar halaman, supaya Catat tidak ikut max-width halaman */
+  --bar-outset: calc((100% - var(--main-width)) / 2);
   height: var(--command-bar-height);
-  margin: calc(-1 * var(--desktop-content-top-space)) 0 var(--head-gap);
+  margin: calc(-1 * var(--desktop-content-top-space)) var(--bar-outset) var(--head-gap) calc(var(--bar-outset) - var(--folder-inset));
 }
 .command-bar::before {
   content: "";
@@ -55,12 +55,6 @@
 .command-more .icon-button { width: var(--control-md); height: var(--control-md); }
 .dropdown-heading { padding: var(--space-1) var(--space-2) 0; color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
 
-.page-header > .page-tabs,
-.page-header > .folder-row {
-  height: calc(var(--space-8) + var(--space-1));
-  margin: calc(-1 * var(--space-3)) 0 var(--head-gap);
-  border-bottom: 1px solid var(--line);
-}
 .page-heading-summary {
   display: flex;
   flex-wrap: wrap;
@@ -106,13 +100,11 @@
   background: var(--surface-hover);
   color: var(--ink);
 }
-.page-tab[aria-selected="true"],
 .page-tab[aria-current="page"] {
   background: none;
   color: var(--accent);
   font-weight: var(--weight-semibold);
 }
-.page-tab[aria-selected="true"]::after,
 .page-tab[aria-current="page"]::after {
   content: "";
   position: absolute;
@@ -147,8 +139,7 @@
   .page-heading-actions .icon-button { position: relative; }
   .page-heading-actions .icon-button::after,
   .page-heading-actions > button::after { content: ""; position: absolute; inset: -6px 0; }
-  .page-header > .page-tabs,
-  .page-header > .folder-row { height: var(--touch-target); margin: 0; border-bottom: 0; }
+  .page-header > .folder-row { height: var(--touch-target); }
   .page-heading-summary { margin: 0; padding-block: var(--space-1) var(--space-2); line-height: var(--leading-tight); }
   .page-tab { padding: 0 var(--space-2); font-size: var(--text-xs); }
 }

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType }
 import { ArrowsClockwise, CalendarCheck, ChartBar, CreditCard, DotsThree, GearSix, House, Rows, TrendUp, Wallet, type IconProps } from "@phosphor-icons/react";
 import { BrandIdentity } from "./brand-identity";
 import { FeatureOnboarding } from "../../feature-onboarding";
-import { FolderPanel } from "./folder-panel";
+import { FolderMenuProvider, FolderPanel, useFolderMenu } from "./folder-panel";
 import { GlobalSearch } from "./global-search";
 import { PrivacyAmountToggle } from "./privacy-toggle";
 import { PrivacyCover } from "./route-loading";
@@ -85,10 +85,11 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { entry } = useInspector();
   const pathname = usePathname();
   const current = activeArea(pathname), hasFolder = activeFolder(pathname) !== null;
-  // 1280-1439px tidak cukup untuk panel folder, daftar, dan rincian sekaligus. Lipatan ini sementara: pilihan pemilik tidak diubah.
+  // 1280-1439px tidak cukup untuk submenu, daftar, dan rincian sekaligus. Ini sementara: pilihan pemilik tidak diubah.
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const folded = entry !== null && narrow, { menu, drawer } = useFolderMenu(folded);
   const dock = dockPrimary.map((area) => <NavItem key={area} item={modules.find((item) => item.area === area)!} current={current} className="dock-item" />);
-  return <div className="app-shell" data-area={current ?? undefined} data-inspector={entry ? "open" : "closed"} data-folder={!hasFolder ? "none" : entry && narrow ? "folded" : "shown"}>
+  return <FolderMenuProvider value={menu}><div className="app-shell" data-area={current ?? undefined} data-inspector={entry ? "open" : "closed"} data-folder={!hasFolder ? "none" : folded ? "folded" : "shown"} data-folder-drawer={drawer || undefined}>
     <header className="app-header" data-loading={loading}>
       <Link href="/" className="brand" aria-label="moneytor, ke Beranda"><BrandIdentity /></Link>
       <GlobalSearch />
@@ -120,7 +121,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       {dock.slice(2)}
       <MoreMenu current={current} />
     </nav>
-  </div>;
+  </div></FolderMenuProvider>;
 }
 
 export function AppShell({ children, draftCount }: { children: React.ReactNode; draftCount?: Promise<number> }) {

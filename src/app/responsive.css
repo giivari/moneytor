@@ -1,8 +1,4 @@
 
-.main-content > .page { width: 100%; max-width: var(--page-width, var(--page-list-width)); min-width: 0; margin-inline: 0; }
-.home-page, .insights-page { --page-width: var(--page-overview-width); }
-.settings-page, .automation-editor { --page-width: var(--page-form-width); }
-.settings-audit-page { --page-width: var(--page-list-width); }
 .page > *, .surface { min-width: 0; }
 .surface, .summary-strip { border-color: var(--line); }
 .surface, .settings-detail-surface { border-radius: var(--radius-lg); }

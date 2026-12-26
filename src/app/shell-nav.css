@@ -4,13 +4,13 @@
  * <= 767: no rail, bottom dock, inspector as a bottom sheet.
  */
 .app-shell {
-  --folder-inset: 0px;
+  --folder-inset: 0px; /* ruang untuk submenu di samping isi (folder-panel.css) */
   --shell-header-block-size: var(--header-height);
   --desktop-content-top-space: var(--space-4);
   display: grid;
-  grid-template-columns: var(--rail-width) var(--folder-inset) minmax(0, 1fr);
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
   grid-template-rows: var(--header-height) minmax(0, 1fr);
-  grid-template-areas: "header header header" "rail folder main";
+  grid-template-areas: "header header" "rail main";
   min-height: 100dvh;
   max-width: 100%;
   overflow-x: clip;
@@ -386,17 +386,12 @@
   grid-area: main;
   width: 100%;
   min-width: 0;
-  max-width: var(--content-max-width);
   margin: 0;
-  overflow-x: clip; /* latar baris judul dibuat selebar layar lalu dipotong di tepi ini */
   container-type: inline-size; /* 100cqi di .page = lebar area isi (page-header.css) */
-  padding: var(--desktop-content-top-space) var(--page-gutter) var(--space-8);
+  overflow-x: clip; /* latar baris judul dibuat selebar layar lalu dipotong di tepi ini */
+  padding: var(--desktop-content-top-space) var(--page-gutter) var(--space-8) calc(var(--page-gutter) + var(--folder-inset));
 }
-@media (min-width: 768px) {
-  .main-content {
-    max-width: none;
-  }
-}
+.main-content > .page { width: 100%; min-width: 0; max-width: var(--content-max-width); margin-inline: auto; }
 
 @media (max-width: 1279px) {
   .rail-item[aria-current="page"]::before { inset-block: var(--space-3); }

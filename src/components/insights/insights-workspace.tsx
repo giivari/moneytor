@@ -65,17 +65,18 @@ export function InsightsWorkspace({
   initialQuery,
   initialError,
   currencies,
+  view: activeTab = "ringkasan",
 }: {
   initial: AnalyticsReport | null;
   initialQuery: string;
   initialError: string;
   currencies: { currency: string; exponent: number }[];
+  /** Tampilan dari submenu; kosong berarti Ringkasan. */ view?: string;
 }) {
   const state = useInsightsReport(initial, initialQuery, initialError);
   const [draft, setDraft] = useState(() => insightsDraft(initialQuery));
   const [inputError, setInputError] = useState("");
   const [slide, setSlide] = useState(0);
-  const [activeTab, setActiveTab] = useState<"ringkasan" | "arus-kas" | "bedah">("ringkasan");
 
   const queryParams = new URLSearchParams(state.query);
   const selected = queryParams.get("currency") ?? state.report?.summary[0]?.currency ?? "";
@@ -112,7 +113,8 @@ export function InsightsWorkspace({
       setInputError("");
       if (query !== state.query) {
         if (typeof window !== "undefined") {
-          window.history.pushState(null, "", `${window.location.pathname}?${query}`);
+          const view = new URLSearchParams(window.location.search).get("view");
+          window.history.pushState(null, "", `${window.location.pathname}?${query}${view ? `&view=${encodeURIComponent(view)}` : ""}`);
         }
         apply(query);
       }
@@ -124,6 +126,7 @@ export function InsightsWorkspace({
   useEffect(() => {
     const pop = () => {
       const params = new URLSearchParams(window.location.search);
+      params.delete("view");
       if (!params.has("period")) params.set("period", "current_month");
       if (!params.has("currency") && defaultCurrency) params.set("currency", defaultCurrency);
       const query = params.toString();
@@ -163,40 +166,7 @@ export function InsightsWorkspace({
             </>
           ) : undefined
         }
-      >
-        <div className="page-tabs" role="tablist" aria-label="Kategori analisis keuangan">
-          <button
-            type="button"
-            role="tab"
-            className="page-tab"
-            aria-selected={activeTab === "ringkasan"}
-            data-tab-active={activeTab === "ringkasan" ? "true" : "false"}
-            onClick={() => setActiveTab("ringkasan")}
-          >
-            Ringkasan &amp; Rekonsiliasi
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="page-tab"
-            aria-selected={activeTab === "arus-kas"}
-            data-tab-active={activeTab === "arus-kas" ? "true" : "false"}
-            onClick={() => setActiveTab("arus-kas")}
-          >
-            Tren Arus Kas &amp; Kewajiban
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="page-tab"
-            aria-selected={activeTab === "bedah"}
-            data-tab-active={activeTab === "bedah" ? "true" : "false"}
-            onClick={() => setActiveTab("bedah")}
-          >
-            Bedah Kategori, Akun &amp; Aset
-          </button>
-        </div>
-      </PageHeader>
+      />
 
       <div className="insight-workspace" data-insight-tab={activeTab}>
         <section className="surface insight-toolbar" aria-label="Filter periode dan tampilan grafik">

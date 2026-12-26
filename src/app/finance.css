@@ -237,6 +237,21 @@
   box-shadow: none;
 }
 
+/* Tulisan sebagian logo berwarna gelap. Alasnya melebar 3px ke luar supaya ukuran logo tetap. */
+html[data-theme="dark"] .finance-asset-mark.finance-asset-mark--brand .brand-mark-img {
+  --plate: 3px;
+  box-sizing: border-box;
+  flex: none;
+  width: calc(100% + 2 * var(--plate));
+  height: calc(100% + 2 * var(--plate));
+  max-width: none;
+  max-height: none;
+  margin: calc(-1 * var(--plate));
+  padding: var(--plate);
+  border-radius: var(--radius-sm);
+  background: var(--logo-plate);
+}
+
 .brand-mark-img {
   display: block;
   width: 100%;

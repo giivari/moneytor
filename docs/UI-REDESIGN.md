@@ -17,7 +17,7 @@ Ukuran keberhasilan, berurutan:
 - **Stack:** Next.js 15 App Router, React 19, TypeScript, CSS biasa + `src/app/tokens.css`, ikon Phosphor. Tanpa Tailwind.
 - **Baca sebelum mulai:** `AGENTS.md`, `CONTEXT.md`, `docs/FRONTEND.md`, `.stylelintrc.json`, `tests/style-tokens.test.mjs`, lalu file di tahap yang sedang dikerjakan.
 - **File kunci:**
-  - Kerangka: `src/components/shared/layout/` (`app-shell.tsx`, `navigation.ts`, `quick-add.tsx`, `global-search.tsx`, `page-tabs.tsx`), `src/app/shell-nav.css`, `src/app/responsive.css`
+  - Kerangka: `src/components/shared/layout/` (`app-shell.tsx`, `navigation.ts`, `quick-add.tsx`, `global-search.tsx`, `folder-panel.tsx`), `src/app/shell-nav.css`, `src/app/responsive.css`
   - Primitif: `src/components/shared/ui/` (`ui.tsx`, `modal-dialog.tsx`, `inspector.tsx`), `src/components/shared/list/`, `src/app/ui.css`
   - Input transaksi: `src/components/transactions/editor/`
   - Sinkronisasi: `src/components/sync/` dan panel rekonsiliasi di `src/components/assets/assets-manager.tsx`

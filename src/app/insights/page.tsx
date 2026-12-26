@@ -2,12 +2,13 @@ import { requireOwnerSession } from "@/lib/auth/session";
 import { analyticsCurrencyOptions, readAnalytics, validateAnalyticsInput } from "@/lib/analytics/service";
 import { analyticsFilters } from "@/lib/analytics/filters";
 import type { AnalyticsReport } from "@/lib/analytics/types";
-import { InsightsWorkspace } from "@/components/insights/insights-workspace";
+import { InsightsViews } from "@/components/insights/insights-views";
+import { folderMetadata } from "@/components/shared/layout/navigation";
 import "./insights.css";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Analitik" };
+export const generateMetadata = ({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) => folderMetadata("/insights", searchParams);
 
 export default async function InsightsPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -15,6 +16,7 @@ export default async function InsightsPage({ searchParams }: {
   await requireOwnerSession();
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams)) {
+    if (key === "view") continue; // tampilan, bukan filter laporan
     if (Array.isArray(value)) value.forEach((item) => params.append(key, item));
     else if (value !== undefined) params.append(key, value);
   }
@@ -34,6 +36,6 @@ export default async function InsightsPage({ searchParams }: {
     catch { error = "Laporan belum dapat dimuat. Periksa filter atau coba lagi."; }
   }
   return <div className="page insights-page"><PageReady />
-    <InsightsWorkspace key={params.toString()} initial={initial} initialQuery={params.toString()} initialError={error} currencies={currencies} />
+    <InsightsViews key={params.toString()} initial={initial} initialQuery={params.toString()} initialError={error} currencies={currencies} />
   </div>;
 }

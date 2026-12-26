@@ -49,8 +49,8 @@
 
 @media (min-width: 1280px) {
   .app-shell[data-inspector="open"] {
-    grid-template-columns: var(--rail-width) var(--folder-inset) minmax(0, 1fr) var(--inspector-width);
-    grid-template-areas: "header header header header" "rail folder main inspector";
+    grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--inspector-width);
+    grid-template-areas: "header header header" "rail main inspector";
   }
   .inspector {
     grid-area: inspector;

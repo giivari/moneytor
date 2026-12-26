@@ -12,20 +12,22 @@ const pageOf = (path) => (path === "/" ? "src/app/page.tsx" : `src/app${path}/pa
 
 test("the rail marks exactly one place: Transaksi, Sinkron, or Setelan", () => {
   for (const [path, area, label] of [
-    ["/transactions", "transactions", "Semua"], ["/transactions/sync", "sync", "Draft email"], ["/transactions/balance", "sync", "Cocokkan saldo"],
+    ["/", "home", "Ringkasan"], ["/insights", "insights", "Ringkasan"], ["/transactions", "transactions", "Semua"], ["/transactions/sync", "sync", "Draft email"], ["/transactions/balance", "sync", "Cocokkan saldo"],
     ["/transactions/automation/new", "transactions", "Otomatisasi"], ["/settings/sync", "sync", "Sumber email"], ["/settings", "settings", "Kategori"],
     ["/settings/catalogs/providers", "settings", "Penyedia"], ["/settings/catalogs/categories", "settings", "Kategori"], ["/settings/security/sessions", "settings", "Sesi"], ["/assets/investments", "investments", "Posisi"],
   ]) {
     assert.equal(activeArea(path), area, path);
     assert.equal(activeFolder(path)?.active.label, label, path);
   }
-  for (const path of ["/", "/insights", "/unlock"]) assert.equal(activeFolder(path), null, path);
+  for (const path of ["/unlock", "/tidak-ada"]) assert.equal(activeFolder(path), null, path);
 });
 
 test("every module has its own submenu and no view belongs to two of them", () => {
   assert.deepEqual(ownershipProblems(), []);
   assert.deepEqual(folders.transactions.views.map((item) => item.label), ["Semua", "Otomatisasi", "Impor"]);
   assert.deepEqual(folders.sync.views.map((item) => item.label), ["Draft email", "Cocokkan saldo", "Sumber email"]);
+  assert.deepEqual(folders.home.views.map((item) => item.label), ["Ringkasan", "Rincian kalkulasi"]);
+  assert.deepEqual(folders.insights.views.map((item) => item.label), ["Ringkasan", "Arus kas", "Rincian"]);
   assert.equal(modules.find((item) => item.area === "sync").label, "Sinkron");
   assert.deepEqual(dockPrimary, ["home", "transactions", "sync"]);
   const drafts = Object.entries(folders).flatMap(([area, folder]) => folder.views.filter((item) => item.drafts).map(() => area));
@@ -41,15 +43,15 @@ test("Setelan lists every choice in three groups, each named exactly like its pa
   ]);
   assert.deepEqual(folderGroups(folders.transactions).map((group) => group.title), [undefined]);
   for (const { slug, title } of catalogSections) assert.equal(activeFolder(`/settings/catalogs/${slug}`).active.title, title);
-  // Di ponsel hanya daftarnya yang dimuat; kontrol Kategori dibuat setelah panel terlihat.
+  // Di ponsel hanya daftarnya yang dimuat; kontrol Kategori dibuat mulai 768px.
   assert.match(read("src/components/settings/settings-categories.tsx"), /return opened \? <CatalogManager/);
   const css = read("src/app/folder-panel.css");
-  assert.match(css, /^\.panel-open-only \{ display: none; \}/m); assert.match(css, /\.panel-closed-only \{ display: none; \}/);
+  assert.match(css.slice(css.indexOf("@media (min-width: 768px)")).split("\n}\n")[0], /\.page \.phone-only \{ display: none; \}/); assert.match(css.slice(css.indexOf("@media (max-width: 767px)")).split("\n}\n")[0], /\.page \.wide-only \{ display: none; \}/);
 });
 
 test("the layout check reports a shifted title, a second dark button, and horizontal scroll", () => {
   const box = { left: 100, top: 60, right: 200, height: 24 };
-  const sample = (page, extra = {}) => ({ page, width: 1536, collapsed: false, theme: "light", nav: 80, main: 80, titles: [{ ...box, text: page, size: "20px", weight: "600", cut: false, lines: 1 }], rows: [], panel: false,
+  const sample = (page, extra = {}) => ({ page, width: 1536, menuState: "terbuka", theme: "light", nav: 80, main: 80, titles: [{ ...box, text: page, size: "20px", weight: "600", cut: false, lines: 1 }], rows: [], menu: [{ ...box, left: 96 }], openMenu: true, panel: [{ ...box, top: 96 }], sides: [220, 20],
     content: 100, quickAdd: [{ ...box, left: 1400, dark: true }], more: [], dark: ["Catat"], scrollX: 0, clipped: [], duplicateIds: [], ...extra });
   assert.deepEqual(findProblems([sample("/a"), sample("/b")]), []);
   const bad = findProblems([sample("/a"), sample("/b"), sample("/c", { titles: [{ ...sample("/c").titles[0], top: 64 }], dark: ["Catat", "Cari"], scrollX: 12 })]);
@@ -81,7 +83,7 @@ test("every view has a real page, a unique address, and its own browser title", 
 test("pages with ?view= pass one panel per view, in the same order", () => {
   for (const [file, area, order] of [
     ["credit/credit-overview", "credit", ["<Facilities", "<Installments", "<Receivables"]], ["assets/assets-manager", "assets", ["daftarRekeningPanel", "rekonsiliasiPanel"]],
-    ["investments/investment-manager", "investments", ["holdingsPanel", "historyPanel", "marketPanel"]], ["planning/planning-manager", "planning", ['key="budgets"', 'key="reserves"', 'key="obligations"']],
+    ["home/home-overview", "home", ["summary", "details"]], ["investments/investment-manager", "investments", ["holdingsPanel", "historyPanel", "marketPanel"]], ["planning/planning-manager", "planning", ['key="budgets"', 'key="reserves"', 'key="obligations"']],
   ]) {
     const source = read(`src/components/${file}.tsx`), start = source.search(/const panels = \[|panels=\{\[/), at = order.map((name) => source.indexOf(name, start));
     assert.equal(folders[area].views.length, order.length);
@@ -89,14 +91,14 @@ test("pages with ?view= pass one panel per view, in the same order", () => {
   }
 });
 
-test("exactly one switcher is visible: the panel's conditions and the row's are each other's opposite", () => {
-  const css = read("src/app/folder-panel.css");
+test("the submenu sits beside the page from 1280px, opens as a drawer from 768px, and is a row only on the phone", () => {
+  const css = read("src/app/folder-panel.css"), base = css.slice(0, css.indexOf("@media")), part = (query) => css.slice(css.indexOf(`@media (${query})`)).split("\n}\n")[0];
   const shown = 'html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"]';
-  assert.match(css, /^\.folder-panel \{ display: none; \}/m); assert.match(css, /^\.folder-row \{ display: flex;/m);
-  const wide = css.slice(css.indexOf("@media (min-width: 1280px)"));
-  assert.ok(wide.includes(`${shown} .folder-row { display: none; }`));
-  assert.match(wide, /\.app-shell\[data-folder="shown"\] \.folder-panel \{[^}]*display: flex/);
-  assert.equal((css.match(/\.folder-row \{ display: none/g) ?? []).length, 1);
+  assert.match(base, /^\.folder-panel \{[^}]*display: none;/m); assert.match(base, /^\.folder-row \{ display: none; \}/m);
+  assert.ok(part("min-width: 1280px").includes(`${shown} .folder-panel { display: flex; }`)); assert.ok(part("min-width: 1280px").includes(`${shown} { --folder-inset: var(--folder-width); }`));
+  assert.match(part("min-width: 768px"), /\[data-folder-drawer\] \.folder-panel \{ display: flex;/);
+  assert.match(part("max-width: 767px"), /\.folder-row \{ display: flex;/); assert.match(part("max-width: 767px"), /\.folder-menu \{ display: none; \}/);
+  assert.equal((css.match(/\.folder-row \{ display: flex/g) ?? []).length, 1);
 });
 
 test("the remembered choice applies before the first paint and only the buttons change it", () => {
@@ -114,7 +116,7 @@ test("the remembered choice applies before the first paint and only the buttons 
 
 test("every page uses the one page header, which carries the row, the title, and Catat", () => {
   const header = read("src/components/shared/layout/page-header.tsx");
-  for (const part of [/<FolderRow \/>/, /<h1>\{title\}<\/h1>/, /<QuickAdd quiet=\{quiet\} \/>/]) assert.match(header, part);
+  for (const part of [/<FolderRow \/>/, /<FolderMenuButton \/>/, /<h1>\{title\}<\/h1>/, /<QuickAdd quiet=\{quiet\} \/>/]) assert.match(header, part);
   assert.ok(header.indexOf("<FolderRow />") < header.indexOf('className="page-heading-summary"'), "ringkasan harus paling bawah");
   for (const file of ["components/automation/automation-builder", "components/shared/layout/route-loading", "components/shared/layout/page-views", "components/transactions/transactions-view", "components/sync/sync-workspace", "components/automation/automation-workspace",
     "components/imports/import-workspace", "components/settings/data-tools-workspace", "app/settings/page", "app/settings/activity-log/page", "app/settings/catalogs/[catalog]/page", "app/settings/security/[section]/page"])

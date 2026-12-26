@@ -4,10 +4,14 @@ import { reconcileGeneralAutomation } from "@/lib/automation/composable-service"
 import { HomeOverview } from "@/components/home/home-overview";
 import { readAnalytics } from "@/lib/analytics/service";
 import "./insights/insights.css";
+import { folderMetadata, TITLE_SUFFIX } from "@/components/shared/layout/navigation";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: { absolute: "Beranda - moneytor" } };
+// Pola judul di layout.tsx tidak berlaku untuk halaman akar, jadi judulnya ditulis lengkap.
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
+  return { title: { absolute: (await folderMetadata("/", searchParams)).title + TITLE_SUFFIX } };
+}
 export default async function HomePage() {
   // Preserve the existing ordinary Home lifecycle; presentation adds no execution.
   await reconcileAutomation();

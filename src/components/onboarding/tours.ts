@@ -26,7 +26,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         points: [
           "Kekayaan bersih = total aset kas & investasi dikurangi seluruh kewajiban kredit (termasuk cicilan bulan depan).",
           "Dana siap pakai = saldo akun belanja yang tersisa setelah menyisihkan cadangan aktif dan kewajiban 30 hari ke depan.",
-          "Klik tab Rincian kalkulasi di atas untuk melihat rumus pembentuk setiap angka.",
+          "Buka Rincian kalkulasi di submenu Beranda untuk melihat rumus pembentuk setiap angka.",
         ],
         tip: "Jika semua angka masih 0, buka menu Aset untuk mendaftarkan rekening bank atau dompet tunai pertama Anda.",
         targetSelector: "[data-tour='home-kpis'], .home-currencies, .home-empty",
@@ -358,15 +358,15 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         targetSelector: ".insight-toolbar, .insight-workspace",
       },
       {
-        badge: "Tab Analisis Mendalam",
-        title: "Ringkasan, Arus Kas & Rasio, serta Bedah Kategori",
+        badge: "Submenu Analitik",
+        title: "Ringkasan, Arus kas, dan Rincian",
         description:
-          "Gunakan tiga tab di atas untuk memantau metrik kesehatan finansial, grafik arus kas penuh, dan komposisi donat belanja per kategori maupun rekening.",
+          "Gunakan tiga pilihan di submenu Analitik untuk memantau metrik kesehatan finansial, grafik arus kas penuh, dan komposisi donat belanja per kategori maupun rekening.",
         points: [
           "Refund otomatis mengurangi belanja bersih kategori asal, sementara transfer antar-rekening tetap terpisah dari pengeluaran.",
           "Seluruh nominal mendukung mode privasi (ikon mata di header).",
         ],
-        targetSelector: ".insight-workspace, .page-tabs",
+        targetSelector: "[data-tour='folder-nav'], .insight-workspace",
       },
     ],
   },
