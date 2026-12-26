@@ -31,7 +31,7 @@ export function ImportUploadCard({
 }: ImportUploadCardProps) {
   return (
     <section className="surface import-section">
-      <SectionHeading title="1. Pilih file CSV atau Excel (.xlsx)" eyebrow="SUMBER DATA" />
+      <SectionHeading title="1. Pilih file CSV atau Excel (.xlsx)" />
       <div className={preview && preview.sheets.length > 1 ? "import-file-grid import-file-grid--split" : "import-file-grid"}>
         <label className="field import-file-field">
           <span>File sumber (.xlsx atau .csv)</span>

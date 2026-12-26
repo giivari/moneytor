@@ -5,7 +5,7 @@
 .settings-audit-page { --page-width: var(--page-list-width); }
 .page > *, .surface { min-width: 0; }
 .surface, .summary-strip { border-color: var(--line); }
-.surface, .settings-nav-group, .settings-detail-surface { border-radius: var(--radius-lg); }
+.surface, .settings-detail-surface { border-radius: var(--radius-lg); }
 .button-primary:active, .finance-secondary:active, .finance-danger:active, .auth-primary:active { transform: translateY(1px); }
 .transaction-amount { min-width: 0;
   max-width: 45%;
@@ -201,8 +201,6 @@ select { appearance: none; -webkit-appearance: none; padding-right: 38px; backgr
     box-sizing: border-box;
     width: 100%;
   }
-  .page-heading { align-items: flex-start; flex-wrap: wrap; gap: 10px; }
-  .page-heading > div { min-width: 0; flex: 1 1 100%; }
   .section-heading { flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
   .section-heading > div { min-width: 0; flex: 1 1 170px; }
   .account-row, .transaction-row {

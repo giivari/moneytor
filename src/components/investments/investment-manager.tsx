@@ -18,33 +18,8 @@ export function InvestmentManager(workspace: Workspace) {
   const { snapshot } = workspace;
   const ws = useInvestmentWorkspace(workspace);
 
-  const primaryTotal = snapshot.totals[0];
-
   const heading: PageHeaderProps = {
     title: "Investasi",
-    summary: (
-      primaryTotal ? (
-        <>
-          <span>
-            Nilai Pasar:{" "}
-            <strong>
-              {formatMinor(primaryTotal.marketMinor, primaryTotal.currency, primaryTotal.exponent)}
-            </strong>
-          </span>
-          <span aria-hidden="true">|</span>
-          <span>
-            Modal Pokok:{" "}
-            <strong>
-              {formatMinor(
-                primaryTotal.costBasisMinor,
-                primaryTotal.currency,
-                primaryTotal.exponent
-              )}
-            </strong>
-          </span>
-        </>
-      ) : undefined
-    ),
     actions: (
       <>
         <button

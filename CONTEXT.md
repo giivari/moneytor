@@ -23,6 +23,7 @@ npm run lint                      # eslint . && stylelint "src/**/*.css" (tanpa 
 npm run test:unit                 # daftar file tes ditulis manual di package.json
 npm run test:ui                   # daftar file tes UI ditulis manual di package.json
 npm run build                     # next build
+npm run test:layout               # ukur letak semua halaman di Chrome lokal; setelah build, wajib sebelum push (docs/FRONTEND.md)
 npm run db:list | db:status | db:migrate   # lihat scripts/migrate.mjs
 ```
 - CI berjalan di `.github/workflows/ci.yml` (`npm run check` pada setiap push ke `main` dan Pull Request). Sebelum menyatakan selesai, jalankan `npm run check` (`typecheck`, `lint`, `test:unit`, dan `test:ui`) secara lokal.

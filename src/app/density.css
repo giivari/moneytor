@@ -19,7 +19,6 @@
 .finance-empty { padding: var(--surface-padding); }
 .finance-empty-inline { padding: var(--space-md) 0; }
 .finance-assets-page > .surface { box-shadow: none; }
-.page-heading { margin-bottom: var(--space-lg); }
 .section-heading { gap: var(--space-sm); margin-bottom: var(--space-md); }
 .section-heading h2 { margin-top: var(--space-xs); }
 .section-heading > div { min-width: 0; }
@@ -27,7 +26,6 @@
 .section-header > .section-header-copy { flex: 1 1 170px; min-width: 0; }
 .section-header > .section-header-action { flex: 0 0 auto; min-width: 0; margin-left: auto; }
 .section-header h2 { margin: 0; }
-.section-header .eyebrow + h2 { margin-top: 4px; }
 .section-header p { margin: 4px 0 0; color: var(--muted); line-height: 1.45; }
 .section-header-icon { display: grid; place-items: center; flex: none; width: var(--row-icon-size); height: var(--row-icon-size); border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); }
 
@@ -195,7 +193,6 @@
   .planning-section .section-header p { display: none; }
   .planning-section .section-header-copy { flex-basis: 140px; }
   .transaction-row.money-movement-row { grid-template-columns: 34px minmax(0,1fr); gap: 9px; }
-  .page-heading { margin-bottom: var(--space-md); gap: var(--space-sm); }
   .asset-overview-grid { grid-template-columns: 1fr; gap: 12px; }
   .transaction-row { grid-template-columns: 34px minmax(0,1fr); padding-block: 10px; gap: 2px 9px; min-height: 0; }
   .transaction-icon { width: 34px; height: 34px; border-radius: var(--radius-md); }

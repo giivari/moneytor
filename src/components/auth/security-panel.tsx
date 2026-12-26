@@ -88,19 +88,19 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
 
       <div className="security-layout">
       {section === "passkeys" && <div className="security-group security-passkeys" aria-labelledby="passkey-title">
-        <div className="security-group-heading"><div><h3 id="passkey-title">Passkeys</h3><p>Kunci yang dapat membuka moneytor.</p></div><span className="security-count">{overview.credentials.length} aktif</span></div>
+        <div className="security-group-heading"><div><h3 id="passkey-title">Passkey</h3><p>Kunci yang dapat membuka moneytor.</p></div><span className="security-count">{overview.credentials.length} aktif</span></div>
         <ListSortControl {...credentialSort} /><ul className="credential-list">{sortTemporal(overview.credentials, credentialSort.direction, item => item.createdAt, item => item.id).map(item => <li key={item.id}>
           <span className="credential-icon"><Key size={20} aria-hidden="true" /></span>
           <div className="credential-details"><strong>{item.label}</strong><small>Ditambahkan {formatDateId(item.createdAt)}</small></div>
           <button type="button" className="security-button security-button-danger" disabled={busy || overview.credentials.length <= 1} title={overview.credentials.length <= 1 ? "Passkey terakhir tidak dapat dicabut" : undefined} onClick={event => ask({ operation: "revoke", body: { id: item.id }, title: `Cabut passkey “${item.label}”?`, description: "Passkey ini tidak dapat dipakai lagi. Sesi yang dibuat dengannya juga akan berakhir.", confirmLabel: "Cabut passkey", tone: "danger" }, event.currentTarget)}><Trash size={17} aria-hidden="true" />Cabut passkey</button>
         </li>)}</ul>
         <p className="security-help">Passkey terakhir dilindungi. Tambahkan cadangan sebelum mencabutnya.</p>
-        <form className="security-add-form" aria-busy={busy} onSubmit={event => { event.preventDefault(); void action("add"); }}><label>Nama passkey baru<input disabled={busy} value={label} onChange={event => setLabel(event.target.value)} maxLength={80} placeholder="Contoh: perangkat cadangan" /></label><button className="auth-primary" disabled={busy} aria-busy={busy && pendingOperation === "add"}><BusyLabel busy={busy && pendingOperation === "add"} busyText={pendingLabel}><><Plus size={18} aria-hidden="true" />Tambah passkey</></BusyLabel></button></form>
+        <form className="security-add-form" aria-busy={busy} onSubmit={event => { event.preventDefault(); void action("add"); }}><label>Nama passkey baru<input disabled={busy} value={label} onChange={event => setLabel(event.target.value)} maxLength={80} placeholder="Contoh: perangkat cadangan" /></label><button className="finance-secondary" disabled={busy} aria-busy={busy && pendingOperation === "add"}><BusyLabel busy={busy && pendingOperation === "add"} busyText={pendingLabel}><><Plus size={18} aria-hidden="true" />Tambah passkey</></BusyLabel></button></form>
       </div>}
 
       {section === "recovery" && <div className="security-group security-recovery" aria-labelledby="recovery-title">
         <div className="security-group-heading"><div><h3 id="recovery-title">Pemulihan</h3><p>Simpan kode di tempat privat untuk saat passkey tidak tersedia.</p></div><span className="security-count">{overview.recoveryRemaining} tersisa</span></div>
-        {codes.length > 0 ? <RecoveryCodes codes={codes} done={() => setCodes([])} /> : <button type="button" className="security-button security-button-warning" disabled={busy} onClick={event => ask({ operation: "recovery-codes", title: "Buat kode pemulihan baru?", description: "Semua kode pemulihan lama akan langsung berhenti berlaku. Simpan kode baru setelah dibuat.", confirmLabel: "Buat kode baru", tone: "warning" }, event.currentTarget)}><ArrowClockwise size={18} aria-hidden="true" />Buat ulang kode pemulihan</button>}
+        {codes.length > 0 ? <RecoveryCodes quiet codes={codes} done={() => setCodes([])} /> : <button type="button" className="security-button security-button-warning" disabled={busy} onClick={event => ask({ operation: "recovery-codes", title: "Buat kode pemulihan baru?", description: "Semua kode pemulihan lama akan langsung berhenti berlaku. Simpan kode baru setelah dibuat.", confirmLabel: "Buat kode baru", tone: "warning" }, event.currentTarget)}><ArrowClockwise size={18} aria-hidden="true" />Buat ulang kode pemulihan</button>}
       </div>}
 
       {section === "sessions" && <div className="security-group security-sessions" aria-labelledby="sessions-title">

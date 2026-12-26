@@ -1,6 +1,5 @@
 /* Context belongs to information and actions; the application base stays white. */
-.surface, .summary-strip, .settings-nav-group, .settings-detail-surface { border-color: var(--line); }
-.eyebrow { color: var(--muted); }
+.surface, .summary-strip, .settings-detail-surface { border-color: var(--line); }
 .text-link { color: var(--link); text-decoration: underline; text-decoration-color: var(--link-line); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .text-link:hover { color: var(--link); text-decoration-color: currentColor; }
 .text-link:focus-visible { border-radius: var(--radius-sm); outline: 2px solid var(--focus-ring); outline-offset: 3px; text-decoration: underline; }
@@ -16,7 +15,6 @@
 button .loading-indicator { color: inherit; }
 .navigation-progress { position: fixed; inset: 0 0 auto; z-index: 90; pointer-events: none; }
 .navigation-progress-track { display: block; height: 3px; background: linear-gradient(90deg, var(--accent), var(--accent-soft), var(--accent)); background-size: 200% 100%; animation: navigation-flow 1s linear infinite; }
-.route-loading .loading-skeleton-heading { width: 44%; min-height: 24px; height: 24px; margin-bottom: 20px; }
 .loading-card-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
 .loading-row-list { display: grid; gap: 12px; }
 .route-loading .loading-content-placeholder { display: flex; flex-direction: column; justify-content: center; gap: 12px; height: auto; min-height: 110px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-lg); }

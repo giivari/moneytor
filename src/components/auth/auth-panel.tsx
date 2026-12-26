@@ -24,8 +24,8 @@ export async function registerPasskey(label: string) {
   catch (error) { await authRequest("cancel", { purpose }).catch(() => {}); throw error; }
   return authRequest("register-finish", { response, purpose, label });
 }
-export function RecoveryCodes({ codes, done }: { codes: string[]; done: () => void }) {
-  return <section className="recovery-codes" aria-label="Kode pemulihan baru"><h2>Simpan kode pemulihan</h2><p>Kode hanya ditampilkan kali ini. Simpan secara privat di luar perangkat ini. Setiap kode hanya bisa dipakai sekali.</p><ul>{codes.map(code => <li key={code}><code>{code}</code></li>)}</ul><button className="auth-primary" onClick={done}>Sudah saya simpan</button></section>;
+export function RecoveryCodes({ codes, done, quiet }: { codes: string[]; done: () => void; /** Di dalam Setelan, tombol gelapnya hanya Catat. */ quiet?: boolean }) {
+  return <section className="recovery-codes" aria-label="Kode pemulihan baru"><h2>Simpan kode pemulihan</h2><p>Kode hanya ditampilkan kali ini. Simpan secara privat di luar perangkat ini. Setiap kode hanya bisa dipakai sekali.</p><ul>{codes.map(code => <li key={code}><code>{code}</code></li>)}</ul><button className={quiet ? "finance-secondary" : "auth-primary"} onClick={done}>Sudah saya simpan</button></section>;
 }
 export function AuthPanel({ mode }: { mode: "unlock" | "recover" | "enroll" }) {
   const { pending: busy, begin, finish } = useMutationPending();

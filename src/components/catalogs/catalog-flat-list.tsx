@@ -114,7 +114,7 @@ export function CatalogFlatList({
                   <button type="button" className="finance-secondary" onClick={onStopEditing}>
                     Batal
                   </button>
-                  <button type="submit" className="button-primary" aria-busy={pending}>
+                  <button type="submit" className="finance-secondary" aria-busy={pending}>
                     <BusyLabel busy={pending && operationPending === "catalog-rename"} busyText="Memperbarui…">Simpan nama</BusyLabel>
                   </button>
                 </div>

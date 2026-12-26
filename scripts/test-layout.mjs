@@ -1,0 +1,297 @@
+// Mengukur letak kepala halaman di semua tampilan: npm run test:layout [-- --shots=<folder> --only=<alamat>,...]
+// Butuh `npm run build` terbaru, Docker (database contoh lokal), dan Chrome. Dijalankan di lokal sebelum push, bukan di CI.
+// Hanya 127.0.0.1. Satu sesi sementara dibuat di database contoh dan dihapus lagi di akhir.
+import { spawn } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import pg from "pg";
+import { activeArea, folders } from "../src/components/shared/layout/navigation.ts";
+import { catalogSections } from "../src/lib/settings/catalog-sections.ts";
+import { assertLocal, cleanEnvironment } from "./test-db-all.mjs";
+
+const root = new URL("../", import.meta.url);
+const SAMPLE_DATABASE = "moneytor_ui_audit";
+const WIDTHS = [390, 768, 1150, 1366, 1536, 1920, 2560];
+const PANEL_FROM = 1280, PHONE_TO = 767, BROWSERS = 2, TOLERANCE = 0.6;
+const SHOT_WIDTHS = [1536, 390];
+/** Satu-satunya layar yang tombol utamanya bukan Catat: form penuh. Impor yang sudah berisi file dijaga tests/command-bar.test.mjs. */
+const FULL_FORM = /^\/transactions\/automation\/(new$|[^/]+\/edit)/;
+
+/** Setiap tampilan hanya boleh dimiliki satu modul, dan rail harus menandai modul yang sama dengan panelnya. */
+export function ownershipProblems(registry = folders, areaOf = activeArea) {
+  const problems = [], owner = new Map();
+  for (const [area, folder] of Object.entries(registry)) for (const { href } of folder.views) {
+    if (owner.has(href)) problems.push(`${href} terdaftar di ${owner.get(href)} dan ${area}`);
+    owner.set(href, area);
+    const marked = areaOf(href.split("?")[0]);
+    if (marked !== area) problems.push(`${href} ada di panel ${area}, tetapi rail menandai ${marked}`);
+  }
+  return problems;
+}
+
+/** Berjalan di halaman. Semua angka dalam px; `nav` adalah tepi kanan rail atau panel yang terlihat. */
+function measurePage() {
+  const visible = (element) => element.checkVisibility({ visibilityProperty: true }) && element.getBoundingClientRect().width > 0;
+  const all = (selector, from = document) => [...from.querySelectorAll(selector)].filter(visible);
+  const round = (value) => Math.round(value * 10) / 10;
+  const main = document.querySelector("#main-content"), page = main.querySelector(".page");
+  const box = (element) => { const rect = element.getBoundingClientRect(); return { left: round(rect.left), top: round(rect.top), right: round(rect.right), height: round(rect.height) }; };
+  const nav = Math.max(0, ...all(".app-rail, .folder-panel").map((element) => box(element).right));
+  const probe = document.body.appendChild(document.createElement("i"));
+  probe.style.background = "var(--primary)";
+  const primary = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  const isDark = (element) => [element, ...element.querySelectorAll(".dock-add-glyph")].some((item) => getComputedStyle(item).backgroundColor === primary);
+  const flatten = (element) => [...element.children].flatMap((child) => (getComputedStyle(child).display === "contents" ? flatten(child) : [child]));
+  const content = flatten(page).filter((child) => visible(child) && !child.closest(".page-header, .command-bar, .folder-row, dialog") && child.tagName !== "HEADER");
+  const scrolls = (element) => { for (let node = element.parentElement; node && node !== main; node = node.parentElement) if (getComputedStyle(node).overflowX !== "visible") return true; return false; };
+  const ids = [...document.querySelectorAll("[id]")].filter((element) => !element.closest("svg")).map((element) => element.id);
+  const edge = main.getBoundingClientRect().right;
+  return {
+    nav, main: box(main).left,
+    titles: all("h1", main).map((h1) => { const style = getComputedStyle(h1); return { ...box(h1), text: h1.innerText, size: style.fontSize, weight: style.fontWeight, cut: h1.scrollWidth > h1.clientWidth + 1, lines: Math.round(h1.getBoundingClientRect().height / parseFloat(style.lineHeight) || 1) }; }),
+    rows: all(".folder-row, .page-header .page-tabs[role=tablist], .page-header .settings-back", main).filter((row) => !row.parentElement.closest(".folder-row")).map(box),
+    panel: all(".folder-panel").length > 0,
+    content: content.length ? Math.min(...content.map((child) => box(child).left)) : null,
+    quickAdd: all("[data-tour=quick-add]").map((button) => ({ ...box(button), dark: isDark(button) })),
+    more: all(".command-more > button", main).map(box),
+    dark: all("button, a, summary, input[type=submit]").filter((element) => !element.closest("dialog, .inspector") && isDark(element)).map((element) => element.innerText.trim() || element.ariaLabel),
+    scrollX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    clipped: all("*", main).filter((element) => element.getBoundingClientRect().right > edge + 1 && !scrolls(element)).slice(0, 3).map((element) => `${element.tagName.toLowerCase()}.${String(element.className).split(" ")[0]}`),
+    duplicateIds: [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))],
+  };
+}
+
+/** Aturan yang berlaku di satu halaman, lalu perbandingan antarhalaman di lebar yang sama. */
+export function findProblems(samples) {
+  const problems = [];
+  const report = (sample, text) => problems.push({ page: sample.page, at: `${sample.width}${sample.collapsed ? " terlipat" : ""}`, theme: sample.theme, text });
+  for (const sample of samples) {
+    const phone = sample.width <= PHONE_TO, title = sample.titles[0], form = FULL_FORM.test(sample.page);
+    if (sample.titles.length !== 1) report(sample, `h1 yang aktif ${sample.titles.length}, seharusnya 1`);
+    if (title && (title.size !== (phone ? "16px" : "20px") || title.weight !== "600")) report(sample, `gaya judul ${title.size}/${title.weight}`);
+    if (title && (title.lines > 1 || title.cut)) report(sample, `judul "${title.text}" ${title.cut ? "terpotong" : "turun baris"}`);
+    if (Math.abs(sample.main - sample.nav) > TOLERANCE) report(sample, `ruang kosong ${sample.main - sample.nav}px di samping navigasi`);
+    if (sample.scrollX > 0) report(sample, `scroll horizontal ${sample.scrollX}px`);
+    if (sample.clipped.length) report(sample, `isi melewati tepi kanan: ${sample.clipped.join(", ")}`);
+    if (sample.duplicateIds.length) report(sample, `id ganda: ${sample.duplicateIds.join(", ")}`);
+    if (sample.rows.length > 1 || (sample.panel && sample.rows.length && folders[activeArea(sample.page.split("?")[0])])) report(sample, "pilihan tampilan muncul dua kali");
+    if (sample.quickAdd.length !== 1) report(sample, `tombol Catat terlihat ${sample.quickAdd.length}`);
+    else if (!form && !sample.quickAdd[0].dark) report(sample, "tombol Catat tidak gelap");
+    const dark = sample.dark.length - (form && phone ? 1 : 0);
+    if (dark !== 1) report(sample, `tombol gelap ${sample.dark.length}: ${sample.dark.join(", ") || "tidak ada"}`);
+  }
+  const compare = (label, groupOf, valueOf) => {
+    const groups = Map.groupBy(samples.filter((sample) => valueOf(sample) !== undefined), groupOf);
+    for (const group of groups.values()) {
+      const count = Map.groupBy(group, valueOf), expected = [...count].sort((a, b) => b[1].length - a[1].length)[0][0];
+      for (const sample of group) if (Math.abs(valueOf(sample) - expected) > TOLERANCE) report(sample, `${label} ${valueOf(sample)}, halaman lain ${expected}`);
+    }
+  };
+  const layout = (sample) => `${sample.width}|${sample.theme}|${sample.collapsed}`, size = (sample) => String(sample.width <= PHONE_TO), width = (sample) => String(sample.width);
+  compare("posisi y judul", size, (sample) => sample.titles[0]?.top);
+  compare("posisi x judul dari navigasi", width, (sample) => sample.titles[0] && Math.round((sample.titles[0].left - sample.nav) * 10) / 10);
+  compare("tepi kiri isi dari navigasi", width, (sample) => (sample.content === null ? undefined : Math.round((sample.content - sample.nav) * 10) / 10));
+  compare("posisi y baris pilihan", size, (sample) => sample.rows[0]?.top);
+  compare("tinggi baris pilihan", size, (sample) => sample.rows[0]?.height);
+  compare("posisi x Catat", layout, (sample) => sample.quickAdd[0]?.left);
+  compare("posisi y Catat", layout, (sample) => sample.quickAdd[0]?.top);
+  compare('posisi x "⋯"', layout, (sample) => sample.more[0]?.left);
+  compare('posisi y "⋯"', layout, (sample) => sample.more[0]?.top);
+  return problems;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function until(what, check, limitMs) {
+  for (const started = Date.now(); Date.now() - started < limitMs; await sleep(50)) {
+    const value = await Promise.resolve().then(check).catch(() => null);
+    if (value) return value;
+  }
+  throw new Error(`Batas waktu habis: ${what}.`);
+}
+
+const freePort = () => new Promise((resolve, reject) => {
+  const server = createServer();
+  server.once("error", reject);
+  server.listen(0, "127.0.0.1", () => { const { port } = server.address(); server.close(() => resolve(port)); });
+});
+
+function newestChange(folder) {
+  return Math.max(...readdirSync(folder, { withFileTypes: true }).map((entry) => {
+    const path = join(folder, entry.name);
+    return entry.isDirectory() ? newestChange(path) : statSync(path).mtimeMs;
+  }));
+}
+
+function checkBuild() {
+  const build = fileURLToPath(new URL(".next/BUILD_ID", root));
+  if (!existsSync(build) || newestChange(fileURLToPath(new URL("src", root))) > statSync(build).mtimeMs) throw new Error("Build belum ada atau lebih lama dari src/. Jalankan npm run build dulu.");
+}
+
+function chromePath() {
+  const bases = [process.env.PROGRAMFILES, process.env["PROGRAMFILES(X86)"], process.env.LOCALAPPDATA].filter(Boolean);
+  const found = [process.env.CHROME_PATH, ...bases.map((base) => join(base, "Google/Chrome/Application/chrome.exe")),
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"].find((path) => path && existsSync(path));
+  if (!found) throw new Error("Chrome tidak ditemukan. Isi CHROME_PATH.");
+  return found;
+}
+
+function sampleDatabaseUrl() {
+  const file = new URL(".env.local", root);
+  const raw = existsSync(file) ? readFileSync(file, "utf8").match(/^DATABASE_URL=(.*)$/m)?.[1].replace(/["'\r]/g, "").trim() : undefined;
+  if (!raw) throw new Error("DATABASE_URL lokal tidak ada di .env.local.");
+  const url = assertLocal(raw, "55433");
+  url.pathname = `/${SAMPLE_DATABASE}`;
+  return url.href;
+}
+
+async function openSession(client) {
+  const token = randomBytes(32).toString("base64url"), hash = createHash("sha256").update(token).digest("hex");
+  const added = await client.query("INSERT INTO owner_sessions(token_hash,credential_id,expires_at) SELECT $1,id,now()+interval '1 hour' FROM webauthn_credentials WHERE revoked_at IS NULL LIMIT 1", [hash]);
+  if (!added.rowCount) throw new Error(`Database ${SAMPLE_DATABASE} belum punya passkey contoh.`);
+  return { token, close: () => client.query("DELETE FROM owner_sessions WHERE token_hash=$1", [hash]) };
+}
+
+async function connect(address) {
+  const socket = new WebSocket(address), waiting = new Map();
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data), entry = waiting.get(message.id);
+    if (!entry) return;
+    waiting.delete(message.id);
+    if (message.error) entry.reject(new Error(message.error.message)); else entry.resolve(message.result);
+  };
+  let last = 0;
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++last, timer = setTimeout(() => { waiting.delete(id); reject(new Error(`${method} tidak dijawab Chrome.`)); }, 20_000);
+    waiting.set(id, { resolve: (value) => { clearTimeout(timer); resolve(value); }, reject: (error) => { clearTimeout(timer); reject(error); } });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  return send;
+}
+
+/** Satu Chrome per jalur: tab di belakang tidak digambar Chrome, dan halaman yang dikirim bertahap tidak pernah selesai di sana. */
+async function openBrowser(path, cleanup) {
+  const profile = mkdtempSync(join(tmpdir(), "moneytor-layout-")), portFile = join(profile, "DevToolsActivePort");
+  const browser = spawn(path, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+    "--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-gpu", "--disable-features=OptimizationGuideModelDownloading,OptimizationHints,OptimizationHintsFetching,OptimizationTargetPrediction", "about:blank"], { stdio: "ignore" });
+  const exited = new Promise((resolve) => browser.once("exit", resolve));
+  let send;
+  // Ditutup lewat Chrome sendiri: kalau dimatikan paksa, anak prosesnya tertinggal dan masih memegang folder profil.
+  cleanup.unshift(async () => {
+    if (send) send("Browser.close").catch(() => {});
+    if (!send || !await Promise.race([exited.then(() => true), sleep(5_000)])) browser.kill();
+    for (let left = 40; left && existsSync(profile); left--) { try { rmSync(profile, { recursive: true, force: true }); } catch (error) { if (left === 1) throw error; await sleep(250); } }
+  });
+  const debugPort = await until("Chrome siap", () => existsSync(portFile) && Number(readFileSync(portFile, "utf8").split("\n")[0]), 20_000);
+  const target = await until("tab Chrome", async () => (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find((item) => item.type === "page"), 10_000);
+  send = await connect(target.webSocketDebuggerUrl);
+  const run = async (expression) => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? "Skrip pengukur gagal.");
+    return result.value;
+  };
+  return { send, run, resize: (width) => send("Emulation.setDeviceMetricsOverride", { width, height: width <= PHONE_TO ? 844 : 900, deviceScaleFactor: 1, mobile: width <= PHONE_TO }) };
+}
+
+const SETTLE = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 40))))";
+const READY = "document.readyState === 'complete' && !!document.querySelector('#main-content .page h1') && !document.querySelector('.page.route-loading, .automation-editor .finance-options-status') && !document.documentElement.hasAttribute('data-privacy-cover')";
+
+async function measureView(tab, base, page, shots) {
+  await tab.resize(WIDTHS[0]);
+  let state;
+  const load = async () => {
+    await tab.send("Page.navigate", { url: base + page });
+    await until("memuat halaman", async () => (state = await tab.run(`({ ready: location.pathname + location.search === ${JSON.stringify(page)} && ${READY}, address: location.href, text: document.body?.innerText.slice(0, 120) })`)).ready, 20_000);
+  };
+  // Halaman pertama di Chrome yang baru dibuka kadang tidak selesai digambar; satu kali ulang. Halaman yang memang rusak tetap gagal.
+  await load().catch(load).catch((error) => { throw new Error(`${error.message} ${JSON.stringify(state)}`); });
+  // Tanpa transisi, supaya warna tidak terbaca di tengah pergantian tema.
+  await tab.run("document.activeElement?.blur(); document.head.appendChild(document.createElement('style')).textContent = '*, ::before, ::after { transition: none !important; animation: none !important }'");
+  await sleep(250);
+  const samples = [];
+  for (const width of WIDTHS) {
+    await tab.resize(width);
+    for (const collapsed of width >= PANEL_FROM ? [false, true] : [false]) for (const theme of ["light", "dark"]) {
+      await tab.run(`document.documentElement.toggleAttribute("data-folder-panel", false);${collapsed ? 'document.documentElement.setAttribute("data-folder-panel", "collapsed");' : ""}document.documentElement.setAttribute("data-theme", "${theme}");scrollTo(0, 0);${SETTLE}`);
+      samples.push({ page, width, collapsed, theme, ...await tab.run(`(${measurePage})()`) });
+      if (shots && theme === "light" && !collapsed && SHOT_WIDTHS.includes(width)) {
+        const { data } = await tab.send("Page.captureScreenshot", { format: "png" });
+        writeFileSync(join(shots, `${width}${page.replace(/[^a-z]+/gi, "_").slice(0, 60) || "_"}.png`), Buffer.from(data, "base64"));
+      }
+    }
+  }
+  return samples;
+}
+
+function printReport(samples, problems) {
+  const unique = (values) => [...new Set(values.filter((value) => value !== undefined))].sort((a, b) => a - b).join(", ") || "-";
+  console.log("\nLebar     y judul            y baris pilihan    x Catat            isi dari navigasi");
+  for (const width of WIDTHS) {
+    const here = samples.filter((sample) => sample.width === width);
+    console.log([String(width).padEnd(9), unique(here.map((s) => s.titles[0]?.top)).padEnd(18), unique(here.map((s) => s.rows[0]?.top)).padEnd(18),
+      unique(here.map((s) => s.quickAdd[0]?.left)).padEnd(18), unique(here.map((s) => (s.content === null ? undefined : Math.round(s.content - s.nav))))].join(" "));
+  }
+  const grouped = Map.groupBy(problems, (problem) => problem.text);
+  const list = (values, max) => { const names = [...new Set(values)]; return names.slice(0, max).join(", ") + (names.length > max ? `, +${names.length - max}` : ""); };
+  if (grouped.size) console.log(`\n${problems.length} masalah (${grouped.size} jenis):`);
+  for (const [text, group] of [...grouped].sort((a, b) => b[1].length - a[1].length).slice(0, 40)) console.log(`- ${text}\n    ${list(group.map((problem) => problem.page), 6)}  [${list(group.map((problem) => problem.at), 11)}]`);
+  if (grouped.size > 40) console.log(`- ... dan ${grouped.size - 40} jenis lain`);
+}
+
+async function main(args) {
+  const started = Date.now(), shots = args.find((arg) => arg.startsWith("--shots="))?.slice("--shots=".length);
+  if (shots) mkdirSync(shots, { recursive: true });
+  checkBuild();
+  const chrome = chromePath(), databaseUrl = sampleDatabaseUrl(), client = new pg.Client({ connectionString: databaseUrl });
+  await client.connect().catch((error) => { throw new Error(`Database ${SAMPLE_DATABASE} tidak bisa dibuka (${error.code ?? "gagal"}). Pastikan Docker berjalan.`); });
+  const cleanup = [() => client.end()];
+  try {
+    const session = await openSession(client);
+    cleanup.unshift(session.close);
+    const rule = (await client.query("SELECT id FROM automation_rules WHERE status='active' ORDER BY id LIMIT 1")).rows[0];
+    const only = args.find((arg) => arg.startsWith("--only="))?.slice("--only=".length).split(",");
+    const pages = [...new Set(["/", "/insights", "/settings", ...catalogSections.map((item) => `/settings/catalogs/${item.slug}`), ...Object.values(folders).flatMap((folder) => folder.views.map((view) => view.href)),
+      "/transactions/automation/new", ...(rule ? [`/transactions/automation/${rule.id}/edit?source=general`] : [])])].filter((page) => !only || only.includes(page));
+    if (!pages.length) throw new Error("--only tidak cocok dengan tampilan mana pun.");
+
+    const port = await freePort(), base = `http://localhost:${port}`;
+    const server = spawn(process.execPath, [fileURLToPath(new URL("node_modules/next/dist/bin/next", root)), "start", "-p", String(port)], {
+      cwd: fileURLToPath(root), stdio: "ignore", env: { ...cleanEnvironment(process.env), DATABASE_URL: databaseUrl, MONETA_ORIGIN: `https://localhost:${port}`, MONETA_RP_ID: "localhost" } });
+    cleanup.unshift(() => server.kill());
+    await until("server siap", async () => (await fetch(`${base}/api/health`)).status > 0, 20_000);
+
+    // Server yang baru menyala memuat kode tiap halaman saat pertama diminta. Diminta berurutan dulu, supaya Chrome mengukur halaman, bukan menunggu server.
+    for (const page of pages) {
+      const { status } = await fetch(base + page, { headers: { cookie: `__Host-moneta-session=${session.token}` }, signal: AbortSignal.timeout(15_000) }).then(async (response) => { await response.text(); return response; });
+      if (status !== 200) throw new Error(`${page} menjawab ${status}.`);
+    }
+
+    const queue = [...pages], samples = [], errors = [];
+    await Promise.all(Array.from({ length: Math.min(BROWSERS, queue.length) }, async () => {
+      const tab = await openBrowser(chrome, cleanup);
+      // Server produksi memakai cookie aman; Chrome tetap mengirimkannya ke http://localhost.
+      await tab.send("Network.setCookie", { name: "__Host-moneta-session", value: session.token, url: `https://localhost:${port}/`, secure: true, httpOnly: true, path: "/", sameSite: "Strict" });
+      for (let page = queue.shift(); page; page = queue.shift()) {
+        try { samples.push(...await measureView(tab, base, page, shots)); } catch (error) { errors.push(`${page}: ${error.message}`); }
+      }
+    }));
+    const ownership = ownershipProblems(), problems = findProblems(samples);
+    printReport(samples, problems);
+    for (const text of [...ownership, ...errors]) console.log(`- ${text}`);
+    const total = problems.length + ownership.length + errors.length;
+    console.log(`\n${total ? "GAGAL" : "LOLOS"}: ${pages.length} tampilan, ${samples.length} pengukuran, ${total} masalah (${Math.round((Date.now() - started) / 1000)} dtk).`);
+    process.exitCode = total ? 1 : 0;
+  } finally {
+    for (const step of cleanup) await Promise.resolve().then(step).catch((error) => console.error(`Pembersihan gagal: ${error.message}`));
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main(process.argv.slice(2)).then(() => process.exit(), (error) => { console.error(error.message); process.exit(1); });
+}

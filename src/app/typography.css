@@ -8,22 +8,16 @@ h3 { font-size: var(--type-entity); font-weight: var(--weight-semibold); line-he
 small { font-size: var(--type-meta); font-weight: var(--weight-regular); }
 
 /* Shared SectionHeading and all equivalent section/dialog titles. */
-.page-heading h1 { font-size: var(--type-page); font-weight: var(--weight-strong); line-height: 1.12; }
 .section-heading h2, .security-group-heading h3 { font-size: var(--type-section); }
 .investment-onboarding h2 { font-size: var(--type-section); font-weight: var(--weight-semibold); line-height: 1.25; }
 .dialog-heading h2, .finance-dialog h2, .detail-dialog h2,
 .planning-dialog-heading h2, .security-confirm h2 { font-size: var(--type-dialog); }
 .auth-card h1 { font-size: var(--text-2xl); }
-.eyebrow {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  line-height: 1.4;
-}
 .brand { font-weight: var(--weight-medium); }
 .auth-brand { font-weight: var(--weight-strong); }
 
 /* One entity-name level across financial lists, plans and security devices. */
-.asset-copy strong, .compact-financial-row__identity, .planning-row h3, .automation-rule h3, .settings-nav-copy strong, .settings-catalog-identity strong, .credential-details strong, .security-session strong {
+.asset-copy strong, .compact-financial-row__identity, .planning-row h3, .automation-rule h3, .settings-catalog-identity strong, .credential-details strong, .security-session strong {
   font-size: var(--type-entity);
   font-weight: var(--weight-semibold);
   line-height: 1.25;
@@ -82,7 +76,7 @@ dt, .summary-strip span {
 }
 
 /* Explanations are calm; contextual color still carries warnings and status. */
-.page-heading p, .auth-card > p, .security-confirm p, .finance-empty p, .investment-onboarding > p, .planning-first-run p {
+.auth-card > p, .security-confirm p, .finance-empty p, .investment-onboarding > p, .planning-first-run p {
   font-size: var(--type-copy);
   font-weight: var(--weight-regular);
 }

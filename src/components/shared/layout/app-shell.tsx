@@ -33,10 +33,10 @@ function NavigationIcon({ area, active }: { area: ModuleArea; active: boolean })
     : <Icon size={ICON_MD} weight={active ? "fill" : "regular"} aria-hidden="true" />;
 }
 
-function NavItem({ item, current, className, onSelect, role, drafts = item.area === "sync" }: { item: NavModule; current: ModuleArea | null; className: string; onSelect?: () => void; role?: "menuitem"; drafts?: boolean }) {
+function NavItem({ item, current, className, onSelect, role }: { item: NavModule; current: ModuleArea | null; className: string; onSelect?: () => void; role?: "menuitem" }) {
   const active = current === item.area;
   return <Link href={item.href} data-area={item.area} className={className} aria-current={active ? "page" : undefined} onClick={onSelect} role={role}>
-    <NavigationIcon area={item.area} active={active} /><span className="nav-label">{item.label}</span>{drafts && <DraftCount />}
+    <NavigationIcon area={item.area} active={active} /><span className="nav-label">{item.label}</span>{item.area === "sync" && <DraftCount />}
   </Link>;
 }
 
@@ -44,7 +44,7 @@ function MoreMenu({ current }: { current: ModuleArea | null }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const items = [...modules.filter((item) => !dockPrimary.includes(item.area) && item.area !== "sync"), settingsModule];
+  const items = [...modules.filter((item) => !dockPrimary.includes(item.area)), settingsModule];
   const activeInMore = items.some((item) => item.area === current);
   useEffect(() => {
     if (!open) return;
@@ -87,6 +87,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const current = activeArea(pathname), hasFolder = activeFolder(pathname) !== null;
   // 1280-1439px tidak cukup untuk panel folder, daftar, dan rincian sekaligus. Lipatan ini sementara: pilihan pemilik tidak diubah.
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const dock = dockPrimary.map((area) => <NavItem key={area} item={modules.find((item) => item.area === area)!} current={current} className="dock-item" />);
   return <div className="app-shell" data-area={current ?? undefined} data-inspector={entry ? "open" : "closed"} data-folder={!hasFolder ? "none" : entry && narrow ? "folded" : "shown"}>
     <header className="app-header" data-loading={loading}>
       <Link href="/" className="brand" aria-label="moneytor, ke Beranda"><BrandIdentity /></Link>
@@ -114,12 +115,9 @@ function Shell({ children }: { children: React.ReactNode }) {
     <QuickAddShortcut />
 
     <nav className="app-dock" data-tour="nav-dock" aria-label="Navigasi seluler">
-      {dockPrimary.slice(0, 2).map((area) => {
-        const item = modules.find((m) => m.area === area)!;
-        return <NavItem key={area} item={item} current={area === "transactions" && current === "sync" ? area : current} className="dock-item" drafts={area === "transactions"} />;
-      })}
+      {dock.slice(0, 2)}
       <QuickAdd compact />
-      {dockPrimary.slice(2).map((area) => <NavItem key={area} item={modules.find((item) => item.area === area)!} current={current} className="dock-item" />)}
+      {dock.slice(2)}
       <MoreMenu current={current} />
     </nav>
   </div>;

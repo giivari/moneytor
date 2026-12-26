@@ -54,7 +54,7 @@ Ambil **pola tata letak dan interaksinya**. Jangan menyalin logo, ikon, ilustras
 - Modul tanpa daftar (Beranda, Analitik) tidak perlu dipaksa menjadi tiga panel.
 
 ### Navigasi yang diusulkan
-Pakai ini sebagai titik awal di Tahap 0, dan ajukan perbaikan jika ada alasannya:
+Pakai ini sebagai titik awal di Tahap 0, dan ajukan perbaikan jika ada alasannya. **Yang berlaku sekarang ada di `UI-REDESIGN-AUDIT.md` bagian 5:** Sinkron menjadi modul sendiri dan menggantikan Aset di dock.
 - **Rail:** Beranda, Transaksi, Aset, Kredit, Investasi, Rencana, Analitik; Setelan di bawah.
 - **Sinkronisasi** masuk ke panel folder Transaksi, dengan jumlah draft terlihat di rail Transaksi. Karena sering dipakai, tetap satu klik dari rail dan dari Beranda.
 - **Ponsel:** dock bawah dengan Beranda, Transaksi, Catat (tengah), Aset, Lainnya.

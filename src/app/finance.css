@@ -8,7 +8,6 @@
 .route-loading > p { color: var(--muted); }
 .finance-actions .button-primary { min-width: 142px; }
 .loading-skeleton { background: var(--neutral-soft); border-radius: var(--radius-lg); }
-.loading-skeleton-heading { height: 46px; width: min(60%, 320px); margin: 22px 0; }
 @keyframes moneytor-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .loading-spinner { animation: none; } }
 .finance-empty { padding: 38px; margin-bottom: 24px; }
@@ -65,10 +64,6 @@
 }
 
 /* Assets: clear hierarchy and useful color without tinting whole surfaces. */
-.finance-assets-page > .page-heading { margin-bottom: 25px; }
-.finance-assets-page > .page-heading .eyebrow { color: var(--accent); letter-spacing: .11em; }
-.finance-assets-page > .page-heading h1 { color: var(--ink); letter-spacing: -.04em; }
-.finance-assets-page > .page-heading p { color: var(--muted); }
 .finance-assets-page > .surface { border-color: var(--line); box-shadow: var(--shadow-2); }
 .finance-assets-page .section-heading { margin-bottom: 10px; }
 .finance-assets-page .section-heading h2 { color: var(--ink); }
@@ -118,7 +113,7 @@
   color: var(--primary);
   text-decoration: none;
 }
-.import-page { display: grid; gap: var(--space-lg, 20px); padding-bottom: var(--space-xl, 28px); }
+.import-page { --page-gap: var(--space-lg, 20px); display: grid; gap: var(--page-gap); padding-bottom: var(--space-xl, 28px); }
 .import-section { display: grid; gap: var(--space-md, 16px); }
 .import-section > .section-heading { margin-bottom: 0; }
 .import-section-hint { margin: 0; }

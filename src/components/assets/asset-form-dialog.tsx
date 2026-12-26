@@ -296,7 +296,6 @@ export function AssetForm({
     >
       <div className="dialog-heading">
         <div>
-          <span className="eyebrow">ASET TERCATAT</span>
           <h2 id="asset-form-title">{initial ? "Ubah aset" : "Aset baru"}</h2>
         </div>
         <button

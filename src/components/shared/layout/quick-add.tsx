@@ -22,7 +22,7 @@ export function QuickAdd({ compact = false, quiet = false, kind, label = "Catat"
   </>;
 }
 
-/** Pintasan `N` untuk semua halaman, termasuk Setelan yang tidak menampilkan tombol Catat. */
+/** Pintasan `N` untuk semua halaman. */
 export function QuickAddShortcut() {
   const [open, setOpen] = useState(false);
   useEffect(() => {

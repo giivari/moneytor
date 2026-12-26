@@ -1,9 +1,7 @@
 "use client";
 
-import { FolderRow } from "../shared/layout/folder-panel";
-import { CommandBar } from "../shared/layout/command-bar";
+import { PageHeader } from "../shared/layout/page-header";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft } from "@phosphor-icons/react";
 import { CompactChoice } from "../shared/ui/compact-choice";
 import { InlineCatalogSelect } from "../shared/ui/inline-catalog-select";
 import { ResponsiveDisclosure } from "../shared/ui/responsive-disclosure";
@@ -199,22 +197,12 @@ export function AutomationBuilder({ editing, categories }: { editing?: { id: str
   }
   const summary = <RuleSummary summaries={summaries} conditions={draft.conditions} options={options} />;
   return <div className="page automation-editor">
-    <CommandBar quiet />
-    <div className="automation-editor-toolbar">
-      <button type="button" className="row-action automation-editor-back" disabled={pending || navigating} onClick={leave}><BusyLabel busy={navigating} busyText="Menyiapkan halaman…"><><ArrowLeft size={18} aria-hidden="true" /> <span>Otomatisasi</span></></BusyLabel></button>
-      <aside className="automation-editor-context" aria-label="Kontrol dan ringkasan otomatisasi">
-      <div className="automation-editor-actions">
-        <button type="button" className="finance-secondary automation-editor-cancel" disabled={pending || navigating} onClick={leave}><BusyLabel busy={navigating} busyText="Membuka…">Batal</BusyLabel></button>
-        <button type="submit" form="automation-editor-form" className="button-primary" disabled={pending || !options}>
-          <BusyLabel busy={pending} busyText="Menyimpan…"><><span className="automation-editor-save-long">Simpan otomatisasi</span><span className="automation-editor-save-short">Simpan</span></></BusyLabel>
-        </button>
-      </div>
-      <div className="automation-editor-summary" tabIndex={0} role="region" aria-labelledby="automation-rule-summary-title"><h2 id="automation-rule-summary-title">Ringkasan aturan</h2>{summary}</div>
-      </aside>
-    </div>
-    <header className="automation-editor-heading"><h1>{editing ? "Ubah otomatisasi" : "Buat otomatisasi"}</h1>
-      <p>Tentukan kapan aturan berjalan, syaratnya, dan tindakan yang dilakukan.</p></header>
-    <FolderRow />
+    <PageHeader title={editing ? "Ubah otomatisasi" : "Buat otomatisasi"} quiet actions={<>
+      <button type="button" className="finance-secondary" disabled={pending || navigating} onClick={leave}><BusyLabel busy={navigating} busyText="Membuka…">Batal</BusyLabel></button>
+      <button type="submit" form="automation-editor-form" className="button-primary" disabled={pending || !options}>
+        <BusyLabel busy={pending} busyText="Menyimpan…"><><span className="automation-editor-save-long">Simpan otomatisasi</span><span className="automation-editor-save-short">Simpan</span></></BusyLabel>
+      </button>
+    </>} />
     {error && <div ref={feedback} className="automation-builder-feedback"><p role="alert" className="finance-error">{error}</p>
       <button type="button" className="row-action" onClick={() => { setOptionalVisited(true); setOpenSections(["basics", "trigger", "conditions", "action", "amount", "execution", "optional"]); }}>Tinjau isian</button></div>}
     <div className="automation-editor-summary-inline"><ResponsiveDisclosure label="Ringkasan aturan">{summary}</ResponsiveDisclosure></div>
@@ -248,7 +236,7 @@ export function AutomationBuilder({ editing, categories }: { editing?: { id: str
           <option value="__create_new__">+ Buat grup aturan baru…</option></select></label>
         {creatingRuleGroup && <div className="inline-catalog-creator"><div className="inline-field-action">
           <label className="field"><span>Nama grup aturan baru</span><input autoFocus maxLength={80} value={newCategory} onChange={(event) => setNewCategory(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); if (newCategory.trim()) void createCategory(); } }} /></label>
-          <button type="button" className="button-primary" disabled={pending || !newCategory.trim()} onClick={() => void createCategory()}>Tambah</button>
+          <button type="button" className="finance-secondary" disabled={pending || !newCategory.trim()} onClick={() => void createCategory()}>Tambah</button>
           <button type="button" className="finance-secondary" disabled={pending} onClick={() => { setCreatingRuleGroup(false); setNewCategory(""); }}>Batal</button></div></div>}</div>}
       </CompactFormSection>
       <CompactFormSection {...sectionProps("trigger", "Kapan")}>
@@ -332,6 +320,9 @@ export function AutomationBuilder({ editing, categories }: { editing?: { id: str
       </div>
     </form>
     </div>}
+    <aside className="automation-editor-context" aria-label="Ringkasan otomatisasi">
+      <div className="automation-editor-summary" tabIndex={0} role="region" aria-labelledby="automation-rule-summary-title"><h2 id="automation-rule-summary-title">Ringkasan aturan</h2>{summary}</div>
+    </aside>
   </div>;
 }
 

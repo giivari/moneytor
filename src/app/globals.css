@@ -4,6 +4,7 @@
 }
 
 html {
+  scrollbar-gutter:stable;
   scroll-behavior:smooth;
   max-width:100%;
   overflow-x:clip
@@ -103,17 +104,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .page {
   width:100%;
   max-width:none
-}
-
-.page-heading {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:16px
-}
-
-.page-heading p {
-  margin:0
 }
 
 .period-pill,.count-pill {
@@ -493,12 +483,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 @media (max-width: 767px) {
-  .page-heading {
-    margin-bottom:21px
-  }
-  .page-heading .period-pill {
-    display:none
-  }
   .surface {
     padding:20px
   }

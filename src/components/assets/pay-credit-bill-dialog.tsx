@@ -80,7 +80,6 @@ export function PayCreditBillDialog({
     >
       <div className="dialog-heading">
         <div>
-          <span className="eyebrow">PELUNASAN KREDIT & PAYLATER</span>
           <h2 id="pay-credit-bill-title">Bayar tagihan {creditAsset.displayName}</h2>
         </div>
         <button

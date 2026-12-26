@@ -1,21 +1,14 @@
-.settings-overview-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .9fr); align-items: start; gap: 28px; }
-.settings-nav-section { min-width: 0; }
-.settings-nav-section h2 { margin: 0 0 11px 2px; color: var(--ink); letter-spacing: -.015em; }
-.settings-nav-group { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); }
-.settings-nav-row { display: flex; align-items: center; gap: 14px; min-height: 69px; padding: 11px 16px; color: var(--ink); transition: background-color var(--duration-fast) ease; }
-.settings-nav-row + .settings-nav-row { border-top: 1px solid var(--track); }
-.settings-nav-row:hover, .settings-nav-row:focus-visible { background: var(--surface-hover); }
-.settings-nav-row:active { background: var(--surface-sunken); }
-.settings-nav-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-.settings-nav-icon { display: grid; place-items: center; flex: none; width: 37px; height: 37px; border-radius: var(--radius-lg); color: var(--accent-home); background: var(--accent-home-soft); }
-.settings-nav-row[data-tone="violet"] .settings-nav-icon { color: var(--accent-assets); background: var(--accent-assets-soft); }
-.settings-nav-row[data-tone="cyan"] .settings-nav-icon { color: var(--accent-sync); background: var(--accent-sync-soft); }
-.settings-nav-row[data-tone="teal"] .settings-nav-icon { color: var(--accent-investments); background: var(--accent-investments-soft); }
-.settings-nav-row[data-tone="amber"] .settings-nav-icon { color: var(--warning); background: var(--accent-insights-soft); }
-.settings-nav-row[data-tone="coral"] .settings-nav-icon { color: var(--accent-credit); background: var(--accent-credit-soft); }
-.settings-nav-copy { min-width: 0; display: grid; gap: 3px; }
-.settings-nav-copy strong { color: var(--ink); }
-.settings-nav-copy small { color: var(--muted); line-height: 1.35; }
+/* Daftar Setelan: tampil saat panel folder tidak terlihat. */
+.settings-list { display: grid; gap: var(--space-4); }
+.settings-list section { min-width: 0; }
+.settings-list h2 { margin: 0; line-height: var(--leading-normal); }
+.settings-list-group { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.settings-list-row { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-target); padding: 0 var(--space-3); color: var(--ink); font-size: var(--text-md); }
+.settings-list-row + .settings-list-row { border-top: 1px solid var(--line-soft); }
+.settings-list-row:hover { background: var(--surface-hover); }
+.settings-list-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.settings-list-row small { margin-inline-start: auto; color: var(--muted); font-size: var(--text-sm); }
+.settings-list-row small + .settings-nav-status { margin-inline-start: 0; }
 .settings-nav-status { display: inline-flex; align-items: center; margin-left: auto; flex: none; color: var(--subtle); }
 .settings-nav-status .loading-indicator { gap: 0; }
 
@@ -80,13 +73,7 @@
 .settings-security-pending { margin: 0 0 12px; color: var(--ink-soft); }
 .security-signout { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--track); }
 
-@media (max-width: 1023px) {
-  .settings-overview-grid { grid-template-columns: 1fr; gap: 24px; }
-}
 @media (max-width: 767px) {
-  .settings-nav-section h2 { margin-bottom: 9px; }
-  .settings-nav-row { min-height: 62px; gap: 11px; padding: 9px 12px; }
-  .settings-nav-icon { width: 34px; height: 34px; }
   .settings-detail-surface { padding: 5px 16px 17px; }
 
   .settings-catalog-actions { gap: 5px; }
@@ -132,8 +119,6 @@
   color: var(--accent-home);
   font-size: var(--text-xs);
   font-weight: var(--weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .export-dataset-title {
@@ -396,17 +381,6 @@
 .audit-btn:hover:not(:disabled) {
   background: var(--surface-hover);
   border-color: var(--line-strong);
-}
-
-.audit-btn--primary {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-.audit-btn--primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-  border-color: var(--primary-hover);
 }
 
 .audit-error {

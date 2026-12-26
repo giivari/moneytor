@@ -1,9 +1,10 @@
 /* Perencanaan: Compact Summary Strip, Clean Budget Rows with Safe Daily Allowance & Mobile-Safe Cards */
 .planning-page {
   margin-inline: auto;
+  --page-gap: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--page-gap);
 }
 
 .planning-horizon-inline {

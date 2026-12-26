@@ -2,22 +2,59 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { activeArea, activeFolder, folderMetadata, folders } from "../src/components/shared/layout/navigation.ts";
+import { activeArea, activeFolder, dockPrimary, folderGroups, folderMetadata, folders, modules } from "../src/components/shared/layout/navigation.ts";
+import { catalogSections } from "../src/lib/settings/catalog-sections.ts";
+import { findProblems, ownershipProblems } from "../scripts/test-layout.mjs";
 import { FOLDER_SCRIPT, rememberFolderPanel } from "../src/components/shared/layout/folder-preference.ts";
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const pageOf = (path) => (path === "/" ? "src/app/page.tsx" : `src/app${path}/page.tsx`);
 
-test("the rail marks exactly one place: Draft, Transaksi, or Setelan", () => {
+test("the rail marks exactly one place: Transaksi, Sinkron, or Setelan", () => {
   for (const [path, area, label] of [
-    ["/transactions", "transactions", "Semua"], ["/transactions/sync", "sync", "Draft email"], ["/transactions/balance", "transactions", "Cocokkan saldo"],
-    ["/transactions/automation/new", "transactions", "Otomatisasi"], ["/settings/sync", "settings", "Sumber email"],
-    ["/settings/catalogs/providers", "settings", "Semua setelan"], ["/settings/security/sessions", "settings", "Sesi"], ["/assets/investments", "investments", "Posisi"],
+    ["/transactions", "transactions", "Semua"], ["/transactions/sync", "sync", "Draft email"], ["/transactions/balance", "sync", "Cocokkan saldo"],
+    ["/transactions/automation/new", "transactions", "Otomatisasi"], ["/settings/sync", "sync", "Sumber email"], ["/settings", "settings", "Kategori"],
+    ["/settings/catalogs/providers", "settings", "Penyedia"], ["/settings/catalogs/categories", "settings", "Kategori"], ["/settings/security/sessions", "settings", "Sesi"], ["/assets/investments", "investments", "Posisi"],
   ]) {
     assert.equal(activeArea(path), area, path);
     assert.equal(activeFolder(path)?.active.label, label, path);
   }
   for (const path of ["/", "/insights", "/unlock"]) assert.equal(activeFolder(path), null, path);
+});
+
+test("every module has its own submenu and no view belongs to two of them", () => {
+  assert.deepEqual(ownershipProblems(), []);
+  assert.deepEqual(folders.transactions.views.map((item) => item.label), ["Semua", "Otomatisasi", "Impor"]);
+  assert.deepEqual(folders.sync.views.map((item) => item.label), ["Draft email", "Cocokkan saldo", "Sumber email"]);
+  assert.equal(modules.find((item) => item.area === "sync").label, "Sinkron");
+  assert.deepEqual(dockPrimary, ["home", "transactions", "sync"]);
+  const drafts = Object.entries(folders).flatMap(([area, folder]) => folder.views.filter((item) => item.drafts).map(() => area));
+  assert.deepEqual(drafts, ["sync"]);
+  // Pemeriksanya sendiri harus menemukan tampilan yang terdaftar dua kali.
+  assert.equal(ownershipProblems({ ...folders, transactions: { ...folders.transactions, views: [...folders.transactions.views, folders.sync.views[0]] } }).length > 0, true);
+});
+
+test("Setelan lists every choice in three groups, each named exactly like its page", () => {
+  assert.deepEqual(folderGroups(folders.settings).map(({ title, views }) => [title, views.map((item) => item.label)]), [
+    ["Katalog", ["Kategori", "Biaya tambahan", "Jenis aset", "Grup aset", "Penyedia", "Jaringan kartu", "Jenis instrumen"]],
+    ["Data", ["Ekspor data", "Log aktivitas"]], ["Keamanan", ["Passkey", "Kode pemulihan", "Sesi"]],
+  ]);
+  assert.deepEqual(folderGroups(folders.transactions).map((group) => group.title), [undefined]);
+  for (const { slug, title } of catalogSections) assert.equal(activeFolder(`/settings/catalogs/${slug}`).active.title, title);
+  // Di ponsel hanya daftarnya yang dimuat; kontrol Kategori dibuat setelah panel terlihat.
+  assert.match(read("src/components/settings/settings-categories.tsx"), /return opened \? <CatalogManager/);
+  const css = read("src/app/folder-panel.css");
+  assert.match(css, /^\.panel-open-only \{ display: none; \}/m); assert.match(css, /\.panel-closed-only \{ display: none; \}/);
+});
+
+test("the layout check reports a shifted title, a second dark button, and horizontal scroll", () => {
+  const box = { left: 100, top: 60, right: 200, height: 24 };
+  const sample = (page, extra = {}) => ({ page, width: 1536, collapsed: false, theme: "light", nav: 80, main: 80, titles: [{ ...box, text: page, size: "20px", weight: "600", cut: false, lines: 1 }], rows: [], panel: false,
+    content: 100, quickAdd: [{ ...box, left: 1400, dark: true }], more: [], dark: ["Catat"], scrollX: 0, clipped: [], duplicateIds: [], ...extra });
+  assert.deepEqual(findProblems([sample("/a"), sample("/b")]), []);
+  const bad = findProblems([sample("/a"), sample("/b"), sample("/c", { titles: [{ ...sample("/c").titles[0], top: 64 }], dark: ["Catat", "Cari"], scrollX: 12 })]);
+  assert.deepEqual([...new Set(bad.map((item) => item.page))], ["/c"]);
+  assert.equal(bad.length, 3);
 });
 
 test("?view= opens its view, and an unknown or empty one opens the first", async () => {
@@ -33,6 +70,7 @@ test("every view has a real page, a unique address, and its own browser title", 
   assert.equal(new Set(views.map((item) => item.title)).size, views.length);
   for (const item of views) {
     const path = item.href.split("?")[0], page = path.startsWith("/settings/security/") ? "src/app/settings/security/[section]/page.tsx" : pageOf(path);
+    if (path.startsWith("/settings/catalogs/")) { assert.ok(catalogSections.some((entry) => path.endsWith(`/${entry.slug}`) && entry.title === item.title), path); continue; }
     const source = read(page);
     if (item.view || folders[activeArea(path)]?.views.some((entry) => entry.view)) assert.ok(source.includes(`folderMetadata("${path}"`), page);
     else assert.ok(source.includes(`title: "${item.title}"`), `${page}: ${item.title}`);
@@ -74,10 +112,11 @@ test("the remembered choice applies before the first paint and only the buttons 
   assert.doesNotMatch(read("src/components/shared/layout/app-shell.tsx"), /rememberFolderPanel/);
 });
 
-test("every page header in a module with a folder panel carries the row", () => {
-  for (const file of ["shared/layout/page-header", "automation/automation-builder", "shared/layout/route-loading"])
-    assert.match(read(`src/components/${file}.tsx`), /<FolderRow \/>/, file);
-  for (const file of ["components/shared/layout/page-views", "components/transactions/transactions-view", "components/sync/sync-workspace", "components/automation/automation-workspace",
+test("every page uses the one page header, which carries the row, the title, and Catat", () => {
+  const header = read("src/components/shared/layout/page-header.tsx");
+  for (const part of [/<FolderRow \/>/, /<h1>\{title\}<\/h1>/, /<QuickAdd quiet=\{quiet\} \/>/]) assert.match(header, part);
+  assert.ok(header.indexOf("<FolderRow />") < header.indexOf('className="page-heading-summary"'), "ringkasan harus paling bawah");
+  for (const file of ["components/automation/automation-builder", "components/shared/layout/route-loading", "components/shared/layout/page-views", "components/transactions/transactions-view", "components/sync/sync-workspace", "components/automation/automation-workspace",
     "components/imports/import-workspace", "components/settings/data-tools-workspace", "app/settings/page", "app/settings/activity-log/page", "app/settings/catalogs/[catalog]/page", "app/settings/security/[section]/page"])
-    assert.match(read(`src/${file}.tsx`), /<PageHeader[ \n]/, file);
+    assert.match(read(`src/${file}.tsx`), /<PageHeader\s/, file);
 });

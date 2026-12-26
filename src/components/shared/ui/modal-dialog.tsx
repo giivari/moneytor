@@ -7,7 +7,6 @@ import { useFinanceDialog } from "./finance-form-hooks";
 
 export interface ModalDialogProps {
   title: string;
-  eyebrow?: string;
   titleId?: string;
   className?: string;
   pending?: boolean;
@@ -18,7 +17,6 @@ export interface ModalDialogProps {
 /** Shared accessible native <dialog> wrapper with focus return and pending-safe cancellation. */
 export function ModalDialog({
   title,
-  eyebrow,
   titleId,
   className = "finance-dialog",
   pending = false,
@@ -41,7 +39,6 @@ export function ModalDialog({
     >
       <div className="dialog-heading">
         <div>
-          {eyebrow && <span className="eyebrow">{eyebrow}</span>}
           <h2 id={headingId}>{title}</h2>
         </div>
         <button

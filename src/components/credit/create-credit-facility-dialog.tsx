@@ -96,7 +96,6 @@ export function CreateCreditFacilityDialog({ onClose }: { onClose: () => void })
   return (
     <ModalDialog
       title="Tambah Kredit / PayLater"
-      eyebrow="FASILITAS KREDIT & PAYLATER"
       titleId="create-credit-title"
       pending={pending}
       onClose={onClose}

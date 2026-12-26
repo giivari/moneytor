@@ -525,7 +525,7 @@ export function TransactionEditor({
   const kindLabel = kind === "expense" && splitEnabled ? "Pengeluaran (Split Bill / Talangan)" : KIND_LABELS[kind];
   return <dialog ref={dialog} className="finance-dialog transaction-dialog" aria-labelledby="transaction-editor-title"
     onCancel={(event) => { if (pending) event.preventDefault(); }}>
-    <div className="dialog-heading"><div><span className="eyebrow">{preset?.sourceLabel ? "KONFIRMASI DRAFT EMAIL" : "CATAT PERGERAKAN"}</span><h2 id="transaction-editor-title">{initial ? "Koreksi transaksi" : preset?.sourceLabel ? "Konfirmasi transaksi" : "Transaksi baru"}</h2></div>
+    <div className="dialog-heading"><div><h2 id="transaction-editor-title">{initial ? "Koreksi transaksi" : preset?.sourceLabel ? "Konfirmasi transaksi" : "Transaksi baru"}</h2></div>
       <button className="icon-button" type="button" onClick={() => dialog.current?.close()} aria-label="Tutup" disabled={pending}><X size={ICON_SM} /></button></div>
     {initial && <p className="finance-hint">Koreksi membalik catatan lama dan menyimpan penggantinya. Riwayat lama tetap tersedia.</p>}
     {!initial && preset?.sourceLabel && <p className="finance-hint">{preset.sourceLabel}</p>}

@@ -5,11 +5,6 @@ h1 {
 p { color: var(--muted); }
 .page { width: 100%; margin-inline: 0; }
 
-.eyebrow {
-  color: var(--muted);
-  letter-spacing: .12em;
-}
-
 .period-pill,
 .count-pill {
   border-color: var(--line);
@@ -71,7 +66,6 @@ p { color: var(--muted); }
 .advanced summary { color: var(--ink-soft); }
 
 @media (max-width: 767px) {
-  .page-heading { margin-bottom: 22px; }
   .surface { padding: 20px; }
 }
 

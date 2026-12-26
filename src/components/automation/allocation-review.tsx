@@ -55,7 +55,7 @@ export function AllocationReview({storage,id,title,onClose}:{storage:AllocationS
   }
   return <dialog ref={dialog} className="finance-dialog detail-dialog finance-detail" aria-labelledby="allocation-title" aria-busy={pending}
     onCancel={event=>{if(pending)event.preventDefault();}}>
-    <div className="dialog-heading"><div><span className="eyebrow">PENYESUAIAN ALOKASI</span><h2 id="allocation-title">{title}</h2></div>
+    <div className="dialog-heading"><div><h2 id="allocation-title">{title}</h2></div>
       <button type="button" className="icon-button" disabled={pending} aria-label="Tutup peninjauan" onClick={()=>dialog.current?.close()}><X size={20}/></button></div>
     {!value && !error && <p className="finance-hint" role="status" aria-live="polite">Memeriksa sumber dan hasil…</p>}
     {value && <><AllocationSummaryContent value={value}/>

@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, type MouseEvent } from "react";
+import { Fragment, useEffect, useRef, useSyncExternalStore, type MouseEvent } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { CaretDoubleLeft, CaretDoubleRight } from "@phosphor-icons/react";
+import { CaretDoubleLeft, CaretDoubleRight, CaretLeft } from "@phosphor-icons/react";
 import { searchFromHash, showSearch } from "../list/use-search-location";
 import { ICON_SM } from "../ui/icon-size";
 import { AppLink } from "./app-link";
 import { DraftCount } from "./draft-count";
 import { rememberFolderPanel } from "./folder-preference";
-import { activeFolder, type Folder, type FolderView } from "./navigation";
+import { activeFolder, folderGroups, type Folder, type FolderView } from "./navigation";
 
 /**
  * Navigasi kedua di dalam modul. Panel (>= 1280px) dan baris geser memuat pilihan yang sama;
@@ -17,6 +17,19 @@ import { activeFolder, type Folder, type FolderView } from "./navigation";
 export function useActiveFolder() {
   const pathname = usePathname() ?? "", view = useSearchParams()?.get("view");
   return activeFolder(pathname, view);
+}
+
+const WIDE = "(min-width: 1280px)";
+function subscribePanel(notify: () => void) {
+  const media = window.matchMedia(WIDE), observer = new MutationObserver(notify);
+  media.addEventListener("change", notify);
+  observer.observe(document.documentElement, { attributeFilter: ["data-folder-panel"] });
+  return () => { media.removeEventListener("change", notify); observer.disconnect(); };
+}
+
+/** Syarat yang sama dengan folder-panel.css: layar lebar dan panel tidak dilipat pemilik. Di server selalu false. */
+export function useFolderPanelShown() {
+  return useSyncExternalStore(subscribePanel, () => window.matchMedia(WIDE).matches && document.documentElement.getAttribute("data-folder-panel") !== "collapsed", () => false);
 }
 
 /** Tampilan yang berbagi halaman cukup mengganti alamat: tanpa memuat ulang data, dan isian yang terbuka tidak hilang. */
@@ -33,11 +46,11 @@ function switchView(event: MouseEvent<HTMLAnchorElement>, item: FolderView, fold
 function FolderLinks({ className }: { className: string }) {
   const open = useActiveFolder();
   if (!open) return null;
-  return <>{open.folder.views.map((item) => {
-    const current = item === open.active;
-    return <AppLink key={item.href} href={item.href} className={className} aria-current={current ? "page" : undefined}
-      onClick={(event) => switchView(event, item, open.folder)}><span>{item.label}</span>{item.drafts && <DraftCount />}</AppLink>;
-  })}</>;
+  const link = (item: FolderView) => <AppLink key={item.href} href={item.href} className={className} aria-current={item === open.active ? "page" : undefined}
+    onClick={(event) => switchView(event, item, open.folder)}><span>{item.label}</span>{item.drafts && <DraftCount />}</AppLink>;
+  return <>{folderGroups(open.folder).map(({ title, views }) => title
+    ? <div key={title} className="folder-group" role="group" aria-label={title}><span className="folder-group-title" aria-hidden="true">{title}</span>{views.map(link)}</div>
+    : <Fragment key="semua">{views.map(link)}</Fragment>)}</>;
 }
 
 /** Fokus pindah ke tombol pasangannya, karena tombol yang baru ditekan ikut tersembunyi. */
@@ -60,18 +73,20 @@ export function FolderPanel() {
   </nav>;
 }
 
-/** Baris geser di bawah judul halaman. Setiap halaman yang modulnya punya panel wajib memuatnya. */
+/** Baris pilihan di bawah judul halaman (PageHeader). Modul dengan halaman daftar sendiri (Setelan) memakai satu tautan kembali, bukan baris geser. */
 export function FolderRow() {
-  const open = useActiveFolder(), rowRef = useRef<HTMLDivElement>(null), current = open?.active.href;
+  const pathname = usePathname(), open = useActiveFolder(), rowRef = useRef<HTMLDivElement>(null), current = open?.active.href;
   useEffect(() => {
     const row = rowRef.current, item = row?.querySelector<HTMLElement>("[aria-current]");
     if (row && item) row.scrollLeft = item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2;
   }, [current]);
   if (!open) return null;
-  return <nav className="folder-row" data-tour="folder-nav" aria-label={`Tampilan ${open.folder.label}`}>
+  const { home, label } = open.folder;
+  return <nav className="folder-row" data-tour="folder-nav" data-list={home === pathname || undefined} aria-label={`Tampilan ${label}`}>
     <button type="button" className="folder-toggle folder-expand" onClick={() => toggle(false)} aria-label="Buka panel tampilan" title="Buka panel tampilan" aria-expanded="false" aria-controls="folder-panel">
       <CaretDoubleRight size={ICON_SM} weight="bold" aria-hidden="true" />
     </button>
-    <div className="page-tabs folder-row-links" ref={rowRef}><FolderLinks className="page-tab" /></div>
+    {!home ? <div className="page-tabs folder-row-links" ref={rowRef}><FolderLinks className="page-tab" /></div>
+      : home !== pathname && <AppLink href={home} className="settings-back"><CaretLeft size={ICON_SM} weight="bold" aria-hidden="true" /> {label}</AppLink>}
   </nav>;
 }

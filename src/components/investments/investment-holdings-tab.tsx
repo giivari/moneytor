@@ -44,7 +44,6 @@ export function InvestmentHoldingsTab({
     <div className="inv-workspace">
       {workflow.stage !== "ready" && workflow.stage !== "price" && (
         <section className="surface investment-onboarding" aria-labelledby="investment-start-title">
-          <span className="eyebrow">MULAI DARI SINI</span>
           <h2 id="investment-start-title">
             {workflow.stage === "portfolio"
               ? "Di mana investasi Anda disimpan?"

@@ -55,7 +55,7 @@ export function InvestmentTradeDetails({ workspace, trade, refreshing, onClose, 
       const bounds = event.currentTarget.getBoundingClientRect();
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.current?.close();
     } }}>
-    <div className="dialog-heading"><div><span className="eyebrow">RINCIAN TRANSAKSI</span><h2 id="investment-detail-title">{trade.kind === "buy" ? "Beli" : "Jual"} · {instrument.displayName}</h2></div>
+    <div className="dialog-heading"><div><h2 id="investment-detail-title">{trade.kind === "buy" ? "Beli" : "Jual"} · {instrument.displayName}</h2></div>
       <button autoFocus type="button" className="icon-button" onClick={() => dialog.current?.close()} aria-label="Tutup rincian"><X size={20} /></button></div>
     <dl className="detail-list">
       <div><dt>Status</dt><dd>{trade.status === "posted" ? "Aktif" : trade.status === "voided" ? "Dibatalkan" : "Dikoreksi"}</dd></div>

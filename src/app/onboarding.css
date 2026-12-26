@@ -14,6 +14,7 @@ html[data-privacy-cover="slow"] .main-content > .privacy-cover {
   position: absolute;
   inset: 0;
   padding: inherit;
+  padding-top: calc(var(--command-bar-height) + var(--space-3)); /* di bawah letak baris judul */
   overflow: hidden;
 }
 html[data-privacy-cover="slow"] .main-content > .page.route-loading ~ .privacy-cover { display: none; }

@@ -175,8 +175,6 @@ html[data-privacy="hidden"] .insights-page .insight-axis--mask { display: inline
   .insights-page .insight-carousel-track { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
-  .insights-page .page-heading { margin-bottom: 16px; }
-  .insights-page .page-heading .eyebrow, .insights-page .page-heading p { display: none; }
   .insights-page .insight-filter-disclosure { padding: 12px 16px; }
   .insights-page .insight-main-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, calc((100% - 12px) / 2))), 1fr)); gap: 14px 12px; }
   .insights-page .insight-main-metric { border: 0; padding: 0; }

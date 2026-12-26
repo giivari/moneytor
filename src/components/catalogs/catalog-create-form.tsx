@@ -85,7 +85,7 @@ export function CatalogCreateForm({
             <button type="button" className="finance-secondary" onClick={onStopEditing}>
               Batal
             </button>
-            <button type="submit" className="button-primary" aria-busy={pending}>
+            <button type="submit" className="finance-secondary" aria-busy={pending}>
               <BusyLabel busy={pending && operationPending === "catalog-create"} busyText="Menyimpan…">{`Simpan ${creationContext.isAlias ? "alias" : "subkategori"}`}</BusyLabel>
             </button>
           </div>
@@ -121,7 +121,7 @@ export function CatalogCreateForm({
             <button type="button" className="finance-secondary" onClick={onStopEditing}>
               Batal
             </button>
-            <button type="submit" className="button-primary" aria-busy={pending}>
+            <button type="submit" className="finance-secondary" aria-busy={pending}>
               <BusyLabel busy={pending && operationPending === "catalog-create"} busyText="Menyimpan…">Simpan pilihan</BusyLabel>
             </button>
           </div>

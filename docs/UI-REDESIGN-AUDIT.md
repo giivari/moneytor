@@ -146,25 +146,31 @@ Tombol "Koreksi Saldo" di Aset paling mudah disalahgunakan: namanya terdengar se
 
 ## 5. Struktur navigasi baru
 
+Diperbarui 26 Des 2026 sesuai `UI-2B-3.md` bagian A dan B, yang berlaku bila ada dokumen lain yang berbeda.
+
 ```
 Rail (72 px)        Panel folder (200 px)
 ──────────────────  ─────────────────────────────────────────────
 Beranda             (tanpa panel)
-Transaksi           Semua · Draft email (4) · Cocokkan saldo · Otomatisasi · Impor
-  └ Draft 4         selalu tampil; angkanya hanya saat ada draft
+Transaksi           Semua · Otomatisasi · Impor
+Sinkron 4           Draft email (4) · Cocokkan saldo · Sumber email
 Aset                Semua · Kas & bank · Tabungan & deposito · Bunga & biaya · Diarsipkan
 Kredit              Kartu & PayLater · Cicilan · Piutang
 Investasi           Posisi · Riwayat · Portofolio & instrumen
 Rencana             Anggaran · Target & cadangan · Tagihan
 Analitik            (tab: Ringkasan · Arus kas · Rincian)
 ──────────────────
-Setelan             Kategori & pilihan · Sumber email · Data · Keamanan · Log aktivitas
+Setelan             Katalog: Kategori · Biaya tambahan · Jenis aset · Grup aset · Penyedia · Jaringan kartu · Jenis instrumen
+                    Data: Ekspor data · Log aktivitas
+                    Keamanan: Passkey · Kode pemulihan · Sesi
 ```
 
-**Ponsel:** Beranda, Transaksi, Catat, Aset, Lainnya. Isi panel folder menjadi pilihan geser di bawah judul.
+Setiap tampilan hanya ada di satu modul (dijaga `npm run test:layout` dan `tests/folder-navigation.test.mjs`).
+
+**Ponsel:** Beranda, Transaksi, Catat, Sinkron, Lainnya; Aset ada di Lainnya. Isi panel folder menjadi baris pilihan di bawah judul. Setelan tidak memakai baris itu: `/settings` menjadi daftar berkelompok, dan setiap halamannya punya tautan "‹ Setelan".
 
 ### Usulan perbaikan atas panduan
-1. **Baris "Draft" di rail.** Panduan meminta Sinkronisasi masuk panel Transaksi sekaligus tetap satu klik dari rail. Keduanya tidak bisa terpenuhi dari modul lain. Baris kecil di bawah Transaksi memenuhi keduanya. Baris ini **selalu tampil**; hanya angkanya yang muncul saat ada draft.
+1. **Sinkron adalah modul sendiri** (diganti 26 Des 2026). Sebelumnya baris "Draft" di rail membuka panel Transaksi, sehingga dua modul berbagi submenu yang sama. Sekarang Sinkron punya panelnya sendiri, dan jumlah draft hanya tampil di sana. Barisnya **selalu tampil**; hanya angkanya yang muncul saat ada draft.
 2. **Panel folder terlipat saat detail terbuka di 1280–1439 px.** Di 1366 px, rail + folder + detail menyisakan sekitar 690 px untuk daftar. Cukup untuk baris dua lapis, terlalu sempit untuk tabel.
 3. **"Cocokkan saldo" punya tempat sendiri,** karena pekerjaannya berbeda dari konfirmasi draft.
 
@@ -174,8 +180,8 @@ Setelan             Kategori & pilihan · Sumber email · Data · Keamanan · Lo
 |---|---|
 | `/transactions`, `/transactions/automation`, `/transactions/imports` | Tetap |
 | `/transactions/sync` | Tetap, langsung ke Draft email |
-| Tab Rekap Dompet & Admin | `/transactions/balance` |
-| Tab Sumber & Skrip Gmail | `/settings/sync` |
+| Tab Rekap Dompet & Admin | `/transactions/balance`, milik Sinkron |
+| Tab Sumber & Skrip Gmail | `/settings/sync`, milik Sinkron |
 | Tab lain di Aset, Kredit, Investasi, Rencana | `?view=...` pada URL yang sama |
 
 Tidak ada URL yang dihapus, jadi redirect belum diperlukan.
@@ -332,7 +338,7 @@ Tidak ada fitur yang dihapus. "Tingkat 2" berarti di menu "⋯", bagian yang dib
 | Tempel email | Toolbar | "⋯" |
 | Riwayat draft | Bawah daftar | Filter "Selesai" |
 | Rekap dompet, biaya admin bulanan | Tab 2 | Cocokkan saldo |
-| Pemetaan rekening, skrip Gmail | Tab 3 | Setelan → Sumber email |
+| Pemetaan rekening, skrip Gmail | Tab 3 | Sinkron → Sumber email |
 | **Otomatisasi** | | |
 | Konfirmasi, lewati, batalkan, tinjau alokasi, riwayat | Tabel Aktivitas | Daftar + panel detail |
 | Buat, ubah, jeda, arsipkan, pulihkan aturan | Card Aturan | Tampilan "Aturan" |
@@ -463,7 +469,7 @@ Yang perlu dijaga: aksen Rencana dekat dengan hijau positif, Kredit dekat dengan
 
 ## 13. Penyesuaian tahap
 
-- **Tahap 2 dipecah:** 2a rail, bar atas, dock, dan nama; 2b dibagi dua: **2b-1 (selesai 25 Des 2026)** panel folder dan alamat tampilan; **2b-2 (selesai 25 Des 2026)** command bar, kepala daftar pengganti bilah bawah, dan lebar isi; 2b-3 konsistensi antar halaman (menunggu rencana disetujui).
+- **Tahap 2 dipecah:** 2a rail, bar atas, dock, dan nama; 2b dibagi dua: **2b-1 (selesai 25 Des 2026)** panel folder dan alamat tampilan; **2b-2 (selesai 25 Des 2026)** command bar, kepala daftar pengganti bilah bawah, dan lebar isi; **2b-3** konsistensi antar halaman, rencananya di `UI-2B-3.md`: **2b-3a (selesai 26 Des 2026)** navigasi, Setelan, satu kepala halaman, label Transaksi, dan `test:layout`; 2b-3b komponen serta ponsel dan tablet, menunggu pemilik membalas "2b-3a aman".
 - **Tahap 3 dipecah:** 3a form Catat; 3b daftar dan detail Transaksi. 3a memberi manfaat terbesar.
 - **T1–T7 di luar tahap redesign.** T1 dan T5 selesai sebelum rencana Tahap 1 dibuat.
 - **Tahap 1 mencakup gaya tombol nonaktif:** jelas berbeda dari tombol aktif di tema terang dan gelap, dengan tulisan yang tetap terbaca.
@@ -479,7 +485,7 @@ Yang perlu dijaga: aksen Rencana dekat dengan hijau positif, Kredit dekat dengan
 
 | # | Hal | Keputusan |
 |---|---|---|
-| 1 | Struktur navigasi di bagian 5 | Setuju, dengan baris "Draft" selalu tampil di rail |
+| 1 | Struktur navigasi di bagian 5 | Setuju. Diganti 26 Des 2026: "Draft" menjadi modul Sinkron dengan submenu sendiri |
 | 2 | Istilah di bagian 7 | Setuju |
 | 3 | Hapus bilah status bawah | Setuju; angka Transaksi pindah ke kepala daftar |
 | 4 | T1 dikerjakan lebih dulu | Setuju, sebagai perubahan terpisah |
@@ -491,13 +497,17 @@ Yang perlu dijaga: aksen Rencana dekat dengan hijau positif, Kredit dekat dengan
 - Aturan T2, T4, dan T5 ada di bagian 9; aturan "Lewati" draft di bagian 10; uji wajib di bagian 13.
 - Jangan memasang skill tambahan dulu.
 
-### Aturan branch
-- Temuan non-tampilan (T7, T4, T2, T3, T6) dikerjakan di `main`, lalu `main` digabung ke `redesign-ui`.
-- Perubahan tampilan hanya di `redesign-ui`.
+### Aturan branch dan push
+- Temuan non-tampilan (T16, T7, T4, T2, T3, T6) dikerjakan di `main`, lalu `main` digabung ke `redesign-ui`.
+- Perubahan tampilan dikerjakan di `redesign-ui` dan digabung ke `main` setelah satu bagian selesai. Pemilik mengecek hasilnya di web live.
+- Sebelum push: `npm run check`, `npm run build`, `npm run test:db:all`, dan `npm run test:layout` harus lolos. Jika ada yang gagal, jangan push. Jangan push pekerjaan setengah jadi, dan jangan force push.
+- **Berhenti dan minta izin** bila perubahan memuat migrasi database, login/keamanan, API, atau perhitungan uang. Build Vercel menjalankan migrasi ke database produksi secara otomatis.
+- Uji yang membuat data hanya di database lokal.
+- Laporan memuat hash commit, hash rollback, hasil tes, dan paling banyak 5 hal untuk dicek di web live.
 
 ### Urutan kerja
 
-Urutan terbaru (25 Des 2026): **T8 → T12 dan T13 → T11 → rencana Tahap 2b.** T12 dan T13 boleh satu rencana. Semuanya dikerjakan di `main`, masing-masing setelah rencananya disetujui.
+Urutan terbaru (26 Des 2026): **2b-3a (selesai) → 2b-3b → T16 → Tahap 3a (form Catat satu layar).** 2b-3b dimulai setelah pemilik membalas "2b-3a aman"; tugas sesudahnya butuh rencana yang disetujui dulu. T8, T11, T12, dan T13 sudah selesai.
 
 1. T1 dan T5: selesai di `main`.
 2. Tahap 1 (token warna, gerak, dan primitif bersama) di `redesign-ui`.

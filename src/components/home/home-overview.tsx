@@ -136,10 +136,10 @@ export function HomeOverview({ snapshot, date, analytics = null }: { snapshot: S
   const horizon = shortDate(throughDay);
   const heading = { title: "Beranda", description: date };
   if (!assets.length && !investment.hasHoldings) return <div className="page home-page">
-    <PageHeader {...heading} quiet />
+    <PageHeader {...heading} />
     <section className="ui-card ui-empty"><h2>Mulai dari aset pertama</h2>
       <p>Catat akun atau aset dan saldo awalnya untuk melihat posisi keuangan yang nyata di sini.</p>
-      <Link href="/assets" className="button-primary">Tambah aset <ArrowRight size={ICON_SM} aria-hidden="true" /></Link></section>
+      <Link href="/assets" className="finance-secondary">Tambah aset <ArrowRight size={ICON_SM} aria-hidden="true" /></Link></section>
   </div>;
 
   const kpis = currencies.map((entry) => {

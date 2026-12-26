@@ -192,7 +192,7 @@ export function CategoryTreeList({
                       <button type="button" className="finance-secondary" onClick={onStopEditing}>
                         Batal
                       </button>
-                      <button type="submit" className="button-primary" aria-busy={pending}>
+                      <button type="submit" className="finance-secondary" aria-busy={pending}>
                         <BusyLabel busy={pending && operationPending === "catalog-rename"} busyText="Memperbarui…">Simpan nama</BusyLabel>
                       </button>
                     </div>
@@ -229,7 +229,7 @@ export function CategoryTreeList({
                       <button type="button" className="finance-secondary" onClick={onStopEditing}>
                         Batal
                       </button>
-                      <button type="submit" className="button-primary" aria-busy={pending}>
+                      <button type="submit" className="finance-secondary" aria-busy={pending}>
                         <BusyLabel busy={pending && operationPending === "category-nature"} busyText="Menyimpan…">Simpan sifat</BusyLabel>
                       </button>
                     </div>
@@ -350,7 +350,7 @@ export function CategoryTreeList({
                               <button type="button" className="finance-secondary" onClick={onStopEditing}>
                                 Batal
                               </button>
-                              <button type="submit" className="button-primary" aria-busy={pending}>
+                              <button type="submit" className="finance-secondary" aria-busy={pending}>
                                 <BusyLabel busy={pending && operationPending === "catalog-rename"} busyText="Memperbarui…">Simpan nama</BusyLabel>
                               </button>
                             </div>
@@ -387,7 +387,7 @@ export function CategoryTreeList({
                               <button type="button" className="finance-secondary" onClick={onStopEditing}>
                                 Batal
                               </button>
-                              <button type="submit" className="button-primary" aria-busy={pending}>
+                              <button type="submit" className="finance-secondary" aria-busy={pending}>
                                 <BusyLabel busy={pending && operationPending === "category-nature"} busyText="Menyimpan…">Simpan sifat</BusyLabel>
                               </button>
                             </div>

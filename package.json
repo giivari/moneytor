@@ -25,6 +25,7 @@
     "test:domain": "node --test tests/domain.test.mjs",
     "test:auth": "node --test tests/auth.test.mjs",
     "test:db:all": "node scripts/test-db-all.mjs",
+    "test:layout": "node scripts/test-layout.mjs",
     "test:export:db": "node --conditions=react-server --test tests/export-db.test.mjs",
     "test:search:db": "node --conditions=react-server --test tests/search-db.test.mjs",
     "test:sync:db": "node --conditions=react-server --test tests/sync-db.test.mjs",

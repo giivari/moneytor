@@ -1,16 +1,17 @@
 /*
- * Panel folder (>= 1280px) dan baris geser di bawah judul. Tepat satu yang terlihat:
+ * Panel folder (>= 1280px) dan baris pilihan di bawah judul. Tepat satu yang terlihat:
  * panel hanya bila layar lebar, tidak dilipat pemilik (html[data-folder-panel]), dan tidak dilipat otomatis oleh
- * panel detail (data-folder="folded"). Selain itu baris geser.
+ * panel detail (data-folder="folded"). Selain itu baris pilihan. Di Setelan isinya satu tautan kembali.
  */
 .folder-panel { display: none; }
+.panel-open-only { display: none; }
 .folder-row { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
-.folder-row-links { flex: 1; overflow-x: auto; scrollbar-width: none; }
+.folder-row-links { flex: 1; height: 100%; overflow-x: auto; scrollbar-width: none; }
 .folder-row-links::-webkit-scrollbar { display: none; }
 .folder-row-links .page-tab { flex: none; gap: var(--space-2); }
 
-/* Kerangka muat dan penyusun otomatisasi tidak memakai PageHeader, jadi garis bawahnya diberi di sini. */
-.main-content :not(.page-header) > .folder-row { margin-bottom: var(--space-4); border-bottom: 1px solid var(--line); }
+.settings-back { display: inline-flex; align-items: center; gap: var(--space-1); height: 100%; color: var(--ink-soft); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.settings-back:hover { color: var(--ink); text-decoration: underline; }
 
 .folder-toggle {
   display: inline-grid;
@@ -32,12 +33,19 @@
 .folder-link .nav-count { margin-inline-start: auto; }
 
 @media (max-width: 767px) {
-  .folder-row .page-tab { min-height: var(--touch-target); padding-inline: var(--space-3); font-size: var(--text-sm); }
+  .folder-row .page-tab { padding-inline: var(--space-3); font-size: var(--text-sm); }
+}
+
+/* Daftar Setelan sendiri tidak butuh tautan kembali; barisnya hanya ada untuk membuka panel yang dilipat. */
+@media (max-width: 1279px) {
+  .folder-row[data-list] { display: none; }
 }
 
 @media (min-width: 1280px) {
   html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"] { --folder-inset: var(--folder-width); }
   html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"] .folder-row { display: none; }
+  html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"] .panel-closed-only { display: none; }
+  html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"] .panel-open-only { display: revert; }
   html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"] .folder-panel {
     grid-area: folder;
     position: sticky;
@@ -56,6 +64,10 @@
 
 .folder-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 var(--space-2) var(--space-3); font-size: var(--text-md); }
 .folder-panel-head strong { font-weight: var(--weight-semibold); }
+.folder-group { display: grid; gap: 2px; }
+.folder-group + .folder-group { margin-top: var(--space-3); }
+/* Satu-satunya tempat huruf kapital: judul kelompok Setelan, di panel dan di daftarnya. */
+.folder-group-title { padding: var(--space-1) var(--space-3); color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); text-transform: uppercase; }
 .folder-link {
   display: flex;
   align-items: center;

@@ -84,7 +84,7 @@ export function ImportPreviewTable({
 }: ImportPreviewTableProps) {
   return (
     <section className="surface import-section">
-      <SectionHeading title="3. Pratinjau Baris & Deteksi Duplikat" eyebrow="TINJAUAN SEBELUM COMMIT" />
+      <SectionHeading title="3. Pratinjau Baris & Deteksi Duplikat" />
       <div className="summary-strip import-summary-strip">
         <div>
           <span>Total baris terbaca</span>

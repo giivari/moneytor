@@ -202,12 +202,10 @@ export function TransactionsView(props: {
   const overall = totals.currencies.find((entry) => entry.currency === pCurr) ?? totals.currencies[0];
   const others = totals.total - (totals.counts.expense ?? 0) - (totals.counts.income ?? 0) - (totals.counts.transfer ?? 0);
 
-  const currentMonthExpense = useMemo(() => {
-    const item = monthly.find((m) => m.currency === pCurr) ?? monthly[0];
-    if (!item) return null;
-    const val = BigInt(item.expenseMinor) < 0n ? "0" : item.expenseMinor;
-    return formatMinor(val, item.currency, item.exponent);
-  }, [monthly, pCurr]);
+  const month = monthly.find((m) => m.currency === pCurr) ?? monthly[0];
+  const monthExpense = month ? formatMinor(BigInt(month.expenseMinor) < 0n ? "0" : month.expenseMinor, month.currency, month.exponent) : "Rp0";
+  // Beberapa mata uang tidak dijumlahkan: sebutkan yang dihitung.
+  const several = new Set([...totals.currencies, ...monthly].map((entry) => entry.currency)).size > 1;
 
   const commandRibbon = (
     <div className="mutasi-ribbon" data-tour="transactions-ribbon" role="region" aria-label="Filter dan urutan transaksi">
@@ -292,18 +290,33 @@ export function TransactionsView(props: {
 
   const money = (value: string | bigint) => (overall ? formatMinor(value.toString(), overall.currency, overall.exponent) : "");
   const net = overall ? BigInt(overall.inMinor) - BigInt(overall.outMinor) : 0n;
-  const listHead = pageOnly ? (
-    <p className="mutasi-list-head">{activityPage.loading ? "Memuat…" : <><strong>{filteredItems.length} baris</strong> di halaman ini</>}</p>
-  ) : search ? null : kindFilter !== "all" ? (
-    <p className="mutasi-list-head"><strong>{totals.counts[kindFilter] ?? 0}</strong> {ACTIVITY_LABELS[kindFilter].toLowerCase()}</p>
-  ) : overall ? (
-    <dl className="mutasi-list-head" aria-label="Total semua transaksi">
-      <div><dt>Masuk</dt><dd className="pnl-positive">+{money(overall.inMinor)}</dd></div>
-      <div><dt>Keluar</dt><dd className="pnl-negative">−{money(overall.outMinor)}</dd></div>
-      <div><dt>Selisih</dt><dd className={net < 0n ? "pnl-negative" : "pnl-positive"}>{net < 0n ? "−" : "+"}{money(net < 0n ? -net : net)}</dd></div>
-      <div><dt>Biaya admin</dt><dd>{money(overall.feeMinor)}</dd></div>
-    </dl>
-  ) : null;
+  const summary = pageOnly ? (
+    <span>{activityPage.loading ? "Memuat…" : <><strong>{filteredItems.length} baris</strong> di halaman ini</>}</span>
+  ) : search ? undefined : kindFilter !== "all" ? (
+    <span><strong>{totals.counts[kindFilter] ?? 0}</strong> {ACTIVITY_LABELS[kindFilter].toLowerCase()}</span>
+  ) : (
+    <div className="mutasi-summary" role="group" aria-label="Ringkasan transaksi">
+      <section aria-label="Belanja bulan ini">
+        <p>Belanja bulan ini{several && month && <>, hanya {month.currency}</>}</p>
+        <strong className="mutasi-summary-value">{monthExpense}</strong>
+      </section>
+      <section aria-label="Sepanjang waktu">
+        <p>
+          Sepanjang waktu{several && overall && <>, hanya {overall.currency}</>} · {totals.total} transaksi
+          <span className="mutasi-summary-counts">
+            : {totals.counts.expense ?? 0} pengeluaran, {totals.counts.income ?? 0} pemasukan, {totals.counts.transfer ?? 0} transfer{others > 0 && <>, {others} lainnya</>}
+          </span>
+        </p>
+        {overall && <dl>
+          <div><dt>Masuk</dt><dd className="pnl-positive">+{money(overall.inMinor)}</dd></div>
+          <div><dt>Keluar</dt><dd className="pnl-negative">−{money(overall.outMinor)}</dd>
+            {BigInt(overall.feeMinor) > 0n && <dd className="mutasi-summary-note">termasuk biaya tambahan {money(overall.feeMinor)}</dd>}</div>
+          <div><dt>Selisih</dt><dd className={net < 0n ? "pnl-negative" : "pnl-positive"}>{net < 0n ? "−" : "+"}{money(net < 0n ? -net : net)}</dd>
+            <dd className="mutasi-summary-note">pemasukan dikurangi pengeluaran, bukan perubahan saldo</dd></div>
+        </dl>}
+      </section>
+    </div>
+  );
 
   const semuaPanel = (
     <div className="mutasi-workspace" data-tour="transactions-table">
@@ -329,7 +342,6 @@ export function TransactionsView(props: {
           <button type="button" className="mutasi-btn" onClick={activityPage.retry}>Coba lagi</button>
         </div>
       )}
-      {listHead}
       <ActivityTable
         emptyText={activityPage.error ? "Daftar belum dimuat." : search ? "Tidak ada transaksi yang cocok." : undefined}
         items={filteredItems}
@@ -342,23 +354,6 @@ export function TransactionsView(props: {
         onOpenDetails={(item, trigger) => openDetails(item, trigger)}
       />
     </div>
-  );
-
-  const summaryNode = (
-    <>
-      <span>
-        Belanja Bulan Ini: <strong>{currentMonthExpense ?? "Rp0"}</strong>
-      </span>
-      <span aria-hidden="true">|</span>
-      <span>
-        Total: <strong>{totals.total} transaksi</strong>
-      </span>
-      <span className="mutasi-summary-counts" aria-hidden="true">|</span>
-      <span className="mutasi-summary-counts">
-        <strong>{totals.counts.expense ?? 0}</strong> pengeluaran · <strong>{totals.counts.income ?? 0}</strong> pemasukan ·{" "}
-        <strong>{totals.counts.transfer ?? 0}</strong> transfer{others > 0 && <> · <strong>{others}</strong> lainnya</>}
-      </span>
-    </>
   );
 
   const moreActions = (
@@ -380,7 +375,7 @@ export function TransactionsView(props: {
 
   return (
     <div className="page transactions-page">
-      <PageHeader title="Transaksi" summary={summaryNode} actions={moreActions} />
+      <PageHeader title="Transaksi" summary={summary} actions={moreActions} />
       {semuaPanel}
 
       {editing && (

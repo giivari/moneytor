@@ -46,7 +46,7 @@ export function ImportMappingPanel({
 }: ImportMappingPanelProps) {
   return (
     <section className="surface import-section">
-      <SectionHeading title="2. Pemetaan Akun, Kategori & Kolom" eyebrow="KONFIGURASI PEMETAAN" />
+      <SectionHeading title="2. Pemetaan Akun, Kategori & Kolom" />
 
       <div className="import-mapping-block">
         <div className="import-mapping-header">

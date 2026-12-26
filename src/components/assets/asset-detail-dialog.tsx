@@ -163,16 +163,8 @@ export function AssetDetailDialog({
         <div className="asset-detail-identity">
           <ProviderBrandMark mark={mark} />
           <div>
-            <span className="eyebrow">
-              {!asset.isActive
-                ? "ASET DIARSIPKAN"
-                : isCredit
-                  ? "DETAIL FASILITAS KREDIT"
-                  : isReceivable
-                    ? "DETAIL PIUTANG & TALANGAN"
-                    : "DETAIL REKENING & ASET"}
-            </span>
             <h2 id="asset-detail-title">{asset.displayName}</h2>
+            <small className="finance-hint">{!asset.isActive ? "Diarsipkan" : isCredit ? "Fasilitas kredit" : isReceivable ? "Piutang" : "Akun"}</small>
             {headerSubtitle && <p className="asset-detail-subtitle">{headerSubtitle}</p>}
           </div>
         </div>

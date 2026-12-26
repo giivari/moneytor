@@ -233,7 +233,7 @@ export function SyncSettingsPanel({
             </p>
           )}
           <div className="sync-actions">
-            <button type="submit" className="button-primary" disabled={!assetId || pending || refreshing}>
+            <button type="submit" className="finance-secondary" disabled={!assetId || pending || refreshing}>
               <BusyLabel busy={pending} busyText="Menyimpan…">Simpan Pemetaan</BusyLabel>
             </button>
           </div>

@@ -1,46 +1,34 @@
 import { AppLink as Link } from "@/components/shared/layout/app-link";
-import { ChartLineUp, Buildings, ClockCounterClockwise, CreditCard, Database, Devices, EnvelopeSimple, Key, Lifebuoy, ListBullets, Receipt, SquaresFour, Wallet } from "@phosphor-icons/react/dist/ssr";
 import { requireOwnerSession } from "@/lib/auth/session";
 import { securityOverview } from "@/lib/auth/service";
-import { catalogSections } from "@/lib/settings/catalog-sections";
+import { listCatalog } from "@/lib/repositories/catalogs";
+import { folderGroups, folders } from "@/components/shared/layout/navigation";
 import { PageHeader } from "@/components/shared/layout/page-header";
+import { SettingsCategories } from "@/components/settings/settings-categories";
 import { SettingsLinkStatus } from "@/components/settings/settings-link-status";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Setelan" };
-const catalogIcons = [ListBullets, Receipt, Wallet, SquaresFour, Buildings, CreditCard, ChartLineUp];
-function SettingsRow({ href, title, detail, icon, tone }: { href: string; title: string; detail: string; icon: React.ReactNode; tone: string }) {
-  return <Link href={href} className="settings-nav-row" data-tone={tone}>
-    <span className="settings-nav-icon" aria-hidden="true">{icon}</span>
-    <span className="settings-nav-copy"><strong>{title}</strong><small>{detail}</small></span>
-    <SettingsLinkStatus />
-  </Link>;
-}
 
+/** Dengan panel terbuka (>= 1280px) halaman ini menampilkan Kategori; selain itu daftar semua pilihan (folder-panel.css). */
 export default async function SettingsPage() {
   const session = await requireOwnerSession();
-  const security = await securityOverview(session);
-  return <div className="page settings-page settings-overview-page"><PageReady />
-    <PageHeader title="Setelan" />
-    <div className="settings-overview-grid">
-      <section className="settings-nav-section" aria-labelledby="settings-finance-title"><h2 id="settings-finance-title">Keuangan</h2>
-        <div className="settings-nav-group">{catalogSections.map((item, index) => {
-          const Icon = catalogIcons[index];
-          return <SettingsRow key={item.slug} href={`/settings/catalogs/${item.slug}`} title={item.title} detail={item.summary} tone={item.tone} icon={<Icon size={20} />} />;
-        })}
-          <SettingsRow href="/settings/sync" title="Sumber email" detail="Email yang dibaca, pemetaan rekening & skrip Gmail" tone="cyan" icon={<EnvelopeSimple size={20} />} />
-          <SettingsRow href="/settings/data" title="Ekspor data" detail="Unduh e-Statement PDF, Excel (.xlsx), CSV & snapshot JSON" tone="blue" icon={<Database size={20} />} />
-        </div>
-      </section>
-      <section className="settings-nav-section" aria-labelledby="settings-security-title"><h2 id="settings-security-title">Keamanan</h2>
-        <div className="settings-nav-group">
-          <SettingsRow href="/settings/security/passkeys" title="Passkeys" detail={`${security.credentials.length} aktif`} tone="violet" icon={<Key size={20} />} />
-          <SettingsRow href="/settings/security/recovery" title="Kode pemulihan" detail={`${security.recoveryRemaining} tersisa`} tone="amber" icon={<Lifebuoy size={20} />} />
-          <SettingsRow href="/settings/security/sessions" title="Sesi" detail="Kelola akses browser" tone="cyan" icon={<Devices size={20} />} />
-          <SettingsRow href="/settings/activity-log" title="Log Aktivitas" detail="Riwayat aksi transaksi, akun, sinkronisasi & keamanan" tone="teal" icon={<ClockCounterClockwise size={20} />} />
-        </div>
-      </section>
-    </div>
+  const [security, categories] = await Promise.all([securityOverview(session), listCatalog("transactionCategories", true)]);
+  const notes: Record<string, string> = {
+    "/settings/security/passkeys": `${security.credentials.length} aktif`,
+    "/settings/security/recovery": `${security.recoveryRemaining} tersisa`,
+  };
+  return <div className="page settings-page"><PageReady />
+    <PageHeader title={<><span className="panel-closed-only">Setelan</span><span className="panel-open-only">Kategori</span></>} />
+    <nav className="settings-list panel-closed-only" aria-label="Semua setelan">
+      {folderGroups(folders.settings!).map(({ title, views }) => <section key={title} aria-label={title}>
+        <h2 className="folder-group-title">{title}</h2>
+        <div className="settings-list-group">{views.map((item) => <Link key={item.href} href={item.href} className="settings-list-row">
+          <span>{item.label}</span>{notes[item.href] && <small>{notes[item.href]}</small>}<SettingsLinkStatus />
+        </Link>)}</div>
+      </section>)}
+    </nav>
+    <div className="panel-open-only"><SettingsCategories items={categories} /></div>
   </div>;
 }

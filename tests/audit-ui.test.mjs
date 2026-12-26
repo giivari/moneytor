@@ -5,6 +5,7 @@ import { registerHooks } from "node:module";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { folders } from "../src/components/shared/layout/navigation.ts";
 
 const root = new URL("../", import.meta.url);
 const stub = (code) => ({ format: "module", shortCircuit: true, source: code });
@@ -40,10 +41,10 @@ registerHooks({
 
 const { ActivityLogWorkspace } = await import("../src/components/settings/activity-log-workspace.tsx");
 
-test("Settings overview links Log Aktivitas inside Setelan security section", () => {
+test("Setelan lists Log aktivitas, and its page builds the list from the same source as the panel", () => {
+  assert.ok(folders.settings.views.some((item) => item.href === "/settings/activity-log" && item.label === "Log aktivitas"));
   const settingsPage = fs.readFileSync(new URL("../src/app/settings/page.tsx", import.meta.url), "utf8");
-  assert.match(settingsPage, /href="\/settings\/activity-log"/);
-  assert.match(settingsPage, /title="Log Aktivitas"/);
+  assert.match(settingsPage, /folderGroups\(folders\.settings!\)/);
 });
 
 test("ActivityLogWorkspace renders stats, filters, WIB timestamp, domain badge, actor pill, and metadata", () => {

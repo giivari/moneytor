@@ -83,7 +83,7 @@ export function AutomationActivityDetails({ item, status, onClose }: { item: Wor
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.current?.close();
     }}>
     <div className="dialog-heading">
-      <div><span className="eyebrow">RINCIAN AKTIVITAS</span><h2 id="automation-activity-detail-title">{item.title}</h2></div>
+      <div><h2 id="automation-activity-detail-title">{item.title}</h2></div>
       <button autoFocus type="button" className="icon-button" disabled={pending} aria-label="Tutup rincian aktivitas" onClick={() => dialog.current?.close()}><X size={20} /></button>
     </div>
     <AutomationActivityDetailsContent item={current} status={status} />

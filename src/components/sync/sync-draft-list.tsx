@@ -32,18 +32,22 @@ export function SyncDraftList({
   assets,
   categories,
   onSyncUpdate,
+  pasteOpen,
+  onPasteOpenChange: setPasteOpen,
 }: {
   workspace: SyncWorkspaceData;
   assets: FinanceAsset[];
   categories: CatalogRecord[];
   onSyncUpdate: (next: SyncWorkspaceData) => void;
+  /** Tombolnya ada di baris judul halaman. */
+  pasteOpen: boolean;
+  onPasteOpenChange: (open: boolean) => void;
 }) {
   const { notify, refresh, refreshing } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
   const [filter, setFilter] = useState<"all" | SyncProvider>("all");
   const [edits, setEdits] = useState<Record<string, DraftEditState>>({});
   const [editingDraft, setEditingDraft] = useState<SyncDraftRecord | null>(null);
-  const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [pasteSubject, setPasteSubject] = useState("");
   const [error, setError] = useState("");
@@ -196,15 +200,6 @@ export function SyncDraftList({
             );
           })}
         </div>
-
-        <button
-          type="button"
-          className="finance-secondary"
-          onClick={() => setPasteOpen((prev) => !prev)}
-          aria-expanded={pasteOpen}
-        >
-          {pasteOpen ? "Tutup tempel email" : "Tempel email manual"}
-        </button>
       </div>
 
       {error && (

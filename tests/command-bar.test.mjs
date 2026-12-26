@@ -29,11 +29,12 @@ test("N stays quiet while a dialog, the detail panel, a menu, or a list is open"
 
 test("page actions are never a second dark button", () => {
   for (const file of ["assets/assets-manager", "credit/credit-overview", "credit/credit-facility-card", "investments/investment-manager", "investments/investment-holdings-tab", "investments/investment-market-tab",
-    "investments/pending-orders-section", "planning/planning-manager", "automation/automation-workspace", "automation/automation-confirm-button", "sync/sync-draft-list", "home/home-automation-confirmations"])
+    "investments/pending-orders-section", "planning/planning-manager", "automation/automation-workspace", "automation/automation-confirm-button", "sync/sync-draft-list", "home/home-automation-confirmations",
+    "sync/sync-settings-panel", "home/home-overview", "settings/data-tools-workspace", "settings/activity-log-workspace", "catalogs/catalog-create-form", "catalogs/catalog-flat-list", "catalogs/category-tree-list"])
     assert.doesNotMatch(read(`src/components/${file}.tsx`), /button-primary/, file);
   // Halaman yang tombol utamanya sendiri gelap membuat Catat sekunder.
   assert.match(read("src/components/imports/import-workspace.tsx"), /quiet=\{preview !== null\}/);
-  assert.match(read("src/components/automation/automation-builder.tsx"), /<CommandBar quiet \/>/);
+  assert.match(read("src/components/automation/automation-builder.tsx"), /<PageHeader title=[^\n]* quiet actions=/);
 });
 
 test("an unfinished import asks before it is lost, and only then", async () => {
@@ -58,11 +59,16 @@ test("an unfinished import asks before it is lost, and only then", async () => {
 
 test("the bottom bar is gone and money totals never come from the loaded rows", () => {
   assert.equal(fs.existsSync(new URL("../src/components/shared/layout/excel-status-bar.tsx", import.meta.url)), false);
-  const view = read("src/components/transactions/transactions-view.tsx"), head = view.slice(view.indexOf("const listHead"), view.indexOf("const semuaPanel"));
+  const view = read("src/components/transactions/transactions-view.tsx"), head = view.slice(view.indexOf("const summary ="), view.indexOf("const semuaPanel"));
   assert.doesNotMatch(view, /filteredItems\s*\.(filter|reduce)/);
-  assert.match(head, /^const listHead = pageOnly \?/);
+  assert.match(head, /^const summary = pageOnly \?/);
   assert.match(head, /di halaman ini/); assert.match(head, /totals\.counts\[kindFilter\]/);
   for (const field of ["inMinor", "outMinor", "feeMinor"]) assert.ok(head.includes(`overall.${field}`), field);
-  assert.match(read("src/components/assets/assets-manager.tsx"), /regularActive\.length\}<\/strong> rekening/);
+  assert.match(read("src/components/assets/assets-manager.tsx"), /regularActive\.length\}<\/strong> akun/);
+  // Label tidak boleh menyesatkan: rentang waktu, biaya yang sudah termasuk, dan arti selisih selalu tertulis.
+  for (const text of ["Belanja bulan ini", "Sepanjang waktu", "termasuk biaya tambahan", "bukan perubahan saldo"]) assert.ok(head.includes(text), text);
+  assert.match(head, /BigInt\(overall\.feeMinor\) > 0n && /);
+  assert.match(head, /several && overall && <>, hanya \{overall\.currency\}/);
+  assert.doesNotMatch(view, /Biaya admin/);
   assert.match(read("src/components/planning/planning-manager.tsx"), /activePlans\}<\/strong> rencana aktif/);
 });

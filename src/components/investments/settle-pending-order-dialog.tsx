@@ -143,9 +143,6 @@ export function SettlePendingOrderDialog({
     >
       <div className="dialog-heading">
         <div>
-          <span className="eyebrow">
-            {isSell ? "FINALISASI ORDER JUAL (REDEMPTION)" : "FINALISASI ORDER BELI"}
-          </span>
           <h2 id="settle-pending-title">{isSell ? "Selesaikan Pencairan Jual" : "Selesaikan Order"}</h2>
         </div>
         <button

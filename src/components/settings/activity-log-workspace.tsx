@@ -202,7 +202,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
                 maxLength={120}
               />
             </div>
-            <button type="submit" className="audit-btn audit-btn--primary">
+            <button type="submit" className="audit-btn">
               Cari
             </button>
           </form>

@@ -7,7 +7,7 @@ import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
 const details = {
-  passkeys: { title: "Passkeys" },
+  passkeys: { title: "Passkey" },
   recovery: { title: "Kode pemulihan" },
   sessions: { title: "Sesi" },
 } as const;

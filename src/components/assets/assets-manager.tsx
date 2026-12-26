@@ -171,7 +171,7 @@ export function AssetsManager({
         {!isCollapsed && (
           <div className="assets-group-body">
             {!items.length ? (
-              <div className="assets-group-empty">Belum ada rekening pada kelompok ini.</div>
+              <div className="assets-group-empty">Belum ada akun pada kelompok ini.</div>
             ) : (
               items.map((asset) => {
                 const terms = parseAssetTerms(asset.note);
@@ -300,15 +300,15 @@ export function AssetsManager({
   // Tab 1: Daftar Rekening & Saldo (3 Collapsible Groups)
   const daftarRekeningPanel = !regularActive.length ? (
     <section className="surface finance-empty">
-      <h2>{archived.length ? "Tidak ada rekening aktif" : "Belum ada rekening atau aset"}</h2>
+      <h2>{archived.length ? "Tidak ada akun aktif" : "Belum ada akun atau aset"}</h2>
       <p>
         {archived.length
-          ? "Tampilkan yang diarsipkan untuk memulihkan rekening, atau tambahkan rekening baru."
+          ? "Tampilkan yang diarsipkan untuk memulihkan akun, atau tambahkan akun baru."
           : "Tambahkan rekening bank, dompet tunai, e-wallet, atau kartu e-money pertama Anda."}
       </p>
       <button className="finance-secondary" type="button" onClick={openNewAsset}>
         <Plus size={16} weight="bold" aria-hidden="true" />
-        <span>Tambah Rekening</span>
+        <span>Tambah akun</span>
       </button>
     </section>
   ) : (
@@ -358,7 +358,7 @@ export function AssetsManager({
         <table className="assets-reconcile-table">
           <thead>
             <tr>
-              <th>Rekening &amp; Institusi</th>
+              <th>Akun &amp; institusi</th>
               <th>Bunga Simpanan</th>
               <th>Est. Bunga Bersih / Bln</th>
               <th>Biaya Admin / Bln</th>
@@ -463,18 +463,18 @@ export function AssetsManager({
     summary: (
       <>
         <span>
-          <strong>{regularActive.length}</strong> rekening
+          <strong>{regularActive.length}</strong> akun
         </span>
         <span aria-hidden="true">|</span>
         <span>
-          Total Tercatat:{" "}
+          Total tercatat:{" "}
           <strong>{formatMinor(totalBalanceBig.toString(), pCurr, pExp)}</strong>
         </span>
         {primaryTotal?.liquidMinor && (
           <>
             <span aria-hidden="true">|</span>
             <span>
-              Dana Likuid:{" "}
+              Dana likuid:{" "}
               <strong>{formatMinor(primaryTotal.liquidMinor, pCurr, pExp)}</strong>
             </span>
           </>
@@ -485,7 +485,7 @@ export function AssetsManager({
       <>
         <button className="finance-secondary" data-tour="assets-add" type="button" onClick={openNewAsset}>
           <Plus size={16} weight="bold" aria-hidden="true" />
-          <span>Tambah Rekening</span>
+          <span>Tambah akun</span>
         </button>
         <ExportMenuButton dataset="assets" label="Ekspor Aset" more />
       </>
@@ -504,11 +504,11 @@ export function AssetsManager({
               checked={showArchived}
               onChange={(event) => setShowArchived(event.target.checked)}
             />{" "}
-            Tampilkan rekening yang diarsipkan ({archived.length})
+            Tampilkan akun yang diarsipkan ({archived.length})
           </label>
           {showArchived && (
             <section className="surface finance-archived">
-              <SectionHeading title="Rekening diarsipkan" />
+              <SectionHeading title="Akun diarsipkan" />
               <div className="asset-list">
                 {archived.map((asset) => {
                   const mark = resolveProviderMark(

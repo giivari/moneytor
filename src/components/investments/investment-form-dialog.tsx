@@ -149,7 +149,7 @@ export function InvestmentForm({ workspace, state, onClose }: { workspace: Works
     ? "Gunakan format penyedia (mis. coingecko:bitcoin, twelvedata:BBCA, atau simbol penyedia aktif) untuk memuat harga otomatis."
     : "Referensi simbol untuk penyedia harga otomatis bila dikonfigurasi di server.";
   return <dialog ref={dialog} className="finance-dialog investment-dialog" aria-labelledby="investment-form-title" onCancel={(e) => { if (pending) e.preventDefault(); }}>
-    <div className="dialog-heading"><div><span className="eyebrow">INVESTASI TERCATAT</span><h2 id="investment-form-title">{titles[state.mode]}</h2></div><button type="button" className="icon-button" disabled={pending} aria-label="Tutup" onClick={() => dialog.current?.close()}><X size={20} /></button></div>
+    <div className="dialog-heading"><div><h2 id="investment-form-title">{titles[state.mode]}</h2></div><button type="button" className="icon-button" disabled={pending} aria-label="Tutup" onClick={() => dialog.current?.close()}><X size={20} /></button></div>
     <form onSubmit={save} aria-busy={pending}><fieldset className="finance-fieldset" disabled={pending}>
       {["portfolio", "instrument", "type", "rename"].includes(state.mode) && <label className="field"><span>Nama</span><input autoFocus required maxLength={120} value={displayName} onChange={(e) => setDisplayName(e.target.value)} /></label>}
       {state.mode === "instrument" && <p className="finance-hint">Instrumen adalah aset yang unit dan harganya Anda pantau, misalnya saham atau reksa dana.</p>}

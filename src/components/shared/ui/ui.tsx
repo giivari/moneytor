@@ -59,26 +59,3 @@ export function Breakdown({ title, rows, total }: { title: string; rows: Breakdo
 export function Chip({ tone, children }: { tone?: "negative" | "warning" | "positive" | "info" | "neutral"; children: ReactNode }) {
   return <span className="ui-chip" data-tone={tone}>{children}</span>;
 }
-
-/** Page title and its key figures. Pages use it through PageHeader. */
-export function PageHeading({
-  title,
-  description,
-  summary,
-}: {
-  title: string;
-  description?: ReactNode;
-  summary?: ReactNode;
-}) {
-  return (
-    <div className="page-heading-row">
-      <div className="page-heading-main">
-        <div className="page-heading-title-group">
-          <h1>{title}</h1>
-          {summary && <div className="page-heading-summary">{summary}</div>}
-        </div>
-        {description && <p>{description}</p>}
-      </div>
-    </div>
-  );
-}

@@ -37,8 +37,8 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         description:
           "Gunakan bilah navigasi ini untuk berpindah ke seluruh fitur moneytor. Menu yang sama tersedia di bagian bawah layar ponsel.",
         points: [
-          "Draft berada tepat di bawah Transaksi, dan angkanya menunjukkan draft email yang menunggu. Di ponsel, Draft email ada di dalam tombol Transaksi.",
-          "Menu Aset & Kredit memisahkan rekening kas harian dari fasilitas kartu kredit, cicilan, dan piutang talangan.",
+          "Sinkron berisi Draft email, Cocokkan saldo, dan Sumber email. Angkanya menunjukkan draft yang menunggu. Di ponsel, Aset dan modul lain ada di Lainnya.",
+          "Menu Aset & Kredit memisahkan akun kas harian dari fasilitas kartu kredit, cicilan, dan piutang talangan.",
           "Menu Setelan menyimpan Katalog, Ekspor Data, Keamanan Passkey, dan Log Aktivitas.",
         ],
         targetSelector: "[data-tour='nav-rail'], [data-tour='nav-dock'], .app-rail, .app-dock",
@@ -63,7 +63,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Mendukung Split Bill / talangan teman otomatis ke akun Piutang.",
           "Waktu transaksi bisa dipilih lewat kalender atau diketik manual secara langsung.",
         ],
-        targetSelector: "[data-tour='quick-add'], .command-bar button, .dock-add",
+        targetSelector: "[data-tour='quick-add'], .dock-add",
       },
     ],
   },
@@ -101,7 +101,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         description:
           "Klik baris transaksi mana pun untuk membuka bedah akuntansi, melihat cap waktu 'Dicatat pada', mengoreksi nominal, atau membatalkan (Void).",
         points: [
-          "Pindah ke Draft email, Cocokkan saldo, Otomatisasi, atau Impor lewat pilihan tampilan Transaksi.",
+          "Pindah ke Otomatisasi atau Impor lewat pilihan tampilan Transaksi. Draft email dan Cocokkan saldo ada di Sinkron.",
           "Ledger bersifat append-only: koreksi atau void selalu membuat catatan pembalik yang diaudit.",
         ],
         targetSelector: "[data-tour='transactions-table'], .mutasi-workspace",
@@ -120,18 +120,18 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Email notifikasi Livin' Mandiri, wondr by BNI, dan Shopee diubah menjadi Draft terlebih dahulu agar Anda bisa mengecek akun, kategori, dan nominalnya.",
         points: [
           "Email Shopee yang cocok waktu & nominalnya dengan pembayaran bank/QRIS akan otomatis digabung (auto-merge) agar tidak dobel.",
-          "Gunakan tombol 'Tempel email manual' di kanan toolbar bila ada email yang belum ditarik skrip Gmail.",
+          "Gunakan tombol 'Tempel email' di samping judul bila ada email yang belum ditarik skrip Gmail.",
           "Klik Konfirmasi & Catat pada draft untuk mencatatnya ke Transaksi, atau Abaikan bila tidak relevan.",
         ],
         targetSelector: ".sync-toolbar, .sync-workspace",
       },
       {
-        badge: "Tampilan Transaksi",
-        title: "Pindah ke Cocokkan Saldo, Otomatisasi, atau Impor",
+        badge: "Tampilan Sinkron",
+        title: "Pindah ke Cocokkan Saldo atau Sumber Email",
         description:
-          "Pilihan ini memuat semua tampilan di dalam Transaksi, dan setiap tampilan punya alamat sendiri.",
+          "Pilihan ini memuat semua tampilan di dalam Sinkron, dan setiap tampilan punya alamat sendiri.",
         points: [
-          "Email yang dibaca dan skrip Gmail diatur di Setelan → Sumber email.",
+          "Email yang dibaca dan skrip Gmail diatur di Sinkron → Sumber email.",
         ],
         targetSelector: "[data-tour='folder-nav']",
       },
@@ -166,7 +166,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         description:
           "Salin skrip Google Apps Script agar email transaksi baru tertarik tiap 10 menit, lalu petakan akhiran rekening Anda.",
         points: [
-          "Draft dari email ini muncul di Transaksi → Draft email.",
+          "Draft dari email ini muncul di Sinkron → Draft email.",
         ],
         tip: "Jangan lupa mengatur environment variable SYNC_INGEST_SECRET di Vercel dan Script Properties Apps Script agar sinkronisasi otomatis aktif.",
         targetSelector: ".sync-page",
@@ -188,7 +188,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Tagihan terdekat hanya menghitung porsi tagihan yang jatuh tempo dalam siklus berjalan (dipakai dalam rumus Dana siap pakai).",
           "Piutang terbuka melacak dana talangan (mis. dari Split Bill) yang belum dilunasi teman.",
         ],
-        targetSelector: "[data-tour='credit-summary'], .credit-currencies, .credit-page .page-heading",
+        targetSelector: "[data-tour='credit-summary'], .credit-currencies, .credit-page .command-bar",
       },
       {
         badge: "Tambah & Bayar Tagihan",
@@ -212,13 +212,13 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         badge: "Langkah Awal",
         title: "Tambahkan Rekening Bank, E-Wallet, atau Kas Tunai",
         description:
-          "Klik tombol 'Tambah Rekening' untuk mendaftarkan setiap kantong uang milik Anda beserta saldo awalnya.",
+          "Klik tombol 'Tambah akun' untuk mendaftarkan setiap kantong uang milik Anda beserta saldo awalnya.",
         points: [
           "Centang 'Dana likuid' & 'Dapat digunakan' untuk akun yang benar-benar siap dipakai belanja harian.",
           "Isi 4 digit akhiran rekening (aman/terpotong) agar Draft email bisa mencocokkan akun sumber secara otomatis.",
         ],
         tip: "Saldo rekening tidak pernah diedit sembarangan — semua perubahan berasal dari transaksi agar pembukuan tetap akurat.",
-        targetSelector: "[data-tour='assets-add'], .finance-assets-page .page-heading-actions .button-primary",
+        targetSelector: "[data-tour='assets-add'], .finance-assets-page .page-heading-actions",
       },
       {
         badge: "Evaluasi & Koreksi",
@@ -248,7 +248,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Pembelian dari order yang belum settlement dapat dicatat lewat Order Pending lalu di-settle saat unit/harga final terbit.",
           "Perbarui Harga Pasar secara manual atau lewat sinkronisasi cron harga agar nilai pasar & unrealized P/L akurat.",
         ],
-        targetSelector: ".investment-kpis, .investment-onboarding, .investment-holdings, .investment-page .page-heading",
+        targetSelector: ".investment-kpis, .investment-onboarding, .investment-holdings, .investment-page .command-bar",
       },
       {
         badge: "Transaksi & Laporan",
@@ -276,7 +276,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Tanggal impor dibaca pada zona waktu WIB (Asia/Jakarta).",
           "Setiap impor yang selesai tercatat sebagai batch teraudit sehingga mudah ditelusuri.",
         ],
-        targetSelector: ".import-section:first-of-type, .import-page .page-heading",
+        targetSelector: ".import-section:first-of-type, .import-page .command-bar",
       },
       {
         badge: "Migrasi Rekening Massal",
@@ -300,7 +300,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         points: [
           "Pilih mode otomatis penuh saat jatuh tempo atau mode konfirmasi manual jika nominal tagihan sering berubah.",
         ],
-        targetSelector: ".main-content section:first-of-type, .page-heading",
+        targetSelector: ".main-content section:first-of-type, .command-bar",
       },
       {
         badge: "Aturan Alokasi",
@@ -327,7 +327,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         points: [
           "Definisi Dana siap pakai di Rencana identik dengan yang tampil di Beranda.",
         ],
-        targetSelector: ".planning-horizon, .planning-position-grid, .planning-first-run, .planning-page .page-heading",
+        targetSelector: ".planning-horizon, .planning-position-grid, .planning-first-run, .planning-page .command-bar",
       },
       {
         badge: "4 Pilar Rencana",
@@ -379,21 +379,21 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         badge: "Katalog & Data",
         title: "Kelola Katalog, Kategori & Ekspor/Cadangan",
         description:
-          "Di kolom Keuangan Anda dapat menyesuaikan kategori transaksi, jenis biaya tambahan, penyedia bank/e-wallet, hingga mengakses pusat Ekspor PDF/Excel/CSV & Snapshot JSON.",
+          "Kelompok Katalog memuat kategori, biaya tambahan, penyedia bank/e-wallet, dan pilihan lain. Kelompok Data memuat Ekspor data dan Log aktivitas.",
         points: [
           "Kategori bawaan terkunci agar laporan konsisten, tetapi Anda bebas menambah sub-kategori baru, alias pencarian, atau menonaktifkan yang tidak terpakai.",
         ],
-        targetSelector: ".settings-nav-section:first-of-type",
+        targetSelector: ".settings-list section:first-of-type, .folder-panel .folder-group:nth-of-type(2)",
       },
       {
-        badge: "Keamanan & Log Aktivitas",
-        title: "Passkey, Kode Pemulihan, Sesi & Log Aktivitas",
+        badge: "Keamanan",
+        title: "Passkey, Kode Pemulihan & Sesi",
         description:
-          "Di kolom Keamanan Anda dapat mengelola Passkey login, kode pemulihan darurat, sesi browser aktif, dan membuka Log Aktivitas global.",
+          "Kelompok Keamanan memuat Passkey untuk masuk, kode pemulihan darurat, dan sesi browser yang aktif.",
         points: [
-          "Menu Log Aktivitas merekam seluruh jejak aksi di aplikasi (transaksi, sinkronisasi email, impor/ekspor, dan keamanan) secara kronologis.",
+          "Log aktivitas di kelompok Data merekam seluruh jejak aksi di aplikasi (transaksi, sinkronisasi email, impor/ekspor, dan keamanan) secara kronologis.",
         ],
-        targetSelector: ".settings-nav-section:nth-of-type(2)",
+        targetSelector: ".settings-list section:last-of-type, .folder-panel .folder-group:last-of-type",
       },
     ],
   },

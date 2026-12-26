@@ -388,7 +388,8 @@
   min-width: 0;
   max-width: var(--content-max-width);
   margin: 0;
-  overflow-x: clip; /* garis baris perintah dibuat selebar layar lalu dipotong di tepi ini */
+  overflow-x: clip; /* latar baris judul dibuat selebar layar lalu dipotong di tepi ini */
+  container-type: inline-size; /* 100cqi di .page = lebar area isi (page-header.css) */
   padding: var(--desktop-content-top-space) var(--page-gutter) var(--space-8);
 }
 @media (min-width: 768px) {

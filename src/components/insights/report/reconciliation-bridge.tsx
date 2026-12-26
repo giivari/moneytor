@@ -34,7 +34,6 @@ export function InsightsReconciliationBridge({
   return (
     <section className="surface insight-panel insight-reconciliation" aria-label="Dua Sisi Aliran Uang (Ekonomi Murni vs Arus Kas Rekening)">
       <div className="insight-reconciliation-header">
-        <span className="eyebrow">JEMBATAN REKONSILIASI</span>
         <h3>Dua Sisi Aliran Uang (Ekonomi Murni vs Arus Kas Rekening)</h3>
         <p className="insight-reconciliation-intro">
           Memisahkan uang yang <strong>benar-benar Anda konsumsi</strong> (mengubah kekayaan bersih) dari uang yang <strong>hanya numpang lewat / berpindah kantong</strong> (talangan teman, top-up/transfer antar rekening, pelunasan pokok utang, dan investasi).

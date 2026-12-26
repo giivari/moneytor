@@ -55,7 +55,7 @@ export function DataToolsWorkspace({
       {error && <p className="finance-error" role="alert">{error}</p>}
 
       <section className="surface import-section">
-        <SectionHeading title="Laporan per Modul" eyebrow="PILIH FORMAT UNDUHAN (PDF / XLSX / CSV)" />
+        <SectionHeading title="Laporan per modul" helper="Unduh sebagai PDF, Excel, atau CSV." />
         <div className="summary-strip">
           <div>
             <span>Aset tercatat</span>
@@ -134,7 +134,7 @@ export function DataToolsWorkspace({
               cadangan.
             </p>
           </div>
-          <a href="/api/exports/download?type=snapshot" download onClick={download} className="button-primary export-snapshot-button">
+          <a href="/api/exports/download?type=snapshot" download onClick={download} className="finance-secondary export-snapshot-button">
             <DownloadSimple size={16} weight="bold" /> Unduh Snapshot JSON
           </a>
         </div>

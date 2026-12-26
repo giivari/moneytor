@@ -23,10 +23,11 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **Katalog** (`/settings/catalogs/[catalog]`): kategori dua tingkat (`parentId`) dengan `effectiveNature` dan `natureOverride` (ubah sifat lewat `POST /api/finance/category-nature`); entri bawaan terkunci (*Bawaan (Terkunci)*) hanya dapat dinonaktifkan/diaktifkan kembali.
 
 ## Navigasi dan nama (Tahap 2a)
-- **Satu nama per tempat:** Beranda, Transaksi, Draft, Aset, Kredit, Investasi, Rencana, Analitik, Setelan. Judul halaman sama dengan nama di rail, atau dengan nama tampilannya bila tampilan itu punya halaman sendiri. Jangan memakai lagi "Buku Mutasi", "Perencanaan", atau "Settings"; dijaga `tests/sync-ui.test.mjs`.
-- **Data sinkronisasi** dipakai tiga halaman lewat `app/transactions/sync/sync-page.tsx`: Draft email (`/transactions/sync`), Cocokkan saldo (`/transactions/balance`), dan Sumber email (`/settings/sync`).
+- **Satu nama per tempat:** Beranda, Transaksi, Sinkron, Aset, Kredit, Investasi, Rencana, Analitik, Setelan. Judul halaman sama dengan nama di rail, atau dengan nama tampilannya bila tampilan itu punya halaman sendiri. Jangan memakai lagi "Buku Mutasi", "Perencanaan", atau "Settings"; dijaga `tests/sync-ui.test.mjs`.
+- **Data sinkronisasi** dipakai tiga halaman lewat `app/transactions/sync/sync-page.tsx`: Draft email (`/transactions/sync`), Cocokkan saldo (`/transactions/balance`), dan Sumber email (`/settings/sync`). Ketiganya milik modul Sinkron walau alamatnya berbeda.
+- **Dock ponsel:** Beranda, Transaksi, Catat, Sinkron, Lainnya (`dockPrimary`). Modul lain otomatis masuk Lainnya.
 - **Rail** selebar `--rail-width` (76 px) mulai 768 px. Label 12 px tanpa elipsis; jika nama baru lebih panjang dari "Transaksi", lebarkan rail, jangan mengecilkan huruf.
-- **Jumlah draft** dibaca di `layout.tsx` hanya bila ada sesi pemilik, lalu dialirkan lewat `DraftCount`. Di atas 99 tertulis "99+", sedangkan pembaca layar mendapat jumlah aslinya. Angkanya segar setelah `refresh()` atau halaman dimuat ulang.
+- **Jumlah draft** hanya tampil di Sinkron (rail, panel, dock). Dibaca di `layout.tsx` hanya bila ada sesi pemilik, lalu dialirkan lewat `DraftCount`. Di atas 99 tertulis "99+", sedangkan pembaca layar mendapat jumlah aslinya. Angkanya segar setelah `refresh()` atau halaman dimuat ulang.
 - **Bar atas:** pencarian di tengah jendela mulai 1024 px. Di ponsel tombolnya terlihat 30 px dengan area sentuh 44 px.
 - **Pencarian (T8):** kotak di bar atas dan daftar Transaksi memakai `POST /api/finance/search`. Kata pencarian hanya boleh ada di isi permintaan dan di `/transactions#cari=...`; jangan memindahkannya ke `?`, karena URL masuk log server. Baca dan ubah lewat `shared/list/use-search-location.ts`.
 - **Rincian lewat alamat:** `/transactions?detail=<id>` membuka panel, dan menutup panel menghapus `?detail=`.
@@ -36,18 +37,22 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 
 ## Panel folder dan tampilan (Tahap 2b-1)
 Daftar tampilan ada di `folders` pada `shared/layout/navigation.ts`; komponennya `folder-panel.tsx`, `page-views.tsx`, dan `folder-panel.css`.
-- **Tepat satu cara berpindah yang terlihat.** Mulai 1280 px: panel 200 px. Di bawah 1280 px, atau bila panel dilipat: baris geser di bawah judul. Beranda dan Analitik tidak punya keduanya.
+- **Tepat satu cara berpindah yang terlihat.** Mulai 1280 px: panel 200 px. Di bawah 1280 px, atau bila panel dilipat: baris pilihan di bawah judul. Beranda dan Analitik tidak punya keduanya.
+- **Setiap tampilan milik satu modul.** `activeArea` memilih alamat terpanjang yang cocok, termasuk alamat tampilan.
+- **Setelan** (`home: "/settings"`) berkelompok (`group`) dan tidak memakai baris geser: halamannya punya satu tautan "‹ Setelan". Dengan panel terlihat, `/settings` menampilkan Kategori; selain itu daftar semua pilihan (`.panel-open-only` dan `.panel-closed-only`). Kontrol Kategori baru dibuat setelah panel terlihat, supaya ponsel tetap ringan. Judul kelompok Setelan adalah satu-satunya teks yang boleh berhuruf kapital.
 - **Dilipat pemilik** (tombol « dan ») disimpan di browser dan diterapkan dari `<head>`. **Dilipat otomatis** saat panel detail terbuka di 1280–1439 px tidak menyentuh pilihan itu, dan panel kembali saat detail ditutup.
 - **Tampilan baru:** tambahkan ke `folders` (alamat, label, judul tab yang unik). Halaman sendiri perlu `metadata.title` dan `PageHeader`, yang sudah memuat pilihan tampilannya. Tampilan `?view=` memakai `PageViews` dan `folderMetadata`; urutan `panels` harus sama dengan `folders`. Dijaga `tests/folder-navigation.test.mjs`.
-- **`?view=`** hanya mengganti alamat dengan `history.pushState`: tanpa permintaan ke server, dan isian tetap ada. Nilai yang tidak dikenal membuka tampilan pertama. Pindah ke halaman lain (misalnya Draft email ke Impor) membuang isian yang belum disimpan.
-- **Penanda di rail:** Draft hanya untuk `/transactions/sync`; Cocokkan saldo menandai Transaksi, Sumber email menandai Setelan.
+- **`?view=`** hanya mengganti alamat dengan `history.pushState`: tanpa permintaan ke server, dan isian tetap ada. Nilai yang tidak dikenal membuka tampilan pertama. Pindah ke halaman lain (misalnya Draft email ke Cocokkan saldo) membuang isian yang belum disimpan.
 
-## Kepala halaman dan baris perintah (Tahap 2b-2)
-Semua halaman memakai `PageHeader` (`shared/layout/page-header.tsx`): baris perintah, judul dan ringkasan, lalu pilihan tampilan. Gayanya di `page-header.css`.
-- **Baris perintah** (`command-bar.tsx`): Catat di kiri, aksi halaman di sebelahnya, "⋯" di kanan (`DropdownMenu`; ekspor memakai `<ExportMenuButton more>`). Mulai 768 px baris ini menempel di atas saat halaman digulir. Setelan tidak menampilkan Catat. Di ponsel Catat ada di dock dan aksi halaman berada di samping judul.
-- **Satu tombol gelap per layar.** Itu Catat, jadi aksi di badan halaman memakai `finance-secondary`. Halaman yang punya tombol utama sendiri (penyusun otomatisasi, Impor setelah file dipilih, Beranda tanpa aset) memakai `quiet`, sehingga Catat menjadi sekunder. Dialog dan panel detail adalah lapisan sendiri dan boleh punya tombol utamanya. Dijaga `tests/command-bar.test.mjs`.
+## Kepala halaman (Tahap 2b-2 dan 2b-3a)
+Semua halaman, termasuk penyusun otomatisasi dan kerangka muat, memakai `PageHeader` (`shared/layout/page-header.tsx`, gaya di `page-header.css`). Jangan membuat kepala halaman lain.
+- **Urutannya tetap:** judul di kiri dan Catat di kanan dalam satu baris, pilihan tampilan tepat di bawahnya, lalu ringkasan. Ringkasan paling bawah supaya isinya tidak menggeser apa pun. Aksi halaman berada di kiri Catat, dengan "⋯" paling akhir (`DropdownMenu`; ekspor memakai `<ExportMenuButton more>`). Mulai 768 px baris judul menempel di atas saat halaman digulir. Di ponsel Catat ada di dock.
+- **Lebarnya mengikuti area isi,** bukan `max-width` halaman (`--main-width`), jadi Catat tidak pindah antarhalaman. Halaman yang memakai `gap` menaruh nilainya di `--page-gap`. `scrollbar-gutter: stable` mencegah geseran antara halaman panjang dan pendek.
+- **Tanpa eyebrow** dan tanpa deskripsi yang mengulang judul. Keterangan yang memuat informasi ditulis sebagai teks biasa.
+- **`npm run test:layout`** mengukur semua tampilan di 7 lebar, panel terbuka dan terlipat, terang dan gelap, dengan Chrome yang terpasang dan database contoh lokal `moneytor_ui_audit`. Jalankan setelah `npm run build` dan sebelum setiap push. `-- --shots=<folder>` menyimpan tangkapan 1536 dan 390 px.
+- **Satu tombol gelap per layar.** Itu Catat, jadi aksi di badan halaman memakai `finance-secondary`. Hanya layar yang sedang mengisi form penuh (penyusun otomatisasi, Impor setelah file dipilih) memakai `quiet`, sehingga Catat menjadi sekunder. Dialog dan panel detail adalah lapisan sendiri dan boleh punya tombol utamanya. Dijaga `tests/command-bar.test.mjs`.
 - **Pintasan `N`** (`quick-add-shortcut.ts`) berlaku di semua halaman, kecuali saat mengetik atau saat dialog, menu, atau panel detail terbuka. Lapisan baru harus memakai `<dialog>`, `role="dialog"`, `role="menu"`, atau `role="listbox"` supaya dikenali.
-- **Total di Transaksi** ada di kepala daftar dan selalu berasal dari server (`activityTotals`). Saat mencari atau menyaring, hanya jumlah baris yang tampil; jangan menjumlahkan baris yang dimuat.
+- **Total di Transaksi** ada di ringkasan kepala halaman, dengan "Belanja bulan ini" terpisah dari "Sepanjang waktu", dan selalu berasal dari server (`activityTotals`). Saat mencari atau menyaring, hanya jumlah baris yang tampil; jangan menjumlahkan baris yang dimuat. Bila ada beberapa mata uang, sebutkan yang dihitung.
 - **Lebar isi** ada di token: daftar 1280 px, Beranda dan Analitik 1440 px, Setelan dan form 880 px. Log aktivitas memakai lebar daftar karena berisi tabel. Isi selalu rata kiri di samping panel.
 - **Isian yang bisa hilang:** `useLeaveGuard(aktif, pertanyaan)` bertanya sebelum tautan, Kembali, menutup tab, dan muat ulang. Navigasi lewat kode (`router.push`) harus memanggil `confirmLeave()` dulu. Dipakai Impor sejak file dipilih. Melompat beberapa halaman sekaligus lewat riwayat browser tidak bisa ditahan.
 

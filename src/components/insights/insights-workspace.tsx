@@ -145,7 +145,6 @@ export function InsightsWorkspace({
     <>
       <PageHeader
         title="Analitik"
-        description="Pemasukan, belanja, dan konteks keuangan dari transaksi yang tercatat."
         summary={
           // Tab Ringkasan sudah menampilkan ketiganya sebagai kartu.
           activeTab !== "ringkasan" && summaryItem ? (

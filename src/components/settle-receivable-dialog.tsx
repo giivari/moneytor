@@ -27,7 +27,7 @@ export function SettleReceivableDialog({ receivableAssetId, assets, onClose }: {
   const receivable = all?.find((item) => item.id === receivableAssetId);
   return receivable
     ? <SettleForm receivable={receivable} assets={all ?? []} onClose={onClose} />
-    : <ModalDialog title="Terima pelunasan" eyebrow="PELUNASAN PIUTANG & TALANGAN" titleId="settle-receivable-title" onClose={onClose}>
+    : <ModalDialog title="Terima pelunasan" titleId="settle-receivable-title" onClose={onClose}>
         {() => optionsError ? <p className="finance-error" role="alert">{optionsError}</p> : <LoadingIndicator>Memuat akun…</LoadingIndicator>}
       </ModalDialog>;
 }
@@ -75,7 +75,7 @@ function SettleForm({ receivable, assets, onClose }: { receivable: FinanceAsset;
   }
 
   return (
-    <ModalDialog title={`Terima pelunasan ${receivable.displayName}`} eyebrow="PELUNASAN PIUTANG & TALANGAN" titleId="settle-receivable-title" onClose={onClose} pending={pending}>
+    <ModalDialog title={`Terima pelunasan ${receivable.displayName}`} titleId="settle-receivable-title" onClose={onClose} pending={pending}>
       {(close) => remainingMinor <= 0n ? (
         <p className="finance-error" role="alert">Piutang ini tidak memiliki sisa saldo untuk dilunasi.</p>
       ) : !destinations.length ? (

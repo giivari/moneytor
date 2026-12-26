@@ -1,5 +1,3 @@
-.automation-page > .page-heading { gap: var(--space-md); margin-bottom: var(--space-md); }
-.automation-page > .page-heading > div { min-width: 0; }
 .automation-workspace-filters { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-md); }
 .automation-workspace-filters .field { margin: 0; min-inline-size: 0; }
 .automation-builder-section { display: grid; gap: var(--space-sm); border: 0; padding: 0; margin: 0; min-inline-size: 0; }
@@ -64,7 +62,6 @@
   .automation-rule { padding: 12px; gap: 2px; }
   .automation-rule-list { gap: 10px; }
   .automation-rule .automation-status { padding: 3px 6px; }
-  .automation-page > .page-heading { flex-direction: column; align-items: flex-start; gap: var(--space-sm); }
   .automation-occurrence .automation-status { align-self: start; }
   .automation-occurrence .compact-financial-row__context { font-size:var(--type-meta); line-height:1.45; }
   .automation-occurrence .compact-financial-row__status > .finance-hint { margin:0; font-size:var(--type-meta); }
@@ -75,13 +72,8 @@
 
 /* The Automation editor uses document scrolling, separate from confirmation dialogs. */
 .automation-editor { --control-height: 44px; padding-bottom: var(--space-xl); }
-.automation-editor-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-md); }
-.automation-editor-context { display: contents; }
-.automation-editor-actions { display: flex; align-items: center; gap: var(--space-sm); }
-.automation-editor-actions > button { min-height: var(--control-height); padding-inline: 16px; }
+.automation-editor-context { display: none; }
 .automation-editor-save-short { display: none; }
-.automation-editor-heading { margin-bottom: var(--space-lg); }
-.automation-editor-heading p { margin: 0; color: var(--muted); line-height: 1.5; }
 .automation-editor-layout { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: var(--space-lg); }
 .automation-editor .automation-form { min-width: 0; margin: 0; }
 .automation-builder-body { display: grid; gap: var(--space-lg); min-width: 0; }
@@ -101,7 +93,6 @@
 .automation-condition-remove { justify-self: end; }
 .automation-condition-amount > :nth-child(3) { grid-column: 2; }
 .automation-editor-summary-inline { margin-bottom: var(--space-lg); }
-.automation-editor-summary { display: none; }
 .automation-rule-summary { display: grid; gap: 14px; margin: 0; }
 .automation-rule-summary > div { min-width: 0; }
 .automation-rule-summary dt { color: var(--muted); font-size: var(--type-meta); margin-bottom: 4px; }
@@ -110,22 +101,18 @@
 .compact-form-section[data-builder-section="conditions"] .disclosure-content:empty { display: none; }
 .automation-editor .automation-builder-feedback { margin-bottom: var(--space-md); }
 @media (min-width: 1024px) {
-  .automation-editor { display: grid; grid-template-columns: minmax(0,1fr) minmax(16rem,18rem); column-gap: var(--space-xl); grid-template-areas: "command command" "back sidebar" "heading sidebar" "feedback sidebar" "preview sidebar" "body sidebar"; align-items: start; }
-  .automation-editor > .command-bar { grid-area: command; }
-  .automation-editor-toolbar { display: contents; position: static; top: auto; z-index: auto; margin: 0; }
-  .automation-editor-back { grid-area: back; justify-self: start; margin-bottom: var(--space-md); }
-  .automation-editor-heading { grid-area: heading; }
+  .automation-editor { display: grid; grid-template-columns: minmax(0,1fr) minmax(16rem,18rem); column-gap: var(--space-xl); grid-template-areas: "command command" "views views" "feedback sidebar" "body sidebar"; align-items: start; }
+  .automation-editor .command-bar { grid-area: command; }
+  .automation-editor .folder-row { grid-area: views; }
   .automation-editor > .automation-builder-feedback { grid-area: feedback; }
   .automation-editor-summary-inline { display: none; }
   .automation-editor-layout, .automation-editor > .finance-options-status { grid-area: body; }
-  .automation-editor-context { --editor-sidebar-top: calc(var(--shell-header-block-size, 0px) + var(--desktop-content-top-space) + var(--space-xl)); grid-area: sidebar; display: flex; flex-direction: column; position: sticky; top: var(--editor-sidebar-top); max-block-size: calc(100dvh - var(--editor-sidebar-top) - var(--space-md)); margin-top: var(--space-xl); padding-left: var(--space-lg); border-left: 1px solid var(--line); }
-  .automation-editor-context > .automation-editor-actions { flex: 0 0 auto; justify-content: flex-end; padding-block: var(--space-xs); }
-  .automation-editor-summary { display: block; min-block-size: 0; margin-top: var(--space-lg); overflow-y: auto; overscroll-behavior-y: contain; }
+  .automation-editor-context { --editor-sidebar-top: calc(var(--header-height) + var(--command-bar-height) + var(--space-4)); grid-area: sidebar; display: flex; flex-direction: column; position: sticky; top: var(--editor-sidebar-top); max-block-size: calc(100dvh - var(--editor-sidebar-top) - var(--space-md)); padding-left: var(--space-lg); border-left: 1px solid var(--line); }
+  .automation-editor-summary { min-block-size: 0; overflow-y: auto; overscroll-behavior-y: contain; }
   .automation-editor-summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .automation-editor-summary h2 { font-size: var(--type-copy); margin: 0 0 var(--space-md); }
 }
 @media (min-width: 768px) {
-  .automation-editor { --shell-header-block-size: calc(var(--header-height) + var(--command-bar-height)); }
   .automation-editor [data-builder-section="basics"] .disclosure-content { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
   .automation-editor [data-builder-section="basics"] .history-detail { grid-column: 1 / -1; }
   .automation-condition { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) auto; }
@@ -141,14 +128,16 @@
   .automation-occurrences > .context-help { margin-block: var(--space-sm) 0; }
   .automation-workspace-filters .field { flex: 0 1 24ch; inline-size: 24ch; max-inline-size: 100%; }
 }
-@media (max-width: 1023px) {
-  .automation-editor-toolbar { position: sticky; top: var(--shell-header-block-size, 0px); z-index: 9; padding-block: 8px; background: var(--bg); }
-}
 @media (max-width: 767px) {
   .automation-editor { padding-bottom: max(48px, env(safe-area-inset-bottom)); }
-  .automation-editor-cancel, .automation-editor-save-long { display: none; }
+  /* Formnya panjang: di layar ini baris judul dengan Batal dan Simpan tetap menempel, seperti di laptop. */
+  .automation-editor .page-header { display: contents; }
+  .automation-editor .command-bar,
+  .automation-editor .folder-row { width: auto; margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); background: var(--surface); }
+  .automation-editor .command-bar { position: sticky; margin-top: calc(-1 * var(--space-4)); }
+  .automation-editor .folder-row { margin-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
+  .automation-editor-save-long { display: none; }
   .automation-editor-save-short { display: inline; }
-  .automation-editor-heading { margin-bottom: var(--space-md); }
   .automation-builder-body { gap: var(--space-md); }
   .automation-builder-section + .automation-builder-section { padding-top: var(--space-sm); }
   .automation-editor .automation-form-pair { grid-template-columns: minmax(0,1fr); }

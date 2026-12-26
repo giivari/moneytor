@@ -67,15 +67,16 @@ const { DraftBadge } = await import("../src/components/shared/layout/draft-count
 
 const render = (el) => readableMoneyMarkup(renderToStaticMarkup(el));
 
-test("AppShell keeps Draft directly under Transaksi on the rail, and the dock opens Transaksi in one tap", () => {
+test("AppShell keeps Sinkron directly under Transaksi on the rail, and the dock opens Sinkron in one tap", () => {
   const out = render(React.createElement(AppShell, null, React.createElement("div", null, "Konten")));
   const rail = /<nav class="app-rail"[\s\S]*?<\/nav>/.exec(out)[0];
-  assert.deepEqual([...rail.matchAll(/class="nav-label">([^<]+)</g)].map((m) => m[1]), ["Beranda", "Transaksi", "Draft", "Aset", "Kredit", "Investasi", "Rencana", "Analitik", "Setelan"]);
-  assert.match(rail, /href="\/transactions\/sync"[^>]*>[\s\S]*?Draft/);
+  assert.deepEqual([...rail.matchAll(/class="nav-label">([^<]+)</g)].map((m) => m[1]), ["Beranda", "Transaksi", "Sinkron", "Aset", "Kredit", "Investasi", "Rencana", "Analitik", "Setelan"]);
+  assert.match(rail, /href="\/transactions\/sync"[^>]*>[\s\S]*?Sinkron/);
   const dock = /<nav class="app-dock"[\s\S]*?<\/nav>/.exec(out)[0];
-  assert.match(dock, /<a [^>]*href="\/transactions"[^>]*aria-current="page"/);
-  assert.doesNotMatch(dock, /transactions\/sync|dock-transactions-menu/);
-  assert.doesNotMatch(out, /Buku Mutasi|Sinkron|nav-count/);
+  assert.match(dock, /<a [^>]*href="\/transactions\/sync"[^>]*aria-current="page"/);
+  assert.deepEqual([...dock.matchAll(/<(?:a|button) [^>]*class="dock-item"[\s\S]*?<\/(?:a|button)>/g)].map((m) => m[0].replace(/<[^>]*>/g, "").trim()), ["Beranda", "Transaksi", "Sinkron", "Lainnya"]);
+  assert.match(dock, /<div id="dock-more-menu"[\s\S]*href="\/assets"/);
+  assert.doesNotMatch(out, /Buku Mutasi|nav-count/);
 });
 
 test("the draft badge hides at zero, caps at 99+, and always tells screen readers the real count", () => {

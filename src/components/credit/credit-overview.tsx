@@ -34,30 +34,8 @@ export function CreditOverview({ snapshot }: { snapshot: Snapshot }) {
       assets.some((asset) => asset.currency === entry.currency && asset.assetClass === "receivable")
   );
 
-  const primary = relevant[0] ?? snapshot.currencies[0];
-  const pCurr = primary?.currency ?? "IDR";
-  const pExp = primary?.exponent ?? 0;
-
-  const totalReceivablesBig = relevant.reduce(
-    (sum, entry) => sum + BigInt(receivablesSummary(assets, entry.currency).totalMinor),
-    0n
-  );
-  const totalBillsBig = relevant.reduce((sum, entry) => sum + BigInt(entry.creditDebtMinor), 0n);
-
   const heading: PageHeaderProps = {
     title: "Kredit",
-    summary: (
-      <>
-        <span>
-          Tagihan Berjalan: <strong>{formatMinor(totalBillsBig.toString(), pCurr, pExp)}</strong>
-        </span>
-        <span aria-hidden="true">|</span>
-        <span>
-          Piutang Teman:{" "}
-          <strong>{formatMinor(totalReceivablesBig.toString(), pCurr, pExp)}</strong>
-        </span>
-      </>
-    ),
     actions: (
       <button
         type="button"

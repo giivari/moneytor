@@ -7,7 +7,7 @@ import { SectionHeading } from "../shared/ui/section-heading";
 export function ImportHistoryList({ batches }: { batches: ImportBatchSummary[] }) {
   return (
     <section className="surface import-section">
-      <SectionHeading title="Riwayat & Jejak Impor (Traceability)" eyebrow="AUDIT BATCH IMPOR" />
+      <SectionHeading title="Riwayat & Jejak Impor (Traceability)" />
       {batches.length === 0 ? (
         <p className="finance-hint">Belum ada riwayat batch impor yang disimpan.</p>
       ) : (
