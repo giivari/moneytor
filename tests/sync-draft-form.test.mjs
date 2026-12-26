@@ -160,7 +160,8 @@ test("di luar draft pun akun pertama di daftar tidak pernah dipilihkan", () => {
 });
 
 test("akun dan kategori terakhir dipakai dibaca per jenis, tanpa hasil otomatisasi dan talangan split bill", () => {
-  const item = (kind, sourceAssetId, destinationAssetId, categoryId = null, extra = {}) => ({ kind, sourceAssetId, destinationAssetId, categoryId, ...extra });
+  const item = (kind, sourceAssetId, destinationAssetId, categoryId = null, extra = {}) => ({ kind, sourceAssetId, destinationAssetId, categoryId, note: categoryId && `catatan ${categoryId}`, ...extra });
+  const usesOf = (kind) => (kind === "income" ? ["gaji"] : ["kopi", "makan", "kopi"]).map((categoryId) => ({ categoryId, note: `catatan ${categoryId}` }));
   const history = [
     item("expense", "kartu", null, "listrik", { recurringRuleName: "PLN" }),
     item("transfer", "mandiri", "piutang"),
@@ -170,17 +171,17 @@ test("akun dan kategori terakhir dipakai dibaca per jenis, tanpa hasil otomatisa
     item("expense", "mandiri", null, "makan"),
     item("expense", "mandiri", null, "kopi"),
   ];
-  assert.deepEqual(lastUsedFrom("expense", history, all), { accountId: "bca", destinationId: "", categoryIds: ["kopi", "makan"] });
-  assert.deepEqual(lastUsedFrom("income", history, all), { accountId: "mandiri", destinationId: "", categoryIds: ["gaji"] });
-  assert.deepEqual(lastUsedFrom("transfer", history, all), { accountId: "bca", destinationId: "mandiri", categoryIds: [] });
+  assert.deepEqual(lastUsedFrom("expense", history, all), { accountId: "bca", destinationId: "", categoryUses: usesOf("expense") });
+  assert.deepEqual(lastUsedFrom("income", history, all), { accountId: "mandiri", destinationId: "", categoryUses: usesOf("income") });
+  assert.deepEqual(lastUsedFrom("transfer", history, all), { accountId: "bca", destinationId: "mandiri", categoryUses: [] });
   assert.deepEqual(lastUsedFrom("borrow", history, all), NOTHING_USED);
-  const next = withLatest(lastUsedFrom("expense", history, all), { accountId: "mandiri", destinationId: "", categoryId: "makan" });
-  assert.deepEqual(next, { accountId: "mandiri", destinationId: "", categoryIds: ["makan", "kopi"] });
+  const next = withLatest(lastUsedFrom("expense", history, all), { accountId: "mandiri", destinationId: "", categoryId: "makan", note: " Nasi padang " });
+  assert.deepEqual(next, { accountId: "mandiri", destinationId: "", categoryUses: [{ categoryId: "makan", note: "Nasi padang" }, ...usesOf("expense")] });
 });
 
 test("akun terakhir dipakai diabaikan bila sudah tidak aktif, atau tidak cocok membayar tujuan yang sudah ditentukan", () => {
   const activeOnly = all.filter((entry) => entry.isActive);
-  const from = (accountId, fixed) => lastUsedAccounts({ accountId, destinationId: "mandiri", categoryIds: [] }, activeOnly, fixed);
+  const from = (accountId, fixed) => lastUsedAccounts({ accountId, destinationId: "mandiri", categoryUses: [] }, activeOnly, fixed);
   assert.deepEqual(from("bca"), { accountId: "bca", destinationId: "mandiri" });
   assert.equal(from("lama").accountId, "");
   assert.deepEqual(from("bca", "kartu"), { accountId: "bca", destinationId: "kartu" });

@@ -28,7 +28,8 @@ const { buildEditorDraft, safeOccurredAtIso } = await import("../src/lib/domain/
 const { inputToMinor } = await import("../src/lib/finance/format.ts");
 const { groupAmount, pastedAmount, ungroupAmount } = await import("../src/components/transactions/editor/amount-text.ts");
 const { dayBefore, describeEntryDate, onDay } = await import("../src/components/transactions/editor/entry-date.ts");
-const { categoryOptions } = await import("../src/components/transactions/editor/category-options.ts");
+const { categoryTree, frequentCategories, searchCategories, similarCategory } = await import("../src/components/transactions/editor/category-search.ts");
+const { CATEGORY_ALIASES } = await import("../src/lib/domain/category-aliases.ts");
 const { computeBalanceAfter } = await import("../src/components/transactions/editor/payload-builders.ts");
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -100,15 +101,46 @@ test("dates: today, yesterday across a year boundary, and other days", () => {
   assert.equal(describeEntryDate("", "2026-12-26T20:00"), null);
 });
 
-test("category search: last used first, children found through their parent, nothing listed twice", () => {
-  const items = [["makan", "Makan"], ["kopi", "Kopi", "makan"], ["rumah", "Rumah"], ["listrik", "Listrik", "rumah"], ["perumahan", "Perumahan"]]
-    .map(([id, displayName, parentId = null]) => ({ id, displayName, parentId, appliesTo: "expense" }));
-  const ids = (recent, query) => categoryOptions(items, recent, query).map((item) => item.id);
-  assert.deepEqual(ids([], ""), ["makan", "kopi", "rumah", "listrik", "perumahan"]);
-  assert.deepEqual(ids(["listrik", "hilang", "kopi"], ""), ["listrik", "kopi", "makan", "rumah", "perumahan"]);
-  assert.deepEqual(ids([], "RUMAH"), ["rumah", "perumahan", "listrik"]);
-  assert.deepEqual(ids(["listrik"], "l"), ["listrik"]);
-  assert.deepEqual(ids([], "zzz"), []);
+const pickerItems = [["makanan", "Makanan", null, "food"], ["kopi", "Kopi & jajan", "makanan", "food_snacks"], ["luar", "Makan di luar", "makanan", "food_dining"], ["pribadi", "Kebutuhan pribadi", null, "personal"], ["laundry", "Laundry", "pribadi", "personal_laundry"],
+  ["transport", "Transport", null, "transport"], ["bbm", "BBM", "transport", "transport_fuel"], ["tol", "Tol & parkir", "transport", "transport_toll"], ["servis", "Servis kendaraan", "transport", "transport_service"], ["burung", "Burung kicau", null, null], ["yatim", "Anak hilang", "tidak-ada", null]]
+  .map(([id, displayName, parentId, systemKey]) => ({ id, displayName, parentId, systemKey, appliesTo: "expense", isActive: true, isBuiltIn: Boolean(systemKey) }));
+const use = (categoryId, note = null) => ({ categoryId, note });
+const findIds = (query, history = []) => searchCategories(pickerItems, history, query).map(({ item }) => item.id);
+
+test("categories are grouped under their main one, and the most used come first, at most six", () => {
+  assert.deepEqual(categoryTree(pickerItems).map(({ item, children }) => [item.id, children.length]), [["makanan", 2], ["pribadi", 1], ["transport", 3], ["burung", 0], ["yatim", 0]]);
+  const frequent = (history) => frequentCategories(pickerItems, history).map((item) => item.id);
+  assert.deepEqual(frequent([]), []);
+  assert.deepEqual(frequent(["bbm", "kopi", "hilang", "tol", "kopi"].map((id) => use(id))), ["kopi", "bbm", "tol"]);
+  assert.equal(frequent(pickerItems.map((item) => use(item.id))).length, 6);
+});
+
+test("category search: names, then other names, then old notes, and light typos", () => {
+  for (const [query, first] of [["cuci baju", "laundry"], ["bensin", "bbm"], ["parkir", "tol"], ["LAUNDRY", "laundry"], ["beli bensin motor", "bbm"], ["burung", "burung"], ["kicau", "burung"], ["anak hil", "yatim"]]) assert.equal(findIds(query)[0], first, query);
+  // Salah ketik: huruf hilang, tertukar, diganti, dan kata yang belum selesai.
+  for (const [query, first] of [["laundri", "laundry"], ["luandry", "laundry"], ["bensni", "bbm"], ["prakir", "tol"], ["trasnport", "transport"], ["burng", "burung"], ["laundt", "laundry"]]) assert.equal(findIds(query)[0], first, query);
+  assert.deepEqual(findIds("zzz"), []); assert.deepEqual(findIds("  "), []); assert.deepEqual(findIds("xyzw"), []);
+  // Nama lebih dulu dari nama lain, lalu isi kategori utama yang cocok.
+  assert.deepEqual(findIds("transport"), ["transport", "bbm", "tol", "servis"]);
+  const history = [use("burung", "Makan burung dan parkir"), use("laundry", "Titip Bu Sri"), use("laundry", "Titip Bu Sri lama")];
+  assert.deepEqual(findIds("parkir", history), ["tol", "burung"]);
+  const found = searchCategories(pickerItems, history, "bu sri");
+  assert.deepEqual(found.map(({ item, parentName, usedFor }) => [item.id, parentName, usedFor]), [["laundry", "Kebutuhan pribadi", "Titip Bu Sri"]]);
+  assert.equal(searchCategories(pickerItems, history, "laundry")[0].usedFor, null);
+  assert.equal(new Set(findIds("ma", history)).size, findIds("ma", history).length);
+});
+
+test("a new category is compared with the existing ones, not with notes", () => {
+  const similar = (name) => similarCategory(pickerItems, name)?.id ?? null;
+  for (const [name, id] of [["Laundri", "laundry"], ["Cuci baju", "laundry"], ["Bensin motor", "bbm"], ["burung", "burung"], ["Kopi kantor", "kopi"]]) assert.equal(similar(name), id, name);
+  for (const name of ["", "La", "Zakat fitrah", "Qwerty"]) assert.equal(similar(name), null, name);
+});
+
+test("other names cover exactly the built-in categories", async () => {
+  const seed = fs.readFileSync(new URL("../db/migrations/019_catalog_seed.sql", import.meta.url), "utf8");
+  for (const [key, names] of Object.entries(CATEGORY_ALIASES)) {
+    assert.ok(seed.includes(`'${key}'`), key); assert.ok(names.length > 0, key); assert.equal(new Set(names).size, names.length, key);
+  }
 });
 
 test("balance after saving follows the direction and extra costs of each kind, and stays empty for debt accounts", () => {

@@ -6,7 +6,7 @@ import { formatMinor, formatSignedMinor, inputToMinor } from "@/lib/finance/form
 import type { CatalogRecord, FinanceAsset } from "@/lib/finance/types";
 import { planWalletRecap } from "@/lib/sync/merge";
 import type { WalletRecapPlan } from "@/lib/sync/types";
-import { AmountInput, CategoryCombobox, NO_CATEGORY, cachedLastUsed, loadLastUsed } from "../entry-fields";
+import { AmountInput, CategoryCombobox, NO_CATEGORY, cachedLastUsed, loadLastUsed, type LastUsed } from "../entry-fields";
 import { AppLink as Link } from "../shared/layout/app-link";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { FinancialAmount } from "../shared/ui/financial-amount";
@@ -59,17 +59,17 @@ export function BalanceRow({ asset, assets, categories, entry, open, draftCount,
   const expanded = open && hasDifference;
   const money = (minor: string) => formatMinor(minor, asset.currency, asset.exponent);
 
-  const [recent, setRecent] = useState<Partial<Record<FlowKind, readonly string[]>>>({});
-  const needsRecent = expanded && mode !== "adjustment" && !recent[flow] && !cachedLastUsed(flow);
+  const [history, setHistory] = useState<Partial<Record<FlowKind, LastUsed["categoryUses"]>>>({});
+  const needsHistory = expanded && mode !== "adjustment" && !history[flow] && !cachedLastUsed(flow);
   useEffect(() => {
-    if (!needsRecent) return;
+    if (!needsHistory) return;
     let current = true;
     loadLastUsed(flow, assets)
-      .then((value) => { if (current) setRecent((previous) => ({ ...previous, [flow]: value.categoryIds })); })
-      // Tanpa riwayat, daftar kategori tetap lengkap; hanya kelompok "Terakhir dipakai" yang tidak ada.
+      .then((value) => { if (current) setHistory((previous) => ({ ...previous, [flow]: value.categoryUses })); })
+      // Tanpa riwayat, daftar kategori tetap lengkap; hanya "Sering dipakai" yang tidak ada.
       .catch(() => undefined);
     return () => { current = false; };
-  }, [needsRecent, flow, assets]);
+  }, [needsHistory, flow, assets]);
 
   const amount = plan ? money(plan.absDifferenceMinor) : "";
   const consequence = mode === "adjustment"
@@ -83,21 +83,23 @@ export function BalanceRow({ asset, assets, categories, entry, open, draftCount,
           <div className="balance-row">
             <AccountName name={asset.displayName} asset={asset} />
             <span className="balance-recorded"><span className="balance-tag">Tercatat </span><FinancialAmount as="span" value={money(asset.balanceMinor)} /></span>
-            <span className="balance-line">
+            <span className="balance-line" data-wide={entry.amount.length > 8 || undefined}>
               <MoneyBox currency={asset.currency}>
                 <AmountInput id={`balance-input-${asset.id}`} aria-label={`Saldo sebenarnya ${asset.displayName}`} placeholder="Saldo sebenarnya" exponent={asset.exponent} value={entry.amount} onChange={(value) => onChange({ amount: value })} />
               </MoneyBox>
-              <span className="balance-difference" aria-live="polite">
-                {plan && (hasDifference
-                  ? <FinancialAmount value={formatSignedMinor(plan.differenceMinor, asset.currency, asset.exponent)} className={flow === "income" ? "pnl-positive" : "pnl-negative"} />
-                  : <strong className="pnl-positive">Cocok</strong>)}
-                {!plan && entry.amount.trim() && <span className="balance-invalid">Periksa angka</span>}
+              <span className="balance-result" data-empty={!entry.amount.trim() || undefined}>
+                <span className="balance-difference" aria-live="polite">
+                  {plan && (hasDifference
+                    ? <FinancialAmount value={formatSignedMinor(plan.differenceMinor, asset.currency, asset.exponent)} className={flow === "income" ? "pnl-positive" : "pnl-negative"} />
+                    : <strong className="pnl-positive">Cocok</strong>)}
+                  {!plan && entry.amount.trim() && <span className="balance-invalid">Periksa angka</span>}
+                </span>
+                {hasDifference && (
+                  <button type="submit" className="finance-secondary" aria-label={`${expanded ? "Catat" : "Buka"} selisih ${asset.displayName}`} aria-expanded={expanded} disabled={disabled}>
+                    <BusyLabel busy={busy} busyText="Mencatat…">{expanded ? "Catat" : "Buka"}</BusyLabel>
+                  </button>
+                )}
               </span>
-              {hasDifference && (
-                <button type="submit" className="finance-secondary" aria-label={`${expanded ? "Catat" : "Buka"} selisih ${asset.displayName}`} aria-expanded={expanded} disabled={disabled}>
-                  <BusyLabel busy={busy} busyText="Mencatat…">{expanded ? "Catat" : "Buka"}</BusyLabel>
-                </button>
-              )}
             </span>
           </div>
           {error && <p className="finance-error balance-error" role="alert">{error}</p>}
@@ -121,7 +123,7 @@ export function BalanceRow({ asset, assets, categories, entry, open, draftCount,
                 {mode !== "adjustment" && (
                   <div className="balance-option balance-category">
                     <CategoryCombobox key={flow} kind={flow} items={categories.filter((item) => item.isActive && item.appliesTo === flow)}
-                      recentIds={recent[flow] ?? cachedLastUsed(flow)?.categoryIds ?? []} value={categoryId || NO_CATEGORY}
+                      history={history[flow] ?? cachedLastUsed(flow)?.categoryUses ?? []} value={categoryId || NO_CATEGORY}
                       onCreated={() => undefined} onChange={(value) => onChange({ category: value === NO_CATEGORY ? null : { kind: flow, id: value } })} />
                   </div>
                 )}

@@ -506,6 +506,7 @@
 
 .balance-line {
   display: flex;
+  flex-wrap: wrap;
   grid-column: 1 / -1;
   align-items: center;
   gap: var(--space-2);
@@ -517,8 +518,25 @@
   flex: 1 1 0;
 }
 
-.balance-difference {
-  flex: none;
+/* Ponsel: kotak isian memuat angkanya utuh; bila tidak cukup, selisih dan tombolnya turun ke baris sendiri. */
+.balance-list .balance-line > .balance-money {
+  flex: 1000 1 140px;
+}
+
+.balance-list .balance-line[data-wide] > .balance-money {
+  flex-basis: 190px;
+}
+
+.balance-result {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.balance-result[data-empty] {
+  display: none;
 }
 
 .balance-difference:empty {
@@ -589,7 +607,7 @@
   font-family: inherit;
 }
 
-.balance-line > :is(.finance-secondary, .balance-again) {
+:is(.balance-line, .balance-result) > :is(.finance-secondary, .balance-again) {
   flex: none;
   width: 74px;
   min-height: var(--touch-target);
@@ -721,7 +739,7 @@
   max-width: 100%;
 }
 
-.balance-category :is(.entry-options, .entry-create) {
+.balance-category :is(.category-panel, .entry-create) {
   margin-top: var(--space-1);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -764,8 +782,15 @@
     padding: 0 var(--space-3) 0 var(--space-4);
   }
 
-  .balance-line {
+  .balance-line,
+  .balance-result,
+  .balance-result[data-empty] {
     display: contents;
+  }
+
+  /* Dua kolom butuh tempat; di bawah kotak Catatan memang kosong. */
+  .balance-category :is(.category-panel, .entry-create) {
+    width: max(100%, 480px);
   }
 
   .balance-difference:empty {
@@ -783,7 +808,7 @@
     height: var(--control-lg);
   }
 
-  .balance-line > :is(.finance-secondary, .balance-again) {
+  :is(.balance-line, .balance-result) > :is(.finance-secondary, .balance-again) {
     width: 82px;
     min-height: var(--control-lg);
   }

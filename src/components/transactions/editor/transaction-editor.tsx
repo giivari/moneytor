@@ -352,7 +352,7 @@ export function TransactionEditor({
   /** Setelah tersimpan: tutup, atau kosongkan form. Akun dan tanggal tetap; semua isian milik transaksi tadi dibuang. */
   function done(again: boolean) {
     if (!initial && account) {
-      const next = withLatest(lastUsed, { accountId: account.id, destinationId: destination?.id ?? "", categoryId });
+      const next = withLatest(lastUsed, { accountId: account.id, destinationId: destination?.id ?? "", categoryId, note });
       rememberLastUsed(kind, next);
       setLastUsedByKind((previous) => ({ ...previous, [kind]: next }));
     }
@@ -716,7 +716,7 @@ export function TransactionEditor({
               {(item.note || item.categoryName || "Pengeluaran")} · {item.sourceName} · Sisa {formatMinor(item.netMinor ?? item.baseAmountMinor, item.currency, item.exponent)}
             </option>)}
           </SelectRow>}
-          {isCategorized && <CategoryCombobox key={`${kind}:${round}`} kind={kind} items={categories} recentIds={lastUsed.categoryIds}
+          {isCategorized && <CategoryCombobox key={`${kind}:${round}`} kind={kind} items={categories} history={lastUsed.categoryUses}
             value={categoryId || (withoutCategory ? NO_CATEGORY : "")} savedName={initial?.categoryId === categoryId ? initial?.categoryName : null}
             needed={Boolean(draftId) && !categoryId && !withoutCategory} onCreated={() => void reload()}
             onChange={(value) => { touch(); setWithoutCategory(value === NO_CATEGORY); setCategoryId(value === NO_CATEGORY ? "" : value); }} />}

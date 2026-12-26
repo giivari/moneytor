@@ -2,11 +2,13 @@ import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
 import { requestJson } from "@/lib/finance/client";
 import type { AnyActivityKind, FinanceActivity, FinanceAsset } from "@/lib/finance/types";
 
-/** Pilihan terakhir untuk satu jenis transaksi. `categoryIds` urut dari yang terbaru. */
-export type LastUsed = Readonly<{ accountId: string; destinationId: string; categoryIds: readonly string[] }>;
+/** Satu pemakaian kategori: bahan "Sering dipakai" dan pencarian lewat catatan lama. */
+export type CategoryUse = Readonly<{ categoryId: string; note: string | null }>;
+/** Pilihan terakhir untuk satu jenis transaksi. `categoryUses` urut dari yang terbaru. */
+export type LastUsed = Readonly<{ accountId: string; destinationId: string; categoryUses: readonly CategoryUse[] }>;
 
-const RECENT_CATEGORIES = 5;
-export const NOTHING_USED: LastUsed = { accountId: "", destinationId: "", categoryIds: [] };
+const KEPT_USES = 200;
+export const NOTHING_USED: LastUsed = { accountId: "", destinationId: "", categoryUses: [] };
 
 const isAutomatic = (item: FinanceActivity) =>
   Boolean(item.recurringRuleName || item.automationInstanceId || item.eventInstanceId || item.allocationAssessmentId || item.allocationAdjustmentId);
@@ -21,17 +23,17 @@ export function lastUsedFrom(kind: AnyActivityKind, newestFirst: readonly Financ
   return {
     accountId: latest.sourceAssetId ?? latest.destinationAssetId ?? "",
     destinationId: latest.sourceAssetId ? latest.destinationAssetId ?? "" : "",
-    categoryIds: [...new Set(chosen.flatMap((item) => item.categoryId ?? []))].slice(0, RECENT_CATEGORIES),
+    categoryUses: chosen.flatMap((item) => (item.categoryId ? [{ categoryId: item.categoryId, note: item.note }] : [])).slice(0, KEPT_USES),
   };
 }
 
-export function withLatest(previous: LastUsed, saved: { accountId: string; destinationId: string; categoryId: string }): LastUsed {
+export function withLatest(previous: LastUsed, saved: { accountId: string; destinationId: string; categoryId: string; note: string }): LastUsed {
   return {
     accountId: saved.accountId,
     destinationId: saved.destinationId,
-    categoryIds: saved.categoryId
-      ? [saved.categoryId, ...previous.categoryIds.filter((id) => id !== saved.categoryId)].slice(0, RECENT_CATEGORIES)
-      : previous.categoryIds,
+    categoryUses: saved.categoryId
+      ? [{ categoryId: saved.categoryId, note: saved.note.trim() || null }, ...previous.categoryUses].slice(0, KEPT_USES)
+      : previous.categoryUses,
   };
 }
 
