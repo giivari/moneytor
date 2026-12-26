@@ -66,10 +66,9 @@ export function resolveEditorAccounts({
   };
 }
 
-/** The expense a refund belongs to: the current choice while it is still listed, else the first one unless a choice is required. */
-export function resolveRefundOrigin(current: string, expenseIds: readonly string[], choiceRequired: boolean): string {
-  if (current && expenseIds.includes(current)) return current;
-  return choiceRequired ? "" : expenseIds[0] ?? "";
+/** The expense a refund belongs to: the current choice while it is still listed, else empty. It is never guessed. */
+export function resolveRefundOrigin(current: string, expenseIds: readonly string[]): string {
+  return expenseIds.includes(current) ? current : "";
 }
 
 /** Whether the main account keeps its role after a kind change; money in and money out use it on opposite sides. */

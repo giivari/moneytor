@@ -128,13 +128,11 @@ test("Ubah: daftar kosong disertai alasan; akun yang tidak cocok jenisnya tidak 
   assert.equal(editor({ kind: "expense", requireAccountChoice: required }).accountEmptyReason, null);
 });
 
-test("Ubah: refund wajib memilih pengeluaran asal; di luar draft tetap memakai yang pertama", () => {
-  assert.equal(resolveRefundOrigin("", ["a", "b"], true), "");
-  assert.equal(resolveRefundOrigin("hilang", ["a", "b"], true), "");
-  assert.equal(resolveRefundOrigin("b", ["a", "b"], true), "b");
-  assert.equal(resolveRefundOrigin("", ["a", "b"], false), "a");
-  assert.equal(resolveRefundOrigin("hilang", ["a", "b"], false), "a");
-  assert.equal(resolveRefundOrigin("", [], false), "");
+test("refund wajib memilih pengeluaran asal, di draft maupun di Catat", () => {
+  assert.equal(resolveRefundOrigin("", ["a", "b"]), "");
+  assert.equal(resolveRefundOrigin("hilang", ["a", "b"]), "");
+  assert.equal(resolveRefundOrigin("b", ["a", "b"]), "b");
+  assert.equal(resolveRefundOrigin("", []), "");
 });
 
 test("Ubah: ganti jenis tidak membalik akun penerima menjadi akun pembayar", () => {

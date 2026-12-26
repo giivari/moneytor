@@ -52,7 +52,10 @@ export function CategoryCombobox({ kind, value, items, recentIds, savedName, onC
   ];
   const activeIndex = Math.min(active, choices.length - 1);
 
-  useEffect(() => { input.current?.setCustomValidity(value ? "" : "Pilih kategori dulu."); }, [value]);
+  const creating = draft !== null;
+  useEffect(() => {
+    input.current?.setCustomValidity(creating ? "Selesaikan atau batalkan kategori baru dulu." : value ? "" : "Pilih kategori dulu.");
+  }, [creating, value]);
   useEffect(() => {
     if (!open) return;
     // Di ponsel, keyboard baru mengecilkan form setelah daftar terbuka.

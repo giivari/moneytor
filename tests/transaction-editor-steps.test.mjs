@@ -60,6 +60,12 @@ test("Enter submits; Simpan & catat lagi is not the default button and starts wi
   assert.doesNotMatch(done, /setOccurredAt|setKind/);
 });
 
+test("the category starts empty and must be chosen; an unfinished new category blocks saving", () => {
+  assert.match(editor, /useState\(initial\?\.categoryId \?\? preset\?\.categoryId \?\? ""\)/);
+  assert.match(editor, /value=\{categoryId \|\| \(withoutCategory \? NO_CATEGORY : ""\)\}/);
+  assert.match(part("category-combobox.tsx"), /setCustomValidity\(creating \? "Selesaikan atau batalkan kategori baru dulu\." : value \? "" : "Pilih kategori dulu\."\)/);
+});
+
 test("closing a filled form asks first, and a failed save keeps the fields", () => {
   assert.match(editor, /Buang isian ini\?/);
   assert.match(editor, /if \(!touched\) return dialog\.current\?\.close\(\)/);
@@ -253,7 +259,7 @@ test("preset supports sync draft filtering (allowedKinds), Split Bill, and onSav
 
 test("only email drafts require an explicit account choice, and the save path guards it", () => {
   assert.match(editor, /resolveEditorAccounts\(\{[^}]*requireAccountChoice \}\)/);
-  assert.match(editor, /resolveRefundOrigin\(prev, list\.map\(\(item\) => item\.id\), accountChoiceRequired\)/);
+  assert.match(editor, /resolveRefundOrigin\(prev, /);
   assert.match(editor, /if \(!account\) throw new Error\(accountChoiceRequired \? "Pilih akun dulu\."/);
   assert.match(editor, /if \(kind === "refund" && !refundOfActivityId\)/);
   assert.match(read("src/components/sync/sync-draft-list.tsx"), /requireAccountChoice=\{\{ currency: draft\.currency, exponent: draft\.exponent \}\}/);

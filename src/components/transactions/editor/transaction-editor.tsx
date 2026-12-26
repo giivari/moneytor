@@ -145,7 +145,7 @@ export function TransactionEditor({
   const [splitMode, setSplitMode] = useState<"custom" | "equal">("custom");
 
   const accountChoiceRequired = Boolean(requireAccountChoice);
-  // Awal Catat: akun dan kategori yang terakhir dipakai untuk jenis ini. Koreksi memakai data aslinya, draft email dipilih sendiri.
+  // Awal Catat: akun yang terakhir dipakai untuk jenis ini. Kategori selalu dipilih sendiri. Koreksi memakai data aslinya, draft email dipilih sendiri.
   const usesLastUsed = !initial && !accountChoiceRequired;
   const assets = options?.assets;
   const [lastUsedByKind, setLastUsedByKind] = useState<Partial<Record<AnyActivityKind, LastUsed>>>({});
@@ -158,7 +158,7 @@ export function TransactionEditor({
         rememberLastUsed(kind, value);
         if (current) setLastUsedByKind((previous) => ({ ...previous, [kind]: value }));
       })
-      // Tanpa riwayat, akun dan kategori tetap kosong dan dipilih sendiri.
+      // Tanpa riwayat, akun tetap kosong dan dipilih sendiri.
       .catch(() => undefined);
     return () => { current = false; };
   }, [assets, kind]);
@@ -200,9 +200,6 @@ export function TransactionEditor({
     options?.catalogs.transactionCategories.filter(
       (item) => item.appliesTo === kind && (!isDedicatedCategory(item) || item.id === initial?.categoryId),
     ) ?? [];
-  // Setelah "Simpan & catat lagi" kategori sengaja kosong, jadi yang terakhir dipakai hanya mengisi putaran pertama.
-  const effectiveCategoryId = categoryId || (usesLastUsed && round === 0 && !withoutCategory && (kind === "expense" || kind === "income")
-    ? lastUsed.categoryIds.find((id) => categories.some((item) => item.id === id)) ?? "" : "");
   const chargeTypes = useMemo(
     () => options?.catalogs.chargeTypes.filter((item) => item.systemKey !== "transfer_fee") ?? [],
     [options?.catalogs.chargeTypes],
@@ -228,7 +225,8 @@ export function TransactionEditor({
       .catch(() => null)
       .then((activitiesPage) => {
         if (!activeRequest) return;
-        const list = (activitiesPage?.items ?? []).filter(
+        const items = activitiesPage?.items ?? [];
+        const list = items.filter(
           (item) =>
             item.currency === currency &&
             (item.id === initial?.refundOfActivityId ||
@@ -236,11 +234,14 @@ export function TransactionEditor({
               BigInt(item.netMinor ?? item.baseAmountMinor) > 0n),
         );
         setRefundExpenses(list);
-        setRefundOfActivityId((prev) => resolveRefundOrigin(prev, list.map((item) => item.id), accountChoiceRequired));
+        // Asal yang sudah ditentukan (koreksi, tombol "Catat refund") tetap dipakai walau lebih lama dari daftar ini.
+        const given = initial?.refundOfActivityId ?? preset?.refundOfActivityId;
+        const older = given && !items.some((item) => item.id === given) ? [given] : [];
+        setRefundOfActivityId((prev) => resolveRefundOrigin(prev, [...list.map((item) => item.id), ...older]));
         setRefundExpensesLoading(false);
       });
     return () => { activeRequest = false; };
-  }, [kind, currency, initial?.refundOfActivityId, preset?.refundOfActivityId, accountChoiceRequired, round]);
+  }, [kind, currency, initial?.refundOfActivityId, preset?.refundOfActivityId, round]);
 
   const selectedRefundOrigin = refundExpenses.find((item) => item.id === refundOfActivityId);
 
@@ -329,7 +330,7 @@ export function TransactionEditor({
   /** Setelah tersimpan: tutup, atau kosongkan form. Akun dan tanggal tetap; semua isian milik transaksi tadi dibuang. */
   function done(again: boolean) {
     if (!initial && account) {
-      const next = withLatest(lastUsed, { accountId: account.id, destinationId: destination?.id ?? "", categoryId: effectiveCategoryId });
+      const next = withLatest(lastUsed, { accountId: account.id, destinationId: destination?.id ?? "", categoryId });
       rememberLastUsed(kind, next);
       setLastUsedByKind((previous) => ({ ...previous, [kind]: next }));
     }
@@ -392,7 +393,7 @@ export function TransactionEditor({
       if (kind === "refund" && !refundOfActivityId) {
         throw new Error("Pilih pengeluaran asal yang di-refund.");
       }
-      if ((kind === "expense" || kind === "income") && !effectiveCategoryId && !withoutCategory) throw new Error("Pilih kategori dulu.");
+      if ((kind === "expense" || kind === "income") && !categoryId && !withoutCategory) throw new Error("Pilih kategori dulu.");
       const rawPrincipalMinor = inputToMinor(amount, exponent);
       const parsedPercent =
         !isDebtScheduleApplicable && interestMode === "percent" && interestValue.trim()
@@ -439,7 +440,7 @@ export function TransactionEditor({
           const splitPayload = JSON.stringify({
             amount,
             accountId: account.id,
-            categoryId: effectiveCategoryId,
+            categoryId,
             occurredAt,
             note,
             splitCharges,
@@ -459,7 +460,7 @@ export function TransactionEditor({
             sourceAssetId: account.id,
             totalMinor: rawPrincipalMinor,
             occurredAt: occurredAtIso,
-            categoryId: effectiveCategoryId || undefined,
+            categoryId: categoryId || undefined,
             charges: splitCharges.length ? splitCharges : undefined,
             note: note.trim() || undefined,
             splits,
@@ -471,7 +472,7 @@ export function TransactionEditor({
             await onSaved({
               activityId: splitResult.personalActivityId ?? splitResult.transferActivityId,
               kind: "expense",
-              categoryId: effectiveCategoryId || undefined,
+              categoryId: categoryId || undefined,
             });
           }
 
@@ -554,7 +555,7 @@ export function TransactionEditor({
         note: effectiveNote,
         primaryAssetId: account.id,
         destinationAssetId: destination?.id,
-        categoryId: effectiveCategoryId || undefined,
+        categoryId: categoryId || undefined,
         transferFeeMinor: finalTransferFeeMinor,
         expenseCharges,
         repayInterestMinor,
@@ -591,14 +592,14 @@ export function TransactionEditor({
         await onSaved({
           activityId: savedResult.id,
           kind,
-          categoryId: kind === "expense" || kind === "income" ? effectiveCategoryId || undefined : undefined,
+          categoryId: kind === "expense" || kind === "income" ? categoryId || undefined : undefined,
         });
       }
 
       // Reminders were created with the original purchase; a correction does not add a second set.
       if (!initial && isCreditPurchase && plan && plan.futureInstallmentsMinor.length > 0) {
         const startOffset = targetCycle === "next" ? 2 : 1;
-        const labelBase = note.trim() || categories.find((c) => c.id === effectiveCategoryId)?.displayName || account.displayName;
+        const labelBase = note.trim() || categories.find((c) => c.id === categoryId)?.displayName || account.displayName;
         const installments = plan.futureInstallmentsMinor.map((amt, idx) => ({
           title: `Cicilan ${idx + 2}/${tenorMonths} · ${account.displayName} (${labelBase})`.slice(0, 120),
           amountMinor: amt,
@@ -663,7 +664,7 @@ export function TransactionEditor({
         {!initial && preset?.sourceLabel && <p className="finance-hint">{preset.sourceLabel}</p>}
         {!active.length && !accountChoiceRequired && <p className="finance-hint">Buat akun di halaman Aset sebelum mencatat transaksi.</p>}
         <KindPicker kind={kind} allowedKinds={preset?.allowedKinds} onSelectKind={selectKind} />
-        <AmountField label={isCreditPurchase ? "Harga pokok" : "Nominal"} currency={currency} exponent={exponent} value={amount} inputRef={amountRef} onChange={(value) => { touch(); setAmount(value); }} />
+        <AmountField label="Nominal" currency={currency} exponent={exponent} value={amount} inputRef={amountRef} onChange={(value) => { touch(); setAmount(value); }} />
 
         <div className="entry-rows">
           {kind === "adjustment" && <SelectRow label="Alasan" value={adjustmentReason} placeholder="Pilih alasan" onChange={(value) => setAdjustmentReason(value as AdjustmentReason)}
@@ -682,19 +683,20 @@ export function TransactionEditor({
             onChange={setDestinationId} emptyReason={destinationEmptyReason} />}
           {kind === "refund" && <SelectRow label="Refund dari" value={refundOfActivityId} disabled={refundExpensesLoading} onChange={setRefundOfActivityId}
             placeholder={refundExpensesLoading ? "Memuat pengeluaran…" : "Pilih pengeluaran asal"}
-            shown={selectedRefundOrigin && <span className="entry-copy">
+            shown={!selectedRefundOrigin ? (refundOfActivityId && !refundExpensesLoading ? <strong>Pengeluaran asal tersimpan</strong> : null) : <span className="entry-copy">
               <strong>{selectedRefundOrigin.note || selectedRefundOrigin.categoryName || "Pengeluaran"}</strong>
               <small className="entry-always">
                 Sisa {formatMinor(selectedRefundOrigin.netMinor ?? selectedRefundOrigin.baseAmountMinor, selectedRefundOrigin.currency, selectedRefundOrigin.exponent)}
                 {" · "}sudah di-refund {formatMinor(selectedRefundOrigin.refundedMinor ?? "0", selectedRefundOrigin.currency, selectedRefundOrigin.exponent)}
               </small>
             </span>}>
+            {refundOfActivityId && !selectedRefundOrigin && <option value={refundOfActivityId}>Pengeluaran asal tersimpan</option>}
             {refundExpenses.map((item) => <option key={item.id} value={item.id}>
               {(item.note || item.categoryName || "Pengeluaran")} · {item.sourceName} · Sisa {formatMinor(item.netMinor ?? item.baseAmountMinor, item.currency, item.exponent)}
             </option>)}
           </SelectRow>}
           {isCategorized && <CategoryCombobox key={`${kind}:${round}`} kind={kind} items={categories} recentIds={lastUsed.categoryIds}
-            value={effectiveCategoryId || (withoutCategory ? NO_CATEGORY : "")} savedName={initial?.categoryId === categoryId ? initial?.categoryName : null}
+            value={categoryId || (withoutCategory ? NO_CATEGORY : "")} savedName={initial?.categoryId === categoryId ? initial?.categoryName : null}
             onCreated={() => void reload()}
             onChange={(value) => { touch(); setWithoutCategory(value === NO_CATEGORY); setCategoryId(value === NO_CATEGORY ? "" : value); }} />}
           <DateRow value={occurredAt} onChange={(value) => { touch(); setOccurredAt(value); }} />
