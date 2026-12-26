@@ -4,9 +4,11 @@ import type { PoolClient } from "pg";
 import { requireOwnerSession } from "@/lib/auth/session";
 import { inDatabaseTransaction } from "@/lib/db/pool";
 import { assertUuid } from "@/lib/domain/catalog";
+import { DRAFT_ALREADY_RECORDED } from "@/lib/domain/idempotency";
 import { assertStoredMinor, parseMinor } from "@/lib/domain/money";
 import { planMultiSplitBill, planSplitBill } from "@/lib/domain/split-bill";
 import { insertAssetOnClient } from "@/lib/repositories/assets";
+import { LifecycleError } from "@/lib/repositories/lifecycle";
 import { postActivityInTransaction } from "./service";
 
 export type SplitBillEntry = Readonly<{
@@ -165,7 +167,7 @@ export async function postSplitBill(request: SplitBillRequest, key: string): Pro
     const prior = (await client.query<{ request_hash: string; personal_activity_id: string | null; transfer_activity_id: string; receivable_asset_id: string; receivable_created: boolean }>(
       "SELECT * FROM split_bill_operations WHERE idempotency_key=$1", [key])).rows[0];
     if (prior) {
-      if (prior.request_hash !== requestHash) throw new Error("Kunci permintaan sudah digunakan untuk perubahan lain");
+      if (prior.request_hash !== requestHash) throw new LifecycleError("Kunci permintaan sudah digunakan untuk perubahan lain");
       if (!isStructured) {
         return { personalActivityId: prior.personal_activity_id, transferActivityId: prior.transfer_activity_id,
           receivableAssetId: prior.receivable_asset_id, receivableCreated: prior.receivable_created };
@@ -196,6 +198,9 @@ export async function postSplitBill(request: SplitBillRequest, key: string): Pro
         transfers,
       };
     }
+
+    // Kunci yang sama sudah dipakai pencatatan biasa (form atau tombol "Catat" pada draft).
+    if ((await client.query("SELECT 1 FROM finance_operations WHERE idempotency_key=$1", [key])).rowCount) throw new LifecycleError(DRAFT_ALREADY_RECORDED);
 
     const source = (await client.query<{ currency: string; asset_type_id: string; asset_group_id: string | null; is_active: boolean }>(
       "SELECT currency_code AS currency,asset_type_id,asset_group_id,is_active FROM assets WHERE id=$1 FOR UPDATE", [request.sourceAssetId])).rows[0];

@@ -12,6 +12,8 @@ import { parseCreditMeta, type CreditInstallmentTerms } from "@/lib/domain/credi
 import { applyCreditPost, applyCreditVoid } from "@/lib/domain/credit-purchase";
 import { planActivity, type ActivityInput, type AssetReference, type CategoryReference, type ChargeInput } from "@/lib/domain/ledger";
 import { assertStoredMinor, parseMinor } from "@/lib/domain/money";
+import { DRAFT_ALREADY_RECORDED } from "@/lib/domain/idempotency";
+import { LifecycleError } from "@/lib/repositories/lifecycle";
 import type { ActivityDraft, ActivityKind, AnyActivityKind, AdjustmentReason, AssetClass, CreditInstallment, FinanceActivity } from "./types";
 
 function positive(raw: unknown): bigint {
@@ -288,8 +290,12 @@ async function idempotentOnClient(client: PoolClient, operation: "post" | "repla
   const prior = await client.query<{ operation: string; request_hash: string; result_activity_id: string }>(
     "SELECT operation,request_hash,result_activity_id FROM finance_operations WHERE idempotency_key=$1", [key]);
   if (prior.rows[0]) {
-    if (prior.rows[0].operation !== operation || prior.rows[0].request_hash !== requestHash) throw new Error("Kunci permintaan sudah digunakan untuk perubahan lain");
+    if (prior.rows[0].operation !== operation || prior.rows[0].request_hash !== requestHash) throw new LifecycleError("Kunci permintaan sudah digunakan untuk perubahan lain");
     return prior.rows[0].result_activity_id;
+  }
+  // Split bill menyimpan kunci utamanya di tabel sendiri; lock di atas sama, jadi hanya salah satu yang bisa tercatat.
+  if (operation === "post" && (await client.query("SELECT 1 FROM split_bill_operations WHERE idempotency_key=$1", [key])).rowCount) {
+    throw new LifecycleError(DRAFT_ALREADY_RECORDED);
   }
   const id = await action(client);
   await client.query("INSERT INTO finance_operations (idempotency_key,operation,request_hash,result_activity_id) VALUES ($1,$2,$3,$4)",

@@ -130,6 +130,79 @@ test("bank admin fees on disposable PostgreSQL", { skip: !/^moneytor_composable_
       const refused = await record(bank, "2026-05-05");
       assert.equal(refused.status, 400); assert.match(refused.body.error, /Kategori biaya admin sedang nonaktif/); assert.equal(await count(bank), 0);
     });
+
+    // Satu draft satu catatan: form dan tombol Catat memakai id draft sebagai kunci, lewat pencatatan biasa maupun split bill.
+    const financeRoute = await import("../src/app/api/finance/[operation]/route.ts");
+    const RECORDED = "Draft ini sudah tercatat. Periksa di Transaksi sebelum mencatat lagi.";
+    const call = async (handler, path, body, context) => {
+      const response = await handler(new NextRequest(`http://localhost:3000${path}`, { method: "POST", headers: { origin: "http://localhost:3000", "content-type": "application/json" }, body: JSON.stringify(body) }), context);
+      return { status: response.status, body: await response.json() };
+    };
+    const sync = (body) => call(POST, "/api/sync", body);
+    const save = (operation, body) => call(financeRoute.POST, `/api/finance/${operation}`, body, { params: Promise.resolve({ operation }) });
+    const at = "2026-03-01T05:00:00.000Z";
+    const newDraft = async () => {
+      const bank = await account(`Bank ${randomUUID()}`), id = randomUUID();
+      await admin.query("INSERT INTO sync_drafts(id,external_key,provider,kind,occurred_at,amount_minor,merchant_name) VALUES($1,$2,'mandiri_livin','expense',$3,100000,'Toko Contoh')", [id, id, at]);
+      const fields = { kind: "expense", amountMinor: "100000", sourceAssetId: bank, categoryId: other, occurredAt: at, note: "Toko Contoh" };
+      return { id, bank,
+        catat: () => sync({ action: "confirm", id, feeMinor: "0", ...fields }),
+        simpan: (extra = {}) => save("post", { idempotencyKey: id, draft: { ...fields, ...extra } }),
+        split: (reimbursedMinor = "40000") => save("split-bill", { idempotencyKey: id, sourceAssetId: bank, totalMinor: "100000", occurredAt: at, categoryId: other, note: "Toko Contoh", splits: [{ reimbursedMinor, person: "Budi" }] }),
+        tandai: (activityId) => sync({ action: "link-confirmed", id, activityId, kind: "expense", categoryId: other }),
+        status: async () => (await admin.query("SELECT status FROM sync_drafts WHERE id=$1", [id])).rows[0].status,
+        spent: async () => (await admin.query("SELECT (-sum(amount_minor))::text AS n FROM ledger_movements WHERE asset_id=$1 AND activity_id IS NOT NULL", [bank])).rows[0].n };
+    };
+    const refused = (result) => { assert.equal(result.status, 400); assert.equal(result.body.error, RECORDED); };
+
+    await t.test("a failed mark leaves one transaction, whether retried from the form or with Catat", async () => {
+      await admin.query("CREATE FUNCTION fail_mark() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$");
+      for (const retry of ["form", "catat"]) {
+        const draft = await newDraft(), first = await draft.simpan();
+        assert.equal(first.status, 200);
+        await admin.query("CREATE TRIGGER fail_mark BEFORE UPDATE ON sync_drafts FOR EACH ROW EXECUTE FUNCTION fail_mark()");
+        assert.equal((await draft.tandai(first.body.id)).status, 400);
+        await admin.query("DROP TRIGGER fail_mark ON sync_drafts");
+        assert.equal(await draft.status(), "pending");
+        if (retry === "form") {
+          assert.equal((await draft.simpan()).body.id, first.body.id);
+          assert.equal((await draft.simpan({ amountMinor: "90000" })).status, 400);
+          for (let i = 0; i < 2; i += 1) assert.equal((await draft.tandai(first.body.id)).status, 200);
+        } else assert.equal((await draft.catat()).body.activityId, first.body.id);
+        assert.equal(await draft.status(), "confirmed"); assert.equal(await draft.spent(), "100000"); assert.equal(await count(draft.bank), 1);
+      }
+    });
+    await t.test("split bill then Catat, and a plain save then split bill: the second is refused", async () => {
+      const a = await newDraft(), b = await newDraft(), c = await newDraft();
+      assert.equal((await a.split()).status, 200); refused(await a.catat()); refused(await a.simpan());
+      assert.equal(await a.status(), "pending");
+      assert.equal((await b.simpan()).status, 200); refused(await b.split());
+      assert.equal((await c.catat()).status, 200); refused(await c.split());
+      for (const draft of [a, b, c]) assert.equal(await draft.spent(), "100000");
+    });
+    await t.test("split bill and Catat sent together: exactly one is recorded", async () => {
+      for (let round = 0; round < 6; round += 1) {
+        const draft = await newDraft(), sends = [draft.split, draft.catat, draft.simpan];
+        const results = await Promise.all(round % 2 ? sends.slice(0, 2).reverse().map((send) => send()) : [draft.split(), draft.simpan()]);
+        assert.deepEqual(results.map((result) => result.status).sort(), [200, 400], `putaran ${round}`);
+        refused(results.find((result) => result.status === 400)); assert.equal(await draft.spent(), "100000");
+      }
+    });
+    await t.test("a repeated split bill stays one, and a changed one is refused", async () => {
+      const draft = await newDraft(), first = await draft.split(), again = await draft.split();
+      assert.equal(first.status, 200); assert.equal(again.body.personalActivityId, first.body.personalActivityId);
+      assert.equal((await draft.split("50000")).status, 400); assert.equal(await draft.spent(), "100000");
+      assert.equal((await draft.tandai(first.body.personalActivityId)).status, 200); assert.equal(await draft.status(), "confirmed");
+    });
+    await t.test("outside drafts every new key still records, by both paths", async () => {
+      const bank = await account("Bank tanpa draft"), draft = { kind: "expense", amountMinor: "10000", sourceAssetId: bank, categoryId: other, occurredAt: at };
+      const split = { sourceAssetId: bank, totalMinor: "10000", occurredAt: at, splits: [{ reimbursedMinor: "4000", person: "Budi" }] };
+      for (let i = 0; i < 2; i += 1) {
+        assert.equal((await save("post", { idempotencyKey: randomUUID(), draft })).status, 200);
+        assert.equal((await save("split-bill", { idempotencyKey: randomUUID(), ...split })).status, 200);
+      }
+      assert.equal((await admin.query("SELECT (-sum(amount_minor))::text AS n FROM ledger_movements WHERE asset_id=$1 AND activity_id IS NOT NULL", [bank])).rows[0].n, "40000");
+    });
   } finally {
     await pool?.end(); hooks?.deregister(); await admin.query("SET search_path TO public"); await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`); await admin.end();
   }
