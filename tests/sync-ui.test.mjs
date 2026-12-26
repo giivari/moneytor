@@ -98,7 +98,7 @@ test("the layout reads the draft count only for a signed-in owner and never bloc
 
 test("Draft email, Cocokkan saldo and Sumber email are pages of their own, each with its heading and only its content", () => {
   const workspace = { ready: true, pendingCount: 0, mappings: [], bankAdminFees: [], drafts: [] };
-  const contents = [["drafts", "/transactions/sync", "Draft email", /Antrean draft bersih/], ["balance", "/transactions/balance", "Cocokkan saldo", /Biaya admin/i], ["sources", "/settings/sync", "Sumber email", /fetchDynamicGmailQuery/]];
+  const contents = [["drafts", "/transactions/sync", "Draft email", /Semua draft sudah diproses/], ["balance", "/transactions/balance", "Cocokkan saldo", /Biaya admin/i], ["sources", "/settings/sync", "Sumber email", /fetchDynamicGmailQuery/]];
   try {
     for (const [view, path, title, own] of contents) {
       globalThis.testPath = path;
@@ -248,13 +248,13 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, and the
   assert.match(sources, /Bank \/ E-Wallet Lain/);
   assert.match(sources, /fetchDynamicGmailQuery/);
   assert.match(out, /Shopee · Produk Contoh/);
-  assert.match(out, /Digabung otomatis dengan rincian Shopee/);
-  assert.match(out, /Rp269\.827/);
-  assert.match(out, />Catat<\/button>/);
-  assert.match(out, />Ubah<\/button>/);
-  assert.match(out, />Abaikan<\/button>/);
-  assert.match(out, /Makanan &amp; minuman/);
-  assert.doesNotMatch(out, /Kopi &amp; camilan/);
+  assert.match(out, /−Rp269/);
+  assert.match(out, /BNI Contoh/);
+  assert.match(out, />Pilih kategori<\/span>/);
+  assert.match(out, />Lengkapi<\/button>/);
+  assert.match(out, />Lewati<\/button>/);
+  assert.doesNotMatch(out.split('class="sync-workspace"')[1], /<select|>Catat<\/button>|>Ubah<|>Abaikan</);
+  assert.doesNotMatch(out, /Filter penyedia draft/, "satu penyedia tidak perlu saringan");
   assert.doesNotMatch(out, /Biaya admin \(opsional\)/);
   const balance = render(React.createElement(SyncWorkspace, { view: "balance", workspace, assets, categories }));
   assert.match(balance, /Biaya Admin Bank Bulanan/);
@@ -268,10 +268,11 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, and the
   const draftListSource = fs.readFileSync(new URL("../src/components/sync/sync-draft-list.tsx", import.meta.url), "utf8");
   assert.match(draftListSource, /allowedKinds: \["expense", "income", "transfer", "repay", "refund"\]/);
   assert.match(draftListSource, /link-confirmed/);
-  assert.doesNotMatch(draftListSource, /sync-draft-details/);
+  assert.match(draftListSource, /draftId=\{draft\.id\}/);
+  assert.match(draftListSource, /Digabung dengan rincian Shopee/);
 });
 
-test("SyncWorkspace displays Sub-kategori select alongside parent Kategori when a child category is selected", () => {
+test("a draft row names its category and marks only the part that is missing", () => {
   const workspace = {
     ready: true,
     pendingCount: 1,
@@ -338,10 +339,10 @@ test("SyncWorkspace displays Sub-kategori select alongside parent Kategori when 
   ];
 
   const out = render(React.createElement(SyncWorkspace, { view: "drafts", workspace, assets: [], categories }));
-  assert.match(out, /aria-label="Kategori"/);
-  assert.match(out, /aria-label="Sub-kategori"/);
-  assert.match(out, /Makanan &amp; minuman/);
   assert.match(out, /Kopi &amp; camilan/);
+  assert.match(out, />Pilih akun<\/span>/);
+  assert.doesNotMatch(out, />Pilih kategori</);
+  assert.match(out, />Lengkapi<\/button>/);
 });
 
 test("HomeOverview displays pendingSync alert card linking to /transactions/sync when drafts wait", () => {
@@ -410,6 +411,7 @@ test("HomeOverview displays pendingSync alert card linking to /transactions/sync
 });
 
 const { WalletRecapPanel } = await import("../src/components/sync/wallet-recap-panel.tsx");
+const { createSkipQueue } = await import("../src/components/sync/skip-queue.ts");
 const jakartaDay = (at) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
 
 test("wallet recap starts without an account and cannot be filled in until one is chosen", () => {
@@ -434,30 +436,59 @@ test("Catat Admin is disabled once this month is recorded, with a separate way t
   const undated = show({ schedule: { nextOn: null } }); assert.match(undated, /Jadwal otomatis aktif/); assert.doesNotMatch(undated, /berikutnya/);
 });
 
-test("drafts without a matched account show an empty required choice and a disabled Catat for every kind", () => {
-  const account = (id, displayName, currency = "IDR") => ({ id, displayName, currency, exponent: 0, isActive: true, assetClass: "asset", assetTypeName: "Rekening", note: null, balanceMinor: "0" });
-  const assets = [account("a1", "BCA Pertama"), account("a2", "Mandiri Kedua"), account("a3", "Rekening Dolar", "USD")];
-  const show = (kind, extra = {}) => {
-    const draft = { id: "d1", externalKey: "k", provider: "bni_wondr", kind, status: "pending", occurredAt: "2026-12-06T02:34:31.000Z", amountMinor: "1000", feeMinor: "0",
-      currency: "IDR", exponent: 0, merchantName: "Toko", referenceCode: null, accountHint: null, suggestedAssetId: null, suggestedCategoryId: null, note: null, enrichmentNote: null,
-      confirmedActivityId: null, resolvedAt: null, createdAt: "2026-12-06T02:35:00.000Z", ...extra };
-    const out = render(React.createElement(SyncWorkspace, { view: "drafts", workspace: { ready: true, pendingCount: 1, mappings: [], bankAdminFees: [], drafts: [draft] }, assets, categories: [] }));
-    return out.slice(out.indexOf("sync-draft-card"), out.indexOf("</article>"));
-  };
-  const catat = (card) => card.match(/<button[^>]*finance-secondary sync-btn-compact[^>]*>/)[0];
+const draftAccount = (id, displayName, currency = "IDR") => ({ id, displayName, currency, exponent: 0, isActive: true, assetClass: "asset", assetTypeName: "Rekening", note: null, balanceMinor: "0" });
+const draftAssets = [draftAccount("a1", "BCA Pertama"), draftAccount("a2", "Mandiri Kedua"), draftAccount("a3", "Rekening Dolar", "USD")];
+const draftCategories = [{ id: "c1", displayName: "Belanja", appliesTo: "expense" }, { id: "c2", displayName: "Gaji", appliesTo: "income" }, { id: "c3", displayName: "Kategori Lama", appliesTo: "expense", isActive: false }]
+  .map((item) => ({ systemKey: null, isBuiltIn: false, isActive: true, parentId: null, ...item }));
+const draftOf = (extra) => ({ id: "d1", externalKey: "k", provider: "bni_wondr", kind: "expense", status: "pending", occurredAt: "2026-12-06T02:34:31.000Z", amountMinor: "1000", feeMinor: "0",
+  currency: "IDR", exponent: 0, merchantName: "Toko", referenceCode: null, accountHint: null, suggestedAssetId: null, suggestedCategoryId: null, note: null, enrichmentNote: null,
+  confirmedActivityId: null, resolvedAt: null, createdAt: "2026-12-06T02:35:00.000Z", ...extra });
+const showDrafts = (...drafts) => render(React.createElement(SyncWorkspace, { view: "drafts", workspace: { ready: true, pendingCount: drafts.length, mappings: [], bankAdminFees: [], drafts }, assets: draftAssets, categories: draftCategories })).split('class="sync-workspace"')[1];
+
+test("a draft can be recorded straight from its row only with both an account and a category", () => {
+  const show = (extra) => showDrafts(draftOf(extra));
   for (const kind of ["expense", "income", "transfer"]) {
-    const card = show(kind);
-    assert.match(catat(card), /disabled=""/, kind);
-    assert.match(card, /id="sync-account-issue-d1"/, kind);
-    assert.doesNotMatch(card, /<option[^>]*value="a[123]"[^>]*selected/, kind);
-    assert.doesNotMatch(card, /Rekening Dolar/, kind);
+    const out = show({ kind, suggestedCategoryId: kind === "income" ? "c2" : "c1" });
+    assert.match(out, />Pilih akun<\/span>/, kind); assert.match(out, />Lengkapi<\/button>/, kind); assert.doesNotMatch(out, />Catat<\/button>/, kind);
+    assert.doesNotMatch(out, /BCA Pertama|Rekening Dolar/, "akun tidak ditebak");
   }
-  for (const kind of ["expense", "income"]) {
-    const card = show(kind, { suggestedAssetId: "a2" });
-    assert.doesNotMatch(catat(card), /disabled/, kind);
-    assert.match(card, /<option value="a2" selected="">Mandiri Kedua/, "akun hasil pencocokan terlihat");
-    assert.match(card, /<option value="a1">BCA Pertama/, "dan masih bisa diganti");
+  for (const [kind, category] of [["expense", "c1"], ["income", "c2"]]) {
+    const out = show({ kind, suggestedAssetId: "a2", suggestedCategoryId: category });
+    assert.match(out, />Catat<\/button>/, kind); assert.match(out, /Mandiri Kedua/); assert.doesNotMatch(out, /Pilih akun|Pilih kategori/);
   }
-  assert.match(catat(show("transfer", { suggestedAssetId: "a2" })), /disabled=""/);
-  assert.match(show("expense", { currency: "EUR" }), /Belum ada akun aktif bermata uang EUR/);
+  // Kategori kosong, jenis lain, atau sudah diarsipkan; dan akun bermata uang lain.
+  for (const category of [null, "c2", "c3"]) assert.match(show({ suggestedAssetId: "a2", suggestedCategoryId: category }), />Pilih kategori<\/span>.*>Lengkapi<\/button>/);
+  assert.match(show({ suggestedAssetId: "a3", suggestedCategoryId: "c1" }), />Pilih akun<\/span>.*>Lengkapi<\/button>/);
+  assert.match(show({ kind: "transfer", suggestedAssetId: "a2" }), /Mandiri Kedua →.*>Pilih akun<\/span>.*>Lengkapi<\/button>/);
+});
+
+test("draft amounts carry their sign, and the day follows Jakarta time", () => {
+  assert.match(showDrafts(draftOf({ feeMinor: "50" })), /−Rp1/);
+  assert.match(showDrafts(draftOf({ kind: "income" })), /\+Rp1/);
+  assert.doesNotMatch(showDrafts(draftOf({ kind: "transfer" })), /[+−]Rp1/);
+  assert.match(showDrafts(draftOf({ occurredAt: "2026-12-06T18:00:00.000Z" })), />7 Des</);
+});
+
+test("the provider filter lists only providers that have drafts and marks the active one", () => {
+  const out = showDrafts(draftOf({}), draftOf({ id: "d2", provider: "shopee" }));
+  assert.match(out, /class="filter-chip active" aria-pressed="true">Semua \(2\)/);
+  assert.equal(out.match(/class="filter-chip"/g).length, 2);
+  assert.doesNotMatch(out, /Mandiri \(/);
+});
+
+test("an empty list is one sentence and keeps the history", () => {
+  const out = showDrafts(draftOf({ status: "dismissed" }), draftOf({ id: "d2", status: "confirmed" }));
+  assert.match(out, /<p class="sync-empty">Semua draft sudah diproses<\/p>/);
+  assert.match(out, />Dilewati</); assert.match(out, />Tercatat</); assert.doesNotMatch(out, /filter-chip|sync-draft-list/);
+});
+
+test("Lewati is sent only after five seconds; undo and leaving the page cancel it", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sent = [], queue = createSkipQueue((id) => sent.push(id));
+  queue.skip("a"); queue.skip("b"); queue.skip("c");
+  t.mock.timers.tick(4999); assert.deepEqual(sent, []);
+  assert.equal(queue.undo("b"), true);
+  t.mock.timers.tick(1); assert.deepEqual(sent, ["a", "c"]); assert.equal(queue.undo("a"), false);
+  queue.skip("d"); queue.cancelAll(); t.mock.timers.tick(10_000); assert.deepEqual(sent, ["a", "c"]);
+  assert.match(fs.readFileSync(new URL("../src/components/sync/sync-draft-list.tsx", import.meta.url), "utf8"), /useEffect\(\(\) => \(\) => skipQueue\.cancelAll\(\)/);
 });

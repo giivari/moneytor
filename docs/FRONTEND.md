@@ -33,6 +33,7 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **Rincian lewat alamat:** `/transactions?detail=<id>` membuka panel, dan menutup panel menghapus `?detail=`.
 - **"di halaman ini":** filter akun, urutan nominal, dan ekspor di Transaksi hanya berlaku pada baris yang dimuat sampai T3 dan T4 selesai. Jangan hapus keterangannya sebelum itu.
 - **Akun tidak dipilihkan:** formulir yang mencatat uang mulai dengan akun kosong bila akunnya belum pasti (draft T1, rekap dompet T13).
+- **Draft email:** satu draft hanya boleh menjadi satu transaksi. Form dari draft wajib memakai `draftId`, sehingga kuncinya sama dengan tombol Catat, termasuk split bill. Bila penandaan gagal, form hanya mengulang penandaannya. "Lewati" baru dikirim setelah 5 detik (`sync/skip-queue.ts`). Tombol Catat hanya ada bila akun dan kategori lengkap.
 - **Tur** hanya terbuka lewat tombol "?".
 
 ## Submenu dan tampilan

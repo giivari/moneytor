@@ -51,11 +51,11 @@ export function AmountField({ label, currency, exponent, value, inputRef, onChan
 }
 
 /** Baris berisi select asli yang transparan di atas tampilannya, sehingga keyboard dan daftar bawaan ponsel tetap dipakai. */
-export function SelectRow({ label, value, required = true, disabled = false, placeholder, shown, onChange, children }: {
-  label: string; value: string; required?: boolean; disabled?: boolean; placeholder: string; shown: ReactNode; onChange: (value: string) => void; children: ReactNode;
+export function SelectRow({ label, value, required = true, disabled = false, needed = false, placeholder, shown, onChange, children }: {
+  label: string; value: string; required?: boolean; disabled?: boolean; /** Bagian draft yang belum terisi: ditandai kuning. */ needed?: boolean; placeholder: string; shown: ReactNode; onChange: (value: string) => void; children: ReactNode;
 }) {
   return (
-    <label className="entry-row" data-arrow="true">
+    <label className="entry-row" data-arrow="true" data-needed={needed || undefined}>
       <span className="entry-label">{label}</span>
       <span className="entry-value">{shown ?? <span className="entry-placeholder">{placeholder}</span>}</span>
       <select className="entry-select" required={required} disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)}>
@@ -66,12 +66,12 @@ export function SelectRow({ label, value, required = true, disabled = false, pla
   );
 }
 
-export function AccountRow({ label, account, options, emptyReason, onChange }: {
-  label: string; account: FinanceAsset | undefined; options: FinanceAsset[]; emptyReason: string | null; onChange: (id: string) => void;
+export function AccountRow({ label, account, options, emptyReason, needed, onChange }: {
+  label: string; needed?: boolean; account: FinanceAsset | undefined; options: FinanceAsset[]; emptyReason: string | null; onChange: (id: string) => void;
 }) {
   return (
     <>
-      <SelectRow label={label} value={account?.id ?? ""} placeholder="Pilih akun" onChange={onChange} shown={account && (
+      <SelectRow label={label} value={account?.id ?? ""} placeholder="Pilih akun" needed={needed} onChange={onChange} shown={account && (
         <>
           <ProviderBrandMark size="sm" mark={resolveProviderMark(account.providerName, account.displayName, account.normallySpendable ? "blue" : account.normallyLiquid ? "cyan" : "violet")} />
           <span className="entry-copy"><strong>{account.displayName}</strong><small>{formatAssetBalance(account)}</small></span>
@@ -84,7 +84,7 @@ export function AccountRow({ label, account, options, emptyReason, onChange }: {
   );
 }
 
-export function DateRow({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function DateRow({ value, dayShortcut = true, onChange }: { value: string; /** Tombol "Kemarin"; tidak berguna bila tanggalnya sudah dari email. */ dayShortcut?: boolean; onChange: (value: string) => void }) {
   const now = localDate(), today = now.slice(0, 10), yesterday = dayBefore(now);
   const text = describeEntryDate(value, now);
   const isYesterday = value.slice(0, 10) === yesterday;
@@ -98,7 +98,7 @@ export function DateRow({ value, onChange }: { value: string; onChange: (value: 
         <input required type="datetime-local" value={value} onChange={(event) => onChange(event.target.value)}
           onClick={(event) => { try { event.currentTarget.showPicker(); } catch { /* browser lama: tetap bisa diketik */ } }} />
       </label>
-      <button type="button" className="entry-chip" onClick={() => onChange(onDay(isYesterday ? today : yesterday, value))}>{isYesterday ? "Hari ini" : "Kemarin"}</button>
+      {dayShortcut && <button type="button" className="entry-chip" onClick={() => onChange(onDay(isYesterday ? today : yesterday, value))}>{isYesterday ? "Hari ini" : "Kemarin"}</button>}
     </div>
   );
 }

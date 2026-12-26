@@ -14,13 +14,14 @@ const CREATE = "create";
  * Pilihan kategori yang dicari dengan mengetik. `value` adalah id kategori, NO_CATEGORY bila sengaja tanpa kategori,
  * atau "" bila belum dipilih (form tidak bisa disimpan).
  */
-export function CategoryCombobox({ kind, value, items, recentIds, savedName, onChange, onCreated }: {
+export function CategoryCombobox({ kind, value, items, recentIds, savedName, needed = false, onChange, onCreated }: {
   kind: "expense" | "income";
   value: string;
   items: CatalogRecord[];
   recentIds: readonly string[];
   /** Nama kategori tersimpan yang tidak lagi ada di daftar. */
   savedName?: string | null;
+  needed?: boolean;
   onChange: (value: string) => void;
   onCreated: () => void;
 }) {
@@ -136,7 +137,7 @@ export function CategoryCombobox({ kind, value, items, recentIds, savedName, onC
   return (
     <div className="entry-category" ref={root} data-open={open || undefined}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) hide(); }}>
-      <div className="entry-row" data-arrow="true">
+      <div className="entry-row" data-arrow="true" data-needed={needed || undefined}>
         <label className="entry-label" htmlFor={`${id}-input`}>Kategori</label>
         <input id={`${id}-input`} ref={input} className="entry-text entry-text--strong" type="text" role="combobox" required autoComplete="off" autoCorrect="off" spellCheck={false}
           aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={open ? `${id}-${activeIndex}` : undefined}

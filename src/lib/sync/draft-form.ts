@@ -1,5 +1,7 @@
+import { isDedicatedCategory } from "../domain/catalog.ts";
+import { DRAFT_ALREADY_RECORDED } from "../domain/idempotency.ts";
 import { minorToInput } from "../finance/format.ts";
-import type { FinanceAsset } from "../finance/types";
+import type { CatalogRecord, FinanceAsset } from "../finance/types";
 import type { SyncDraftKind, SyncDraftRecord } from "./types";
 
 export type DraftEditState = {
@@ -15,6 +17,17 @@ export type DraftEditState = {
 /** Accounts a draft may be recorded to: active and in the draft's own currency, so its amount is never read as another currency. */
 export function draftAccountOptions(assets: readonly FinanceAsset[], currency: string): FinanceAsset[] {
   return assets.filter((asset) => asset.isActive && asset.currency === currency);
+}
+
+/** The suggested category, only while it can still be chosen in the form. Without one the draft is recorded through the form. */
+export function draftCategory(draft: Pick<SyncDraftRecord, "kind" | "suggestedCategoryId">, categories: readonly CatalogRecord[]): CatalogRecord | undefined {
+  return categories.find((item) => item.id === draft.suggestedCategoryId && item.isActive && item.appliesTo === draft.kind && !isDedicatedCategory(item));
+}
+
+/** What the owner reads when a draft could not be recorded; a key that is already used means it was recorded before. */
+export function draftRecordError(cause: unknown, fallback: string): string {
+  const message = cause instanceof Error ? cause.message : fallback;
+  return message.startsWith("Kunci permintaan") ? DRAFT_ALREADY_RECORDED : message;
 }
 
 /** Opens a draft with the matched account only. Without a usable match the account stays empty; it is never guessed. */

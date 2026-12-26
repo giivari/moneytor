@@ -38,6 +38,9 @@
 .entry-copy small { color: var(--muted); font-size: var(--text-xs); }
 .entry-placeholder { color: var(--muted); }
 .entry-row:is(label, .entry-date):hover { background-color: var(--surface-hover); }
+/* Draft email: bagian yang belum terisi. */
+.entry-rows .entry-row[data-needed="true"], .entry-rows .entry-row[data-needed="true"]:hover { background-color: var(--warning-light); }
+.entry-row[data-needed="true"] :is(.entry-label, .entry-placeholder), .entry-row[data-needed="true"] > .entry-text::placeholder { color: var(--warning); }
 /* Select dan tanggal asli menutupi barisnya; yang terlihat adalah tulisan di bawahnya. */
 .entry-row > .entry-select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; opacity: 0; color: var(--ink); background-color: var(--surface); font-size: var(--text-md); }
 .entry-row:focus-within { z-index: 1; border-radius: var(--radius-md); outline: 2px solid var(--focus-ring); outline-offset: -2px; }

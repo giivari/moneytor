@@ -24,7 +24,7 @@ registerHooks({
   },
 });
 
-const { draftAccountIssue, draftAccountOptions, initialDraftState } = await import("../src/lib/sync/draft-form.ts");
+const { draftAccountIssue, draftAccountOptions, draftCategory, draftRecordError, initialDraftState } = await import("../src/lib/sync/draft-form.ts");
 const { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin } = await import("../src/components/transactions/editor/account-selection.ts");
 const { lastUsedAccounts, lastUsedFrom, NOTHING_USED, withLatest } = await import("../src/components/transactions/editor/last-used.ts");
 
@@ -185,4 +185,20 @@ test("akun terakhir dipakai diabaikan bila sudah tidak aktif, atau tidak cocok m
   assert.equal(from("lama").accountId, "");
   assert.deepEqual(from("bca", "kartu"), { accountId: "bca", destinationId: "kartu" });
   for (const id of ["kartu", "piutang", "usd", "lama"]) assert.equal(from(id, "kartu").accountId, "", id);
+});
+
+test("a suggested category counts only while the form could still offer it", () => {
+  const item = (extra) => ({ id: "c", displayName: "Belanja", appliesTo: "expense", isActive: true, systemKey: null, parentId: null, ...extra });
+  const read = (extra, kind = "expense") => draftCategory(draft(kind, { suggestedCategoryId: "c" }), [item(extra)])?.id;
+  assert.equal(read({}), "c");
+  for (const extra of [{ id: "lain" }, { isActive: false }, { appliesTo: "income" }, { systemKey: "bank_admin_fee" }]) assert.equal(read(extra), undefined);
+  assert.equal(read({}, "transfer"), undefined);
+});
+
+test("a reused key reads as a draft that was already recorded, never as a technical message", () => {
+  const recorded = "Draft ini sudah tercatat. Periksa di Transaksi sebelum mencatat lagi.";
+  assert.equal(draftRecordError(new Error("Kunci permintaan sudah digunakan untuk perubahan lain"), "x"), recorded);
+  assert.equal(draftRecordError(new Error(recorded), "x"), recorded);
+  assert.equal(draftRecordError(new Error("Koneksi terputus."), "x"), "Koneksi terputus.");
+  assert.equal(draftRecordError(null, "Gagal."), "Gagal.");
 });

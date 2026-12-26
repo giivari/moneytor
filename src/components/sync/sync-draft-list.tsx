@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { requestJson } from "@/lib/finance/client";
-import { formatMinor, inputToMinor } from "@/lib/finance/format";
+import { inputToMinor } from "@/lib/finance/format";
 import type { CatalogRecord, FinanceAsset } from "@/lib/finance/types";
-import { draftAccountIssue, draftAccountOptions, initialDraftState, type DraftEditState } from "@/lib/sync/draft-form";
+import { draftAccountIssue, draftAccountOptions, draftCategory, draftRecordError, initialDraftState } from "@/lib/sync/draft-form";
 import {
   SYNC_PROVIDERS,
   SYNC_PROVIDER_LABELS,
@@ -12,12 +12,24 @@ import {
   type SyncProvider,
   type SyncWorkspaceData,
 } from "@/lib/sync/types";
-import { AppLink as Link } from "../shared/layout/app-link";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { FinancialAmount } from "../shared/ui/financial-amount";
 import { BusyLabel } from "../shared/ui/busy-label";
-import { Card, Chip, shortDate } from "../shared/ui/ui";
+import { Card, Chip } from "../shared/ui/ui";
 import { TransactionEditor } from "../transaction-editor";
+import { createSkipQueue } from "./skip-queue";
+import { DraftAmount, draftDay, SyncDraftRow, type DraftRowState } from "./sync-draft-row";
+
+/** Sama dengan --duration-normal, yang menutup baris. */
+const LEAVE_MS = 200;
+
+function postSync<T>(body: Record<string, unknown>): Promise<T> {
+  return requestJson<T>("/api/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+}
 
 function formatWibTime(iso: string): string {
   return new Intl.DateTimeFormat("id-ID", {
@@ -38,7 +50,7 @@ export function SyncDraftList({
   workspace: SyncWorkspaceData;
   assets: FinanceAsset[];
   categories: CatalogRecord[];
-  onSyncUpdate: (next: SyncWorkspaceData) => void;
+  onSyncUpdate: Dispatch<SetStateAction<SyncWorkspaceData>>;
   /** Tombolnya ada di baris judul halaman. */
   pasteOpen: boolean;
   onPasteOpenChange: (open: boolean) => void;
@@ -46,93 +58,114 @@ export function SyncDraftList({
   const { notify, refresh, refreshing } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
   const [filter, setFilter] = useState<"all" | SyncProvider>("all");
-  const [edits, setEdits] = useState<Record<string, DraftEditState>>({});
   const [editingDraft, setEditingDraft] = useState<SyncDraftRecord | null>(null);
   const [pasteText, setPasteText] = useState("");
   const [pasteSubject, setPasteSubject] = useState("");
   const [error, setError] = useState("");
   const [activeId, setActiveId] = useState("");
+  const [rowStates, setRowStates] = useState<Record<string, DraftRowState>>({});
 
   const pendingDrafts = workspace.drafts.filter((d) => d.status === "pending");
   const resolvedDrafts = workspace.drafts.filter((d) => d.status !== "pending");
-  const visiblePending =
-    filter === "all" ? pendingDrafts : pendingDrafts.filter((d) => d.provider === filter);
+  const providers = SYNC_PROVIDERS.map((provider) => ({ provider, count: pendingDrafts.filter((d) => d.provider === provider).length })).filter((item) => item.count > 0);
+  // Penyedia yang draftnya habis hilang dari pilihan, jadi daftarnya kembali ke semua.
+  const activeFilter = providers.length > 1 && providers.some((item) => item.provider === filter) ? filter : "all";
+  const visiblePending = activeFilter === "all" ? pendingDrafts : pendingDrafts.filter((d) => d.provider === activeFilter);
 
-  function getEdit(draft: SyncDraftRecord): DraftEditState {
-    return edits[draft.id] ?? initialDraftState(draft, draftAccountOptions(assets, draft.currency));
-  }
-
-  function updateEdit(draft: SyncDraftRecord, patch: Partial<DraftEditState>) {
-    const current = getEdit(draft);
-    setEdits((prev) => ({ ...prev, [draft.id]: { ...current, ...patch } }));
+  function readDraft(draft: SyncDraftRecord) {
+    const accounts = draftAccountOptions(assets, draft.currency);
+    const category = draftCategory(draft, categories);
+    const form = { ...initialDraftState(draft, accounts), categoryId: category?.id ?? "" };
+    const accountId = form.kind === "income" ? form.destinationAssetId : form.sourceAssetId;
+    return {
+      form,
+      accountId,
+      accountName: accounts.find((account) => account.id === accountId)?.displayName,
+      category,
+      complete: draftAccountIssue(form, accounts, draft.currency) === null && (form.kind === "transfer" || category !== undefined),
+    };
   }
 
   async function reloadWorkspace() {
-    const fresh = await requestJson<SyncWorkspaceData>("/api/sync", { cache: "no-store" });
-    onSyncUpdate(fresh);
+    onSyncUpdate(await requestJson<SyncWorkspaceData>("/api/sync", { cache: "no-store" }));
+  }
+
+  function setRowState(id: string, state: DraftRowState | null) {
+    setRowStates((previous) => {
+      const next = { ...previous };
+      if (state) next[id] = state; else delete next[id];
+      return next;
+    });
+  }
+
+  /** Server sudah menyimpan: tutup barisnya dengan halus, pindahkan ke riwayat, lalu segarkan jumlah draft di menu. */
+  async function finishDraft(id: string, status: "confirmed" | "dismissed") {
+    setRowState(id, status === "confirmed" ? "recorded" : "dismissed");
+    const row = document.getElementById(`sync-draft-${id}`);
+    const hadFocus = Boolean(row?.contains(document.activeElement));
+    const neighbour = row?.nextElementSibling ?? row?.previousElementSibling;
+    await new Promise((resolve) => setTimeout(resolve, LEAVE_MS));
+    onSyncUpdate((current) => ({ ...current, drafts: current.drafts.map((draft) => draft.id === id ? { ...draft, status } : draft) }));
+    setRowState(id, null);
+    if (hadFocus) neighbour?.querySelector("button")?.focus({ preventScroll: true });
+    refresh();
+    // Penyimpanannya sudah berhasil; daftar yang belum segar bukan kegagalan.
+    await reloadWorkspace().catch(() => undefined);
   }
 
   async function handleConfirm(draft: SyncDraftRecord) {
-    const issue = draftAccountIssue(getEdit(draft), draftAccountOptions(assets, draft.currency), draft.currency);
-    if (issue) {
-      setError(issue);
-      return;
-    }
-    if (refreshing || !begin()) return;
+    const { form, complete } = readDraft(draft);
+    if (!complete || refreshing || !begin()) return;
     setError("");
     setActiveId(draft.id);
     try {
-      const form = getEdit(draft);
-      const amountMinor = inputToMinor(form.amount, draft.exponent);
-      const feeMinor = form.fee.trim() ? inputToMinor(form.fee, draft.exponent) : "0";
-      await requestJson<{ activityId: string }>("/api/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "confirm",
-          id: draft.id,
-          kind: form.kind,
-          amountMinor,
-          feeMinor,
-          sourceAssetId: form.kind === "income" ? undefined : form.sourceAssetId,
-          destinationAssetId: form.kind === "expense" ? undefined : form.destinationAssetId,
-          categoryId: form.kind === "transfer" ? undefined : form.categoryId || undefined,
-          occurredAt: draft.occurredAt,
-          note: form.note,
-        }),
-        cache: "no-store",
+      await postSync<{ activityId: string }>({
+        action: "confirm",
+        id: draft.id,
+        kind: form.kind,
+        amountMinor: inputToMinor(form.amount, draft.exponent),
+        feeMinor: form.fee.trim() ? inputToMinor(form.fee, draft.exponent) : "0",
+        sourceAssetId: form.kind === "income" ? undefined : form.sourceAssetId,
+        destinationAssetId: form.kind === "expense" ? undefined : form.destinationAssetId,
+        categoryId: form.kind === "transfer" ? undefined : form.categoryId,
+        occurredAt: draft.occurredAt,
+        note: form.note,
       });
-      await reloadWorkspace();
       notify("Draft berhasil dikonfirmasi dan dicatat ke Transaksi.");
-      refresh();
+      void finishDraft(draft.id, "confirmed");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Gagal mengonfirmasi draft.");
+      setError(draftRecordError(cause, "Gagal mengonfirmasi draft."));
     } finally {
       finish();
       setActiveId("");
     }
   }
 
-  async function handleDismiss(draft: SyncDraftRecord) {
-    if (refreshing || !begin()) return;
-    setError("");
-    setActiveId(draft.id);
+  async function sendSkip(id: string) {
+    setRowState(id, "sending");
     try {
-      await requestJson<{ ok: true }>("/api/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "dismiss", id: draft.id }),
-        cache: "no-store",
-      });
-      await reloadWorkspace();
-      notify("Draft diabaikan.");
-      refresh();
+      await postSync<{ ok: true }>({ action: "dismiss", id });
+      await finishDraft(id, "dismissed");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Gagal mengabaikan draft.");
-    } finally {
-      finish();
-      setActiveId("");
+      setRowState(id, null);
+      setError(`Draft belum dilewati. ${cause instanceof Error ? cause.message : "Coba lagi."}`);
     }
+  }
+  const latestSendSkip = useRef(sendSkip);
+  useEffect(() => { latestSendSkip.current = sendSkip; });
+  const [skipQueue] = useState(() => createSkipQueue((id) => void latestSendSkip.current(id)));
+  useEffect(() => () => skipQueue.cancelAll(), [skipQueue]);
+
+  function handleSkip(id: string) {
+    setError("");
+    setRowState(id, "skipped");
+    skipQueue.skip(id);
+  }
+
+  function handleUndo(id: string) {
+    if (!skipQueue.undo(id)) return;
+    setRowState(id, null);
+    requestAnimationFrame(() => document.getElementById(`sync-draft-${id}`)?.querySelector<HTMLElement>(".sync-draft-skip")?.focus());
   }
 
   async function handlePasteEmail(event: React.FormEvent) {
@@ -175,32 +208,17 @@ export function SyncDraftList({
 
   return (
     <div className="sync-workspace">
-      <div className="sync-toolbar">
-        <div className="sync-filter-group" role="group" aria-label="Filter penyedia draft">
-          <button
-            type="button"
-            className="filter-chip"
-            data-active={filter === "all" ? "true" : undefined}
-            onClick={() => setFilter("all")}
-          >
-            Semua ({pendingDrafts.length})
-          </button>
-          {SYNC_PROVIDERS.map((p) => {
-            const count = pendingDrafts.filter((d) => d.provider === p).length;
-            return (
-              <button
-                key={p}
-                type="button"
-                className="filter-chip"
-                data-active={filter === p ? "true" : undefined}
-                onClick={() => setFilter(p)}
-              >
-                {SYNC_PROVIDER_LABELS[p]} ({count})
+      {providers.length > 1 && (
+        <div className="sync-toolbar">
+          <div className="sync-filter-group" role="group" aria-label="Filter penyedia draft">
+            {[{ provider: "all" as const, label: "Semua", count: pendingDrafts.length }, ...providers.map((item) => ({ ...item, label: SYNC_PROVIDER_LABELS[item.provider] }))].map((item) => (
+              <button key={item.provider} type="button" className={`filter-chip${activeFilter === item.provider ? " active" : ""}`} aria-pressed={activeFilter === item.provider} onClick={() => setFilter(item.provider)}>
+                {item.label} ({item.count})
               </button>
-            );
-          })}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <p className="finance-error" role="alert">
@@ -241,209 +259,31 @@ export function SyncDraftList({
         </Card>
       )}
 
-      {!visiblePending.length ? (
-        <Card title="Antrean draft bersih" meta="Tidak ada transaksi email yang menunggu konfirmasi">
-          <p className="ui-card-body ui-muted">
-            Semua transaksi dari Gmail sudah dikonfirmasi atau belum ada email baru masuk. Anda bisa menyalin skrip Gmail di <Link href="/settings/sync" className="text-link">Sumber email</Link> atau memakai tombol Tempel email manual.
-          </p>
-        </Card>
+      {!pendingDrafts.length ? (
+        <p className="sync-empty">Semua draft sudah diproses</p>
       ) : (
-        <div className="sync-draft-list">
+        <ul className="sync-draft-list" aria-label="Draft yang menunggu">
           {visiblePending.map((draft) => {
-            const form = getEdit(draft);
-            const totalMinor = (BigInt(draft.amountMinor) + BigInt(draft.feeMinor)).toString();
-            const isBusy = pending && activeId === draft.id;
-            const kindCategories = categories.filter(
-              (c) => c.isActive && c.appliesTo === (form.kind === "income" ? "income" : "expense"),
-            );
-            const parentSet = new Set(kindCategories.filter((c) => !c.parentId).map((c) => c.id));
-            const rootCategories = kindCategories.filter((c) => !c.parentId || !parentSet.has(c.parentId));
-            const selectedCategory = form.categoryId
-              ? kindCategories.find((c) => c.id === form.categoryId)
-              : undefined;
-            const selectedParentId = selectedCategory
-              ? selectedCategory.parentId && parentSet.has(selectedCategory.parentId)
-                ? selectedCategory.parentId
-                : selectedCategory.id
-              : "";
-            const childCategories = selectedParentId
-              ? kindCategories.filter((c) => c.parentId === selectedParentId)
-              : [];
-            const selectedChildId =
-              selectedCategory?.parentId && parentSet.has(selectedCategory.parentId)
-                ? selectedCategory.id
-                : "";
-            const accountOptions = draftAccountOptions(assets, draft.currency);
-            const accountIssue = draftAccountIssue(form, accountOptions, draft.currency);
-            const accountIssueId = `sync-account-issue-${draft.id}`;
-            const singleAssetId = form.kind === "income" ? form.destinationAssetId : form.sourceAssetId;
-
+            const { accountName, category, complete } = readDraft(draft);
+            const state = rowStates[draft.id];
             return (
-              <article className="sync-draft-card" key={draft.id}>
-                <div className="sync-draft-row">
-                  <div className="sync-draft-title">
-                    <strong>{draft.merchantName}</strong>
-                    <div className="sync-draft-meta">
-                      <Chip tone="info">{SYNC_PROVIDER_LABELS[draft.provider]}</Chip>
-                      <span>{shortDate(draft.occurredAt)} · {formatWibTime(draft.occurredAt)} WIB</span>
-                      {form.kind !== "expense" && (
-                        <Chip tone={form.kind === "income" ? "positive" : "neutral"}>
-                          {form.kind === "income" ? "Pemasukan" : "Transfer"}
-                        </Chip>
-                      )}
-                      {draft.accountHint && <span>· *{draft.accountHint}</span>}
-                    </div>
-                  </div>
-
-                  <div className="sync-draft-quick">
-                    {form.kind === "transfer" ? (
-                      <>
-                        <select
-                          className="sync-inline-select"
-                          aria-label="Dari akun"
-                          aria-invalid={accountIssue ? true : undefined}
-                          aria-describedby={accountIssue ? accountIssueId : undefined}
-                          value={form.sourceAssetId}
-                          disabled={isBusy}
-                          onChange={(e) => updateEdit(draft, { sourceAssetId: e.target.value })}
-                        >
-                          <option value="">Dari akun…</option>
-                          {accountOptions.map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.displayName} ({a.currency})
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          className="sync-inline-select"
-                          aria-label="Ke akun"
-                          aria-invalid={accountIssue ? true : undefined}
-                          aria-describedby={accountIssue ? accountIssueId : undefined}
-                          value={form.destinationAssetId}
-                          disabled={isBusy}
-                          onChange={(e) => updateEdit(draft, { destinationAssetId: e.target.value })}
-                        >
-                          <option value="">Ke akun…</option>
-                          {accountOptions.map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.displayName} ({a.currency})
-                            </option>
-                          ))}
-                        </select>
-                      </>
-                    ) : (
-                      <>
-                        <select
-                          className="sync-inline-select"
-                          aria-label="Akun"
-                          aria-invalid={accountIssue ? true : undefined}
-                          aria-describedby={accountIssue ? accountIssueId : undefined}
-                          value={singleAssetId}
-                          disabled={isBusy}
-                          onChange={(e) =>
-                            updateEdit(
-                              draft,
-                              form.kind === "income"
-                                ? { destinationAssetId: e.target.value }
-                                : { sourceAssetId: e.target.value },
-                            )
-                          }
-                        >
-                          <option value="">Pilih akun…</option>
-                          {accountOptions.map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.displayName} ({a.currency})
-                            </option>
-                          ))}
-                        </select>
-
-                        <select
-                          className="sync-inline-select"
-                          aria-label="Kategori"
-                          value={selectedParentId}
-                          disabled={isBusy}
-                          onChange={(e) => updateEdit(draft, { categoryId: e.target.value })}
-                        >
-                          <option value="">Pilih kategori…</option>
-                          {rootCategories.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.displayName}
-                            </option>
-                          ))}
-                        </select>
-
-                        {childCategories.length > 0 && (
-                          <select
-                            className="sync-inline-select"
-                            aria-label="Sub-kategori"
-                            value={selectedChildId}
-                            disabled={isBusy}
-                            onChange={(e) =>
-                              updateEdit(draft, { categoryId: e.target.value || selectedParentId })
-                            }
-                          >
-                            <option value="">Umum</option>
-                            {childCategories.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.displayName}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </>
-                    )}
-                    {accountIssue && (
-                      <p className="sync-account-issue" id={accountIssueId}>
-                        {accountIssue}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="sync-draft-end">
-                    <FinancialAmount
-                      value={formatMinor(totalMinor, draft.currency, draft.exponent)}
-                      level="entity"
-                      className={`sync-draft-amount ${form.kind === "income" ? "pnl-positive" : form.kind === "expense" ? "pnl-negative" : ""}`}
-                    />
-                    <div className="sync-row-actions">
-                      <button
-                        type="button"
-                        className="finance-secondary sync-btn-compact"
-                        disabled={pending || refreshing || accountIssue !== null}
-                        aria-describedby={accountIssue ? accountIssueId : undefined}
-                        onClick={() => void handleConfirm(draft)}
-                      >
-                        <BusyLabel busy={isBusy} busyText="Mencatat…">Catat</BusyLabel>
-                      </button>
-                      <button
-                        type="button"
-                        className="finance-secondary sync-btn-compact"
-                        disabled={pending || refreshing}
-                        onClick={() => setEditingDraft(draft)}
-                      >
-                        Ubah
-                      </button>
-                      <button
-                        type="button"
-                        className="finance-secondary sync-btn-compact"
-                        disabled={pending || refreshing}
-                        onClick={() => void handleDismiss(draft)}
-                      >
-                        Abaikan
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {draft.enrichmentNote && (
-                  <p className="sync-enrichment-note">
-                    Digabung otomatis dengan rincian Shopee: {draft.enrichmentNote}
-                  </p>
-                )}
-              </article>
+              <SyncDraftRow
+                key={draft.id}
+                draft={draft}
+                accountName={accountName}
+                categoryName={category?.displayName}
+                complete={complete}
+                state={state}
+                busy={pending && activeId === draft.id}
+                disabled={pending || refreshing || state !== undefined}
+                onOpen={() => { setError(""); setEditingDraft(draft); }}
+                onRecord={() => void handleConfirm(draft)}
+                onSkip={() => handleSkip(draft.id)}
+                onUndo={() => handleUndo(draft.id)}
+              />
             );
           })}
-        </div>
+        </ul>
       )}
 
       {resolvedDrafts.length > 0 && (
@@ -451,18 +291,10 @@ export function SyncDraftList({
           <ul className="sync-history-list">
             {resolvedDrafts.map((row) => (
               <li className="sync-history-row" key={row.id}>
-                <span>
-                  <strong>{row.merchantName}</strong> ·{" "}
-                  <span className="ui-muted">
-                    {SYNC_PROVIDER_LABELS[row.provider]} · {shortDate(row.occurredAt)}
-                  </span>
-                </span>
-                <span>
-                  <Chip tone={row.status === "confirmed" ? "positive" : "neutral"}>
-                    {row.status === "confirmed" ? "Tercatat" : "Diabaikan"}
-                  </Chip>{" "}
-                  <FinancialAmount value={formatMinor(row.amountMinor, row.currency, row.exponent)} as="span" />
-                </span>
+                <strong className="sync-draft-cut">{row.merchantName}</strong>
+                <span className="sync-history-meta">{SYNC_PROVIDER_LABELS[row.provider]} · {draftDay(row.occurredAt)}</span>
+                <Chip tone={row.status === "confirmed" ? "positive" : "neutral"}>{row.status === "confirmed" ? "Tercatat" : "Dilewati"}</Chip>
+                <DraftAmount kind={row.kind} minor={row.amountMinor} currency={row.currency} exponent={row.exponent} />
               </li>
             ))}
           </ul>
@@ -471,22 +303,24 @@ export function SyncDraftList({
 
       {editingDraft && (() => {
         const draft = editingDraft;
-        const form = getEdit(draft);
+        const { form, accountId } = readDraft(draft);
         const sourceLabel = [
           SYNC_PROVIDER_LABELS[draft.provider],
-          `${shortDate(draft.occurredAt)} ${formatWibTime(draft.occurredAt)} WIB`,
+          `${draftDay(draft.occurredAt)} ${formatWibTime(draft.occurredAt)} WIB`,
           draft.accountHint ? `*${draft.accountHint}` : "",
           draft.referenceCode ? `Ref ${draft.referenceCode}` : "",
+          draft.enrichmentNote ? `Digabung dengan rincian Shopee: ${draft.enrichmentNote}` : "",
         ]
           .filter(Boolean)
           .join(" · ");
         return (
           <TransactionEditor
             key={draft.id}
+            draftId={draft.id}
             requireAccountChoice={{ currency: draft.currency, exponent: draft.exponent }}
             preset={{
               kind: form.kind,
-              accountId: form.kind === "income" ? form.destinationAssetId : form.sourceAssetId,
+              accountId,
               destinationId: form.kind === "transfer" ? form.destinationAssetId : undefined,
               amount: form.amount,
               categoryId: form.categoryId || undefined,
@@ -497,19 +331,8 @@ export function SyncDraftList({
               allowedKinds: ["expense", "income", "transfer", "repay", "refund"],
             }}
             onSaved={async (saved) => {
-              await requestJson("/api/sync", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  action: "link-confirmed",
-                  id: draft.id,
-                  activityId: saved.activityId,
-                  kind: saved.kind,
-                  categoryId: saved.categoryId,
-                }),
-                cache: "no-store",
-              });
-              await reloadWorkspace();
+              await postSync({ action: "link-confirmed", id: draft.id, activityId: saved.activityId, kind: saved.kind, categoryId: saved.categoryId });
+              void finishDraft(draft.id, "confirmed");
             }}
             onClose={() => setEditingDraft(null)}
           />

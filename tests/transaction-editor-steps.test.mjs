@@ -68,7 +68,8 @@ test("the category starts empty and must be chosen; an unfinished new category b
 
 test("closing a filled form asks first, and a failed save keeps the fields", () => {
   assert.match(editor, /Buang isian ini\?/);
-  assert.match(editor, /if \(!touched\) return dialog\.current\?\.close\(\)/);
+  assert.match(editor, /const asksBeforeClosing = touched && !unmarked;/);
+  assert.match(editor, /if \(!asksBeforeClosing\) return dialog\.current\?\.close\(\)/);
   assert.match(editor, /catch \(cause\) \{ setError\([^}]*\); \}\n\s*finally \{ finish\(\); \}/);
 });
 
@@ -266,4 +267,15 @@ test("only email drafts require an explicit account choice, and the save path gu
   for (const file of ["src/components/shared/layout/quick-add.tsx", "src/components/pay-bill-button.tsx", "src/components/assets/assets-manager.tsx", "src/components/transactions/transactions-view.tsx"]) {
     assert.doesNotMatch(read(file), /requireAccountChoice/, file);
   }
+});
+
+test("a draft posts every kind under its own id, and a failed mark repeats only the mark", () => {
+  assert.equal(editor.match(/key: draftId \?\? crypto\.randomUUID\(\)/g).length, 2, "split bill dan pencatatan biasa");
+  assert.match(editor, /reminderKey: draftId \?\? crypto\.randomUUID\(\)/);
+  const save = editor.slice(editor.indexOf("async function save("));
+  assert.ok(save.indexOf("if (resume.current) return await resume.current();") < save.indexOf("financeRequest"));
+  assert.match(editor, /Transaksi sudah tercatat, tetapi draft belum ditandai selesai\./);
+  assert.match(editor, /<div className="entry-body" inert=\{unmarked\}>/);
+  assert.match(editor, /<DateRow [^>]*dayShortcut=\{!draftId\}/);
+  assert.match(editor, /\[data-needed="true"\] :is\(select, input\)/);
 });

@@ -20,6 +20,7 @@ import {
 } from "@/lib/domain/credit-purchase";
 import { buildEditorDraft, type TransactionPreset } from "@/lib/domain/transaction-preset";
 import { financeRequest, requestJson } from "@/lib/finance/client";
+import { draftRecordError } from "@/lib/sync/draft-form";
 import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import type { ActivityDraft, AdjustmentReason, AnyActivityKind, FinanceActivity } from "@/lib/finance/types";
 import { useFinanceFeedback, useMutationPending } from "../../shared/ui/finance-feedback";
@@ -64,6 +65,7 @@ export function TransactionEditor({
   initial,
   preset,
   requireAccountChoice,
+  draftId,
   onSaved,
 }: {
   onClose: () => void;
@@ -71,6 +73,9 @@ export function TransactionEditor({
   preset?: TransactionPreset;
   /** Email drafts: accounts and the refunded expense must be chosen, never prefilled by a guess. */
   requireAccountChoice?: RequiredAccountChoice;
+  /** Email drafts: the idempotency key of every posting, the same key "Catat" uses, so one draft is recorded once. */
+  draftId?: string;
+  /** Runs after the posting. When it fails, only this step is repeated; the posting is not. */
   onSaved?: (saved: SavedEditorActivity) => Promise<void> | void;
 }) {
   const { refresh, notify } = useFinanceFeedback();
@@ -78,6 +83,9 @@ export function TransactionEditor({
   const replay = useRef<{ payload: string; key: string; reminderKey: string } | null>(null);
   // Kunci idempotensi tetap per payload untuk split bill (1 atau banyak teman) dalam satu transaksi atomik.
   const splitReplay = useRef<{ payload: string; key: string } | null>(null);
+  // Transaksinya sudah tercatat, tetapi draftnya belum ditandai: tombol simpan hanya mengulang langkah ini.
+  const resume = useRef<(() => Promise<void>) | null>(null);
+  const [unmarked, setUnmarked] = useState(false);
   const { options, optionsError, retry, reload } = useFinanceOptions();
   const [error, setError] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
@@ -307,13 +315,27 @@ export function TransactionEditor({
     exponent,
   });
 
+  async function finishSaved(saved: SavedEditorActivity | null, rest: () => Promise<void> | void) {
+    if (onSaved && saved) {
+      try {
+        await onSaved(saved);
+      } catch (cause) {
+        resume.current = () => finishSaved(saved, rest);
+        setUnmarked(true);
+        refresh();
+        throw new Error(`Transaksi sudah tercatat, tetapi draft belum ditandai selesai. ${cause instanceof Error ? cause.message : "Coba lagi."}`);
+      }
+    }
+    await rest();
+  }
+  const asksBeforeClosing = touched && !unmarked;
   function touch() {
     setTouched(true);
     setLeaving(false);
   }
   function requestClose() {
     if (pending) return;
-    if (!touched) return dialog.current?.close();
+    if (!asksBeforeClosing) return dialog.current?.close();
     if (!leaving) focusBeforeLeaving.current = document.activeElement as HTMLElement | null;
     setLeaving(true);
   }
@@ -369,7 +391,8 @@ export function TransactionEditor({
   useEffect(() => {
     if (!ready || pending || focusedRound.current === round) return;
     focusedRound.current = round;
-    amountRef.current?.focus();
+    // Draft yang belum lengkap langsung ke bagian yang kurang.
+    (formRef.current?.querySelector<HTMLElement>('[data-needed="true"] :is(select, input)') ?? amountRef.current)?.focus();
   }, [ready, pending, round]);
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
@@ -378,6 +401,7 @@ export function TransactionEditor({
     repeat.current = false;
     if (!begin()) return; setError("");
     try {
+      if (resume.current) return await resume.current();
       const occurredAtIso = safeOccurredAtIso(occurredAt);
       if (!occurredAtIso) throw new Error("Isi waktu transaksi yang valid.");
       if (!account) throw new Error(accountChoiceRequired ? "Pilih akun dulu." : active.length ? "Pilih akun dulu." : "Buat aset terlebih dahulu.");
@@ -447,7 +471,7 @@ export function TransactionEditor({
             splits,
           });
           if (splitReplay.current?.payload !== splitPayload) {
-            splitReplay.current = { payload: splitPayload, key: crypto.randomUUID() };
+            splitReplay.current = { payload: splitPayload, key: draftId ?? crypto.randomUUID() };
           }
           const splitResult = await financeRequest<{
             personalActivityId: string | null;
@@ -468,23 +492,21 @@ export function TransactionEditor({
           if (splitResult.receivableCreated) {
             invalidateFinanceOptions();
           }
-          if (onSaved) {
-            await onSaved({
-              activityId: splitResult.personalActivityId ?? splitResult.transferActivityId,
-              kind: "expense",
-              categoryId: categoryId || undefined,
-            });
-          }
-
-          refresh();
-          notify(
-            validFriends.length > 1
-              ? `Transaksi split bill berhasil dicatat untuk ${validFriends.length} teman.`
-              : splitResult.receivableCreated
-                ? "Transaksi berhasil dicatat (Akun Piutang dibuat otomatis)."
-                : "Transaksi berhasil dicatat (Porsi talangan dialihkan ke akun Piutang)."
-          );
-          done(again);
+          await finishSaved({
+            activityId: splitResult.personalActivityId ?? splitResult.transferActivityId,
+            kind: "expense",
+            categoryId: categoryId || undefined,
+          }, () => {
+            refresh();
+            notify(
+              validFriends.length > 1
+                ? `Transaksi split bill berhasil dicatat untuk ${validFriends.length} teman.`
+                : splitResult.receivableCreated
+                  ? "Transaksi berhasil dicatat (Akun Piutang dibuat otomatis)."
+                  : "Transaksi berhasil dicatat (Porsi talangan dialihkan ke akun Piutang)."
+            );
+            done(again);
+          });
           return;
         }
       }
@@ -565,7 +587,7 @@ export function TransactionEditor({
         adjustmentDirection,
       });
       const payload = JSON.stringify({ id: initial?.id, draft, tenorMonths: isCreditPurchase || hasDebtSchedule ? tenorMonths : 1, targetCycle });
-      if (replay.current?.payload !== payload) replay.current = { payload, key: crypto.randomUUID(), reminderKey: crypto.randomUUID() };
+      if (replay.current?.payload !== payload) replay.current = { payload, key: draftId ?? crypto.randomUUID(), reminderKey: draftId ?? crypto.randomUUID() };
       // The server assigns a credit outflow to the next billing cycle in the same database transaction as
       // the posting, using the authoritative ledger impact and the freshly locked account note.
       const savedResult = (await financeRequest(initial ? "replace" : "post", {
@@ -588,59 +610,58 @@ export function TransactionEditor({
             : {}),
       })) as { id?: string };
 
-      if (!initial && onSaved && savedResult?.id) {
-        await onSaved({
-          activityId: savedResult.id,
-          kind,
-          categoryId: kind === "expense" || kind === "income" ? categoryId || undefined : undefined,
-        });
-      }
+      const reminderKey = replay.current.reminderKey;
+      await finishSaved(!initial && savedResult?.id ? {
+        activityId: savedResult.id,
+        kind,
+        categoryId: kind === "expense" || kind === "income" ? categoryId || undefined : undefined,
+      } : null, async () => {
+        // Reminders were created with the original purchase; a correction does not add a second set.
+        if (!initial && isCreditPurchase && plan && plan.futureInstallmentsMinor.length > 0) {
+          const startOffset = targetCycle === "next" ? 2 : 1;
+          const labelBase = note.trim() || categories.find((c) => c.id === categoryId)?.displayName || account.displayName;
+          const installments = plan.futureInstallmentsMinor.map((amt, idx) => ({
+            title: `Cicilan ${idx + 2}/${tenorMonths} · ${account.displayName} (${labelBase})`.slice(0, 120),
+            amountMinor: amt,
+            dueOn: nextMonthlyDueDayIso(dueDay, idx + startOffset),
+            // The amount is already inside the credit account's schedule for that month; the prefix keeps the
+            // reminder out of the planning totals so it is not counted twice.
+            note: `${CREDIT_REMINDER_NOTE_PREFIX} cicilan ini sudah termasuk tagihan ${account.displayName} jatuh tempo ${formatShortDueIso(nextMonthlyDueDayIso(dueDay, idx + startOffset))}. Total ${tenorMonths}x = ${formatMinor(plan.grandTotalMinor, currency, exponent)}.`.slice(0, 500),
+          }));
+          await requestJson("/api/planning", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "save-installments",
+              title: `Cicilan ${account.displayName}`,
+              currency,
+              installments,
+              idempotencyKey: reminderKey,
+            }),
+            cache: "no-store",
+          });
+        }
 
-      // Reminders were created with the original purchase; a correction does not add a second set.
-      if (!initial && isCreditPurchase && plan && plan.futureInstallmentsMinor.length > 0) {
-        const startOffset = targetCycle === "next" ? 2 : 1;
-        const labelBase = note.trim() || categories.find((c) => c.id === categoryId)?.displayName || account.displayName;
-        const installments = plan.futureInstallmentsMinor.map((amt, idx) => ({
-          title: `Cicilan ${idx + 2}/${tenorMonths} · ${account.displayName} (${labelBase})`.slice(0, 120),
-          amountMinor: amt,
-          dueOn: nextMonthlyDueDayIso(dueDay, idx + startOffset),
-          // The amount is already inside the credit account's schedule for that month; the prefix keeps the
-          // reminder out of the planning totals so it is not counted twice.
-          note: `${CREDIT_REMINDER_NOTE_PREFIX} cicilan ini sudah termasuk tagihan ${account.displayName} jatuh tempo ${formatShortDueIso(nextMonthlyDueDayIso(dueDay, idx + startOffset))}. Total ${tenorMonths}x = ${formatMinor(plan.grandTotalMinor, currency, exponent)}.`.slice(0, 500),
-        }));
-        await requestJson("/api/planning", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "save-installments",
-            title: `Cicilan ${account.displayName}`,
-            currency,
-            installments,
-            idempotencyKey: replay.current.reminderKey,
-          }),
-          cache: "no-store",
-        });
-      }
-
-      refresh();
-      notify(
-        initial
-          ? "Transaksi berhasil dikoreksi."
-          : isCreditPurchase
-            ? tenorMonths > 1
-              ? `Cicilan 1/${tenorMonths} masuk tagihan ${targetCycle === "next" ? nextDueShort : currentDueShort} & ${tenorMonths - 1} cicilan berikutnya dijadwalkan.`
-              : `Transaksi masuk ke tagihan jatuh tempo ${targetCycle === "next" ? nextDueShort : currentDueShort}.`
-            : "Transaksi berhasil dicatat.",
-      );
-      done(again);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Transaksi gagal disimpan."); }
+        refresh();
+        notify(
+          initial
+            ? "Transaksi berhasil dikoreksi."
+            : isCreditPurchase
+              ? tenorMonths > 1
+                ? `Cicilan 1/${tenorMonths} masuk tagihan ${targetCycle === "next" ? nextDueShort : currentDueShort} & ${tenorMonths - 1} cicilan berikutnya dijadwalkan.`
+                : `Transaksi masuk ke tagihan jatuh tempo ${targetCycle === "next" ? nextDueShort : currentDueShort}.`
+              : "Transaksi berhasil dicatat.",
+        );
+        done(again);
+      });
+    } catch (cause) { setError(draftId ? draftRecordError(cause, "Transaksi gagal disimpan.") : cause instanceof Error ? cause.message : "Transaksi gagal disimpan."); }
     finally { finish(); }
   }
 
   const isPair = kind === "transfer" || kind === "borrow" || kind === "repay";
   const isCategorized = kind === "expense" || kind === "income";
   const canSplit = kind === "expense" && !initial;
-  const balanceAfter = initial ? null : computeBalanceAfter({
+  const balanceAfter = initial || unmarked ? null : computeBalanceAfter({
     kind, account, destination, adjustmentReason, adjustmentDirection, amount,
     extras: kind === "expense" && chargesEnabled ? charges.map((charge) => charge.amount)
       : kind === "transfer" && feeEnabled && feeMode !== "deducted" ? [fee]
@@ -649,17 +670,17 @@ export function TransactionEditor({
   const accountLabel = kind === "transfer" ? "Dari" : kind === "repay" ? "Bayar dari" : kind === "refund" ? "Masuk ke" : requiresLiabilityPrimary ? "Akun utang" : "Akun";
 
   return <dialog ref={dialog} className="finance-dialog transaction-dialog" aria-labelledby="transaction-editor-title"
-    onCancel={(event) => { if (event.target === event.currentTarget && (pending || touched)) { event.preventDefault(); requestClose(); } }}
+    onCancel={(event) => { if (event.target === event.currentTarget && (pending || asksBeforeClosing)) { event.preventDefault(); requestClose(); } }}
     onKeyDown={(event) => {
       // Chrome menutup dialog pada Esc kedua walau `cancel` dicegah; mencegah tombolnya berlaku selalu.
-      if (event.key !== "Escape" || !(pending || touched)) return;
+      if (event.key !== "Escape" || !(pending || asksBeforeClosing)) return;
       event.preventDefault();
       if (leaving) stay(); else requestClose();
     }}>
     <div className="dialog-heading"><h2 id="transaction-editor-title">{initial ? "Koreksi transaksi" : preset?.sourceLabel ? "Konfirmasi transaksi" : "Catat transaksi"}</h2>
       <button className="icon-button" type="button" onClick={requestClose} aria-label="Tutup" disabled={pending}><X size={ICON_SM} /></button></div>
     {!options ? <FinanceOptionsStatus error={optionsError} retry={retry} /> : <form ref={formRef} onSubmit={save} onChange={touch} aria-busy={pending}><fieldset className="finance-fieldset" disabled={pending}>
-      <div className="entry-body">
+      <div className="entry-body" inert={unmarked}>
         {initial && <p className="finance-hint">Koreksi membalik catatan lama dan menyimpan penggantinya. Riwayat lama tetap tersedia.</p>}
         {!initial && preset?.sourceLabel && <p className="finance-hint">{preset.sourceLabel}</p>}
         {!active.length && !accountChoiceRequired && <p className="finance-hint">Buat akun di halaman Aset sebelum mencatat transaksi.</p>}
@@ -677,11 +698,11 @@ export function TransactionEditor({
             <option value="increase">Tambah saldo</option>
             <option value="decrease">Kurangi saldo</option>
           </SelectRow>}
-          <AccountRow label={accountLabel} account={account} options={effectivePrimaryPool} onChange={setAccountId}
+          <AccountRow label={accountLabel} account={account} options={effectivePrimaryPool} needed={Boolean(draftId) && !account} onChange={setAccountId}
             emptyReason={accountEmptyReason ?? (requiresLiabilityPrimary && primaryPool.length === 0 ? "Belum ada akun utang. Tambahkan dulu di halaman Aset." : null)} />
-          {isPair && <AccountRow label={kind === "repay" ? "Utang" : kind === "borrow" ? "Masuk ke" : "Ke"} account={destination} options={effectiveDestinationOptions}
+          {isPair && <AccountRow label={kind === "repay" ? "Utang" : kind === "borrow" ? "Masuk ke" : "Ke"} account={destination} options={effectiveDestinationOptions} needed={Boolean(draftId) && !destination}
             onChange={setDestinationId} emptyReason={destinationEmptyReason} />}
-          {kind === "refund" && <SelectRow label="Refund dari" value={refundOfActivityId} disabled={refundExpensesLoading} onChange={setRefundOfActivityId}
+          {kind === "refund" && <SelectRow label="Refund dari" value={refundOfActivityId} disabled={refundExpensesLoading} needed={Boolean(draftId) && !refundOfActivityId} onChange={setRefundOfActivityId}
             placeholder={refundExpensesLoading ? "Memuat pengeluaran…" : "Pilih pengeluaran asal"}
             shown={!selectedRefundOrigin ? (refundOfActivityId && !refundExpensesLoading ? <strong>Pengeluaran asal tersimpan</strong> : null) : <span className="entry-copy">
               <strong>{selectedRefundOrigin.note || selectedRefundOrigin.categoryName || "Pengeluaran"}</strong>
@@ -697,9 +718,9 @@ export function TransactionEditor({
           </SelectRow>}
           {isCategorized && <CategoryCombobox key={`${kind}:${round}`} kind={kind} items={categories} recentIds={lastUsed.categoryIds}
             value={categoryId || (withoutCategory ? NO_CATEGORY : "")} savedName={initial?.categoryId === categoryId ? initial?.categoryName : null}
-            onCreated={() => void reload()}
+            needed={Boolean(draftId) && !categoryId && !withoutCategory} onCreated={() => void reload()}
             onChange={(value) => { touch(); setWithoutCategory(value === NO_CATEGORY); setCategoryId(value === NO_CATEGORY ? "" : value); }} />}
-          <DateRow value={occurredAt} onChange={(value) => { touch(); setOccurredAt(value); }} />
+          <DateRow value={occurredAt} dayShortcut={!draftId} onChange={(value) => { touch(); setOccurredAt(value); }} />
           <label className="entry-row">
             <span className="entry-label">Catatan</span>
             <input className="entry-text" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Boleh kosong" maxLength={1000} autoComplete="off" />
@@ -789,7 +810,7 @@ export function TransactionEditor({
           <div className="entry-actions">
             {canRepeat && <button type="button" className="finance-secondary" disabled={pending || !active.length} onClick={saveAndRepeat}>Simpan &amp; catat lagi</button>}
             <button type="submit" className="button-primary" disabled={pending || !active.length} aria-busy={pending}>
-              <BusyLabel busy={pending} busyText={initial ? "Memperbarui..." : "Menyimpan..."}>Simpan</BusyLabel>
+              <BusyLabel busy={pending} busyText={initial ? "Memperbarui..." : "Menyimpan..."}>{unmarked ? "Tandai selesai" : "Simpan"}</BusyLabel>
             </button>
           </div>
         </>}
