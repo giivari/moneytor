@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
+import { useLayoutEffect, useRef, type ComponentPropsWithoutRef, type ReactNode, type Ref } from "react";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
 import type { FinanceAsset } from "@/lib/finance/types";
 import { ProviderBrandMark } from "../../shared/ui/provider-brand-mark";
@@ -8,10 +8,10 @@ import { groupAmount, pastedAmount, ungroupAmount } from "./amount-text";
 import { dayBefore, describeEntryDate, onDay } from "./entry-date";
 import { formatAssetBalance, formatAssetOptionLabel, localDate } from "./payload-builders";
 
-/** Nominal yang diketik tidak ikut disamarkan mode privasi: nilainya ada di kotak isian, bukan di teks halaman. */
-export function AmountField({ label, currency, exponent, value, inputRef, onChange }: {
-  label: string; currency: string; exponent: number; value: string; inputRef: Ref<HTMLInputElement>; onChange: (value: string) => void;
-}) {
+/** Kotak nominal: titik ribuan saat mengetik, tempelan "Rp1.500.000" dibersihkan. `value` tetap angka polos. */
+export function AmountInput({ exponent, value, inputRef, onChange, ...rest }: {
+  exponent: number; value: string; inputRef?: Ref<HTMLInputElement>; onChange: (value: string) => void;
+} & Omit<ComponentPropsWithoutRef<"input">, "value" | "onChange" | "onPaste" | "type" | "inputMode">) {
   const field = useRef<HTMLInputElement | null>(null);
   const digitsBeforeCaret = useRef<number | null>(null);
   const shown = groupAmount(value, exponent);
@@ -26,25 +26,34 @@ export function AmountField({ label, currency, exponent, value, inputRef, onChan
   });
   const rememberCaret = (text: string) => { digitsBeforeCaret.current = exponent === 0 ? text.replace(/\./g, "").length : null; };
   return (
+    <input {...rest} inputMode="decimal" autoComplete="off" value={shown}
+      ref={(node) => { field.current = node; if (typeof inputRef === "function") inputRef(node); else if (inputRef) inputRef.current = node; }}
+      onChange={(event) => {
+        rememberCaret(event.target.value.slice(0, event.target.selectionStart ?? undefined));
+        onChange(ungroupAmount(event.target.value, value, exponent));
+      }}
+      onPaste={(event) => {
+        if (exponent !== 0) return;
+        event.preventDefault();
+        const { value: text, selectionStart, selectionEnd } = event.currentTarget;
+        const raw = event.clipboardData.getData("text"), clean = pastedAmount(raw);
+        const before = text.slice(0, selectionStart ?? text.length), after = text.slice(selectionEnd ?? text.length);
+        rememberCaret(before + (clean ?? raw));
+        onChange(clean === null ? before + raw.trim() + after : ungroupAmount(before + clean + after, value, exponent));
+      }} />
+  );
+}
+
+/** Nominal yang diketik tidak ikut disamarkan mode privasi: nilainya ada di kotak isian, bukan di teks halaman. */
+export function AmountField({ label, currency, exponent, value, inputRef, onChange }: {
+  label: string; currency: string; exponent: number; value: string; inputRef: Ref<HTMLInputElement>; onChange: (value: string) => void;
+}) {
+  return (
     <label className="entry-amount">
       <span>{label}</span>
       <span className="entry-amount-line">
         <span aria-hidden="true">{currency === "IDR" ? "Rp" : currency}</span>
-        <input required inputMode="decimal" enterKeyHint="done" autoComplete="off" placeholder="0" value={shown}
-          ref={(node) => { field.current = node; if (typeof inputRef === "function") inputRef(node); else if (inputRef) inputRef.current = node; }}
-          onChange={(event) => {
-            rememberCaret(event.target.value.slice(0, event.target.selectionStart ?? undefined));
-            onChange(ungroupAmount(event.target.value, value, exponent));
-          }}
-          onPaste={(event) => {
-            if (exponent !== 0) return;
-            event.preventDefault();
-            const { value: text, selectionStart, selectionEnd } = event.currentTarget;
-            const raw = event.clipboardData.getData("text"), clean = pastedAmount(raw);
-            const before = text.slice(0, selectionStart ?? text.length), after = text.slice(selectionEnd ?? text.length);
-            rememberCaret(before + (clean ?? raw));
-            onChange(clean === null ? before + raw.trim() + after : ungroupAmount(before + clean + after, value, exponent));
-          }} />
+        <AmountInput required enterKeyHint="done" placeholder="0" exponent={exponent} value={value} inputRef={inputRef} onChange={onChange} />
       </span>
     </label>
   );

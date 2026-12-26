@@ -257,10 +257,9 @@ test("SyncWorkspace renders pending email drafts with Shopee enrichment, and the
   assert.doesNotMatch(out, /Filter penyedia draft/, "satu penyedia tidak perlu saringan");
   assert.doesNotMatch(out, /Biaya admin \(opsional\)/);
   const balance = render(React.createElement(SyncWorkspace, { view: "balance", workspace, assets, categories }));
-  assert.match(balance, /Biaya Admin Bank Bulanan/);
+  assert.match(balance, /Biaya admin bulanan/);
   assert.match(balance, /Belum dicatat/);
-  assert.match(balance, /Catat Admin/);
-  assert.match(balance, /Rekap Sisa Dompet \(Tunai\)/);
+  assert.match(balance, /aria-label="Catat biaya admin /);
   assert.match(sources, /SYNC_INGEST_SECRET/);
   const assetFormSource = fs.readFileSync(new URL("../src/components/assets/asset-form-dialog.tsx", import.meta.url), "utf8");
   assert.match(assetFormSource, /Pantau transaksi otomatis dari Gmail untuk rekening ini/);
@@ -411,29 +410,56 @@ test("HomeOverview displays pendingSync alert card linking to /transactions/sync
 });
 
 const { WalletRecapPanel } = await import("../src/components/sync/wallet-recap-panel.tsx");
+const { BalanceRow, EMPTY_ENTRY, readBalance } = await import("../src/components/sync/balance-row.tsx");
 const { createSkipQueue } = await import("../src/components/sync/skip-queue.ts");
 const jakartaDay = (at) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
 
-test("wallet recap starts without an account and cannot be filled in until one is chosen", () => {
-  const account = (id, displayName, assetTypeName) => ({ id, displayName, assetTypeName, currency: "IDR", exponent: 0, isActive: true, assetClass: "asset", note: null, balanceMinor: "5000" });
-  const out = render(React.createElement(WalletRecapPanel, { categories: [], assets: [account("a1", "Bank Contoh", "Rekening bank"), account("a2", "ShopeePay", "Dompet digital"), account("a3", "Uang saku", "Tunai")] }));
-  assert.match(out, /<option value="" disabled="" selected="">Pilih akun<\/option>/);
-  assert.doesNotMatch(out, /<option value="a[123]" selected/);
-  assert.deepEqual([...out.matchAll(/<option value="(a\d)"/g)].map((match) => match[1]), ["a3", "a1", "a2"]);
-  assert.match(out, /<input[^>]*disabled=""[^>]*placeholder="Pilih akun lebih dulu"/);
-  assert.match(out, /<button type="submit"[^>]*disabled=""/);
+const balanceAccount = (id, displayName, extra = {}) => ({ id, displayName, assetTypeName: "Rekening bank", currency: "IDR", exponent: 0, isActive: true, assetClass: "asset", note: null, balanceMinor: "5000", ...extra });
+
+test("every account that can be matched is one row, cash first, with no button until there is a difference", () => {
+  const out = render(React.createElement(WalletRecapPanel, { categories: [], assets: [balanceAccount("a1", "Bank Contoh"), balanceAccount("a2", "ShopeePay"), balanceAccount("a3", "Uang saku", { assetTypeName: "Tunai" }),
+    balanceAccount("a4", "Kartu", { assetClass: "liability" }), balanceAccount("a5", "Piutang", { assetClass: "receivable" }), balanceAccount("a6", "Arsip", { isActive: false })] }));
+  assert.deepEqual([...out.matchAll(/<form aria-label="([^"]+)"/g)].map((match) => match[1]), ["Uang saku", "Bank Contoh", "ShopeePay"]);
+  assert.equal(out.split('inputMode="decimal"').length - 1, 3);
+  assert.doesNotMatch(out, /type="submit"|balance-details/);
+  assert.match(out, /Belum ada rekening dengan biaya admin bulanan\. <a[^>]*href="\/assets"[^>]*>Atur di Aset<\/a>/);
 });
 
-test("Catat Admin is disabled once this month is recorded, with a separate way to record again", () => {
+test("a row shows its difference at once, and only the open one says what will be recorded", () => {
+  const categories = [{ id: "c1", displayName: "Belanja", appliesTo: "expense", systemKey: null, isBuiltIn: false, isActive: true, parentId: null }];
+  const show = (amount, { open = true, draftCount = 0, error, asset, ...entry } = {}) => render(React.createElement(BalanceRow, { asset: balanceAccount("a1", "Dompet", asset), assets: [], categories, entry: { ...EMPTY_ENTRY, amount, ...entry }, open, draftCount, error, busy: false, disabled: false, onChange() {}, onSubmit() {} })).replaceAll("\u00a0", " ");
+  const button = (out) => out.match(/<button type="submit"[^>]*>.*?<\/button>/)?.[0] ?? "";
+  for (const [amount, text] of [["", ""], ["5000", "Cocok"], ["5rb", "Periksa angka"]]) {
+    const out = show(amount); assert.equal(button(out), "", amount); assert.doesNotMatch(out, /balance-details/); if (text) assert.ok(out.includes(text), text);
+  }
+  const less = show("4000");
+  assert.match(less, /Akan dicatat pengeluaran Rp1\.000 dari Dompet\./); assert.match(button(less), />Catat</); assert.match(less, />Pengeluaran<\/button>/);
+  assert.match(less, /Tanpa kategori/); assert.match(less, /role="combobox"/);
+  assert.match(show("7000"), /Akan dicatat pemasukan Rp2\.000 ke Dompet\./);
+  const adjusted = show("4000", { adjustment: true });
+  assert.match(adjusted, /Saldo Dompet akan dikurangi Rp1\.000 sebagai penyesuaian, bukan pengeluaran\./); assert.doesNotMatch(adjusted, /role="combobox"/);
+  const closed = show("4000", { open: false }); assert.match(button(closed), />Buka</); assert.doesNotMatch(closed, /Akan dicatat/); assert.match(closed, /value="4\.000"/);
+  // Kategori pengeluaran tidak terbawa saat selisihnya menjadi pemasukan.
+  const category = { kind: "expense", id: "c1" };
+  assert.equal(readBalance(balanceAccount("a1", "Dompet"), { ...EMPTY_ENTRY, amount: "4000", category }).categoryId, "c1");
+  for (const entry of [{ amount: "7000" }, { amount: "4000", adjustment: true }]) assert.equal(readBalance(balanceAccount("a1", "Dompet"), { ...EMPTY_ENTRY, category, ...entry }).categoryId, "");
+  // Peringatan draft tidak menahan tombol, dan pesan gagal ada di baris itu.
+  const warned = show("4000", { draftCount: 2, error: "Gagal dikirim" });
+  assert.match(warned, /Ada 2 draft dari akun ini yang belum dicatat\. Selesaikan dulu supaya tidak tercatat dua kali\. <a[^>]*href="\/transactions\/sync"/);
+  assert.doesNotMatch(button(warned), /disabled/); assert.match(warned, /role="alert">Gagal dikirim</); assert.doesNotMatch(less, /draft dari akun ini/);
+});
+
+test("a recorded admin fee only offers to record again, and unrecorded ones come first", () => {
   const today = jakartaDay(new Date());
-  const show = (extra) => render(React.createElement(WalletRecapPanel, { assets: [], categories: [], bankAdminFees: [{ assetId: "a1", assetName: "Bank Contoh", currency: "IDR", exponent: 0, adminFeeMinor: "12500",
-    autoPostAdminFee: false, schedule: null, recordedThisMonth: false, recordedActivityId: null, recordedOccurredAt: null, recordedOn: null, ...extra }] }));
-  const main = (out) => out.match(/<button[^>]*finance-secondary sync-btn-compact[^>]*>/)[0];
-  const open = show({}); assert.doesNotMatch(main(open), /disabled/); assert.doesNotMatch(open, /Catat lagi/);
-  const recorded = show({ recordedThisMonth: true, recordedActivityId: "x", recordedOccurredAt: new Date().toISOString(), recordedOn: today });
-  assert.match(main(recorded), /disabled=""/); assert.match(recorded, /aria-label="Catat lagi biaya admin Bank Contoh"/);
-  assert.match(show({ schedule: { nextOn: "2027-01-05" } }), /Jadwal otomatis aktif, berikutnya 5 Januari 2027/);
-  const undated = show({ schedule: { nextOn: null } }); assert.match(undated, /Jadwal otomatis aktif/); assert.doesNotMatch(undated, /berikutnya/);
+  const item = (assetId, assetName, extra) => ({ assetId, assetName, currency: "IDR", exponent: 0, adminFeeMinor: "12500", autoPostAdminFee: false, schedule: null, recordedThisMonth: false, recordedActivityId: null, recordedOccurredAt: null, recordedOn: null, ...extra });
+  const show = (...items) => render(React.createElement(WalletRecapPanel, { assets: [], categories: [], bankAdminFees: items }));
+  const recorded = { recordedThisMonth: true, recordedActivityId: "x", recordedOccurredAt: new Date().toISOString(), recordedOn: today };
+  const names = (out) => [...out.matchAll(/<button[^>]*aria-label="([^"]*biaya admin[^"]*)"/g)].map((match) => match[1]);
+  const both = show(item("a1", "Bank Satu", recorded), item("a2", "Bank Dua"));
+  assert.deepEqual(names(both), ["Catat biaya admin Bank Dua", "Catat lagi biaya admin Bank Satu"]);
+  assert.match(both, /Tercatat \d/); assert.match(both, /value="12\.500"/);
+  assert.match(show(item("a1", "Bank", { schedule: { nextOn: "2027-01-05" } })), /Jadwal otomatis aktif, berikutnya 5 Januari 2027/);
+  const undated = show(item("a1", "Bank", { schedule: { nextOn: null } })); assert.match(undated, /Jadwal otomatis aktif/); assert.doesNotMatch(undated, /berikutnya/);
 });
 
 const draftAccount = (id, displayName, currency = "IDR") => ({ id, displayName, currency, exponent: 0, isActive: true, assetClass: "asset", assetTypeName: "Rekening", note: null, balanceMinor: "0" });
@@ -464,6 +490,8 @@ test("a draft can be recorded straight from its row only with both an account an
 
 test("draft amounts carry their sign, and the day follows Jakarta time", () => {
   assert.match(showDrafts(draftOf({ feeMinor: "50" })), /−Rp1/);
+  // Riwayat memakai jumlah yang sama dengan daftar: termasuk biaya admin.
+  for (const status of ["pending", "confirmed"]) assert.match(showDrafts(draftOf({ status, amountMinor: "100000", feeMinor: "2500" })), /−Rp102\.500/, status);
   assert.match(showDrafts(draftOf({ kind: "income" })), /\+Rp1/);
   assert.doesNotMatch(showDrafts(draftOf({ kind: "transfer" })), /[+−]Rp1/);
   assert.match(showDrafts(draftOf({ occurredAt: "2026-12-06T18:00:00.000Z" })), />7 Des</);

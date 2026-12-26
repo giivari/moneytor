@@ -203,6 +203,34 @@ test("bank admin fees on disposable PostgreSQL", { skip: !/^moneytor_composable_
       }
       assert.equal((await admin.query("SELECT (-sum(amount_minor))::text AS n FROM ledger_movements WHERE asset_id=$1 AND activity_id IS NOT NULL", [bank])).rows[0].n, "40000");
     });
+    // Cocokkan saldo: saldo akhir sama dengan yang diisi, dan satu kunci hanya mencatat sekali.
+    const recap = async (assetId, physicalMinor, mode, extra = {}) => {
+      const response = await POST(new NextRequest("http://localhost:3000/api/sync", { method: "POST", headers: { origin: "http://localhost:3000", "content-type": "application/json" },
+        body: JSON.stringify({ action: "wallet-recap", assetId, physicalMinor, mode, idempotencyKey: randomUUID(), ...extra }) }));
+      return { status: response.status, body: await response.json() };
+    };
+    const recorded = async (assetId) => (await admin.query(`SELECT ((SELECT amount_minor FROM asset_opening_states WHERE asset_id=$1)+(SELECT sum(amount_minor) FROM ledger_movements WHERE asset_id=$1))::text AS balance,
+      (SELECT array_agg(DISTINCT a.kind::text) FROM financial_activities a JOIN ledger_movements m ON m.activity_id=a.id WHERE m.asset_id=$1 AND a.status='posted') AS kinds,
+      (SELECT count(DISTINCT activity_id)::int FROM ledger_movements WHERE asset_id=$1 AND activity_id IS NOT NULL) AS n`, [assetId])).rows[0];
+    await t.test("a balance recap ends at the typed balance and is recorded once", async () => {
+      for (const [physical, mode, kind] of [["900000", "expense", "expense"], ["1250000", "income", "income"], ["900000", "adjustment", "adjustment"], ["1250000", "adjustment", "adjustment"]]) {
+        const bank = await account(`Saldo ${mode} ${physical}`), extra = { idempotencyKey: randomUUID(), ...(mode === "expense" ? { categoryId: other } : {}) };
+        const first = await recap(bank, physical, mode, extra);
+        assert.equal(first.status, 200); assert.equal(first.body.balanced, false);
+        // Respons pertama hilang: kiriman ulang dengan kunci yang sama.
+        const again = await recap(bank, physical, mode, extra);
+        assert.equal(again.status, 200); assert.equal(again.body.balanced, true);
+        assert.deepEqual(await recorded(bank), { balance: physical, kinds: [kind], n: 1 });
+      }
+    });
+    await t.test("the same recap sent twice at once is recorded once", async () => {
+      for (let round = 0; round < 6; round += 1) {
+        const bank = await account(`Saldo bersamaan ${round}`), extra = { idempotencyKey: randomUUID() };
+        const results = await Promise.all([recap(bank, "900000", "expense", extra), recap(bank, "900000", "expense", extra)]);
+        assert.ok(results.some((result) => result.status === 200));
+        assert.deepEqual(await recorded(bank), { balance: "900000", kinds: ["expense"], n: 1 });
+      }
+    });
   } finally {
     await pool?.end(); hooks?.deregister(); await admin.query("SET search_path TO public"); await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`); await admin.end();
   }

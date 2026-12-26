@@ -284,72 +284,10 @@
   }
 }
 
-.sync-btn-compact {
-  min-height: var(--control-md);
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.sync-admin-list {
-  display: grid;
-}
-
-.sync-admin-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--line-soft);
-}
-
-.sync-admin-row:first-child {
-  border-top: 0;
-}
-
-.sync-admin-info {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.sync-admin-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.sync-admin-again {
-  min-height: var(--control-md);
-  padding: 0 var(--space-2);
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  cursor: pointer;
-}
-
 .sync-admin-confirm {
   display: grid;
   gap: var(--space-3);
   font-size: var(--text-sm);
-}
-
-.sync-admin-input {
-  min-height: var(--control-md);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--ink);
-  font-family: inherit;
-  font-size: var(--text-sm);
-}
-
-.sync-admin-amount {
-  width: 112px;
-  font-variant-numeric: tabular-nums;
 }
 
 .sync-form-grid {
@@ -367,10 +305,6 @@
 .sync-form-grid .field select {
   width: 100%;
   min-width: 0;
-}
-
-.sync-form-wide {
-  grid-column: 1 / -1;
 }
 
 .sync-actions {
@@ -401,33 +335,6 @@
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   resize: vertical;
-}
-
-.sync-recap-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-}
-
-.sync-recap-stat {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.sync-recap-stat span {
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.sync-recap-stat strong {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-strong);
-  font-variant-numeric: tabular-nums;
 }
 
 .sync-mapping-list {
@@ -524,9 +431,399 @@
   border-top: 0;
 }
 
+/* Cocokkan saldo: satu baris per akun. Bawaan dua baris (ponsel, tablet); mulai 900px lebar halaman menjadi satu baris. */
+.balance-list,
+.balance-list > ul,
+.balance-admin-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.balance-list {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.balance-head {
+  display: none;
+}
+
+.balance-item + .balance-item {
+  border-top: 1px solid var(--line-soft);
+}
+
+.balance-item[data-open] {
+  background: var(--surface-sunken);
+}
+
+.balance-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.balance-row,
+.balance-admin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.balance-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 28px;
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+.balance-name > strong {
+  font-weight: var(--weight-semibold);
+}
+
+.balance-recorded,
+.balance-difference {
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.balance-tag,
+.balance-invalid {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.balance-line {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.balance-line > .balance-money,
+.balance-line > .balance-date {
+  flex: 1 1 0;
+}
+
+.balance-difference {
+  flex: none;
+}
+
+.balance-difference:empty {
+  display: none;
+}
+
+.balance-difference strong {
+  font-weight: var(--weight-strong);
+}
+
+.balance-money,
+.balance-date {
+  min-width: 0;
+  height: var(--touch-target);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+.balance-money {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-3);
+  cursor: text;
+}
+
+.balance-money:focus-within {
+  border-color: var(--focus-ring);
+  outline: 1px solid var(--focus-ring);
+}
+
+.balance-money > span {
+  flex: none;
+  color: var(--muted);
+}
+
+.balance-money > input {
+  flex: 1 1 auto;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.balance-money > input:focus-visible {
+  outline: 0;
+}
+
+.balance-money > input::placeholder {
+  color: var(--muted);
+  font-weight: var(--weight-regular);
+}
+
+.balance-date {
+  padding: 0 var(--space-2);
+  font-family: inherit;
+}
+
+.balance-line > :is(.finance-secondary, .balance-again) {
+  flex: none;
+  width: 74px;
+  min-height: var(--touch-target);
+  padding: 0;
+  font-size: var(--text-sm);
+}
+
+.balance-again {
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Ponsel: status di sebelah nama, keterangan jadwal di barisnya sendiri supaya nama tidak terdesak. */
+.balance-status {
+  display: contents;
+}
+
+.balance-schedule {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.balance-empty {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink-soft);
+  font-size: var(--text-md);
+}
+
+.balance-error {
+  margin: 0 var(--space-3) var(--space-3);
+}
+
+.balance-details {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.balance-details > p {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+.balance-details > .balance-warning {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warning-light);
+  color: var(--warning);
+  font-size: var(--text-sm);
+}
+
+.balance-warning > a {
+  color: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+}
+
+.balance-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.balance-option {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.balance-option > span,
+.balance-category .entry-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.balance-option > .entry-kinds > button {
+  min-height: var(--touch-target);
+}
+
+.balance-note > input,
+.balance-category .entry-text {
+  width: 100%;
+  min-width: 0;
+  height: var(--touch-target);
+  min-height: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+}
+
+/* Pemilih kategori form Catat, dengan label di atas seperti isian di sebelahnya. */
+.balance-category .entry-row,
+.balance-category .entry-row[data-arrow="true"] {
+  display: grid;
+  gap: var(--space-1);
+  min-height: 0;
+  padding: 0;
+  background-image: none;
+}
+
+.balance-category .entry-row:focus-within {
+  outline: 0;
+}
+
+.balance-category .entry-text {
+  padding-right: 34px;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 15px 15px;
+  text-overflow: ellipsis;
+}
+
+.balance-category .entry-text:focus-visible {
+  border-color: var(--focus-ring);
+  outline: 1px solid var(--focus-ring);
+}
+
+.balance-category .entry-parent {
+  max-width: 100%;
+}
+
+.balance-category :is(.entry-options, .entry-create) {
+  margin-top: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.balance-category .entry-create {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container page (min-width: 900px) {
+  .balance-head,
+  .balance-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px 190px 150px 82px;
+    align-items: center;
+    gap: var(--space-5);
+    padding: 0 var(--space-3) 0 var(--space-4);
+  }
+
+  .balance-head {
+    height: 34px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--muted);
+    font-size: var(--text-xs);
+  }
+
+  .balance-head > :nth-child(n + 2) {
+    text-align: right;
+  }
+
+  .balance-row,
+  .balance-admin-row {
+    height: 52px;
+  }
+
+  .balance-admin-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 150px 130px 82px;
+    gap: var(--space-5);
+    padding: 0 var(--space-3) 0 var(--space-4);
+  }
+
+  .balance-line {
+    display: contents;
+  }
+
+  .balance-difference:empty {
+    display: block;
+  }
+
+  .balance-tag {
+    display: none;
+  }
+
+  .balance-money,
+  .balance-date,
+  .balance-note > input,
+  .balance-category .entry-text {
+    height: var(--control-lg);
+  }
+
+  .balance-line > :is(.finance-secondary, .balance-again) {
+    width: 82px;
+    min-height: var(--control-lg);
+  }
+
+  .balance-option > .entry-kinds {
+    padding: 2px;
+  }
+
+  .balance-option > .entry-kinds > button {
+    min-height: 30px;
+    padding: 0 var(--space-3);
+  }
+
+  .balance-status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .balance-details,
+  .balance-error {
+    margin-left: calc(var(--space-4) + 28px + var(--space-3));
+  }
+
+  .balance-details {
+    padding: 0 var(--space-4) var(--space-4) 0;
+  }
+
+  .balance-options {
+    grid-template-columns: auto minmax(0, 280px) minmax(0, 1fr);
+  }
+
+  .balance-options:not(:has(.balance-category)) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 767px) {
-  .sync-form-grid,
-  .sync-recap-summary {
+  .sync-form-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
@@ -536,8 +833,7 @@
   }
 
   .sync-mapping-row,
-  .sync-history-row,
-  .sync-admin-row {
+  .sync-history-row {
     padding: var(--space-2) var(--space-3);
   }
 }

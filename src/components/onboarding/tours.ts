@@ -121,7 +121,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         points: [
           "Email Shopee yang cocok waktu & nominalnya dengan pembayaran bank/QRIS akan otomatis digabung (auto-merge) agar tidak dobel.",
           "Gunakan tombol 'Tempel email' di samping judul bila ada email yang belum ditarik skrip Gmail.",
-          "Klik Konfirmasi & Catat pada draft untuk mencatatnya ke Transaksi, atau Abaikan bila tidak relevan.",
+          "Klik Catat pada draft yang sudah lengkap, Lengkapi bila akun atau kategorinya kurang, atau Lewati bila tidak relevan.",
         ],
         targetSelector: ".sync-toolbar, .sync-workspace",
       },
@@ -148,10 +148,10 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         description:
           "Hitung uang yang sebenarnya ada, lalu catat selisihnya sekaligus sebagai pengeluaran harian atau penyesuaian.",
         points: [
-          "Pilih akunnya dulu, lalu isi uang yang sebenarnya. Selisihnya dihitung otomatis.",
+          "Isi saldo yang sebenarnya di baris akunnya. Selisihnya dihitung otomatis dan akibatnya dijelaskan sebelum dicatat.",
           "Biaya admin yang sudah tercatat pada bulan itu tidak bisa dicatat lagi tanpa konfirmasi.",
         ],
-        targetSelector: ".sync-recap-summary, .sync-page",
+        targetSelector: ".balance-list, .sync-page",
       },
     ],
   },

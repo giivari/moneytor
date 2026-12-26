@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
-import type { SyncDraftKind, SyncDraftRecord } from "@/lib/sync/types";
+import type { SyncDraftRecord } from "@/lib/sync/types";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { FinancialAmount } from "../shared/ui/financial-amount";
 
@@ -11,7 +11,10 @@ export const draftDay = (iso: string) => dayFormat.format(new Date(iso));
 /** "skipped": dilewati, masih bisa diurungkan. "sending": sedang dikirim. "recorded" dan "dismissed": sudah tersimpan, barisnya menutup. */
 export type DraftRowState = "skipped" | "sending" | "recorded" | "dismissed";
 
-export function DraftAmount({ kind, minor, currency, exponent }: { kind: SyncDraftKind; minor: string; currency: string; exponent: number }) {
+/** Nominal draft selalu termasuk biaya adminnya, di daftar maupun di riwayat. */
+export function DraftAmount({ draft }: { draft: Pick<SyncDraftRecord, "kind" | "amountMinor" | "feeMinor" | "currency" | "exponent"> }) {
+  const { kind, currency, exponent } = draft;
+  const minor = (BigInt(draft.amountMinor) + BigInt(draft.feeMinor)).toString();
   if (kind === "transfer") return <FinancialAmount value={formatMinor(minor, currency, exponent)} level="entity" className="sync-draft-amount" />;
   const isIncome = kind === "income";
   return <FinancialAmount value={formatSignedMinor(isIncome ? minor : `-${minor}`, currency, exponent)} level="entity" className={`sync-draft-amount ${isIncome ? "pnl-positive" : "pnl-negative"}`} />;
@@ -33,7 +36,6 @@ export function SyncDraftRow({ draft, accountName, categoryName, complete, state
   onSkip: () => void;
   onUndo: () => void;
 }) {
-  const total = (BigInt(draft.amountMinor) + BigInt(draft.feeMinor)).toString();
   return (
     <li className="sync-draft-item" id={`sync-draft-${draft.id}`} data-leaving={state === "recorded" || state === "dismissed" || undefined}>
       {state && state !== "recorded" ? (
@@ -44,7 +46,7 @@ export function SyncDraftRow({ draft, accountName, categoryName, complete, state
       ) : (
         <div className="sync-draft-row">
           <button type="button" className="sync-draft-open" disabled={disabled} onClick={onOpen}><span className="sync-draft-cut">{draft.merchantName}</span></button>
-          <DraftAmount kind={draft.kind} minor={total} currency={draft.currency} exponent={draft.exponent} />
+          <DraftAmount draft={draft} />
           <span className="sync-draft-info">
             <span className="sync-draft-account">
               {accountName && <span className="sync-draft-cut">{accountName}{draft.kind === "transfer" && " →"}</span>}

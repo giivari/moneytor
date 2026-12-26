@@ -23,7 +23,7 @@ export function SyncWorkspace({ view, workspace: initialWorkspace, assets, categ
   const [pasteOpen, setPasteOpen] = useState(false);
   const panels: Record<SyncView, () => ReactNode> = {
     drafts: () => <SyncDraftList workspace={workspace} assets={assets} categories={categories} onSyncUpdate={setWorkspace} pasteOpen={pasteOpen} onPasteOpenChange={setPasteOpen} />,
-    balance: () => <WalletRecapPanel assets={assets} categories={categories} bankAdminFees={workspace.bankAdminFees} onSyncUpdate={setWorkspace} />,
+    balance: () => <WalletRecapPanel assets={assets} categories={categories} bankAdminFees={workspace.bankAdminFees} drafts={workspace.drafts} onSyncUpdate={setWorkspace} />,
     sources: () => <SyncSettingsPanel workspace={workspace} assets={assets} onSyncUpdate={setWorkspace} />,
   };
   return (

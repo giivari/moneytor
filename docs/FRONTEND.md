@@ -32,8 +32,9 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **Pencarian (T8):** kotak di bar atas dan daftar Transaksi memakai `POST /api/finance/search`. Kata pencarian hanya boleh ada di isi permintaan dan di `/transactions#cari=...`; jangan memindahkannya ke `?`, karena URL masuk log server. Baca dan ubah lewat `shared/list/use-search-location.ts`.
 - **Rincian lewat alamat:** `/transactions?detail=<id>` membuka panel, dan menutup panel menghapus `?detail=`.
 - **"di halaman ini":** filter akun, urutan nominal, dan ekspor di Transaksi hanya berlaku pada baris yang dimuat sampai T3 dan T4 selesai. Jangan hapus keterangannya sebelum itu.
-- **Akun tidak dipilihkan:** formulir yang mencatat uang mulai dengan akun kosong bila akunnya belum pasti (draft T1, rekap dompet T13).
+- **Akun tidak dipilihkan:** formulir yang mencatat uang mulai dengan akun kosong bila akunnya belum pasti (draft T1).
 - **Draft email:** satu draft hanya boleh menjadi satu transaksi. Form dari draft wajib memakai `draftId`, sehingga kuncinya sama dengan tombol Catat, termasuk split bill. Bila penandaan gagal, form hanya mengulang penandaannya. "Lewati" baru dikirim setelah 5 detik (`sync/skip-queue.ts`). Tombol Catat hanya ada bila akun dan kategori lengkap.
+- **Cocokkan saldo:** isian, pesan, dan kunci anti-ganda disimpan per akun di `sync/wallet-recap-panel.tsx`; hanya satu baris terbuka. Tombol baris hanya ada bila ada selisih: "Buka" lalu "Catat". Kotak nominal di luar form Catat memakai `AmountInput` dari `src/components/entry-fields.tsx`.
 - **Tur** hanya terbuka lewat tombol "?".
 
 ## Submenu dan tampilan

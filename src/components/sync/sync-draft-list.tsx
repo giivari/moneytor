@@ -294,7 +294,7 @@ export function SyncDraftList({
                 <strong className="sync-draft-cut">{row.merchantName}</strong>
                 <span className="sync-history-meta">{SYNC_PROVIDER_LABELS[row.provider]} · {draftDay(row.occurredAt)}</span>
                 <Chip tone={row.status === "confirmed" ? "positive" : "neutral"}>{row.status === "confirmed" ? "Tercatat" : "Dilewati"}</Chip>
-                <DraftAmount kind={row.kind} minor={row.amountMinor} currency={row.currency} exponent={row.exponent} />
+                <DraftAmount draft={row} />
               </li>
             ))}
           </ul>
