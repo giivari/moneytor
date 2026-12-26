@@ -175,6 +175,8 @@ test("akun dan kategori terakhir dipakai dibaca per jenis, tanpa hasil otomatisa
   assert.deepEqual(lastUsedFrom("income", history, all), { accountId: "mandiri", destinationId: "", categoryUses: usesOf("income") });
   assert.deepEqual(lastUsedFrom("transfer", history, all), { accountId: "bca", destinationId: "mandiri", categoryUses: [] });
   assert.deepEqual(lastUsedFrom("borrow", history, all), NOTHING_USED);
+  // Hanya ada hasil otomatisasi: akun tetap tidak ditebak, tetapi "Sering dipakai" tetap ada.
+  assert.deepEqual(lastUsedFrom("expense", history.slice(0, 1), all), { accountId: "", destinationId: "", categoryUses: [{ categoryId: "listrik", note: "catatan listrik" }] });
   const next = withLatest(lastUsedFrom("expense", history, all), { accountId: "mandiri", destinationId: "", categoryId: "makan", note: " Nasi padang " });
   assert.deepEqual(next, { accountId: "mandiri", destinationId: "", categoryUses: [{ categoryId: "makan", note: "Nasi padang" }, ...usesOf("expense")] });
 });

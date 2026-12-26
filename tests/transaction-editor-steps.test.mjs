@@ -28,7 +28,7 @@ const { buildEditorDraft, safeOccurredAtIso } = await import("../src/lib/domain/
 const { inputToMinor } = await import("../src/lib/finance/format.ts");
 const { groupAmount, pastedAmount, ungroupAmount } = await import("../src/components/transactions/editor/amount-text.ts");
 const { dayBefore, describeEntryDate, onDay } = await import("../src/components/transactions/editor/entry-date.ts");
-const { categoryTree, frequentCategories, searchCategories, similarCategory } = await import("../src/components/transactions/editor/category-search.ts");
+const { categoryTree, frequentCategories, quickCategories, searchCategories, similarCategory } = await import("../src/components/transactions/editor/category-search.ts");
 const { CATEGORY_ALIASES } = await import("../src/lib/domain/category-aliases.ts");
 const { computeBalanceAfter } = await import("../src/components/transactions/editor/payload-builders.ts");
 
@@ -41,7 +41,9 @@ test("one screen: no steps, every kind reachable, and the extra fields open from
   const kinds = part("kind-picker.tsx");
   for (const kind of ["expense", "income", "transfer", "borrow", "repay", "refund", "adjustment"]) assert.match(kinds, new RegExp(`"${kind}"`));
   for (const text of [/KindPicker/, /AmountField/, /AccountRow/, /CategoryCombobox/, /DateRow/, />Catatan</, /CreditInstallmentFields/, /TransferFeeFields/, /OptionalChargesEditor/, /SplitBillFields/, /Bunga pinjaman/, /Refund dari/, /Alasan/, /Arah/]) assert.match(editor, text);
-  for (const text of [/\+ Biaya transfer/, /\+ Biaya tambahan/, /\+ Bunga pinjaman/, /\+ Split bill/]) assert.match(editor, text);
+  for (const label of ["Biaya transfer", "Biaya tambahan", "Bunga pinjaman", "Split bill"]) assert.ok(editor.includes(`label: "${label}", open:`), label);
+  // Laptop: tombol di bawah form. Ponsel: di balik "Opsi lain".
+  assert.equal(editor.match(/extraActions\.map\(/g).length, 2);
   assert.doesNotMatch(editor, /\+ Catatan/);
   assert.match(part("entry-rows.tsx"), /type="datetime-local"/);
 });
@@ -54,6 +56,7 @@ test("dropdowns in the form use the shared arrow, never a text triangle", () => 
 test("Enter submits; Simpan & catat lagi is not the default button and starts with fresh idempotency keys", () => {
   assert.equal(editor.match(/type="submit"/g).length, 1);
   assert.match(editor, /<button type="button"[^>]*onClick=\{saveAndRepeat\}>Simpan &amp; catat lagi/);
+  assert.match(editor, /afterBackLayer\(saveAndRepeat\); \}\}>Simpan &amp; catat lagi/);
   const done = editor.slice(editor.indexOf("function done("), editor.indexOf("const ready ="));
   assert.ok(done.indexOf("if (!again) return onClose()") < done.indexOf("replay.current = null"));
   assert.match(done, /splitReplay\.current = null/);
@@ -64,7 +67,8 @@ test("Enter submits; Simpan & catat lagi is not the default button and starts wi
 test("the category starts empty and must be chosen; an unfinished new category blocks saving", () => {
   assert.match(editor, /useState\(initial\?\.categoryId \?\? preset\?\.categoryId \?\? ""\)/);
   assert.match(editor, /value=\{categoryId \|\| \(withoutCategory \? NO_CATEGORY : ""\)\}/);
-  assert.match(part("category-combobox.tsx"), /setCustomValidity\(creating \? "Selesaikan atau batalkan kategori baru dulu\." : value \? "" : "Pilih kategori dulu\."\)/);
+  assert.match(part("category-combobox.tsx"), /\(pane \? search : trigger\)\.current\?\.setCustomValidity\(value \? "" : "Pilih kategori dulu\."\)/);
+  assert.match(part("category-create.tsx"), /setCustomValidity\("Selesaikan atau batalkan kategori baru dulu\."\)/);
 });
 
 test("closing a filled form asks first, and a failed save keeps the fields", () => {
@@ -113,6 +117,17 @@ test("categories are grouped under their main one, and the most used come first,
   assert.deepEqual(frequent([]), []);
   assert.deepEqual(frequent(["bbm", "kopi", "hilang", "tol", "kopi"].map((id) => use(id))), ["kopi", "bbm", "tol"]);
   assert.equal(frequent(pickerItems.map((item) => use(item.id))).length, 6);
+  // Kategori utama urut dari yang paling sering dipakai, isinya ikut dihitung; sisanya menurut urutan daftar.
+  assert.deepEqual(categoryTree(pickerItems, ["bbm", "tol", "laundry"].map((id) => use(id))).map(({ item }) => item.id), ["transport", "pribadi", "makanan", "burung", "yatim"]);
+});
+
+test("the five quick boxes on a phone are the most used, filled up with common categories", () => {
+  const items = [...pickerItems, ...[["belanja", "Belanja", "shopping"], ["komunikasi", "Komunikasi", "communication"]].map(([id, displayName, systemKey]) => ({ id, displayName, systemKey, parentId: null, appliesTo: "expense", isActive: true }))];
+  const quick = (history, list = items) => quickCategories(list, history.map((id) => use(id))).map((item) => item.id);
+  assert.deepEqual(quick([]), ["makanan", "transport", "belanja", "pribadi", "komunikasi"]);
+  assert.deepEqual(quick(["bbm", "bbm", "makanan"]), ["bbm", "makanan", "transport", "belanja", "pribadi"]);
+  assert.equal(quick(items.map((item) => item.id)).length, 5);
+  assert.deepEqual(quick([], pickerItems.slice(9)), ["burung", "yatim"]);
 });
 
 test("category search: names, then other names, then old notes, and light typos", () => {
@@ -307,7 +322,7 @@ test("a draft posts every kind under its own id, and a failed mark repeats only 
   const save = editor.slice(editor.indexOf("async function save("));
   assert.ok(save.indexOf("if (resume.current) return await resume.current();") < save.indexOf("financeRequest"));
   assert.match(editor, /Transaksi sudah tercatat, tetapi draft belum ditandai selesai\./);
-  assert.match(editor, /<div className="entry-body" inert=\{unmarked\}>/);
+  assert.match(editor, /<div className="entry-panels"[^>]* inert=\{unmarked\}>/);
   assert.match(editor, /<DateRow [^>]*dayShortcut=\{!draftId\}/);
   assert.match(editor, /\[data-needed="true"\] :is\(select, input\)/);
 });

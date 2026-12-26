@@ -26,13 +26,14 @@ import type { ActivityDraft, AdjustmentReason, AnyActivityKind, FinanceActivity 
 import { useFinanceFeedback, useMutationPending } from "../../shared/ui/finance-feedback";
 import { FinanceOptionsStatus, invalidateFinanceOptions, useFinanceDialog, useFinanceOptions } from "../../shared/ui/finance-form-hooks";
 import { ICON_SM } from "../../shared/ui/icon-size";
+import { afterBackLayer } from "../../shared/ui/use-back-layer";
 import { BusyLabel } from "../../shared/ui/busy-label";
 import { OptionalChargesEditor, type ChargeEditorRow } from "../../shared/ui/optional-charges-editor";
 import { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin, type RequiredAccountChoice } from "./account-selection";
 import { CategoryCombobox, NO_CATEGORY } from "./category-combobox";
 import { CreditInstallmentFields } from "./credit-installment-fields";
 import { AccountRow, AmountField, DateRow, SelectRow } from "./entry-rows";
-import { KindPicker } from "./kind-picker";
+import { allowedKindsOf, KIND_LABELS, KindPicker } from "./kind-picker";
 import { cachedLastUsed, lastUsedAccounts, loadLastUsed, NOTHING_USED, rememberLastUsed, withLatest, type LastUsed } from "./last-used";
 import {
   computeBalanceAfter,
@@ -44,8 +45,10 @@ import {
   type SplitFriendRow,
   type TransferFeeMode,
 } from "./payload-builders";
+import { DateSheet, EntryTools, KindSheet, MoreSheet, NoteSheet, type PhoneSheet } from "./phone-tools";
 import { SplitBillFields } from "./split-bill-fields";
 import { TransferFeeFields } from "./transfer-fee-fields";
+import { useFormMode } from "./use-form-mode";
 import { useVisibleHeight } from "./use-visible-height";
 
 const EMPTY_SPLIT: SplitFriendRow[] = [{ id: "f-1", name: "", amount: "" }];
@@ -98,6 +101,11 @@ export function TransactionEditor({
   const repeat = useRef(false);
   const [round, setRound] = useState(0);
   useVisibleHeight(dialog);
+  // Susunannya saja yang berbeda per lebar layar; isian, aturan, dan cara menyimpannya sama.
+  const mode = useFormMode();
+  const [sheet, setSheet] = useState<PhoneSheet | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const { pending, begin, finish } = useMutationPending();
   const [kind, setKind] = useState<AnyActivityKind>(initial?.kind ?? preset?.kind ?? "expense");
   const [amount, setAmount] = useState(initial ? minorToInput(initial.baseAmountMinor, initial.exponent) : preset?.amount ?? "");
@@ -158,13 +166,17 @@ export function TransactionEditor({
   const assets = options?.assets;
   const [lastUsedByKind, setLastUsedByKind] = useState<Partial<Record<AnyActivityKind, LastUsed>>>({});
   const lastUsed = lastUsedByKind[kind] ?? cachedLastUsed(kind) ?? NOTHING_USED;
+  const refreshed = useRef(new Set<AnyActivityKind>());
   useEffect(() => {
-    if (!assets || cachedLastUsed(kind)) return;
+    if (!assets || refreshed.current.has(kind)) return;
     let current = true;
     loadLastUsed(kind, assets)
       .then((value) => {
+        refreshed.current.add(kind);
+        const before = cachedLastUsed(kind);
         rememberLastUsed(kind, value);
-        if (current) setLastUsedByKind((previous) => ({ ...previous, [kind]: value }));
+        // Riwayat dimuat ulang tiap form dibuka, tetapi akun yang sudah tampil tidak boleh berganti sendiri.
+        if (current) setLastUsedByKind((previous) => ({ ...previous, [kind]: before?.accountId ? { ...before, categoryUses: value.categoryUses } : value }));
       })
       // Tanpa riwayat, akun tetap kosong dan dipilih sendiri.
       .catch(() => undefined);
@@ -392,8 +404,8 @@ export function TransactionEditor({
     if (!ready || pending || focusedRound.current === round) return;
     focusedRound.current = round;
     // Draft yang belum lengkap langsung ke bagian yang kurang.
-    (formRef.current?.querySelector<HTMLElement>('[data-needed="true"] :is(select, input)') ?? amountRef.current)?.focus();
-  }, [ready, pending, round]);
+    ((draftId && formRef.current?.querySelector<HTMLElement>('[data-needed="true"] :is(select, input)')) || amountRef.current)?.focus();
+  }, [ready, pending, round, draftId]);
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -669,6 +681,119 @@ export function TransactionEditor({
   });
   const accountLabel = kind === "transfer" ? "Dari" : kind === "repay" ? "Bayar dari" : kind === "refund" ? "Masuk ke" : requiresLiabilityPrimary ? "Akun utang" : "Akun";
 
+  const phone = mode === "phone";
+  const noAccountReason = accountEmptyReason ?? (requiresLiabilityPrimary && primaryPool.length === 0 ? "Belum ada akun utang. Tambahkan dulu di halaman Aset." : null);
+  const category = isCategorized && <CategoryCombobox key={`${kind}:${round}`} kind={kind} items={categories} history={lastUsed.categoryUses}
+    layout={mode === "wide" ? "pane" : phone ? "tiles" : "over"} onPickedByKeyboard={() => submitRef.current?.focus()}
+    value={categoryId || (withoutCategory ? NO_CATEGORY : "")} savedName={initial?.categoryId === categoryId ? initial?.categoryName : null}
+    needed={Boolean(draftId) && !categoryId && !withoutCategory} onCreated={() => void reload()}
+    onChange={(value) => { touch(); setWithoutCategory(value === NO_CATEGORY); setCategoryId(value === NO_CATEGORY ? "" : value); }} />;
+  const reasonRows = <>
+    {kind === "adjustment" && <SelectRow label="Alasan" value={adjustmentReason} placeholder="Pilih alasan" onChange={(value) => setAdjustmentReason(value as AdjustmentReason)}
+      shown={<strong>{ADJUSTMENT_REASONS[adjustmentReason] ?? adjustmentReason}</strong>}>
+      <option value="reconciliation">{ADJUSTMENT_REASONS.reconciliation}</option>
+      <option value="opening_debt">{ADJUSTMENT_REASONS.opening_debt}</option>
+    </SelectRow>}
+    {kind === "adjustment" && adjustmentReason === "reconciliation" && <SelectRow label="Arah" value={adjustmentDirection} placeholder="Pilih arah"
+      onChange={(value) => setAdjustmentDirection(value as "increase" | "decrease")} shown={<strong>{adjustmentDirection === "increase" ? "Tambah saldo" : "Kurangi saldo"}</strong>}>
+      <option value="increase">Tambah saldo</option>
+      <option value="decrease">Kurangi saldo</option>
+    </SelectRow>}
+  </>;
+  const accountRow = <AccountRow label={accountLabel} account={account} options={effectivePrimaryPool} needed={Boolean(draftId) && !account} onChange={setAccountId}
+    emptyReason={noAccountReason} />;
+  const otherSideRows = <>
+    {isPair && <AccountRow label={kind === "repay" ? "Utang" : kind === "borrow" ? "Masuk ke" : "Ke"} account={destination} options={effectiveDestinationOptions} needed={Boolean(draftId) && !destination}
+      onChange={setDestinationId} emptyReason={destinationEmptyReason} />}
+    {kind === "refund" && <SelectRow label="Refund dari" value={refundOfActivityId} disabled={refundExpensesLoading} needed={Boolean(draftId) && !refundOfActivityId} onChange={setRefundOfActivityId}
+      placeholder={refundExpensesLoading ? "Memuat pengeluaran…" : "Pilih pengeluaran asal"}
+      shown={!selectedRefundOrigin ? (refundOfActivityId && !refundExpensesLoading ? <strong>Pengeluaran asal tersimpan</strong> : null) : <span className="entry-copy">
+        <strong>{selectedRefundOrigin.note || selectedRefundOrigin.categoryName || "Pengeluaran"}</strong>
+        <small className="entry-always">
+          Sisa {formatMinor(selectedRefundOrigin.netMinor ?? selectedRefundOrigin.baseAmountMinor, selectedRefundOrigin.currency, selectedRefundOrigin.exponent)}
+          {" · "}sudah di-refund {formatMinor(selectedRefundOrigin.refundedMinor ?? "0", selectedRefundOrigin.currency, selectedRefundOrigin.exponent)}
+        </small>
+      </span>}>
+      {refundOfActivityId && !selectedRefundOrigin && <option value={refundOfActivityId}>Pengeluaran asal tersimpan</option>}
+      {refundExpenses.map((item) => <option key={item.id} value={item.id}>
+        {(item.note || item.categoryName || "Pengeluaran")} · {item.sourceName} · Sisa {formatMinor(item.netMinor ?? item.baseAmountMinor, item.currency, item.exponent)}
+      </option>)}
+    </SelectRow>}
+  </>;
+  const extraFields = <>
+    {(isCreditPurchase || isDebtScheduleApplicable) && (
+      <CreditInstallmentFields
+        tenorMonths={tenorMonths}
+        cycleOverride={cycleOverride}
+        cutoffDay={cutoffDay}
+        autoAfterCutoff={autoAfterCutoff}
+        currentDueShort={currentDueShort}
+        nextDueShort={nextDueShort}
+        targetCycle={targetCycle}
+        isDebtScheduleApplicable={isDebtScheduleApplicable}
+        interestValue={interestValue}
+        interestMode={interestMode}
+        currency={currency}
+        exponent={exponent}
+        creditPlan={creditPlan}
+        onTenorChange={setTenorMonths}
+        onCycleOverrideChange={setCycleOverride}
+        onInterestValueChange={setInterestValue}
+        onInterestModeChange={setInterestMode}
+      />
+    )}
+    {kind === "transfer" && feeEnabled && (
+      <TransferFeeFields
+        currency={currency}
+        feeEnabled={feeEnabled}
+        feeMode={feeMode}
+        fee={fee}
+        deductedFee={deductedFee}
+        transferFeeSummaryHint={transferFeeSummaryHint}
+        onFeeEnabledChange={setFeeEnabled}
+        onFeeModeChange={setFeeMode}
+        onFeeChange={setFee}
+        onDeductedFeeChange={setDeductedFee}
+      />
+    )}
+    {kind === "expense" && chargesEnabled && <OptionalChargesEditor enabled={chargesEnabled} onEnabledChange={setChargesEnabled}
+      rows={charges} onChange={setCharges} chargeTypes={chargeTypes} maxRows={20} onChargeTypeCreated={() => void reload()} />}
+    {kind === "repay" && interestShown && (
+      <label className="field">
+        <span>Bunga pinjaman ({currency}, opsional)</span>
+        <input inputMode="decimal" value={repayInterest} onChange={(event) => setRepayInterest(event.target.value)} placeholder="0" />
+        <small className="finance-hint">Pokok mengurangi saldo utang; bunga pinjaman tercatat sebagai beban biaya.</small>
+      </label>
+    )}
+    {canSplit && splitEnabled && (
+      <SplitBillFields
+        amount={amount}
+        currency={currency}
+        exponent={exponent}
+        splitMode={splitMode}
+        splitFriends={splitFriends}
+        splitBreakdown={splitBreakdown}
+        onSplitModeChange={setSplitMode}
+        onSplitFriendsChange={setSplitFriends}
+        onCancelSplit={() => { setSplitEnabled(false); setSplitFriends(EMPTY_SPLIT); }}
+      />
+    )}
+  </>;
+  // Isian tambahan yang belum dibuka: tombol di bawah form, atau di balik "Opsi lain" di ponsel.
+  const extraActions = [
+    kind === "transfer" && !feeEnabled && { label: "Biaya transfer", open: () => setFeeEnabled(true) },
+    kind === "expense" && !chargesEnabled && { label: "Biaya tambahan", open: () => {
+      if (!charges.length) setCharges([{ id: crypto.randomUUID(), typeId: "", amount: "" }]);
+      setChargesEnabled(true);
+    } },
+    kind === "repay" && !interestShown && { label: "Bunga pinjaman", open: () => setInterestShown(true) },
+    canSplit && !splitEnabled && { label: "Split bill", open: () => setSplitEnabled(true) },
+  ].filter((item) => item !== false);
+  const canChangeKind = allowedKindsOf(preset?.allowedKinds).some((item) => item !== kind);
+  const savedLine = balanceAfter
+    ? <p className="entry-after"><span>Saldo {balanceAfter.name} sesudahnya</span><strong>{balanceAfter.amount}</strong></p>
+    : round > 0 && !touched && <p className="entry-after" role="status">Tersimpan. Isi transaksi berikutnya.</p>;
+
   return <dialog ref={dialog} className="finance-dialog transaction-dialog" aria-labelledby="transaction-editor-title"
     onCancel={(event) => { if (event.target === event.currentTarget && (pending || asksBeforeClosing)) { event.preventDefault(); requestClose(); } }}
     onKeyDown={(event) => {
@@ -680,120 +805,51 @@ export function TransactionEditor({
     <div className="dialog-heading"><h2 id="transaction-editor-title">{initial ? "Koreksi transaksi" : preset?.sourceLabel ? "Konfirmasi transaksi" : "Catat transaksi"}</h2>
       <button className="icon-button" type="button" onClick={requestClose} aria-label="Tutup" disabled={pending}><X size={ICON_SM} /></button></div>
     {!options ? <FinanceOptionsStatus error={optionsError} retry={retry} /> : <form ref={formRef} onSubmit={save} onChange={touch} aria-busy={pending}><fieldset className="finance-fieldset" disabled={pending}>
-      <div className="entry-body" inert={unmarked}>
-        {initial && <p className="finance-hint">Koreksi membalik catatan lama dan menyimpan penggantinya. Riwayat lama tetap tersedia.</p>}
-        {!initial && preset?.sourceLabel && <p className="finance-hint">{preset.sourceLabel}</p>}
-        {!active.length && !accountChoiceRequired && <p className="finance-hint">Buat akun di halaman Aset sebelum mencatat transaksi.</p>}
-        <KindPicker kind={kind} allowedKinds={preset?.allowedKinds} onSelectKind={selectKind} />
-        <AmountField label="Nominal" currency={currency} exponent={exponent} value={amount} inputRef={amountRef} onChange={(value) => { touch(); setAmount(value); }} />
+      <div className="entry-panels" data-two={(mode === "wide" && isCategorized) || undefined} inert={unmarked}>
+        <div className="entry-body" ref={bodyRef}>
+          {initial && <p className="finance-hint">Koreksi membalik catatan lama dan menyimpan penggantinya. Riwayat lama tetap tersedia.</p>}
+          {!initial && preset?.sourceLabel && <p className="finance-hint">{preset.sourceLabel}</p>}
+          {!active.length && !accountChoiceRequired && <p className="finance-hint">Buat akun di halaman Aset sebelum mencatat transaksi.</p>}
+          {phone ? <div className="entry-kind-line">
+            <button type="button" className="entry-kind-now" disabled={!canChangeKind} onClick={() => setSheet("kind")}><strong>{KIND_LABELS[kind]}</strong>{canChangeKind && <span>ganti jenis</span>}</button>
+            {(extraActions.length > 0 || canRepeat) && <button type="button" className="entry-kind-now" onClick={() => setSheet("more")}><span>Opsi lain</span></button>}
+          </div> : <KindPicker kind={kind} allowedKinds={preset?.allowedKinds} onSelectKind={selectKind} />}
+          <AmountField label="Nominal" currency={currency} exponent={exponent} value={amount} inputRef={amountRef} onChange={(value) => { touch(); setAmount(value); }} />
 
-        <div className="entry-rows">
-          {kind === "adjustment" && <SelectRow label="Alasan" value={adjustmentReason} placeholder="Pilih alasan" onChange={(value) => setAdjustmentReason(value as AdjustmentReason)}
-            shown={<strong>{ADJUSTMENT_REASONS[adjustmentReason] ?? adjustmentReason}</strong>}>
-            <option value="reconciliation">{ADJUSTMENT_REASONS.reconciliation}</option>
-            <option value="opening_debt">{ADJUSTMENT_REASONS.opening_debt}</option>
-          </SelectRow>}
-          {kind === "adjustment" && adjustmentReason === "reconciliation" && <SelectRow label="Arah" value={adjustmentDirection} placeholder="Pilih arah"
-            onChange={(value) => setAdjustmentDirection(value as "increase" | "decrease")} shown={<strong>{adjustmentDirection === "increase" ? "Tambah saldo" : "Kurangi saldo"}</strong>}>
-            <option value="increase">Tambah saldo</option>
-            <option value="decrease">Kurangi saldo</option>
-          </SelectRow>}
-          <AccountRow label={accountLabel} account={account} options={effectivePrimaryPool} needed={Boolean(draftId) && !account} onChange={setAccountId}
-            emptyReason={accountEmptyReason ?? (requiresLiabilityPrimary && primaryPool.length === 0 ? "Belum ada akun utang. Tambahkan dulu di halaman Aset." : null)} />
-          {isPair && <AccountRow label={kind === "repay" ? "Utang" : kind === "borrow" ? "Masuk ke" : "Ke"} account={destination} options={effectiveDestinationOptions} needed={Boolean(draftId) && !destination}
-            onChange={setDestinationId} emptyReason={destinationEmptyReason} />}
-          {kind === "refund" && <SelectRow label="Refund dari" value={refundOfActivityId} disabled={refundExpensesLoading} needed={Boolean(draftId) && !refundOfActivityId} onChange={setRefundOfActivityId}
-            placeholder={refundExpensesLoading ? "Memuat pengeluaran…" : "Pilih pengeluaran asal"}
-            shown={!selectedRefundOrigin ? (refundOfActivityId && !refundExpensesLoading ? <strong>Pengeluaran asal tersimpan</strong> : null) : <span className="entry-copy">
-              <strong>{selectedRefundOrigin.note || selectedRefundOrigin.categoryName || "Pengeluaran"}</strong>
-              <small className="entry-always">
-                Sisa {formatMinor(selectedRefundOrigin.netMinor ?? selectedRefundOrigin.baseAmountMinor, selectedRefundOrigin.currency, selectedRefundOrigin.exponent)}
-                {" · "}sudah di-refund {formatMinor(selectedRefundOrigin.refundedMinor ?? "0", selectedRefundOrigin.currency, selectedRefundOrigin.exponent)}
-              </small>
-            </span>}>
-            {refundOfActivityId && !selectedRefundOrigin && <option value={refundOfActivityId}>Pengeluaran asal tersimpan</option>}
-            {refundExpenses.map((item) => <option key={item.id} value={item.id}>
-              {(item.note || item.categoryName || "Pengeluaran")} · {item.sourceName} · Sisa {formatMinor(item.netMinor ?? item.baseAmountMinor, item.currency, item.exponent)}
-            </option>)}
-          </SelectRow>}
-          {isCategorized && <CategoryCombobox key={`${kind}:${round}`} kind={kind} items={categories} history={lastUsed.categoryUses}
-            value={categoryId || (withoutCategory ? NO_CATEGORY : "")} savedName={initial?.categoryId === categoryId ? initial?.categoryName : null}
-            needed={Boolean(draftId) && !categoryId && !withoutCategory} onCreated={() => void reload()}
-            onChange={(value) => { touch(); setWithoutCategory(value === NO_CATEGORY); setCategoryId(value === NO_CATEGORY ? "" : value); }} />}
-          <DateRow value={occurredAt} dayShortcut={!draftId} onChange={(value) => { touch(); setOccurredAt(value); }} />
-          <label className="entry-row">
-            <span className="entry-label">Catatan</span>
-            <input className="entry-text" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Boleh kosong" maxLength={1000} autoComplete="off" />
-          </label>
-        </div>
+          {phone ? <>
+            {category || <div className="entry-rows">{reasonRows}{accountRow}{otherSideRows}</div>}
+            <EntryTools account={account} accounts={isCategorized ? effectivePrimaryPool : undefined} accountLabel={accountLabel} occurredAt={occurredAt} note={note} onAccount={setAccountId} onOpen={setSheet} />
+            {isCategorized && noAccountReason && <small className="finance-hint entry-note" role="status">{noAccountReason}</small>}
+            {savedLine}
+          </> : <div className="entry-rows">
+            {reasonRows}{accountRow}{otherSideRows}
+            {mode === "middle" && category}
+            <DateRow value={occurredAt} dayShortcut={!draftId} onChange={(value) => { touch(); setOccurredAt(value); }} />
+            <label className="entry-row">
+              <span className="entry-label">Catatan</span>
+              <input className="entry-text" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Boleh kosong" maxLength={1000} autoComplete="off" />
+            </label>
+          </div>}
 
-        {(isCreditPurchase || isDebtScheduleApplicable) && (
-          <CreditInstallmentFields
-            tenorMonths={tenorMonths}
-            cycleOverride={cycleOverride}
-            cutoffDay={cutoffDay}
-            autoAfterCutoff={autoAfterCutoff}
-            currentDueShort={currentDueShort}
-            nextDueShort={nextDueShort}
-            targetCycle={targetCycle}
-            isDebtScheduleApplicable={isDebtScheduleApplicable}
-            interestValue={interestValue}
-            interestMode={interestMode}
-            currency={currency}
-            exponent={exponent}
-            creditPlan={creditPlan}
-            onTenorChange={setTenorMonths}
-            onCycleOverrideChange={setCycleOverride}
-            onInterestValueChange={setInterestValue}
-            onInterestModeChange={setInterestMode}
-          />
-        )}
-        {kind === "transfer" && feeEnabled && (
-          <TransferFeeFields
-            currency={currency}
-            feeEnabled={feeEnabled}
-            feeMode={feeMode}
-            fee={fee}
-            deductedFee={deductedFee}
-            transferFeeSummaryHint={transferFeeSummaryHint}
-            onFeeEnabledChange={setFeeEnabled}
-            onFeeModeChange={setFeeMode}
-            onFeeChange={setFee}
-            onDeductedFeeChange={setDeductedFee}
-          />
-        )}
-        {kind === "expense" && chargesEnabled && <OptionalChargesEditor enabled={chargesEnabled} onEnabledChange={setChargesEnabled}
-          rows={charges} onChange={setCharges} chargeTypes={chargeTypes} maxRows={20} onChargeTypeCreated={() => void reload()} />}
-        {kind === "repay" && interestShown && (
-          <label className="field">
-            <span>Bunga pinjaman ({currency}, opsional)</span>
-            <input inputMode="decimal" value={repayInterest} onChange={(event) => setRepayInterest(event.target.value)} placeholder="0" />
-            <small className="finance-hint">Pokok mengurangi saldo utang; bunga pinjaman tercatat sebagai beban biaya.</small>
-          </label>
-        )}
-        {canSplit && splitEnabled && (
-          <SplitBillFields
-            amount={amount}
-            currency={currency}
-            exponent={exponent}
-            splitMode={splitMode}
-            splitFriends={splitFriends}
-            splitBreakdown={splitBreakdown}
-            onSplitModeChange={setSplitMode}
-            onSplitFriendsChange={setSplitFriends}
-            onCancelSplit={() => { setSplitEnabled(false); setSplitFriends(EMPTY_SPLIT); }}
-          />
-        )}
-        <div className="entry-more">
-          {kind === "transfer" && !feeEnabled && <button type="button" className="entry-chip" onClick={() => setFeeEnabled(true)}>+ Biaya transfer</button>}
-          {kind === "expense" && !chargesEnabled && <button type="button" className="entry-chip" onClick={() => {
-            if (!charges.length) setCharges([{ id: crypto.randomUUID(), typeId: "", amount: "" }]);
-            setChargesEnabled(true);
-          }}>+ Biaya tambahan</button>}
-          {kind === "repay" && !interestShown && <button type="button" className="entry-chip" onClick={() => setInterestShown(true)}>+ Bunga pinjaman</button>}
-          {canSplit && !splitEnabled && <button type="button" className="entry-chip" onClick={() => setSplitEnabled(true)}>+ Split bill</button>}
+          {extraFields}
+          {!phone && <div className="entry-more">
+            {extraActions.map((item) => <button type="button" key={item.label} className="entry-chip" onClick={item.open}>+ {item.label}</button>)}
+          </div>}
         </div>
+        {mode === "wide" && category}
       </div>
+      {phone && sheet === "kind" && <KindSheet kind={kind} allowedKinds={preset?.allowedKinds} onClose={() => setSheet(null)} onPick={(next) => { setSheet(null); selectKind(next); }} />}
+      {phone && sheet === "more" && <MoreSheet onClose={() => setSheet(null)}>
+        {extraActions.map((item) => <button type="button" key={item.label} className="category-page-row" onClick={() => {
+          setSheet(null);
+          item.open();
+          // Isiannya muncul di bawah baris akun: perlihatkan, jangan biarkan tersembunyi di balik gulungan.
+          afterBackLayer(() => bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight }));
+        }}>+ {item.label}</button>)}
+        {canRepeat && <button type="button" className="category-page-row" disabled={pending || !active.length} onClick={() => { setSheet(null); afterBackLayer(saveAndRepeat); }}>Simpan &amp; catat lagi</button>}
+      </MoreSheet>}
+      {phone && sheet === "date" && <DateSheet value={occurredAt} onClose={() => setSheet(null)} onChange={(value) => { touch(); setOccurredAt(value); }} />}
+      {phone && sheet === "note" && <NoteSheet value={note} onClose={() => setSheet(null)} onChange={setNote} />}
 
       <div className="entry-foot">
         {error && <p className="finance-error" role="alert">{error}</p>}
@@ -804,12 +860,10 @@ export function TransactionEditor({
             <button type="button" className="button-primary" autoFocus onClick={stay}>Lanjut mengisi</button>
           </div>
         </div> : <>
-          {balanceAfter
-            ? <p className="entry-after"><span>Saldo {balanceAfter.name} sesudahnya</span><strong>{balanceAfter.amount}</strong></p>
-            : round > 0 && !touched && <p className="entry-after" role="status">Tersimpan. Isi transaksi berikutnya.</p>}
+          {!phone && savedLine}
           <div className="entry-actions">
-            {canRepeat && <button type="button" className="finance-secondary" disabled={pending || !active.length} onClick={saveAndRepeat}>Simpan &amp; catat lagi</button>}
-            <button type="submit" className="button-primary" disabled={pending || !active.length} aria-busy={pending}>
+            {canRepeat && !phone && <button type="button" className="finance-secondary" disabled={pending || !active.length} onClick={saveAndRepeat}>Simpan &amp; catat lagi</button>}
+            <button ref={submitRef} type="submit" className="button-primary" disabled={pending || !active.length} aria-busy={pending}>
               <BusyLabel busy={pending} busyText={initial ? "Memperbarui..." : "Menyimpan..."}>{unmarked ? "Tandai selesai" : "Simpan"}</BusyLabel>
             </button>
           </div>

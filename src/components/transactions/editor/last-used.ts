@@ -16,14 +16,18 @@ const isAutomatic = (item: FinanceActivity) =>
 /** Dari transaksi terbaru (menurut waktu dicatat). Yang dibuat otomatisasi dan talangan split bill bukan pilihan pengguna. */
 export function lastUsedFrom(kind: AnyActivityKind, newestFirst: readonly FinanceActivity[], assets: readonly FinanceAsset[]): LastUsed {
   const receivables = new Set(assets.filter(isReceivableAsset).map((item) => item.id));
-  const chosen = newestFirst.filter((item) => item.kind === kind && !isAutomatic(item)
+  const ofKind = newestFirst.filter((item) => item.kind === kind);
+  const chosen = ofKind.filter((item) => !isAutomatic(item)
     && !(kind === "transfer" && item.destinationAssetId && receivables.has(item.destinationAssetId)));
+  const usesOf = (list: readonly FinanceActivity[]) => list.flatMap((item) => (item.categoryId ? [{ categoryId: item.categoryId, note: item.note }] : [])).slice(0, KEPT_USES);
   const latest = chosen[0];
-  if (!latest) return NOTHING_USED;
+  // Akun tidak ditebak dari hasil otomatisasi, tetapi kategorinya tetap petunjuk yang berguna bila hanya itu riwayatnya.
+  const categoryUses = usesOf(chosen.some((item) => item.categoryId) ? chosen : ofKind);
+  if (!latest) return { ...NOTHING_USED, categoryUses };
   return {
     accountId: latest.sourceAssetId ?? latest.destinationAssetId ?? "",
     destinationId: latest.sourceAssetId ? latest.destinationAssetId ?? "" : "",
-    categoryUses: chosen.flatMap((item) => (item.categoryId ? [{ categoryId: item.categoryId, note: item.note }] : [])).slice(0, KEPT_USES),
+    categoryUses,
   };
 }
 

@@ -12,10 +12,12 @@ const words = (text: string) => text.toLocaleLowerCase("id-ID").normalize("NFD")
 /** Kata pengisi ("beli bensin") tidak ikut menentukan, kecuali hanya itu yang diketik. */
 const telling = (list: readonly string[]) => { const kept = list.filter((word) => !FILLER.has(word)); return kept.length ? kept : list; };
 
-/** Kategori utama beserta isinya. Subkategori yang induknya tidak ada di daftar diperlakukan sebagai kategori utama. */
-export function categoryTree(items: readonly CatalogRecord[]): CategoryBranch[] {
+/** Kategori utama beserta isinya, dari yang paling sering dipakai (isinya ikut dihitung). Subkategori yang induknya tidak ada di daftar diperlakukan sebagai kategori utama. */
+export function categoryTree(items: readonly CatalogRecord[], history: readonly CategoryUse[] = []): CategoryBranch[] {
   const ids = new Set(items.map((item) => item.id));
-  return items.filter((item) => !item.parentId || !ids.has(item.parentId)).map((item) => ({ item, children: items.filter((child) => child.parentId === item.id) }));
+  const uses = (branch: CategoryBranch) => history.filter(({ categoryId }) => categoryId === branch.item.id || branch.children.some((child) => child.id === categoryId)).length;
+  return items.filter((item) => !item.parentId || !ids.has(item.parentId)).map((item) => ({ item, children: items.filter((child) => child.parentId === item.id) }))
+    .map((branch) => ({ branch, uses: uses(branch) })).sort((a, b) => b.uses - a.uses).map(({ branch }) => branch);
 }
 
 /** Yang paling sering dipakai pada riwayat yang sudah dimuat; bila sama banyak, yang terbaru lebih dulu. */
@@ -23,6 +25,14 @@ export function frequentCategories(items: readonly CatalogRecord[], history: rea
   const counts = new Map<string, number>();
   for (const { categoryId } of history) counts.set(categoryId, (counts.get(categoryId) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1]).flatMap(([id]) => items.find((item) => item.id === id) ?? []).slice(0, FREQUENT);
+}
+
+const QUICK = 5;
+const QUICK_DEFAULTS = ["food", "transport", "shopping", "personal", "communication", "salary", "gifts_received", "business_income", "investment_income", "other_income"];
+/** Kotak di layar utama ponsel: yang paling sering dipakai, lalu kategori umum sampai lima. */
+export function quickCategories(items: readonly CatalogRecord[], history: readonly CategoryUse[]): CatalogRecord[] {
+  const usual = QUICK_DEFAULTS.flatMap((key) => items.find((item) => item.systemKey === key) ?? []);
+  return [...new Set([...frequentCategories(items, history).slice(0, QUICK), ...usual, ...categoryTree(items, history).map(({ item }) => item)])].slice(0, QUICK);
 }
 
 /** Jarak ketik (sisip, hapus, ganti, tukar dua huruf) ke awalan `word` yang paling dekat, supaya kata yang belum selesai diketik ikut ketemu. */
@@ -85,7 +95,7 @@ function scoreNames(typed: readonly string[], item: CatalogRecord, fuzzy: boolea
 export function searchCategories(items: readonly CatalogRecord[], history: readonly CategoryUse[], query: string): FoundCategory[] {
   const typed = telling(words(query));
   if (!typed.length) return [];
-  const branches = categoryTree(items);
+  const branches = categoryTree(items, history);
   const run = (fuzzy: boolean) => branches.flatMap(({ item: root, children }) => {
     const rootMatches = (match(typed, root.displayName, fuzzy) ?? 9) < 9;
     return [root, ...children].flatMap((item) => {

@@ -4,7 +4,7 @@ import type { AnyActivityKind } from "@/lib/finance/types";
 
 const MAIN: readonly AnyActivityKind[] = ["expense", "income", "transfer"];
 const OTHERS: readonly AnyActivityKind[] = ["borrow", "repay", "refund", "adjustment"];
-const LABELS: Record<AnyActivityKind, string> = {
+export const KIND_LABELS: Record<AnyActivityKind, string> = {
   expense: "Pengeluaran",
   income: "Pemasukan",
   transfer: "Transfer",
@@ -14,6 +14,9 @@ const LABELS: Record<AnyActivityKind, string> = {
   adjustment: "Penyesuaian saldo",
 };
 
+/** Semua jenis yang boleh dipilih, dari yang paling umum. */
+export const allowedKindsOf = (allowedKinds?: readonly AnyActivityKind[]) => [...MAIN, ...OTHERS].filter((item) => !allowedKinds?.length || allowedKinds.includes(item));
+
 type KindPickerProps = {
   kind: AnyActivityKind;
   allowedKinds?: readonly AnyActivityKind[];
@@ -22,19 +25,19 @@ type KindPickerProps = {
 
 /** Tiga jenis utama sebagai tombol; sisanya di dropdown "Lainnya". */
 export function KindPicker({ kind, allowedKinds, onSelectKind }: KindPickerProps) {
-  const allowed = (item: AnyActivityKind) => !allowedKinds?.length || allowedKinds.includes(item);
-  const others = OTHERS.filter(allowed);
+  const allowed = allowedKindsOf(allowedKinds);
+  const others = OTHERS.filter((item) => allowed.includes(item));
   const isOther = others.includes(kind);
   return (
     <div className="entry-kinds" role="group" aria-label="Jenis transaksi">
-      {MAIN.filter(allowed).map((item) => (
-        <button type="button" key={item} aria-pressed={kind === item} onClick={() => onSelectKind(item)}>{LABELS[item]}</button>
+      {MAIN.filter((item) => allowed.includes(item)).map((item) => (
+        <button type="button" key={item} aria-pressed={kind === item} onClick={() => onSelectKind(item)}>{KIND_LABELS[item]}</button>
       ))}
       {others.length > 0 && (
         <select aria-label="Jenis lainnya" data-selected={isOther || undefined} value={isOther ? kind : ""}
           onChange={(event) => onSelectKind(event.target.value as AnyActivityKind)}>
           <option value="" disabled hidden>Lainnya</option>
-          {others.map((item) => <option key={item} value={item}>{LABELS[item]}</option>)}
+          {others.map((item) => <option key={item} value={item}>{KIND_LABELS[item]}</option>)}
         </select>
       )}
     </div>

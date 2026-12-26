@@ -1,25 +1,30 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { financeRequest } from "@/lib/finance/client";
+import { SquaresFour } from "@phosphor-icons/react";
 import type { CatalogRecord } from "@/lib/finance/types";
-import { useFinanceFeedback } from "../../shared/ui/finance-feedback";
-import { BusyLabel } from "../../shared/ui/busy-label";
-import { categoryTree, frequentCategories, searchCategories, similarCategory } from "./category-search";
+import { ICON_MD } from "../../shared/ui/icon-size";
+import { CategoryCreate } from "./category-create";
+import { CategoryIcon } from "./category-icons";
+import { CategoryPage } from "./category-page";
+import { frequentCategories, quickCategories } from "./category-search";
 import type { CategoryUse } from "./last-used";
+import { NO_CATEGORY, useCategoryChoices } from "./use-category-choices";
+import { useFormMode } from "./use-form-mode";
 
-export const NO_CATEGORY = "none";
+export { NO_CATEGORY };
 const CREATE = "create";
 
-/** Bagian daftar. Kolom `main` dan `sub` berdampingan bila panelnya lebar; bila sempit hanya satu yang terlihat (CSS). */
+/** Bagian daftar. Kolom `main` dan `sub` berdampingan. */
 type Zone = "often" | "main" | "sub" | "foot" | "found";
 type Choice = { key: string; text: string; count?: number; hint?: string | null; usedFor?: string | null };
 
 /**
  * Pemilih kategori: jelajahi kategori utama lalu isinya, atau ketik untuk mencari. `value` adalah id kategori,
  * NO_CATEGORY bila sengaja tanpa kategori, atau "" bila belum dipilih (form tidak bisa disimpan).
+ * Di ponsel selalu membuka halaman sendiri (`CategoryPage`); selain itu mengikuti `layout`.
  */
-export function CategoryCombobox({ kind, value, items, history, savedName, needed = false, onChange, onCreated }: {
+export function CategoryCombobox({ kind, value, items, history, savedName, needed = false, layout = "below", onChange, onCreated, onPickedByKeyboard }: {
   kind: "expense" | "income";
   value: string;
   items: CatalogRecord[];
@@ -28,121 +33,128 @@ export function CategoryCombobox({ kind, value, items, history, savedName, neede
   /** Nama kategori tersimpan yang tidak lagi ada di daftar. */
   savedName?: string | null;
   needed?: boolean;
+  /** `below` di bawah barisnya, `over` menutupi form, `pane` selalu terbuka, `tiles` kotak pilihan cepat (ponsel). */
+  layout?: "below" | "over" | "pane" | "tiles";
   onChange: (value: string) => void;
   onCreated: () => void;
+  onPickedByKeyboard?: () => void;
 }) {
-  const { notify, refresh } = useFinanceFeedback();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLInputElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const touched = useRef(false);
-  const [open, setOpen] = useState(false);
+  const choices = useCategoryChoices({ kind, value, items, history, savedName });
+  const { all, tree, homeOf, label, parentName } = choices;
+  const paged = useFormMode() === "phone";
+  const pane = layout === "pane";
+  const [opened, setOpened] = useState(false);
+  const open = pane || (opened && !paged);
   const [query, setQuery] = useState("");
-  const [group, setGroup] = useState("");
+  const [group, setGroup] = useState(() => homeOf(value)?.item.id ?? "");
   const [at, setAt] = useState<{ zone: Zone; index: number }>({ zone: "main", index: 0 });
-  const [created, setCreated] = useState<CatalogRecord[]>([]);
-  const [draft, setDraft] = useState<{ name: string; parentId: string } | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const all = [...items, ...created.filter((item) => item.appliesTo === kind && !items.some((known) => known.id === item.id))];
-  const selected = all.find((item) => item.id === value);
-  const parent = selected?.parentId ? all.find((item) => item.id === selected.parentId) : undefined;
-  const label = value === NO_CATEGORY ? "Tanpa kategori" : selected?.displayName ?? (value ? savedName ?? "Kategori tersimpan" : "");
+  const [draftName, setDraftName] = useState<string | null>(null);
 
   const typed = query.trim();
-  const tree = categoryTree(all);
-  const branch = tree.find(({ item }) => item.id === group) ?? tree[0];
+  const mainIndex = Math.max(0, tree.findIndex(({ item }) => item.id === group));
+  const branch = tree[mainIndex];
   const none: Choice = { key: NO_CATEGORY, text: "Tanpa kategori" };
   const create: Choice = { key: CREATE, text: typed ? `+ Tambah “${typed}”…` : "+ Tambah kategori baru…" };
-  const general = (item: CatalogRecord) => (tree.some((entry) => entry.item.id === item.id && entry.children.length) ? `${item.displayName} (umum)` : item.displayName);
-  const found = typed ? searchCategories(all, history, typed) : [];
+  const often = frequentCategories(all, history);
+  const found = typed ? choices.search(typed) : [];
   const zones: Record<Zone, Choice[]> = {
-    often: typed ? [] : frequentCategories(all, history).map((item) => ({ key: item.id, text: item.displayName })),
+    often: typed ? [] : often.map((item) => ({ key: item.id, text: item.displayName })),
     main: typed ? [] : tree.map(({ item, children }) => ({ key: item.id, text: item.displayName, count: children.length })),
-    sub: typed || !branch ? [] : [branch.item, ...branch.children].map((item) => ({ key: item.id, text: item === branch.item ? general(item) : item.displayName })),
+    sub: typed || !branch ? [] : [branch.item, ...branch.children].map((item) => ({ key: item.id, text: item === branch.item ? choices.nameToPick(item) : item.displayName })),
     foot: typed ? [] : [none, create],
     found: typed ? [
-      ...found.map(({ item, parentName, usedFor }) => ({ key: item.id, text: general(item), hint: parentName ?? "Kategori utama", usedFor })),
+      ...found.map(({ item, parentName: under, usedFor }) => ({ key: item.id, text: choices.nameToPick(item), hint: under ?? "Kategori utama", usedFor })),
       ...("tanpa kategori".includes(typed.toLowerCase()) ? [none] : []),
       create,
     ] : [],
   };
   const zone: Zone = typed ? "found" : at.zone === "found" || !zones[at.zone].length ? "main" : at.zone;
-  const index = Math.max(0, Math.min(at.index, zones[zone].length - 1));
+  const index = zone === "main" ? mainIndex : Math.max(0, Math.min(at.index, zones[zone].length - 1));
   const activeId = `${id}-${zone}-${index}`;
+  const creating = draftName !== null;
 
-  const creating = draft !== null;
-  const similar = draft ? similarCategory(all, draft.name) : null;
   useEffect(() => {
-    trigger.current?.setCustomValidity(creating ? "Selesaikan atau batalkan kategori baru dulu." : value ? "" : "Pilih kategori dulu.");
-  }, [creating, value]);
+    // Panel yang selalu terbuka tidak punya baris kategori, jadi kotak carinya yang menahan form.
+    (pane ? search : trigger).current?.setCustomValidity(value ? "" : "Pilih kategori dulu.");
+  }, [pane, value, creating]);
   useEffect(() => {
-    if (!open) return;
-    // Di ponsel, keyboard baru mengecilkan form setelah daftar terbuka.
+    if (!open || pane) return;
+    // Di layar sentuh, keyboard baru mengecilkan form setelah daftar terbuka.
     const reveal = () => root.current?.scrollIntoView({ block: "nearest" });
     reveal();
     window.visualViewport?.addEventListener("resize", reveal);
     return () => window.visualViewport?.removeEventListener("resize", reveal);
-  }, [open]);
+  }, [open, pane]);
   useEffect(() => {
-    if (open) document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
-  }, [open, activeId, group]);
+    const row = open ? document.getElementById(activeId) : null, list = row?.closest("ul");
+    if (!row || !list) return;
+    if (!pane) {
+      // Tanpa `return`: di Chrome baru scrollIntoView mengembalikan Promise, dan React akan memanggilnya sebagai pembersih.
+      row.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    // Hanya daftarnya yang digulir; form di sebelahnya diam.
+    list.scrollTop = Math.min(row.offsetTop - list.offsetTop, Math.max(list.scrollTop, row.offsetTop - list.offsetTop + row.offsetHeight - list.clientHeight));
+  }, [open, pane, activeId, group]);
 
-  function show(seed = "") {
-    const home = tree.find(({ item, children }) => item.id === value || children.some((child) => child.id === value));
+  function settle(current: string) {
+    const home = homeOf(current);
     setGroup(home?.item.id ?? "");
-    setAt(home?.children.length ? { zone: "sub", index: 1 + home.children.findIndex((child) => child.id === value) } : { zone: "main", index: home ? tree.indexOf(home) : 0 });
+    setAt(home?.children.length ? { zone: "sub", index: 1 + home.children.findIndex((child) => child.id === current) } : { zone: "main", index: 0 });
+  }
+  function show(seed = "") {
+    settle(value);
     setQuery(seed);
-    setOpen(true);
-    // Di ponsel fokus tetap di baris ini (tanpa keyboard) sampai kotak cari diketuk.
-    if (seed || !(touched.current || window.matchMedia("(max-width: 767px)").matches)) requestAnimationFrame(() => search.current?.focus());
+    setOpened(true);
+    // Dengan sentuhan, fokus tetap di baris ini (tanpa keyboard) sampai kotak cari diketuk.
+    if (!paged && (seed || !touched.current)) requestAnimationFrame(() => search.current?.focus());
   }
   function hide(refocus = true) {
     if (refocus) trigger.current?.focus();
-    setOpen(false);
+    setOpened(false);
     setQuery("");
+    setDraftName(null);
+  }
+  function pick(key: string, byKeyboard = false) {
+    onChange(key);
+    hide();
+    if (!pane) return;
+    settle(key);
+    if (byKeyboard) onPickedByKeyboard?.();
   }
   function goTo(next: Zone, position: number) {
     setAt({ zone: next, index: position });
     if (next === "main") setGroup(zones.main[position]?.key ?? "");
   }
-  function choose(from: Zone, choice: Choice) {
+  function choose(from: Zone, choice: Choice, byKeyboard = false) {
     if (from === "main" && choice.count) {
       setGroup(choice.key);
       setAt({ zone: "sub", index: 0 });
-    } else if (choice.key === CREATE) {
-      setDraft({ name: typed, parentId: "" });
-      setError("");
-      hide(false);
-    } else {
-      onChange(choice.key);
-      hide();
-    }
-  }
-  function takeSimilar(item: CatalogRecord) {
-    onChange(item.id);
-    setDraft(null);
-    trigger.current?.focus();
+    } else if (choice.key === CREATE) setDraftName(typed);
+    else pick(choice.key, byKeyboard);
   }
 
   /** Atas/bawah di dalam satu bagian lalu ke bagian sebelahnya; kiri/kanan antar kolom, atau antar tombol. */
   function move(key: string): boolean {
     const step = key === "ArrowDown" || key === "ArrowRight" ? 1 : -1;
-    const count = zones[zone].length, home = Math.max(0, tree.findIndex(({ item }) => item === branch?.item));
+    const count = zones[zone].length;
     const vertical = key === "ArrowDown" || key === "ArrowUp";
     if (zone === "found") {
       if (vertical) setAt({ zone, index: (index + step + count) % count });
       return vertical;
     }
-    const top = () => (zones.often.length ? goTo("often", 0) : goTo("main", home));
+    const top = () => (zones.often.length ? goTo("often", 0) : goTo("main", mainIndex));
     if (!vertical) {
-      if (zone === "main") { if (step > 0) goTo("sub", 0); } else if (zone === "sub") { if (step < 0) goTo("main", home); } else if (index + step >= 0 && index + step < count) goTo(zone, index + step);
+      if (zone === "main") { if (step > 0) goTo("sub", 0); } else if (zone === "sub") { if (step < 0) goTo("main", mainIndex); } else if (index + step >= 0 && index + step < count) goTo(zone, index + step);
     } else if (zone === "often") {
-      if (step > 0) goTo("main", home); else goTo("foot", zones.foot.length - 1);
+      if (step > 0) goTo("main", mainIndex); else goTo("foot", zones.foot.length - 1);
     } else if (index + step >= 0 && index + step < count) goTo(zone, index + step);
-    else if (zone === "foot") { if (step > 0) top(); else goTo("main", home); }
+    else if (zone === "foot") { if (step > 0) top(); else goTo("main", mainIndex); }
     else if (step > 0) goTo("foot", 0);
     else if (zones.often.length) goTo("often", 0);
     else goTo("foot", zones.foot.length - 1);
@@ -151,23 +163,25 @@ export function CategoryCombobox({ kind, value, items, history, savedName, neede
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing) return;
+    const letter = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
     if (!open) {
-      const letter = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
       if (!letter && event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       event.preventDefault();
       touched.current = false;
-      show(event.key.trim() && letter ? event.key : "");
+      show(letter ? event.key.trim() : "");
     } else if (event.key.startsWith("Arrow")) {
       if (move(event.key)) event.preventDefault();
     } else if (event.key === "Enter") {
       // Enter memilih selama daftar terbuka; setelah tertutup, Enter menyimpan form.
       event.preventDefault();
-      choose(zone, zones[zone][index]);
+      choose(zone, zones[zone][index], true);
     } else if (event.key === "Escape") {
+      // Panel yang selalu terbuka hanya mengosongkan pencarian; Esc berikutnya milik form.
+      if (pane && !query) return;
       event.preventDefault();
       event.stopPropagation();
       hide();
-    } else if (event.currentTarget === trigger.current && event.key.length === 1 && event.key.trim() && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    } else if (event.currentTarget === trigger.current && letter && event.key.trim()) {
       event.preventDefault();
       setQuery(event.key);
       setAt({ zone: "found", index: 0 });
@@ -175,45 +189,12 @@ export function CategoryCombobox({ kind, value, items, history, savedName, neede
     }
   }
 
-  async function save() {
-    const name = draft?.name.trim();
-    if (!draft || !name || saving) return;
-    setSaving(true);
-    setError("");
-    try {
-      const { item } = await financeRequest<{ item: CatalogRecord }>("catalog-create", {
-        catalog: "transactionCategories", displayName: name, appliesTo: kind, ...(draft.parentId ? { parentId: draft.parentId } : {}),
-      });
-      setCreated((previous) => [...previous, { ...item, appliesTo: kind, parentId: item.parentId ?? (draft.parentId || null) }]);
-      onChange(item.id);
-      onCreated();
-      setDraft(null);
-      notify(`${item.displayName} berhasil ditambahkan.`);
-      refresh();
-      trigger.current?.focus();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Kategori gagal ditambahkan.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function onDraftKeyDown(event: React.KeyboardEvent) {
-    if (event.key !== "Enter" && event.key !== "Escape") return;
-    if (event.key === "Enter" && !(event.target instanceof HTMLInputElement)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.key === "Enter") void save();
-    else if (!saving) { setDraft(null); trigger.current?.focus(); }
-  }
-
   const list = (name: Zone, title: string) => zones[name].length > 0 && (
     <ul className="category-list" data-zone={name} id={`${id}-${name}`} role="listbox" aria-label={title}>
       {zones[name].map((choice, position) => (
         <li key={choice.key} id={`${id}-${name}-${position}`} role="option" className="entry-option"
           aria-selected={choice.count ? choice.key === branch?.item.id : choice.key === value} aria-label={choice.count ? `${choice.text}, ${choice.count} subkategori` : undefined}
-          data-active={(zone === name && index === position) || undefined}
-          onPointerDown={(event) => event.preventDefault()} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(name, choice)}>
+          data-active={(zone === name && index === position) || undefined} onClick={() => choose(name, choice)}>
           <span>{choice.text}{choice.usedFor && <small className="category-used">{`pernah dipakai untuk ${choice.usedFor}`}</small>}</span>
           {choice.count ? <small className="category-count">{choice.count}</small> : choice.hint && <small>{choice.hint}</small>}
         </li>
@@ -221,68 +202,65 @@ export function CategoryCombobox({ kind, value, items, history, savedName, neede
     </ul>
   );
 
+  const panel = open && (
+    <div className="category-panel" data-layout={layout}
+      // Mengetuk isi panel tidak memindahkan fokus dari kotak yang sedang dipakai.
+      onMouseDown={(event) => { if (!(event.target as Element).closest("input, select, button")) event.preventDefault(); }}>
+      {pane && <p className="category-chosen" data-needed={needed || undefined} role="status"><span>Kategori</span><strong>{label || "Belum dipilih"}</strong>{parentName && <small>{parentName}</small>}</p>}
+      {layout === "over" && <div className="category-over-heading"><strong>Pilih kategori</strong><button type="button" className="finance-secondary" onClick={() => hide()}>Tutup</button></div>}
+      {creating ? <CategoryCreate kind={kind} choices={choices} startName={draftName} onCancel={() => { setDraftName(null); requestAnimationFrame(() => search.current?.focus()); }} onPick={(key) => pick(key, true)} onCreated={onCreated} /> : <>
+        <input ref={search} className="category-search" type="text" role="combobox" aria-label="Cari kategori" placeholder="Cari kategori" enterKeyHint="done" autoComplete="off" autoCorrect="off" spellCheck={false}
+          aria-expanded="true" aria-autocomplete="list" aria-controls={`${id}-${zone}`} aria-activedescendant={activeId} value={query}
+          onChange={(event) => {
+            // Kata pencarian bukan isian transaksi: menutup form tidak perlu menanyakannya.
+            event.stopPropagation();
+            setQuery(event.target.value);
+            if (event.target.value.trim()) setAt({ zone: "found", index: 0 }); else settle(value);
+          }}
+          onKeyDown={onKeyDown} />
+        <span className="sr-only" role="status">{typed ? (found.length ? `${found.length} kategori ditemukan` : "Tidak ada kategori yang cocok") : ""}</span>
+        {typed ? <>
+          {!found.length && <p className="category-empty">Tidak ada kategori yang cocok.</p>}
+          {list("found", "Hasil pencarian")}
+        </> : <>
+          {zones.often.length > 0 && <div className="category-often"><span aria-hidden="true">Sering dipakai</span>{list("often", "Sering dipakai")}</div>}
+          <div className="category-columns">{list("main", "Kategori utama")}{list("sub", `Isi ${branch?.item.displayName ?? ""}`)}</div>
+          {list("foot", "Pilihan lain")}
+        </>}
+      </>}
+    </div>
+  );
+  if (pane) return <div className="entry-side" data-needed={needed || undefined}>{panel}</div>;
+
+  const quick = layout === "tiles" ? quickCategories(all, history) : [];
   return (
-    <div className="entry-category" ref={root} data-open={open || undefined}
-      onBlur={(event) => { if (open && !event.currentTarget.contains(event.relatedTarget)) hide(false); }}>
-      <div className="entry-row" data-arrow="true" data-needed={needed || undefined}>
+    <div className="entry-category" ref={root} data-open={open || undefined} data-layout={layout}
+      onBlur={(event) => { if (open && !creating && !event.currentTarget.contains(event.relatedTarget)) hide(false); }}>
+      <div className="entry-row" data-arrow={layout === "tiles" ? undefined : "true"} data-needed={needed || undefined}>
         <label className="entry-label" htmlFor={`${id}-input`}>Kategori</label>
         {/* Tetap <input> supaya "Pilih kategori dulu." ditahan form; inputMode none: mengetuknya tidak memunculkan keyboard ponsel. */}
         <input id={`${id}-input`} ref={trigger} className="entry-text entry-text--strong category-trigger" type="text" role="combobox" inputMode="none" required autoComplete="off" autoCorrect="off" spellCheck={false}
-          aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? `${id}-${zone}` : undefined} aria-activedescendant={open ? activeId : undefined} aria-describedby={parent ? `${id}-parent` : undefined}
+          aria-haspopup={paged ? "dialog" : "listbox"} aria-expanded={open || opened} aria-controls={open ? `${id}-${zone}` : undefined} aria-activedescendant={open ? activeId : undefined} aria-describedby={parentName ? `${id}-parent` : undefined}
           placeholder="Pilih kategori" value={label}
           onPointerDown={(event) => { touched.current = event.pointerType === "touch"; }}
-          onClick={() => (open ? hide() : show())}
+          onClick={() => (opened ? hide() : show())}
           onChange={() => undefined}
           onKeyDown={onKeyDown} />
-        {parent && <small className="entry-parent" id={`${id}-parent`}>{parent.displayName}</small>}
+        {parentName && <small className="entry-parent" id={`${id}-parent`}>{parentName}</small>}
       </div>
-      {open && (
-        <div className="category-panel" data-level={zone === "sub" ? "sub" : "main"}>
-          <input ref={search} className="category-search" type="text" role="combobox" aria-label="Cari kategori" placeholder="Cari kategori" enterKeyHint="done" autoComplete="off" autoCorrect="off" spellCheck={false}
-            aria-expanded="true" aria-autocomplete="list" aria-controls={`${id}-${zone}`} aria-activedescendant={activeId} value={query}
-            onChange={(event) => { setQuery(event.target.value); setAt(event.target.value.trim() ? { zone: "found", index: 0 } : { zone: "main", index: 0 }); if (!event.target.value.trim()) setGroup(""); }}
-            onKeyDown={onKeyDown} />
-          <span className="sr-only" role="status">{typed ? (found.length ? `${found.length} kategori ditemukan` : "Tidak ada kategori yang cocok") : ""}</span>
-          {typed ? <>
-            {!found.length && <p className="category-empty">Tidak ada kategori yang cocok.</p>}
-            {list("found", "Hasil pencarian")}
-          </> : <>
-            {zones.often.length > 0 && <div className="category-often"><span aria-hidden="true">Sering dipakai</span>{list("often", "Sering dipakai")}</div>}
-            <div className="category-columns">
-              {list("main", "Kategori utama")}
-              <div className="category-inside">
-                <button type="button" className="category-back" tabIndex={-1} onMouseDown={(event) => event.preventDefault()} onClick={() => goTo("main", Math.max(0, tree.findIndex(({ item }) => item === branch?.item)))}>
-                  <span aria-hidden="true">‹</span> Semua kategori
-                </button>
-                {list("sub", `Isi ${branch?.item.displayName ?? ""}`)}
-              </div>
-            </div>
-            {list("foot", "Pilihan lain")}
-          </>}
-        </div>
-      )}
-      {draft && (
-        <div className="entry-create" role="group" aria-label="Tambah kategori baru" onKeyDown={onDraftKeyDown}>
-          <label className="field"><span>Nama kategori baru</span>
-            <input autoFocus maxLength={120} disabled={saving} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-          </label>
-          <label className="field"><span>Letakkan di bawah</span>
-            <select disabled={saving} value={draft.parentId} onChange={(event) => setDraft({ ...draft, parentId: event.target.value })}>
-              <option value="">Tidak ada (kategori utama)</option>
-              {all.filter((item) => !item.parentId).map((item) => <option key={item.id} value={item.id}>{item.displayName}</option>)}
-            </select>
-          </label>
-          <div className="category-similar" role="status">
-            {similar && <><span>Mungkin maksud Anda: <strong>{similar.displayName}</strong></span>
-              <button type="button" className="finance-secondary" disabled={saving} aria-label={`Pakai ${similar.displayName}`} onClick={() => takeSimilar(similar)}>Pakai</button></>}
-          </div>
-          <div className="entry-create-actions">
-            <button type="button" className="finance-secondary" disabled={saving} onClick={() => { setDraft(null); trigger.current?.focus(); }}>Batal</button>
-            <button type="button" className="finance-secondary" disabled={saving || !draft.name.trim()} onClick={() => void save()}><BusyLabel busy={saving} busyText="Menambah…">Tambah</BusyLabel></button>
-          </div>
-          {error && <p className="finance-error" role="alert">{error}</p>}
-        </div>
-      )}
+      {layout === "tiles" && <div className="category-tiles">
+        {quick.map((item) => (
+          // Fokus tetap di nominal, jadi keyboard angka tidak naik-turun saat memilih.
+          <button type="button" key={item.id} className="category-tile" aria-pressed={item.id === value} onMouseDown={(event) => event.preventDefault()} onClick={() => onChange(item.id)}>
+            <CategoryIcon item={homeOf(item.id)?.item ?? item} /><span>{item.displayName}</span>
+          </button>
+        ))}
+        <button type="button" className="category-tile" data-selected={(value && !quick.some((item) => item.id === value)) || undefined} aria-haspopup="dialog" onClick={() => show()}>
+          <SquaresFour size={ICON_MD} aria-hidden="true" /><span>Semua kategori</span>
+        </button>
+      </div>}
+      {panel}
+      {paged && opened && <CategoryPage kind={kind} value={value} choices={choices} often={layout === "tiles" ? [] : often} onPick={(key) => { onChange(key); setOpened(false); }} onCreated={onCreated} onClose={() => setOpened(false)} />}
     </div>
   );
 }

@@ -60,7 +60,7 @@ export function BalanceRow({ asset, assets, categories, entry, open, draftCount,
   const money = (minor: string) => formatMinor(minor, asset.currency, asset.exponent);
 
   const [history, setHistory] = useState<Partial<Record<FlowKind, LastUsed["categoryUses"]>>>({});
-  const needsHistory = expanded && mode !== "adjustment" && !history[flow] && !cachedLastUsed(flow);
+  const needsHistory = expanded && mode !== "adjustment" && !history[flow] && !cachedLastUsed(flow)?.categoryUses.length;
   useEffect(() => {
     if (!needsHistory) return;
     let current = true;

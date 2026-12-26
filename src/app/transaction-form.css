@@ -1,5 +1,8 @@
 /* Form Catat, Koreksi, dan konfirmasi draft: satu layar, isi menggulir, tombol simpan selalu terlihat. */
 .finance-dialog.transaction-dialog { width: min(520px, calc(100vw - 28px)); padding: 0; overflow: hidden; }
+/* Tinggi tetap: memilih, mencari, ganti jenis, atau membuka opsi tidak menggeser kotaknya; isinya yang menggulir. */
+@media (min-width: 768px) { .finance-dialog.transaction-dialog { height: min(640px, calc(100dvh - 28px)); } }
+@media (min-width: 1024px) { .finance-dialog.transaction-dialog { width: min(920px, calc(100vw - 28px)); } }
 .transaction-dialog[open] { display: flex; flex-direction: column; }
 .transaction-dialog > .dialog-heading { flex: none; padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5); }
 .transaction-dialog .dialog-heading h2 { margin: 0; font-size: var(--text-lg); }
@@ -7,7 +10,12 @@
 .transaction-dialog .dialog-heading .icon-button:hover { background: var(--surface-hover); }
 .transaction-dialog > .finance-options-status { padding: 0 var(--space-5) var(--space-5); }
 .transaction-dialog > form, .transaction-dialog > form > fieldset { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin: 0; }
+.entry-panels { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+.entry-panels[data-two="true"] { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.08fr); }
+.entry-side { display: flex; min-height: 0; border-left: 1px solid var(--line); }
 .entry-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px var(--space-5) var(--space-4); }
+/* Dua panel: ruang gulungan disediakan sejak awal, jadi isian tidak bergeser saat opsi dibuka. */
+.entry-panels[data-two="true"] > .entry-body { padding-right: var(--space-2); scrollbar-gutter: stable; }
 .entry-body > .finance-hint { margin: 0 0 var(--space-3); }
 
 .entry-kinds { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-md); background-color: var(--neutral-soft); }
@@ -67,12 +75,28 @@
 .entry-more { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-3); }
 .entry-more:empty { display: none; }
 
-/* Pemilih kategori. Dua kolom bila panelnya cukup lebar; bila sempit (ponsel) kategori utama dulu, lalu isinya. */
+/* Pemilih kategori: dua kolom. Di ponsel diganti halaman sendiri (category-page). */
 .category-trigger { caret-color: transparent; cursor: pointer; }
-.category-panel { container: category-panel / inline-size; padding: var(--space-2); border-top: 1px solid var(--line-soft); }
+.category-panel { padding: var(--space-2); border-top: 1px solid var(--line-soft); }
 .category-panel .category-search { display: block; width: 100%; height: var(--control-lg); min-height: 0; padding: 0 var(--space-3); border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-family: inherit; font-size: var(--text-md); }
 .category-panel .category-search:focus-visible { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); outline-offset: 0; }
 .category-search::placeholder { color: var(--muted); }
+/* Panel kanan di laptop dan panel di atas form (768-1023px): tingginya tetap, daftarnya yang menggulir. */
+.category-panel:is([data-layout="pane"], [data-layout="over"]) { display: flex; flex-direction: column; min-height: 0; border-top: 0; }
+.category-panel[data-layout="pane"] { flex: 1 1 auto; min-width: 0; padding: 0 var(--space-4) var(--space-3); }
+.category-panel[data-layout="over"] { position: absolute; inset: 52px var(--space-3) var(--space-3); z-index: 5; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-3); }
+.category-panel:is([data-layout="pane"], [data-layout="over"]) > * { flex: none; }
+.category-panel:is([data-layout="pane"], [data-layout="over"]) > :is(.category-columns, [data-zone="found"]) { flex: 1 1 0; min-height: 0; }
+.category-panel:is([data-layout="pane"], [data-layout="over"]) :is([data-zone="main"], [data-zone="sub"], [data-zone="found"]) { max-height: none; }
+.category-over-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); font-size: var(--text-lg); }
+.category-chosen { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-lg); margin: 0 0 var(--space-2); font-size: var(--text-md); }
+.category-chosen > :is(span, small) { flex: none; color: var(--muted); font-size: var(--text-xs); }
+.category-chosen > strong { overflow: hidden; font-weight: var(--weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.category-chosen[data-needed="true"] { padding: 0 var(--space-3); border-radius: var(--radius-md); background: var(--warning-light); }
+.category-chosen[data-needed="true"] > * { color: var(--warning); }
+/* Sorotan keyboard hanya selama kotak cari dipakai, supaya tidak dikira pilihan. */
+.category-panel[data-layout="pane"]:not(:focus-within) .entry-option[data-active="true"] { outline: 0; }
+.category-panel[data-layout="pane"]:not(:focus-within) .entry-option[data-active="true"]:not(:hover, [aria-selected="true"]) { background: transparent; }
 .category-list { max-height: 252px; margin: 0; padding: var(--space-1) 0; overflow-y: auto; list-style: none; }
 .category-often { padding: var(--space-2) 0; border-bottom: 1px solid var(--line-soft); }
 .category-often > span { display: block; padding: 0 var(--space-1) var(--space-1); color: var(--muted); font-size: var(--text-xs); }
@@ -84,21 +108,68 @@
 .category-count { flex: none; font-variant-numeric: tabular-nums; }
 .category-used { display: block; overflow-wrap: anywhere; color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-regular); }
 .category-empty { margin: 0; padding: var(--space-3) 10px var(--space-1); color: var(--muted); font-size: var(--text-md); }
-.category-back { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--control-lg); padding: 0 10px; border: 0; border-bottom: 1px solid var(--line-soft); background: transparent; color: var(--ink-soft); font-family: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; }
 .category-similar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border-radius: var(--radius-md); background: var(--neutral-soft); font-size: var(--text-md); }
 .category-similar:empty { display: none; }
 
-@container category-panel (max-width: 419px) {
-  .category-panel[data-level="main"] .category-inside, .category-panel[data-level="sub"] :is([data-zone="main"], .category-often) { display: none; }
-}
+.category-columns { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.15fr); }
+.category-list[data-zone="main"] { padding-right: var(--space-1); }
+.category-list[data-zone="sub"] { padding-left: var(--space-1); border-left: 1px solid var(--line-soft); }
 
-@container category-panel (min-width: 420px) {
-  .category-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
-  .category-inside { border-left: 1px solid var(--line-soft); }
-  .category-list[data-zone="main"] { padding-right: var(--space-1); }
-  .category-list[data-zone="sub"] { padding-left: var(--space-1); }
-  .category-back { display: none; }
-}
+/* Kotak kategori di ponsel, di form dan di halaman kategori. */
+.category-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 60px; padding: var(--space-1); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); font-family: inherit; font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: var(--leading-tight); cursor: pointer; }
+.category-tile > svg { flex: none; color: var(--ink-soft); }
+.category-tile > span { display: -webkit-box; overflow: hidden; max-width: 100%; padding-bottom: 1px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.category-tile:is([aria-pressed="true"], [data-selected="true"]) { border-color: var(--ink); background: var(--neutral-soft); font-weight: var(--weight-semibold); box-shadow: inset 0 0 0 1px var(--ink); }
+.category-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.entry-category[data-layout="tiles"] > .entry-row { min-height: 28px; padding: 0 2px; pointer-events: none; }
+.entry-category[data-layout="tiles"] .entry-text { min-height: 24px; font-size: var(--text-sm); text-align: right; }
+
+/* Lapisan ponsel: halaman penuh atau lembar di bawah layar, mengikuti bagian yang tidak tertutup keyboard. */
+.form-sheet { position: fixed; inset: var(--visible-top, 0) 0 auto; width: 100%; max-width: none; height: var(--visible-height, 100dvh); max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); }
+.form-sheet[open] { display: flex; flex-direction: column; justify-content: flex-end; }
+.form-sheet::backdrop { background: var(--scrim); }
+.form-sheet-card { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--surface); }
+.form-sheet[data-full="true"] > .form-sheet-card { flex: 1 1 auto; border-radius: 0; }
+.form-sheet-heading { display: flex; flex: none; align-items: center; min-height: 48px; padding: 0 var(--space-1) 0 var(--space-4); border-bottom: 1px solid var(--line); }
+.form-sheet-heading > h2 { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; font-size: var(--text-lg); text-overflow: ellipsis; white-space: nowrap; }
+.form-sheet-heading:has(> :first-child:not(h2)) { padding-left: var(--space-1); }
+.form-sheet-icon { display: grid; flex: none; place-items: center; width: var(--touch-target); height: var(--touch-target); padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); cursor: pointer; }
+.form-sheet-list { padding: var(--space-2) var(--space-2) max(var(--space-3), env(safe-area-inset-bottom)); overflow-y: auto; }
+.form-sheet-body { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom)); }
+.form-sheet-body > .field { margin: 0; }
+.form-sheet-body .field > input, .form-sheet-body > button { min-height: var(--touch-target); }
+.category-page-row { display: block; width: 100%; min-height: 48px; padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); font-family: inherit; font-size: var(--text-md); text-align: left; cursor: pointer; }
+.category-page-row:is(:hover, [aria-pressed="true"]) { background: var(--neutral-soft); }
+.category-page-row[aria-pressed="true"] { font-weight: var(--weight-semibold); }
+.category-page-body { flex: 1 1 0; min-height: 0; padding: var(--space-3); overflow-y: auto; overscroll-behavior: contain; }
+.category-page-body > .category-often { padding: 0 0 var(--space-3); border: 0; }
+.category-page-body > .entry-create { grid-template-columns: minmax(0, 1fr); padding: 0; border: 0; background: transparent; }
+.category-page-body > .entry-create :is(button, input, select) { min-height: var(--touch-target); }
+.category-page-list { margin: 0; padding: 0; list-style: none; }
+.category-page-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.category-page-grid > .category-tile { flex-direction: row; justify-content: flex-start; gap: var(--space-3); min-height: 52px; padding: var(--space-1) var(--space-3); font-size: var(--text-sm); text-align: left; }
+.category-page-often { display: flex; flex-wrap: wrap; gap: 6px; }
+.category-page-often > button { min-height: var(--touch-target); padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-family: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; }
+.category-page-often > [aria-pressed="true"] { background: var(--neutral-soft); font-weight: var(--weight-semibold); }
+.category-page-foot { flex: none; padding: var(--space-2) var(--space-3) max(var(--space-2), env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.category-page-more { display: flex; gap: var(--space-1); margin-bottom: var(--space-1); }
+.category-page-more > button { flex: 1 1 auto; width: auto; min-height: var(--touch-target); padding: 0 var(--space-2); font-size: var(--text-sm); }
+.category-page-foot > .category-search { display: block; width: 100%; height: var(--touch-target); padding: 0 var(--space-3); border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-family: inherit; }
+
+.entry-kind-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.entry-kind-now { display: flex; align-items: baseline; gap: var(--space-2); min-height: var(--touch-target); padding: 0 2px; border: 0; background: transparent; color: var(--ink); font-family: inherit; font-size: var(--text-lg); cursor: pointer; }
+.entry-kind-now > strong { font-weight: var(--weight-semibold); }
+.entry-kind-now > span { color: var(--ink-soft); font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 3px; }
+.entry-tools { display: flex; gap: 6px; margin-top: var(--space-2); }
+.entry-tool { position: relative; display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 6px; min-width: 92px; min-height: var(--touch-target); padding: 0 6px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-family: inherit; font-size: var(--text-sm); cursor: pointer; }
+label.entry-tool { flex: 2 1 auto; }
+/* Tanggal selalu terbaca utuh; akun dan catatan yang panjang dipotong. */
+.entry-tool[aria-label^="Tanggal"] { flex: 1 0 auto; min-width: 0; }
+.entry-tool > span:not([class]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-tool > svg { flex: none; }
+.entry-tool > .entry-select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; opacity: 0; font-size: var(--text-md); }
+.entry-tool:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.entry-tool[data-needed="true"] { border-color: var(--warning); background: var(--warning-light); color: var(--warning); font-weight: var(--weight-semibold); }
 
 .entry-option { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 36px; padding: 4px 10px; border-radius: var(--radius-md); font-size: var(--text-md); cursor: pointer; }
 .entry-option > small { color: var(--muted); font-size: var(--text-xs); }
@@ -123,9 +194,10 @@
   .finance-dialog.transaction-dialog { position: fixed; inset: var(--visible-top, 0) 0 auto; width: 100%; max-width: none; height: var(--visible-height, 100dvh); max-height: none; margin: 0; border: 0; border-radius: 0; }
   .transaction-dialog > .dialog-heading { min-height: 48px; margin-bottom: var(--space-2); padding: 0 var(--space-1) 0 var(--space-4); border-bottom: 1px solid var(--line); }
   .transaction-dialog .dialog-heading .icon-button { width: var(--touch-target); height: var(--touch-target); }
-  .entry-body { padding: 2px var(--space-4) var(--space-3); }
+  .entry-body { padding: 0 var(--space-4) var(--space-3); }
   .entry-kinds > select { padding: 0 20px 0 2px; background-position: right 4px center; }
-  .entry-amount { padding: 6px 14px var(--space-2); }
+  .entry-amount { margin-top: 0; padding: var(--space-1) 14px; }
+  .entry-body > .entry-after { margin: var(--space-2) 0 0; }
   .entry-row { min-height: 48px; padding-block: 3px; }
   .entry-label { flex-basis: 64px; }
   .entry-date-field > input { padding-left: 90px; }
@@ -134,8 +206,7 @@
   .entry-copy small:not(.entry-always), .entry-day { display: none; }
   .entry-date .entry-copy small { display: inline; color: var(--ink); font-size: var(--text-md); }
   .entry-copy:has(> .entry-always) { display: grid; }
-  .entry-option, .category-list[data-zone] > .entry-option, .category-back { min-height: var(--touch-target); }
-  .category-panel .category-search { height: var(--touch-target); }
+  .entry-option, .category-list[data-zone] > .entry-option { min-height: var(--touch-target); }
   .category-similar > button { min-height: var(--touch-target); }
   .entry-chip { min-height: 36px; }
   .entry-foot { padding: var(--space-2) var(--space-4) max(var(--space-2), env(safe-area-inset-bottom)); }
