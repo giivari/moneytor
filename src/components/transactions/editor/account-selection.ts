@@ -1,7 +1,16 @@
+import { isReceivableAsset } from "@/lib/domain/credit";
 import type { AdjustmentReason, AnyActivityKind, FinanceAsset } from "@/lib/finance/types";
 
 /** Set for email drafts: only accounts in the draft's currency are offered, and amounts use that currency until one is chosen. */
 export type RequiredAccountChoice = Readonly<{ currency: string; exponent: number }>;
+
+/** Berapa kali tiap akun dipakai, per id. */
+export type AccountUses = Readonly<Record<string, number>>;
+
+/** Piutang bukan tempat uang keluar atau masuk pada jenis ini; pelunasannya punya form sendiri. */
+export const hidesReceivables = (kind: AnyActivityKind) => kind === "expense" || kind === "income" || kind === "refund" || kind === "repay";
+
+const byUse = (items: readonly FinanceAsset[], uses: AccountUses = {}) => [...items].sort((a, b) => (uses[b.id] ?? 0) - (uses[a.id] ?? 0));
 
 /**
  * Account options and the current selection for the transaction editor. An empty choice stays empty until the owner
@@ -14,6 +23,9 @@ export function resolveEditorAccounts({
   accountId,
   destinationId,
   requireAccountChoice: required,
+  savedAccountId,
+  accountUses,
+  destinationUses,
 }: {
   assets: readonly FinanceAsset[];
   kind: AnyActivityKind;
@@ -21,15 +33,20 @@ export function resolveEditorAccounts({
   accountId: string;
   destinationId: string;
   requireAccountChoice?: RequiredAccountChoice;
+  /** Akun transaksi yang sedang diubah: tetap ditawarkan walau piutang. */
+  savedAccountId?: string | null;
+  accountUses?: AccountUses;
+  destinationUses?: AccountUses;
 }) {
   const active = required ? assets.filter((item) => item.isActive && item.currency === required.currency) : [...assets];
+  const offered = hidesReceivables(kind) ? active.filter((item) => !isReceivableAsset(item) || item.id === savedAccountId) : active;
   const requiresLiabilityPrimary = kind === "borrow" || (kind === "adjustment" && adjustmentReason === "opening_debt");
   const primaryPool = requiresLiabilityPrimary
-    ? active.filter((item) => item.assetClass === "liability")
+    ? offered.filter((item) => item.assetClass === "liability")
     : kind === "repay"
-      ? active.filter((item) => item.assetClass !== "liability")
-      : active;
-  const effectivePrimaryPool = required || primaryPool.length ? primaryPool : active;
+      ? offered.filter((item) => item.assetClass !== "liability")
+      : offered;
+  const effectivePrimaryPool = byUse(required || primaryPool.length ? primaryPool : offered, accountUses);
   const account = accountId ? effectivePrimaryPool.find((item) => item.id === accountId) : undefined;
   // "Bayar tagihan" names only the destination: until the source is chosen, that account sets the currency.
   const named = !account && (kind === "transfer" || kind === "repay" || kind === "borrow") && destinationId
@@ -37,7 +54,7 @@ export function resolveEditorAccounts({
     : undefined;
   const currency = account?.currency ?? required?.currency ?? named?.currency ?? "IDR";
   const exponent = account?.exponent ?? required?.exponent ?? named?.exponent ?? 0;
-  const rawDestinationOptions = active.filter((item) => item.id !== account?.id && (!account || item.currency === currency));
+  const rawDestinationOptions = byUse(kind === "repay" ? active.filter((item) => !isReceivableAsset(item)) : active, destinationUses).filter((item) => item.id !== account?.id && (!account || item.currency === currency));
   const destinationOptions = kind === "repay"
     ? rawDestinationOptions.filter((item) => item.assetClass === "liability")
     : kind === "borrow"

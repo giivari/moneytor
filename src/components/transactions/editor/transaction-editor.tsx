@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { CaretDown, X } from "@phosphor-icons/react";
+import { CaretDown, Info, X } from "@phosphor-icons/react";
 import { isDedicatedCategory } from "@/lib/domain/catalog";
 import {
   CREDIT_REMINDER_NOTE_PREFIX,
@@ -111,6 +111,7 @@ export function TransactionEditor({
   const [sheet, setSheet] = useState<PhoneSheet | null>(null);
   // Ponsel: setelah Simpan ditekan, baris yang belum diisi berwarna kuning dan membawa pesannya sampai diisi.
   const [checked, setChecked] = useState(false);
+  const [explained, setExplained] = useState(false);
   const submitRef = useRef<HTMLButtonElement>(null);
   const { pending, begin, finish } = useMutationPending();
   const [kind, setKind] = useState<AnyActivityKind>(initial?.kind ?? preset?.kind ?? "expense");
@@ -182,7 +183,7 @@ export function TransactionEditor({
         const before = cachedLastUsed(kind);
         rememberLastUsed(kind, value);
         // Riwayat dimuat ulang tiap form dibuka, tetapi akun yang sudah tampil tidak boleh berganti sendiri.
-        if (current) setLastUsedByKind((previous) => ({ ...previous, [kind]: before?.accountId ? { ...before, categoryUses: value.categoryUses } : value }));
+        if (current) setLastUsedByKind((previous) => ({ ...previous, [kind]: before?.accountId ? { ...value, accountId: before.accountId, destinationId: before.destinationId } : value }));
       })
       // Tanpa riwayat, akun tetap kosong dan dipilih sendiri.
       .catch(() => undefined);
@@ -201,7 +202,8 @@ export function TransactionEditor({
     destination,
     accountEmptyReason,
     destinationEmptyReason,
-  } = resolveEditorAccounts({ assets: assets ?? [], kind, adjustmentReason, accountId: accountId || defaults?.accountId || "", destinationId: destinationId || defaults?.destinationId || "", requireAccountChoice });
+  } = resolveEditorAccounts({ assets: assets ?? [], kind, adjustmentReason, accountId: accountId || defaults?.accountId || "", destinationId: destinationId || defaults?.destinationId || "", savedAccountId: initial?.sourceAssetId ?? initial?.destinationAssetId,
+    accountUses: lastUsed.accountUses, destinationUses: lastUsed.destinationUses, requireAccountChoice });
   function changeKind(next: AnyActivityKind) {
     // A receiving account must not silently become the paying one (or the reverse) in a draft.
     if (accountChoiceRequired && !keepsAccountRole(kind, next)) {
@@ -862,21 +864,24 @@ export function TransactionEditor({
       if (leaving) stay(); else requestClose();
     }}>
     <div className="dialog-heading">
-      {phone && <button type="button" className="entry-kind-button" aria-haspopup="dialog" aria-label={`Jenis transaksi: ${KIND_LABELS[kind]}${canChangeKind ? ", ganti" : ""}`}
+      {phone && !initial && <button type="button" className="entry-kind-button" aria-haspopup="dialog" aria-label={`Jenis transaksi: ${KIND_LABELS[kind]}${canChangeKind ? ", ganti" : ""}`}
         disabled={!options || !canChangeKind || pending || unmarked} onClick={() => setSheet("kind")}><strong>{KIND_LABELS[kind]}</strong>{canChangeKind && <CaretDown size={ICON_SM} aria-hidden="true" />}</button>}
-      <h2 id="transaction-editor-title" className={phone ? "sr-only" : undefined}>{initial ? "Koreksi transaksi" : preset?.sourceLabel ? "Konfirmasi transaksi" : "Catat transaksi"}</h2>
+      <h2 id="transaction-editor-title" className={phone && !initial ? "sr-only" : undefined}>{initial ? "Ubah transaksi" : preset?.sourceLabel ? "Konfirmasi transaksi" : "Catat transaksi"}</h2>
+      {initial && <button className="icon-button entry-about" type="button" aria-label="Apa yang terjadi saat transaksi diubah" aria-expanded={explained} aria-controls="transaction-editor-about"
+        onClick={() => setExplained(!explained)}><Info size={ICON_SM} /></button>}
       <button className="icon-button" type="button" onClick={requestClose} aria-label="Tutup" disabled={pending}><X size={ICON_SM} /></button></div>
     {!options ? <FinanceOptionsStatus error={optionsError} retry={retry} /> : <form ref={formRef} noValidate={phone} onSubmit={save} onChange={touch} aria-busy={pending}><fieldset className="finance-fieldset" disabled={pending}>
       <div className="entry-panels" data-two={(mode === "wide" && isCategorized) || undefined} inert={unmarked}>
         <div className="entry-body">
-          {initial && <p className="finance-hint">Koreksi membalik catatan lama dan menyimpan penggantinya. Riwayat lama tetap tersedia.</p>}
+          {initial && <p id="transaction-editor-about" className="finance-hint" hidden={!explained}>Catatan lama dibalik, lalu penggantinya disimpan. Riwayat lama tetap tersedia.</p>}
           {!initial && preset?.sourceLabel && <p className="finance-hint">{preset.sourceLabel}</p>}
-          {!active.length && !accountChoiceRequired && <p className="finance-hint">Buat akun di halaman Aset sebelum mencatat transaksi.</p>}
+          {!effectivePrimaryPool.length && !accountChoiceRequired && <p className="finance-hint">Buat akun di halaman Aset sebelum mencatat transaksi.</p>}
           {!phone && <KindPicker kind={kind} allowedKinds={preset?.allowedKinds} onSelectKind={selectKind} />}
           <AmountField label="Nominal" currency={currency} exponent={exponent} value={amount} message={missing.amount} inputRef={amountRef} onChange={(value) => { touch(); setAmount(value); }} />
 
           {phone ? <>
             <div className="entry-rows entry-list">
+              {initial && <SheetRow label="Jenis" value={KIND_LABELS[kind]} onClick={() => setSheet("kind")} />}
               {category}{reasonRows}{accountRow}{otherSideRows}
               <SheetRow label="Tanggal" value={dateText && `${dateText.title}, ${dateText.time}`} message={missing.date} onClick={() => setSheet("date")} />
               <label className="entry-row">

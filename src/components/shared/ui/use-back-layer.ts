@@ -15,11 +15,14 @@ export function afterBackLayer(run: () => void) {
 export function useBackLayer(onBack: () => void) {
   const latest = useRef(onBack);
   const layer = useRef("");
+  /** Naik setiap kali dipasang: pembersihan yang tertunda tahu bila komponennya sudah dipasang lagi (React Strict Mode). */
+  const mounts = useRef(0);
   useLayoutEffect(() => { latest.current = onBack; });
   useLayoutEffect(() => {
     const id = layer.current || crypto.randomUUID();
     layer.current = id;
-    let mounted = true;
+    const mount = ++mounts.current;
+    const remounted = () => mounts.current !== mount;
     const isOnTop = () => window.history.state?.backLayer === id;
     // Isi state lama disalin: router dan `useLeaveGuard` mengenali entrinya dari sana.
     if (!isOnTop()) {
@@ -27,17 +30,16 @@ export function useBackLayer(onBack: () => void) {
       window.history[reuse ? "replaceState" : "pushState"]({ ...window.history.state, backLayer: id }, "", window.location.href);
     }
     closing = "";
-    const onPop = () => { if (mounted && !isOnTop()) latest.current(); };
+    const onPop = () => { if (!isOnTop()) latest.current(); };
     window.addEventListener("popstate", onPop);
     return () => {
-      mounted = false;
       window.removeEventListener("popstate", onPop);
       if (!isOnTop()) return;
       closing = id;
       settled = new Promise((resolve) => {
         // Ditunda sesaat: React mode pengembangan memasang ulang komponen yang sama tepat setelah melepasnya.
         window.setTimeout(() => {
-          if (mounted || !isOnTop()) return resolve();
+          if (remounted() || !isOnTop()) return resolve();
           closing = "";
           const done = () => { window.clearTimeout(timer); window.removeEventListener("popstate", done); window.setTimeout(resolve, 0); };
           const timer = window.setTimeout(done, 500);

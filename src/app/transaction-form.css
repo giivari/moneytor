@@ -8,6 +8,7 @@
 .transaction-dialog .dialog-heading h2 { margin: 0; font-size: var(--text-lg); }
 .transaction-dialog .dialog-heading .icon-button { border: 0; width: var(--control-md); height: var(--control-md); background: transparent; }
 .transaction-dialog .dialog-heading .icon-button:hover { background: var(--surface-hover); }
+.transaction-dialog .dialog-heading > .entry-about { order: 0; margin-right: auto; color: var(--muted); }
 .transaction-dialog > .finance-options-status { padding: 0 var(--space-5) var(--space-5); }
 .transaction-dialog > form, .transaction-dialog > form > fieldset { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin: 0; }
 .entry-panels { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }

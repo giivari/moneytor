@@ -117,6 +117,29 @@ test("Ubah: selama akun kosong, mata uang dan exponent mengikuti draft", () => {
   assert.deepEqual([plain.currency, plain.exponent], ["IDR", 0]);
 });
 
+const ids = (items) => items.map((item) => item.id);
+
+test("piutang tidak ditawarkan untuk uang keluar, masuk, refund, dan bayar utang; akun transaksi lama tetap ada", () => {
+  for (const kind of ["expense", "income", "refund", "repay"]) {
+    const open = editor({ kind, accountId: "piutang" });
+    assert.equal(open.account, undefined, kind);
+    assert.ok(!ids(open.effectivePrimaryPool).includes("piutang"), kind);
+    assert.deepEqual(ids(editor({ kind, assets: [receivable] }).effectivePrimaryPool), [], `${kind}: tidak kembali ke semua akun`);
+    const old = editor({ kind, accountId: "piutang", savedAccountId: "piutang" });
+    assert.equal(old.account.id, "piutang", kind);
+    assert.ok(ids(old.effectivePrimaryPool).includes("piutang"), kind);
+  }
+  assert.deepEqual(ids(editor({ kind: "repay", assets: [bca, receivable], accountId: "bca" }).effectiveDestinationOptions), []);
+  for (const kind of ["transfer", "adjustment"]) assert.equal(editor({ kind, accountId: "piutang" }).account.id, "piutang", kind);
+  assert.equal(editor({ kind: "transfer", accountId: "bca", destinationId: "piutang" }).destination.id, "piutang");
+});
+
+test("akun diurutkan dari yang paling sering dipakai; yang belum pernah dipakai tetap pada urutannya", () => {
+  const open = editor({ kind: "transfer", assets: [bca, mandiri, card, receivable], accountUses: { kartu: 1, mandiri: 4 }, destinationUses: { piutang: 2 } });
+  assert.deepEqual(ids(open.effectivePrimaryPool), ["mandiri", "kartu", "bca", "piutang"]);
+  assert.deepEqual(ids(open.effectiveDestinationOptions), ["piutang", "bca", "mandiri", "kartu"]);
+});
+
 test("Ubah: daftar kosong disertai alasan; akun yang tidak cocok jenisnya tidak ikut ditawarkan", () => {
   const none = editor({ kind: "expense", requireAccountChoice: { currency: "EUR", exponent: 2 } });
   assert.match(none.accountEmptyReason, /bermata uang EUR/);
@@ -171,14 +194,17 @@ test("akun dan kategori terakhir dipakai dibaca per jenis, tanpa hasil otomatisa
     item("expense", "mandiri", null, "makan"),
     item("expense", "mandiri", null, "kopi"),
   ];
-  assert.deepEqual(lastUsedFrom("expense", history, all), { accountId: "bca", destinationId: "", categoryUses: usesOf("expense") });
-  assert.deepEqual(lastUsedFrom("income", history, all), { accountId: "mandiri", destinationId: "", categoryUses: usesOf("income") });
-  assert.deepEqual(lastUsedFrom("transfer", history, all), { accountId: "bca", destinationId: "mandiri", categoryUses: [] });
+  assert.deepEqual(lastUsedFrom("expense", history, all), { accountId: "bca", destinationId: "", categoryUses: usesOf("expense"), accountUses: { bca: 1, mandiri: 2 }, destinationUses: {} });
+  assert.deepEqual(lastUsedFrom("income", history, all), { accountId: "mandiri", destinationId: "", categoryUses: usesOf("income"), accountUses: { mandiri: 1 }, destinationUses: {} });
+  assert.deepEqual(lastUsedFrom("transfer", history, all), { accountId: "bca", destinationId: "mandiri", categoryUses: [], accountUses: { bca: 1 }, destinationUses: { mandiri: 1 } });
   assert.deepEqual(lastUsedFrom("borrow", history, all), NOTHING_USED);
   // Hanya ada hasil otomatisasi: akun tetap tidak ditebak, tetapi "Sering dipakai" tetap ada.
-  assert.deepEqual(lastUsedFrom("expense", history.slice(0, 1), all), { accountId: "", destinationId: "", categoryUses: [{ categoryId: "listrik", note: "catatan listrik" }] });
+  assert.deepEqual(lastUsedFrom("expense", history.slice(0, 1), all), { ...NOTHING_USED, categoryUses: [{ categoryId: "listrik", note: "catatan listrik" }] });
   const next = withLatest(lastUsedFrom("expense", history, all), { accountId: "mandiri", destinationId: "", categoryId: "makan", note: " Nasi padang " });
-  assert.deepEqual(next, { accountId: "mandiri", destinationId: "", categoryUses: [{ categoryId: "makan", note: "Nasi padang" }, ...usesOf("expense")] });
+  assert.deepEqual(next, { accountId: "mandiri", destinationId: "", categoryUses: [{ categoryId: "makan", note: "Nasi padang" }, ...usesOf("expense")], accountUses: { bca: 1, mandiri: 3 }, destinationUses: {} });
+  // Piutang tidak menjadi akun awal, walaupun catatan terbaru memakainya.
+  assert.equal(lastUsedFrom("expense", [item("expense", "piutang", null, "makan"), ...history], all).accountId, "bca");
+  assert.equal(lastUsedFrom("income", [item("income", null, "piutang", "gaji")], all).accountId, "");
 });
 
 test("akun terakhir dipakai diabaikan bila sudah tidak aktif, atau tidak cocok membayar tujuan yang sudah ditentukan", () => {

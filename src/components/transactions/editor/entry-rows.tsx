@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, type ComponentPropsWithoutRef, type ReactNode, type Ref } from "react";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
+import { isReceivableAsset } from "@/lib/domain/credit";
 import type { FinanceAsset } from "@/lib/finance/types";
 import { ProviderBrandMark } from "../../shared/ui/provider-brand-mark";
 import { groupAmount, pastedAmount, ungroupAmount } from "./amount-text";
@@ -80,6 +81,8 @@ export function SelectRow({ label, value, required = true, disabled = false, nee
 export function AccountRow({ label, account, options, emptyReason, needed, message, onChange }: {
   label: string; needed?: boolean; message?: string; account: FinanceAsset | undefined; options: FinanceAsset[]; emptyReason: string | null; onChange: (id: string) => void;
 }) {
+  const optionsOf = (items: FinanceAsset[]) => items.map((item) => <option key={item.id} value={item.id}>{formatAssetOptionLabel(item)}</option>);
+  const receivables = options.filter(isReceivableAsset);
   return (
     <>
       <SelectRow label={label} value={account?.id ?? ""} placeholder="Pilih akun" needed={needed} message={message} onChange={onChange} shown={account && (
@@ -88,7 +91,10 @@ export function AccountRow({ label, account, options, emptyReason, needed, messa
           <span className="entry-copy"><strong>{account.displayName}</strong><small>{formatAssetBalance(account)}</small></span>
         </>
       )}>
-        {options.map((item) => <option key={item.id} value={item.id}>{formatAssetOptionLabel(item)}</option>)}
+        {!receivables.length ? optionsOf(options) : <>
+          <optgroup label="Rekening & dompet">{optionsOf(options.filter((item) => !isReceivableAsset(item)))}</optgroup>
+          <optgroup label="Piutang">{optionsOf(receivables)}</optgroup>
+        </>}
       </SelectRow>
       {emptyReason && <small className="finance-hint entry-note" role="status">{emptyReason}</small>}
     </>
