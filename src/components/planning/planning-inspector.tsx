@@ -7,7 +7,9 @@ import type { PlanningItem } from "@/lib/planning/repository";
 import type { InspectorEntry } from "../shared/ui/inspector";
 import { DetailPanel } from "../shared/ui/detail-panel";
 import { Amount } from "../shared/ui/ui";
-import { fmtDay, kinds, purposeNames, safeDailyAllowance } from "./planning-shared";
+import { PayBillButton } from "../pay-bill-button";
+import { AppLink } from "../shared/layout/app-link";
+import { dueState, fmtDay, kinds, purposeNames, safeDailyAllowance, type CardBill } from "./planning-shared";
 
 export interface PlanInspectorActions {
   today: string;
@@ -135,3 +137,14 @@ export function openPlanInspectorEntry(
       trigger
     );
   }
+
+/** Rincian tagihan kartu kredit di Rencana: bisa dibayar dari sini, diubahnya tetap di Kredit. */
+export function openCardBillEntry(bill: CardBill, today: string, trigger: HTMLElement | null, emit: (entry: InspectorEntry, trigger?: HTMLElement | null) => void) {
+  emit({
+    id: `bill:${bill.id}`, title: `Tagihan ${bill.name}`, subtitle: "Dari Kredit",
+    body: <DetailPanel caption="Tagihan kartu kredit" amount={formatMinor(bill.amountMinor, bill.currency, bill.exponent)}
+      link={<AppLink href="/credit" className="text-link">Buka Kredit</AppLink>}
+      facts={[{ label: "Jatuh tempo", value: fmtDay(bill.dueOn) }, { label: "Status", value: dueState(bill.dueOn, today).text }]}
+      action={<PayBillButton assetId={bill.assetId} name={bill.name} exponent={bill.exponent} amountMinor={bill.amountMinor} dueIso={bill.dueOn} />} />,
+  }, trigger);
+}

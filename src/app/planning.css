@@ -3,57 +3,34 @@
 .planning-toolbar { margin-bottom: var(--space-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6); }
 .planning-toolbar .finance-history-toggle { margin: 0; }
 
-/* Sections & Columns */
-.planning-sections {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--space-3);
-}
-
-.planning-sections--single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.planning-column {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
-  align-content: start;
-}
-
+/* Kartu berisi baris; semua bagian selebar halaman */
+.planning-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .planning-section { min-width: 0; margin: 0; padding: 0; overflow: clip; }
-.planning-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-4); }
-.planning-section-head h2 { margin: 0; }
-.planning-section-head > div { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .planning-sort > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.planning-section .planning-empty { padding: var(--space-2) var(--space-4) var(--space-4); }
-.planning-section .list-rows { border-top: 1px solid var(--line-soft); }
 
-/* Ikon, nama, kemajuan, status, nilai, Ubah */
-.planning-row { grid-template-columns: var(--row-mark) minmax(0, 1fr) minmax(0, 220px) 136px 136px auto; gap: var(--space-4); }
-.planning-row > :nth-child(5) { text-align: right; }
-.planning-row:hover { background: var(--surface-hover); }
+/* Ikon dan nama, lalu kolom menurut jenisnya */
+.planning-row { grid-template-columns: var(--row-mark) minmax(0, 1.2fr) minmax(0, 1fr) 152px 136px 16px; gap: 0 var(--space-4); }
+.planning-row[data-kind="reserve"] { grid-template-columns: var(--row-mark) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 136px 16px; }
+.planning-row[data-kind="obligation"] { grid-template-columns: var(--row-mark) minmax(0, 1fr) 168px 136px 144px; }
+.list-head.planning-row > :first-child { grid-column: 1 / 3; }
+.planning-cell, .list-head.planning-row:is([data-kind="budget"], [data-kind="goal"]) > :nth-child(n + 3), .list-head.planning-row[data-kind="reserve"] > :nth-child(4), .list-head.planning-row[data-kind="obligation"] > :nth-child(3) { display: grid; justify-items: end; text-align: right; }
+article.planning-row:hover { background: var(--surface-hover); }
 .planning-row[data-closed] :is(.planning-row-trigger, .financial-value) { color: var(--muted); }
 .planning-row-trigger { flex: 0 1 auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: var(--weight-semibold); text-align: start; cursor: pointer; }
-/* Seluruh baris membuka rincian; tombol Ubah tetap di atasnya. */
+/* Seluruh baris membuka rincian; tombol di kolom terakhir tetap di atasnya. */
 .planning-row-trigger::after { position: absolute; inset: 0; content: ""; }
-.planning-row > .finance-secondary { position: relative; z-index: 1; }
+.planning-cell > .finance-secondary { position: relative; z-index: 1; justify-self: stretch; }
 .planning-progress { display: grid; gap: var(--space-1); min-width: 0; }
-.planning-progress .ui-meter { display: block; }
-.planning-progress .ui-meter[data-tone="warning"] > span { background: var(--warning); }
-.planning-status { color: var(--muted); font-weight: var(--weight-semibold); }
+.planning-row .ui-meter { display: block; }
+.planning-row .ui-meter[data-tone="warning"] > span { background: var(--warning); }
 .planning-row .list-warn[data-tone="negative"] { color: var(--negative); }
-/* Dua daftar berdampingan: status pindah ke baris keterangan. */
-@media (min-width: 960px), (min-width: 768px) and (min-height: 501px) {
-  .planning-sections:not(.planning-sections--single) .planning-row { grid-template-columns: var(--row-mark) minmax(0, 1fr) minmax(0, 140px) auto auto; gap: var(--space-3); }
-  .planning-sections:not(.planning-sections--single) .planning-state { display: none; }
-  .planning-sections:not(.planning-sections--single) .planning-section[data-kind="reserve"] .planning-row { grid-template-columns: var(--row-mark) minmax(0, 1fr) auto auto; }
-}
-.planning-section[data-kind="reserve"] .planning-progress { display: none; }
+.planning-row :is(small, .planning-line) .list-warn { display: inline-flex; vertical-align: bottom; }
+.planning-due { display: flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 @container page (max-width: 900px) {
-  .planning-sections { grid-template-columns: minmax(0, 1fr); }
-  .planning-row { grid-template-columns: var(--row-mark) minmax(0, 1fr) minmax(0, 160px) auto auto auto; gap: var(--space-3); }
+  .planning-row { grid-template-columns: var(--row-mark) minmax(0, 1fr) minmax(0, 1fr) 136px 16px; gap: 0 var(--space-3); }
+  .planning-row[data-kind="reserve"] { grid-template-columns: var(--row-mark) minmax(0, 1fr) minmax(0, 1fr) 136px 16px; }
+  .planning-row[data-kind="obligation"] { grid-template-columns: var(--row-mark) minmax(0, 1fr) 112px 112px 136px; }
+  article.planning-row:is([data-kind="budget"], [data-kind="goal"]) > :nth-child(5), .list-head.planning-row:is([data-kind="budget"], [data-kind="goal"]) > :nth-child(4), article.planning-row[data-kind="reserve"] > :nth-child(4), .list-head.planning-row[data-kind="reserve"] > :nth-child(3), .planning-of { display: none; }
 }
 
 /* Inspector & Dialog Actions */
@@ -124,13 +101,10 @@
 }
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
-
-  .planning-sections {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .planning-section-head { min-height: 40px; }
-  .planning-row { grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-3); }
+  .planning-sections { gap: var(--space-6); }
+  .planning-row.planning-row { grid-template-columns: var(--row-mark) minmax(0, 1fr); gap: 0 var(--space-3); }
+  .planning-line { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+  .planning-line > .ui-meter { flex: 0 0 72px; }
 
   .planning-form-grid {
     grid-template-columns: minmax(0, 1fr);

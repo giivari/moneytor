@@ -15,7 +15,7 @@ import { useTheme } from "./theme-toggle";
 
 export type PageAction = {
   label: string; icon?: ReactNode; onClick?: () => void; href?: string; disabled?: boolean; /** Penjelasan pendek di menu. */ detail?: string;
-  /** Di "⋯" juga di laptop. */ more?: boolean; /** Tidak ditawarkan di ponsel. */ laptop?: boolean; tour?: string;
+  /** Di "⋯" juga di laptop. */ more?: boolean; /** Tidak ditawarkan di ponsel. */ laptop?: boolean; /** Hanya di "⋯" ponsel; di laptop tombolnya ada di tampilan lain. */ phone?: boolean; tour?: string;
 };
 export type PageExports = { dataset: ExportDatasetKind; label: string };
 
@@ -26,7 +26,8 @@ const FORMATS = [
 ] as const;
 
 /** Tindakan halaman di laptop: yang sering dipakai berupa tombol, sisanya dan ekspor di "⋯". */
-export function PageActions({ actions, exports }: { actions: readonly PageAction[]; exports?: PageExports }) {
+export function PageActions({ actions: all, exports }: { actions: readonly PageAction[]; exports?: PageExports }) {
+  const actions = all.filter((action) => !action.phone);
   const { pending, error, download } = useExportDownload();
   const more = actions.filter((action) => action.more);
   return <>

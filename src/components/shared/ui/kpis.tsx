@@ -21,9 +21,9 @@ const Value = ({ value, tone, plain }: Kpi) => plain
   ? <strong className={tone ? `pnl-${tone}` : ""}>{value}</strong> : <FinancialAmount value={value} className={tone ? `pnl-${tone}` : ""} />;
 
 /** Ringkasan angka yang sama di semua halaman (docs/FRONTEND.md, "Angka ringkasan"). `footer` tautan di bawah rinciannya di ponsel. */
-export function Kpis({ sets, footer, tour }: { sets: readonly KpiSet[]; footer?: { label: string; href: string }; tour?: string }) {
+export function Kpis({ sets, footer, tour, laptop = false }: { /** Tidak tampil di ponsel. */ laptop?: boolean; sets: readonly KpiSet[]; footer?: { label: string; href: string }; tour?: string }) {
   if (!sets.length) return null;
-  return <div className="kpi-sets" data-tour={tour}>{sets.map((set) => <KpiRow key={set.id} set={set} footer={footer} />)}</div>;
+  return <div className={laptop ? "kpi-sets wide-only" : "kpi-sets"} data-tour={tour}>{sets.map((set) => <KpiRow key={set.id} set={set} footer={footer} />)}</div>;
 }
 
 function KpiRow({ set, footer }: { set: KpiSet; footer?: { label: string; href: string } }) {

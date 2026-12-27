@@ -3,8 +3,8 @@ import { compareIdentity, temporalComparator } from "../list-order.ts";
 
 export const planningSortOptions = {
   budget: [
-    {value:"current",label:"Periode aktif / terkini"}, {value:"period",label:"Periode terbaru"},
-    {value:"usage",label:"Paling terpakai"}, {value:"remaining",label:"Sisa paling sedikit"},
+    {value:"usage",label:"Paling terpakai"}, {value:"current",label:"Periode aktif / terkini"},
+    {value:"period",label:"Periode terbaru"}, {value:"remaining",label:"Sisa paling sedikit"},
     {value:"created_desc",label:"Terbaru dibuat"}, {value:"created_asc",label:"Terlama dibuat"},
   ],
   goal: [

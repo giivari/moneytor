@@ -66,7 +66,7 @@ export const folders: Partial<Record<ModuleArea, Folder>> = {
   investments: { label: "Investasi", views: shared("/assets/investments", { label: "Posisi", title: "Investasi" },
     { view: "riwayat", label: "Riwayat", title: "Riwayat investasi" }, { view: "instrumen", label: "Portofolio & instrumen", title: "Portofolio & instrumen", laptop: true }) },
   planning: { label: "Rencana", views: shared("/planning", { label: "Anggaran", title: "Anggaran" },
-    { view: "cadangan", label: "Target & cadangan", title: "Target & cadangan" }, { view: "tagihan", label: "Tagihan", title: "Tagihan" }) },
+    { view: "cadangan", label: "Target & cadangan", title: "Target & cadangan", laptop: true }, { view: "tagihan", label: "Tagihan", title: "Tagihan", laptop: true }) },
   insights: { label: "Analitik", views: shared("/insights", { label: "Ringkasan", title: "Analitik" },
     { view: "arus-kas", label: "Arus kas", title: "Arus kas", laptop: true }, { view: "rincian", label: "Rincian", title: "Rincian analitik", laptop: true }) },
   settings: { label: "Setelan", home: "/settings", views: [

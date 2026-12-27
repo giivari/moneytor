@@ -356,3 +356,15 @@ export async function listPlanning(): Promise<PlanningData> {
       labels: labels.rows,currencies: currencies.rows,categories: categories.rows };
   });
 }
+
+/** Bagian belanja tiap anggaran yang ditandai "Tidak rutin". Hanya keterangan: `spentMinor` tetap total sebenarnya. */
+export async function budgetNonRoutineSpending(): Promise<Record<string, string>> {
+  await requireOwnerSession();
+  if (!await planningSchemaReady()) return {};
+  const { rows } = await database().query<{ id: string; amount: string }>(`SELECT b.id,sum(se.amount_minor)::text AS amount
+    FROM planning_budgets b JOIN spending_effects se ON se.currency_code=b.currency_code
+      AND se.occurred_at >= (b.period_start::timestamp AT TIME ZONE 'Asia/Jakarta') AND se.occurred_at < (b.period_end::timestamp AT TIME ZONE 'Asia/Jakarta')
+      AND (b.category_id IS NULL OR se.category_id=b.category_id)
+    JOIN financial_activities f ON f.id=se.activity_id AND f.non_routine GROUP BY b.id`);
+  return Object.fromEntries(rows.map((row) => [row.id,row.amount]));
+}

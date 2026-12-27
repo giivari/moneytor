@@ -105,8 +105,20 @@ test("every reader of the budget end uses the same exclusive meaning", () => {
   // Commit 2e305db widened the bound so the typed end day counted; "Hari terakhir" now does that, so widening again would count a day twice.
   assert.doesNotMatch(read("lib/planning/repository.ts"), /period_end\s*\+/);
   for (const file of ["components/planning/planning-row.tsx", "components/planning/planning-inspector.tsx"]) {
-    assert.match(read(file), /fmtDay\(periodEndToLastDay\(item\.periodEnd\)\)/, file);
-    assert.doesNotMatch(read(file), /fmtDay\(item\.periodEnd\)/, file);
+    assert.match(read(file), /periodEndToLastDay\(item\.periodEnd\)/, file);
+    assert.doesNotMatch(read(file), /(fmtDay|dayText|rangeText)\([^()]*item\.periodEnd\)/, file);
   }
   assert.equal(read("lib/exports/service.ts").match(/periodEndToLastDay\(b\.periodEnd\)/g).length, 2);
+});
+
+test("credit card bills in Rencana are shown, never stored or added to any total twice", () => {
+  const read = (file) => fs.readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+  const manager = read("components/planning/planning-manager.tsx"), page = read("app/planning/page.tsx");
+  // Kepala halaman tetap memakai creditDebt; daftar tagihan kartu tidak pernah masuk planningPosition.
+  assert.match(manager, /creditDebt\[entry\.currency\]\?\.\[horizon\] \?\? "0"/);
+  assert.doesNotMatch(manager.slice(manager.indexOf("planningPosition("), manager.indexOf("const money =")), /cardBills|shadows/);
+  // Pengingat cicilan kartu ada di tagihan kartunya, jadi tidak ikut dijumlahkan di "Belum dibayar".
+  assert.match(manager, /bills\.filter\(\(item\) => !isCreditReminderNote\(item\.note\)\)/);
+  assert.match(page, /creditBillsDue\(snapshot\.assets, currency, horizonDay\(today, 90\)\)/);
+  assert.match(page, /creditDebtThrough\(snapshot\.assets, currency, horizonDay\(today, days\)\)/);
 });

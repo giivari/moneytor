@@ -144,6 +144,7 @@
   .tool-button { display: grid; place-items: center; width: var(--touch-target); height: var(--touch-target); padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--ink); cursor: pointer; }
   .tool-button:active { background: var(--surface-hover); }
   .page-header > .folder-row { box-sizing: content-box; height: var(--touch-target); margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--page-gap, 0px)); padding-inline: var(--space-4); border-bottom: 1px solid var(--line-soft); }
+  .page-heading-summary:has(> .wide-only:only-child) { display: none; }
   .page-heading-summary { margin: var(--space-2) 0 calc(var(--space-2) - var(--page-gap, 0px)); }
   .page-menu { padding: var(--space-2) var(--space-2) max(var(--space-2), env(safe-area-inset-bottom)); overflow-y: auto; }
   .page-menu > hr { height: 1px; margin: var(--space-2); border: 0; background: var(--line-soft); }
