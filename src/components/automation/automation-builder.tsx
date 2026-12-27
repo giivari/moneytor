@@ -8,6 +8,7 @@ import { ResponsiveDisclosure } from "../shared/ui/responsive-disclosure";
 import { actionRegistry, amountRegistry, bpsToPercent, capabilities, conditionRegistry, normalizeGeneralRule, percentToBps,
   type AmountStrategy, type AssetReference, type Condition, type ConditionField, type FinancialAction, type GeneralRuleInput, type Operator, type Trigger } from "@/lib/automation/composable-domain";
 import { jakartaToday } from "@/lib/automation/schedule";
+import { scheduleText } from "@/lib/automation/rule-text";
 import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import { requestJson, type FinanceOptions } from "@/lib/finance/client";
 import { useFinanceOptions, FinanceOptionsStatus } from "../shared/ui/finance-form-hooks";
@@ -85,10 +86,7 @@ export function AutomationBuilder({ editing, categories }: { editing?: { id: str
   const assetSummary = (ref?: AssetReference) => !ref ? "Pilih aset" : ref.strategy === "configured_asset"
     ? options?.assets.find((item) => item.id === ref.assetId)?.displayName ?? "Pilih aset" : referenceLabels[ref.strategy];
   const schedule = draft.trigger.namespace === "time" ? draft.trigger.schedule : undefined;
-  const weekday = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
-  const frequencySummary = schedule ? schedule.frequency === "monthly_day" ? `Tgl ${schedule.monthDay ?? 1} setiap bulan`
-    : schedule.frequency === "weekly" ? `Setiap ${weekday[(schedule.weekday ?? 1) - 1]}` : schedule.frequency === "monthly_last_day" ? "Hari terakhir setiap bulan"
-    : schedule.frequency === "daily" ? "Setiap hari" : schedule.frequency === "weekdays" ? "Senin–Jumat" : schedule.startOn || "Pilih tanggal" : "";
+  const frequencySummary = schedule ? schedule.frequency === "once" ? schedule.startOn || "Pilih tanggal" : scheduleText(schedule) : "";
   let amountSummary = "Pilih nominal";
   try {
     if (action.amount.strategy === "fixed") {
@@ -197,7 +195,7 @@ export function AutomationBuilder({ editing, categories }: { editing?: { id: str
   }
   const summary = <RuleSummary summaries={summaries} conditions={draft.conditions} options={options} />;
   return <div className="page automation-editor">
-    <PageHeader title={editing ? "Ubah otomatisasi" : "Buat otomatisasi"} quiet controls={<>
+    <PageHeader title={editing ? "Ubah otomatisasi" : "Buat otomatisasi"} controls={<>
       <button type="button" className="finance-secondary" disabled={pending || navigating} onClick={leave}><BusyLabel busy={navigating} busyText="Membuka…">Batal</BusyLabel></button>
       <button type="submit" form="automation-editor-form" className="button-primary" disabled={pending || !options}>
         <BusyLabel busy={pending} busyText="Menyimpan…"><><span className="automation-editor-save-long">Simpan otomatisasi</span><span className="automation-editor-save-short">Simpan</span></></BusyLabel>

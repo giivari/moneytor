@@ -32,12 +32,13 @@ test("page actions are never a second dark button", () => {
     "investments/pending-orders-section", "planning/planning-manager", "automation/automation-confirm-button", "sync/sync-draft-list", "home/home-tasks",
     "sync/sync-settings-panel", "home/home-overview", "settings/data-tools-workspace", "settings/activity-log-workspace", "catalogs/catalog-create-form", "catalogs/catalog-flat-list", "catalogs/category-tree-list"])
     assert.doesNotMatch(read(`src/components/${file}.tsx`), /button-primary/, file);
-  // Halaman yang tombol utamanya sendiri gelap membuat Catat sekunder.
+  // Pratinjau impor punya tombol utama sendiri, jadi Catat sekunder. Form penuh menggantikan Catat dengan Batal dan Simpan.
   assert.match(read("src/components/imports/import-workspace.tsx"), /quiet=\{preview !== null\}/);
-  assert.match(read("src/components/automation/automation-builder.tsx"), /<PageHeader title=[^\n]* quiet controls=/);
-  // Satu-satunya tombol gelap di Otomatisasi ada di dalam lembar filter ponsel, bukan di halamannya.
-  const automation = read("src/components/automation/automation-workspace.tsx");
-  assert.equal(automation.match(/button-primary/g).length, 1); assert.match(automation, /<FormSheet[^\n]*[\s\S]{0,1200}button-primary[^\n]*<\/FormSheet>/);
+  assert.match(read("src/components/shared/layout/page-header.tsx"), /\{controls \?\? <QuickAdd quiet=\{quiet\} \/>\}/);
+  assert.match(read("src/components/automation/automation-builder.tsx"), /<PageHeader title=[^\n]* controls=/);
+  // Satu-satunya tombol gelap di Otomatisasi ada di halaman kecil konfirmasi ponsel.
+  for (const file of ["workspace", "rules-section", "history"]) assert.doesNotMatch(read(`src/components/automation/automation-${file}.tsx`), /button-primary/, file);
+  assert.match(read("src/components/automation/automation-confirm-sheet.tsx"), /<FormSheet[\s\S]*button-primary[\s\S]*Konfirmasi &amp; catat[\s\S]*<\/FormSheet>/);
 });
 
 test("an unfinished import asks before it is lost, and only then", async () => {

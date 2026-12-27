@@ -7,7 +7,7 @@ import { ICON_SM } from "./icon-size";
 import { useFormMode } from "./use-form-mode";
 import { FinancialAmount } from "./financial-amount";
 
-export type DetailAction = Readonly<{ label: string; /** Nama lengkap untuk pembaca layar. */ name?: string; onClick: () => void; disabled?: boolean }>;
+export type DetailAction = Readonly<{ label: string; /** Nama lengkap untuk pembaca layar. */ name?: string; onClick: () => void; disabled?: boolean; /** Hanya untuk `quiet`. */ tone?: "danger" }>;
 
 /**
  * Isi panel rincian yang sama untuk transaksi dan akun: nominal, fakta utama, tindakan, lalu rincian yang dilipat.
@@ -18,7 +18,7 @@ export function DetailPanel({ caption, amount, tone = "", link, notice, facts, o
   facts: readonly { label: string; value: ReactNode }[];
   /** Satu sakelar di bawah fakta. */ option?: ReactNode;
   primary?: DetailAction; /** Tombol yang membawa dialognya sendiri, menggantikan `primary`. */ action?: ReactNode; secondary?: readonly DetailAction[]; quiet?: readonly DetailAction[];
-  fold?: { label: string; content: ReactNode };
+  fold?: { label: string; content: ReactNode; /** Laptop: langsung terbuka. */ open?: boolean };
   disabled?: boolean; /** Pertanyaan yang menggantikan tindakan. */ confirm?: ReactNode; error?: string;
 }) {
   const phone = useFormMode() === "phone";
@@ -26,7 +26,7 @@ export function DetailPanel({ caption, amount, tone = "", link, notice, facts, o
   const others = [...secondary, ...quiet];
   const problem = error && <p role="alert" className="finance-error">{error}</p>;
   const button = (action: DetailAction, className: string) =>
-    <button type="button" key={action.label} className={className} aria-label={action.name} disabled={disabled || action.disabled} onClick={action.onClick}>{action.label}</button>;
+    <button type="button" key={action.label} className={className} data-tone={action.tone} aria-label={action.name} disabled={disabled || action.disabled} onClick={action.onClick}>{action.label}</button>;
   const pageRow = (label: string, open: "fold" | "more") =>
     <button type="button" className="detail-more" aria-haspopup="dialog" onClick={() => setSheet(open)}><span>{label}</span><CaretRight size={ICON_SM} aria-hidden="true" /></button>;
   return (
@@ -50,7 +50,7 @@ export function DetailPanel({ caption, amount, tone = "", link, notice, facts, o
       </> : <>
         {confirm ?? ((primary || action || secondary.length > 0) && <div className="detail-actions">{primary ? button(primary, "finance-secondary") : action}{secondary.map((action) => button(action, "finance-secondary"))}</div>)}
         {problem}
-        {fold && <details className="detail-fold"><summary>{fold.label}<CaretRight size={ICON_SM} aria-hidden="true" /></summary>{fold.content}</details>}
+        {fold && <details className="detail-fold" open={fold.open}><summary>{fold.label}<CaretRight size={ICON_SM} aria-hidden="true" /></summary>{fold.content}</details>}
         {!confirm && quiet.map((action) => button(action, "text-link detail-quiet"))}
       </>}
     </div>

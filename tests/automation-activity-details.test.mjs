@@ -24,7 +24,8 @@ registerHooks({
   return next(url,context);
  }
 });
-const {AutomationActivityDetails,AutomationActivityDetailsContent,AutomationActivityTimeline}=await import('../src/components/automation/automation-activity-details.tsx');
+const {AutomationActivityPanel,AutomationActivityDetailsContent,AutomationActivityTimeline}=await import('../src/components/automation/automation-activity-details.tsx');
+const {describeRule}=await import('../src/lib/automation/rule-text.ts');
 const item={key:'private-key',id:'private-instance',storage:'general',title:'Alokasi pendapatan',status:'review_required',latestResultStatus:'posted',
  triggerSource:'transaction_posted',categoryId:null,at:'2026-10-08T15:34:00Z',amount:'100000',currency:'IDR',exponent:0,
  context:'Transaksi Pemasukan',sourceAmount:'1000000',sourceCurrency:'IDR',sourceExponent:0,sourceKind:'income',sourceAt:'2026-10-08T15:34:00Z',
@@ -49,12 +50,26 @@ test('all Automation sources share read-only runtime details; skipped unknown am
  }
 });
 
-test('detail popup is a labelled native dialog with a close control, not an inline disclosure',()=>{
- const output=renderToStaticMarkup(React.createElement(AutomationActivityDetails,{item:{...item,status:'pending_confirmation',resultId:null},status:'Perlu konfirmasi',onClose:()=>{}}));
- assert.match(output,/<dialog[^>]*aria-labelledby="automation-activity-detail-title"/);
- assert.match(output,/id="automation-activity-detail-title"[^>]*>Alokasi pendapatan/);
- assert.match(output,/aria-label="Tutup rincian aktivitas"/);
- assert.doesNotMatch(output,/<details|<summary|Konfirmasi &amp; catat|Lewati/);
+test('details live in the shared panel, so a phone Back closes them; nothing is posted from there',()=>{
+ const output=renderToStaticMarkup(React.createElement(AutomationActivityPanel,{item:{...item,status:'pending_confirmation',resultId:null},status:'Perlu konfirmasi'}));
+ assert.match(output,/class="detail-panel automation-activity"/);
+ assert.doesNotMatch(output,/<dialog|<details|<summary|Konfirmasi &amp; catat|Lewati/);
+});
+
+test('rules read as plain schedules, routes and amounts',()=>{
+ const book={assets:{a:{name:'BCA',currency:'IDR',exponent:0},b:{name:'Cadangan',currency:'IDR',exponent:0}},categories:{},runs:{}};
+ const rule=(schedule,action)=>({triggerSource:'time',input:{title:'x',conditions:[],conditionMode:'ALL',execution:'automatic',trigger:{namespace:'time',schedule:{startOn:'2026-01-01',localTime:'08:00',...schedule}},actions:[{charges:[],...action}]}});
+ const asset=id=>({strategy:'configured_asset',assetId:id});
+ const move=describeRule(rule({frequency:'monthly_day',monthDay:26},{kind:'transfer',source:asset('a'),destination:asset('b'),amount:{strategy:'fixed',amountMinor:'1000000',currency:'IDR'}}),book);
+ assert.deepEqual([move.runs,move.time,move.route,move.fixed,move.asks],['Setiap tanggal 26','08.00','BCA → Cadangan','Rp1.000.000',false]);
+ const share=describeRule({triggerSource:'transaction_posted',input:{title:'x',conditions:[],conditionMode:'ALL',execution:'confirm_before_execute',trigger:{namespace:'transaction_posted',activityKind:'income'},actions:[{kind:'expense',charges:[],source:{strategy:'trigger_destination_asset'},amount:{strategy:'percentage_of_trigger',percentageBps:1050}}]}},book);
+ assert.deepEqual([share.runs,share.time,share.fixed,share.amount,share.asks],['Setiap pemasukan',null,null,'10,5% dari transaksi',true]);
+ assert.equal(describeRule(rule({frequency:'weekly',weekday:5},{kind:'expense',source:asset('a'),amount:{strategy:'confirm_at_runtime'}}),book).runs,'Setiap Jumat');
+});
+
+test('a switch that fails to save returns to its place',()=>{
+ const source=fs.readFileSync(new URL('../src/components/automation/automation-rules-section.tsx',import.meta.url),'utf8');
+ assert.match(source,/\.then\(\(saved\) => \{ if \(!saved\) setChosen\(null\); \}\)/);
 });
 
 test('a row opens its details from anywhere except its own controls',()=>{

@@ -68,8 +68,9 @@ test('confirmation keeps supplied loading and retry feedback',()=>{
  assert.match(html(AutomationConfirmButton,{children:'Coba lagi'}),/>Coba lagi<\/button>/);
 });
 
-test('a waiting confirmation asks for its amount first, then confirms, then skips',()=>{
+test('a waiting confirmation asks for its amount first, then confirms, then skips; a phone row has one button',()=>{
  const source=fs.readFileSync(new URL('../src/components/automation/automation-workspace.tsx',import.meta.url),'utf8');
- assert.match(source,/<div className="automation-row-actions">\{asks && renderAmount\(item\)\}\{primary\}\{secondary\}<\/div>/);
- assert.match(source,/className="automation-row-trigger list-cut" title=\{item\.title\}/);
+ assert.match(source,/\{amountField\(item\)\}<AutomationConfirmButton/);
+ assert.match(source,/item\.canPost \? phone\s*\? <button[^>]*aria-haspopup="dialog"/);
+ assert.match(source,/item\.canSkip && !phone && <button/);
 });

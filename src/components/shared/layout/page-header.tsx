@@ -8,7 +8,7 @@ export type PageHeaderProps = {
   /** Kosong hanya di kerangka muat. */ title?: ReactNode; description?: ReactNode; /** Angka ringkasan (Kpis) atau keterangan pendek. */ summary?: ReactNode;
   /** Laptop: tombol di kiri Catat, atau di "⋯". Ponsel: semuanya di "⋯". */ actions?: readonly PageAction[]; exports?: PageExports;
   /** Tombol Filter ponsel, di kanan baris pilihan tampilan. */ filter?: ReactNode;
-  /** Tombol simpan dan batal milik form penuh; tetap terlihat di ponsel. */ controls?: ReactNode;
+  /** Tombol simpan dan batal milik form penuh, menggantikan Catat; tetap terlihat di ponsel. */ controls?: ReactNode;
   /** Layar ini sedang mengisi form penuh dan punya tombol utama sendiri, jadi Catat menjadi sekunder. */ quiet?: boolean;
 };
 
@@ -24,7 +24,7 @@ export function PageHeader({ title, description, summary, actions = NONE, export
     <div className="command-bar">
       <FolderMenuButton />
       {title ? <h1>{title}</h1> : <span className="loading-skeleton page-title-skeleton" aria-hidden="true" />}
-      <div className="page-heading-actions wide-only" role="group" aria-label="Aksi halaman"><PageActions actions={actions} exports={exports} />{controls}<QuickAdd quiet={quiet} /></div>
+      <div className="page-heading-actions wide-only" role="group" aria-label="Aksi halaman"><PageActions actions={actions} exports={exports} />{controls ?? <QuickAdd quiet={quiet} />}</div>
       <PhoneTools title={title} actions={actions} />
     </div>
     <FolderRow>{controls ?? filter}</FolderRow>
