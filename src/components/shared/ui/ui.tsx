@@ -28,14 +28,14 @@ export function Card({ title, meta, action, figures, className = "", children, i
   </section>;
 }
 
-export type BreakdownRow = { label: string; value: string; sign?: "minus"; hint?: string };
+export type BreakdownRow = { label: string; value: string; /** Pengurang: nominalnya ditulis dengan "−", tanpa warna. */ sign?: "minus"; hint?: string };
 
 export function Breakdown({ title, rows, total }: { title: string; rows: BreakdownRow[]; total: { label: string; value: string; tone: Tone } }) {
   return <Card className="ui-breakdown-card" title={title} figures={<Amount value={total.value} level="entity" tone={total.tone} />}>
     <dl className="ui-breakdown">
-      {rows.map((row) => <div key={row.label} data-sign={row.sign}>
-        <dt>{row.sign === "minus" ? "Dikurangi: " : ""}{row.label}{row.hint && <small>{row.hint}</small>}</dt>
-        <dd><Amount value={row.value} tone={row.sign === "minus" ? "negative" : ""} /></dd>
+      {rows.map((row) => <div key={row.label}>
+        <dt>{row.label}{row.hint && <small>{row.hint}</small>}</dt>
+        <dd><Amount value={row.sign === "minus" && /[1-9]/.test(row.value) ? `−${row.value}` : row.value} /></dd>
       </div>)}
       <div className="ui-breakdown-total"><dt>{total.label}</dt><dd><Amount value={total.value} level="entity" tone={total.tone} /></dd></div>
     </dl>

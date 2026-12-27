@@ -68,7 +68,6 @@
 .ui-breakdown dt { display: grid; gap: 0; color: var(--muted); font-size: var(--text-sm); }
 .ui-breakdown dt small { color: var(--muted); font-size: var(--text-xs); }
 .ui-breakdown dd { margin: 0; text-align: right; font-weight: var(--weight-semibold); }
-.ui-breakdown > div[data-sign="minus"] dt { color: var(--negative); }
 .ui-breakdown-total {
   margin-top: 0;
   border-top: 1px solid var(--line);
