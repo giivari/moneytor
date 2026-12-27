@@ -2,7 +2,7 @@
 
 import "../../app/assets/assets.css";
 import { useState } from "react";
-import { CaretDown, CaretRight, Plus } from "@phosphor-icons/react";
+import { Plus } from "@phosphor-icons/react";
 import { isEmoneyAccount, isSavingsOrDepositAccount } from "@/lib/domain/asset-classification";
 import {
   estimateAssetMonthlyYield,
@@ -12,7 +12,6 @@ import {
 } from "@/lib/domain/asset-terms";
 import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
-import type { TransactionPreset } from "@/lib/domain/transaction-preset";
 import { financeRequest } from "@/lib/finance/client";
 import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
 import type { FinanceAsset } from "@/lib/finance/types";
@@ -21,6 +20,7 @@ import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
 import { TransactionEditor } from "../transaction-editor";
 import { SettleReceivableDialog } from "../settle-receivable-dialog";
+import { FinancialAmount } from "../shared/ui/financial-amount";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 import { ExportMenuButton } from "../shared/ui/export-menu-button";
@@ -31,7 +31,8 @@ import { AssetForm } from "./asset-form-dialog";
 import { ASSET_CLASS_LABEL, AssetDetailDialog } from "./asset-detail-dialog";
 import { PayCreditBillDialog } from "./pay-credit-bill-dialog";
 import { AssetOpeningCorrection } from "./asset-opening-correction-dialog";
-import { openAssetInspectorEntry } from "./asset-inspector";
+import { AccountGroups, type AccountGroup } from "./account-groups";
+import { AssetInspector, topUpPreset } from "./asset-inspector";
 
 function shouldIgnoreRowClick(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest("button, a, input, select, textarea, label, summary"));
@@ -53,15 +54,15 @@ export function AssetsManager({
   }[];
   investmentTotals?: InvestmentTotal[];
 }) {
-  const { open, close } = useInspector();
+  const { open } = useInspector();
   useInspectorSync("asset:", assets, (id) => assets.find((item) => `asset:${item.id}` === id),
-    (asset, update) => openAccountInspector(asset, null, update));
+    (asset, update) => update(accountEntry(asset)));
   const [viewingAsset, setViewingAsset] = useState<FinanceAsset | null>(null);
   const [editing, setEditing] = useState<FinanceAsset | "new" | null>(null);
   const [payingCredit, setPayingCredit] = useState<FinanceAsset | null>(null);
   const [settlingReceivable, setSettlingReceivable] = useState<FinanceAsset | null>(null);
   const [correcting, setCorrecting] = useState<FinanceAsset | null>(null);
-  const [topUpPreset, setTopUpPreset] = useState<TransactionPreset | null>(null);
+  const [toppingUp, setToppingUp] = useState<FinanceAsset | null>(null);
   const { pending, begin, finish } = useMutationPending();
   const { refresh, notify, refreshing } = useFinanceFeedback();
   const [restoringId, setRestoringId] = useState("");
@@ -101,10 +102,6 @@ export function AssetsManager({
     ? assets.find((item) => item.id === viewingAsset.id) ?? viewingAsset
     : null;
 
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
-  const toggleGroup = (key: string) =>
-    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
-
   const emoneyAccounts = regularActive.filter(isEmoneyAccount);
   const tabunganDepositoAccounts = regularActive.filter(isSavingsOrDepositAccount);
   const kasBankAccounts = regularActive.filter(
@@ -123,205 +120,45 @@ export function AssetsManager({
     netMonthlyCarryMinor: netMonthlyCarryBig,
   } = summarizeAssetCarry(regularActive, pCurr);
 
-  function openAccountInspector(
-    asset: FinanceAsset,
-    trigger?: HTMLElement | null,
-    emit: (entry: InspectorEntry, trigger?: HTMLElement | null) => void = open,
-  ) {
-    openAssetInspectorEntry(
-      asset,
-      { close, setTopUpPreset, setViewingAsset, setCorrecting, setEditing },
-      emit,
-      trigger,
-    );
+  function accountEntry(asset: FinanceAsset): InspectorEntry {
+    return {
+      id: `asset:${asset.id}`,
+      title: asset.displayName,
+      subtitle: asset.providerName || asset.assetTypeName,
+      body: <AssetInspector asset={asset} onEdit={setEditing} onHistory={setViewingAsset} onCorrect={setCorrecting} onTopUp={setToppingUp} onSettle={setSettlingReceivable} />,
+    };
   }
 
-  const renderAccountGroup = (
-    id: string,
-    title: string,
-    items: FinanceAsset[],
-    isEmoney = false,
-    isTabungan = false
-  ) => {
-    const isCollapsed = Boolean(collapsedGroups[id]);
-    const groupSubtotal = items.reduce((sum, a) => sum + BigInt(a.balanceMinor), 0n);
+  // Piutang di luar total tercatat dan dana likuid, jadi kelompoknya terpisah dan hanya ada bila ada piutang.
+  const receivables = active.filter(isReceivableAsset);
+  const groups: AccountGroup[] = [
+    ...(regularActive.length ? [
+      { id: "kas", title: "Kas, Bank Operasional & E-Wallet", items: kasBankAccounts },
+      { id: "tabungan", title: "Tabungan Bunga Tinggi & Deposito", items: tabunganDepositoAccounts },
+      { id: "emoney", title: "Kartu Prabayar E-Money", items: emoneyAccounts },
+    ] : []),
+    ...(receivables.length ? [{ id: "piutang", title: "Piutang", note: "di luar total tercatat", items: receivables }] : []),
+  ];
 
-    return (
-      <section className="assets-group-card" key={id}>
-        <button
-          type="button"
-          onClick={() => toggleGroup(id)}
-          className="assets-group-header"
-          aria-expanded={!isCollapsed}
-        >
-          <div className="assets-group-title-wrap">
-            {isCollapsed ? (
-              <CaretRight size={14} weight="bold" aria-hidden="true" />
-            ) : (
-              <CaretDown size={14} weight="bold" aria-hidden="true" />
-            )}
-            <span className="assets-group-title">{title}</span>
-            <span className="assets-group-count">{items.length} akun</span>
-          </div>
-          <span className="assets-group-subtotal">
-            {formatMinor(groupSubtotal.toString(), pCurr, pExp)}
-          </span>
-        </button>
-
-        {!isCollapsed && (
-          <div className="assets-group-body">
-            {!items.length ? (
-              <div className="assets-group-empty">Belum ada akun pada kelompok ini.</div>
-            ) : (
-              items.map((asset) => {
-                const terms = parseAssetTerms(asset.note);
-                const yieldVal =
-                  terms.interestRateBps > 0
-                    ? estimateAssetMonthlyYield(BigInt(asset.balanceMinor), terms)
-                    : null;
-                const mark = resolveProviderMark(
-                  asset.providerName,
-                  asset.displayName,
-                  asset.normallySpendable ? "blue" : asset.normallyLiquid ? "cyan" : "violet"
-                );
-                const subText = [asset.providerName, asset.assetTypeName]
-                  .filter(Boolean)
-                  .join(" · ");
-                const termLabel =
-                  isTabungan && terms.interestRateBps > 0
-                    ? `Bunga ${formatBpsRate(terms.interestRateBps)} p.a.${
-                        yieldVal && yieldVal.netInterestMonthlyMinor > 0n
-                          ? ` · +${formatMinor(
-                              yieldVal.netInterestMonthlyMinor.toString(),
-                              asset.currency,
-                              asset.exponent
-                            )}/bln`
-                          : ""
-                      }`
-                    : isEmoney
-                    ? "Chip NFC Prabayar"
-                    : terms.adminFeeMinor > 0n
-                    ? `Admin ${formatMinor(
-                        terms.adminFeeMinor.toString(),
-                        asset.currency,
-                        asset.exponent
-                      )}/bln`
-                    : "Bebas biaya admin";
-
-                return (
-                  <div
-                    key={asset.id}
-                    className="assets-account-row"
-                    onClick={(event) => {
-                      if (!shouldIgnoreRowClick(event.target)) {
-                        openAccountInspector(asset, event.currentTarget);
-                      }
-                    }}
-                  >
-                    {/* Left: Official Provider Brand Icon + Name + Institution */}
-                    <div className="assets-account-left">
-                      <ProviderBrandMark mark={mark} />
-                      <div className="assets-account-identity">
-                        <div className="assets-account-name-line">
-                          <button
-                            type="button"
-                            className="assets-account-name-btn"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openAccountInspector(asset, e.currentTarget);
-                            }}
-                          >
-                            {asset.displayName}
-                          </button>
-                          {asset.safeSuffix && (
-                            <span className="assets-account-suffix">•••• {asset.safeSuffix}</span>
-                          )}
-                        </div>
-                        <div className="assets-account-sub">{subText || "Rekening Aset"}</div>
-                        <div className="assets-account-mobile-term">{termLabel}</div>
-                      </div>
-                    </div>
-
-                    {/* Middle: Term Pill (Desktop) */}
-                    <div className="assets-account-middle">
-                      <span
-                        className={`assets-term-pill${
-                          terms.interestRateBps > 0
-                            ? " assets-term-pill--yield"
-                            : terms.adminFeeMinor > 0n
-                            ? " assets-term-pill--fee"
-                            : ""
-                        }`}
-                      >
-                        {termLabel}
-                      </span>
-                    </div>
-
-                    {/* Right: Balance + Quick Action */}
-                    <div className="assets-account-right">
-                      <div className="assets-balance-block">
-                        <div
-                          className="assets-balance-val"
-                          data-negative={BigInt(asset.balanceMinor) < 0n}
-                        >
-                          {formatMinor(asset.balanceMinor, asset.currency, asset.exponent)}
-                        </div>
-                        <div className="assets-balance-caption">Saldo Tercatat</div>
-                      </div>
-
-                      {isEmoney && (
-                        <button
-                          type="button"
-                          className="assets-topup-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setTopUpPreset({
-                              kind: "transfer",
-                              destinationId: asset.id,
-                              note: `Top-Up ${asset.displayName}`,
-                            });
-                          }}
-                        >
-                          <Plus size={12} weight="bold" aria-hidden="true" />
-                          <span>Top-Up</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        )}
-      </section>
-    );
-  };
-
-  // Tab 1: Daftar Rekening & Saldo (3 Collapsible Groups)
-  const daftarRekeningPanel = !regularActive.length ? (
-    <section className="surface finance-empty">
-      <h2>{archived.length ? "Tidak ada akun aktif" : "Belum ada akun atau aset"}</h2>
-      <p>
-        {archived.length
-          ? "Tampilkan yang diarsipkan untuk memulihkan akun, atau tambahkan akun baru."
-          : "Tambahkan rekening bank, dompet tunai, e-wallet, atau kartu e-money pertama Anda."}
-      </p>
-      <button className="finance-secondary" type="button" onClick={openNewAsset}>
-        <Plus size={16} weight="bold" aria-hidden="true" />
-        <span>Tambah akun</span>
-      </button>
-    </section>
-  ) : (
+  // Tab 1: Daftar akun dan saldonya
+  const daftarRekeningPanel = (
     <div className="assets-workspace">
-      {renderAccountGroup("kas", "Kas, Bank Operasional & E-Wallet", kasBankAccounts)}
-      {renderAccountGroup(
-        "tabungan",
-        "Tabungan Bunga Tinggi & Deposito",
-        tabunganDepositoAccounts,
-        false,
-        true
+      {!regularActive.length && (
+        <section className="surface finance-empty">
+          <h2>{archived.length ? "Tidak ada akun aktif" : "Belum ada akun atau aset"}</h2>
+          <p>
+            {archived.length
+              ? "Tampilkan yang diarsipkan untuk memulihkan akun, atau tambahkan akun baru."
+              : "Tambahkan rekening bank, dompet tunai, e-wallet, atau kartu e-money pertama Anda."}
+          </p>
+          <button className="finance-secondary" type="button" onClick={openNewAsset}>
+            <Plus size={16} weight="bold" aria-hidden="true" />
+            <span>Tambah akun</span>
+          </button>
+        </section>
       )}
-      {renderAccountGroup("emoney", "Kartu Prabayar E-Money (Chip NFC)", emoneyAccounts, true)}
+      <AccountGroups groups={groups} currency={pCurr} exponent={pExp}
+        onOpen={(asset, trigger) => open(accountEntry(asset), trigger)} onTopUp={setToppingUp} onSettle={setSettlingReceivable} />
     </div>
   );
 
@@ -461,25 +298,19 @@ export function AssetsManager({
   const heading: PageHeaderProps = {
     title: "Aset",
     summary: (
-      <>
-        <span>
-          <strong>{regularActive.length}</strong> akun
-        </span>
-        <span aria-hidden="true">|</span>
-        <span>
-          Total tercatat:{" "}
-          <strong>{formatMinor(totalBalanceBig.toString(), pCurr, pExp)}</strong>
-        </span>
+      <div className="assets-summary">
+        <p>
+          <span>Total tercatat<span className="phone-only">, {regularActive.length} akun</span></span>
+          <FinancialAmount value={formatMinor(totalBalanceBig.toString(), pCurr, pExp)} />
+        </p>
         {primaryTotal?.liquidMinor && (
-          <>
-            <span aria-hidden="true">|</span>
-            <span>
-              Dana likuid:{" "}
-              <strong>{formatMinor(primaryTotal.liquidMinor, pCurr, pExp)}</strong>
-            </span>
-          </>
+          <p>
+            <span>Dana likuid</span>
+            <FinancialAmount value={formatMinor(primaryTotal.liquidMinor, pCurr, pExp)} />
+          </p>
         )}
-      </>
+        <p className="wide-only"><span><strong>{regularActive.length}</strong> akun</span></p>
+      </div>
     ),
     actions: (
       <>
@@ -605,7 +436,7 @@ export function AssetsManager({
         <SettleReceivableDialog
           key={settlingReceivable.id}
           receivableAssetId={settlingReceivable.id}
-          assets={regularActive}
+          assets={assets}
           onClose={() => setSettlingReceivable(null)}
         />
       )}
@@ -616,11 +447,11 @@ export function AssetsManager({
           onClose={() => setCorrecting(null)}
         />
       )}
-      {topUpPreset && (
+      {toppingUp && (
         <TransactionEditor
-          key={`topup:${topUpPreset.destinationId}`}
-          preset={topUpPreset}
-          onClose={() => setTopUpPreset(null)}
+          key={`topup:${toppingUp.id}`}
+          preset={topUpPreset(toppingUp)}
+          onClose={() => setToppingUp(null)}
         />
       )}
     </div>

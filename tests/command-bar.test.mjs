@@ -57,6 +57,16 @@ test("an unfinished import asks before it is lost, and only then", async () => {
   assert.match(read("src/components/shared/layout/global-search.tsx"), /confirmLeave\(\)/);
 });
 
+test("Aset: receivables have their own group and settling one is given every account", () => {
+  const view = read("src/components/assets/assets-manager.tsx"), rows = read("src/components/assets/account-groups.tsx"), panel = read("src/components/assets/asset-inspector.tsx");
+  assert.match(view, /const receivables = active\.filter\(isReceivableAsset\)/);
+  assert.match(view, /summarizeAssetCarry\(regularActive, pCurr\)/);
+  // SettleReceivableDialog mencari piutangnya di daftar ini; daftar tanpa piutang membuatnya memuat terus.
+  assert.match(view, /<SettleReceivableDialog[^>]*assets=\{assets\}/);
+  assert.doesNotMatch(view + rows + panel, /Saldo Tercatat|Bebas biaya admin/);
+  for (const action of ["Ubah akun", "Top-Up", "Terima pelunasan", "Riwayat transaksi", "Koreksi saldo awal", "Cocokkan saldo"]) assert.ok(panel.includes(action), action);
+});
+
 test("the bottom bar is gone and money totals never come from the loaded rows", () => {
   assert.equal(fs.existsSync(new URL("../src/components/shared/layout/excel-status-bar.tsx", import.meta.url)), false);
   const view = read("src/components/transactions/transactions-view.tsx"), head = view.slice(view.indexOf("const pageOnly ="), view.indexOf("const semuaPanel")), summary = read("src/components/transactions/activity-summary.tsx");

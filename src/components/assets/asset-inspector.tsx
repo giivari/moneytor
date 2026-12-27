@@ -1,201 +1,102 @@
 "use client";
 
-import { PencilSimple, Plus } from "@phosphor-icons/react";
+import { useRouter } from "next/navigation";
 import { isEmoneyAccount } from "@/lib/domain/asset-classification";
 import {
   estimateAssetMonthlyYield,
+  formatAdminScheduleLabel,
   formatBpsRate,
   formatInterestCycleLabel,
   parseAssetTerms,
+  stripAssetMetaTags,
 } from "@/lib/domain/asset-terms";
+import { isReceivableAsset } from "@/lib/domain/credit";
 import type { TransactionPreset } from "@/lib/domain/transaction-preset";
 import { formatMinor, formatSignedMinor, shortRefCode } from "@/lib/finance/format";
 import type { FinanceAsset } from "@/lib/finance/types";
-import type { InspectorEntry } from "../shared/ui/inspector";
+import { AppLink } from "../shared/layout/app-link";
+import { DetailPanel } from "../shared/ui/detail-panel";
+import { useInspector } from "../shared/ui/inspector";
 import { InspectorFacts } from "../shared/ui/inspector-facts";
-import { Amount, Chip } from "../shared/ui/ui";
+import { Amount } from "../shared/ui/ui";
+import { afterBackLayer, usesBackLayer } from "../shared/ui/use-back-layer";
 
-function shortAccountRef(id: string) {
-  return shortRefCode("AKN", id);
+const BALANCE_PAGE = "/transactions/balance";
+
+export const topUpPreset = (asset: FinanceAsset): TransactionPreset => ({ kind: "transfer", destinationId: asset.id, note: `Top-Up ${asset.displayName}` });
+/** Piutang yang masih punya sisa. */
+export const canSettle = (asset: FinanceAsset) => asset.isActive && isReceivableAsset(asset) && BigInt(asset.balanceMinor) > 0n;
+
+/** Yang jarang dibaca: saldo awal, bunga, dan keterangan akun. */
+function AccountDetails({ asset }: { asset: FinanceAsset }) {
+  const terms = parseAssetTerms(asset.note);
+  const estimate = estimateAssetMonthlyYield(BigInt(asset.balanceMinor), terms);
+  const money = (value: string | bigint) => formatMinor(value, asset.currency, asset.exponent);
+  const note = stripAssetMetaTags(asset.note);
+  const earns = terms.interestRateBps > 0, pays = terms.adminFeeMinor > 0n;
+  return (
+    <InspectorFacts
+      items={[
+        { label: "Saldo awal", value: <Amount value={money(asset.openingMinor)} /> },
+        { label: "Suku bunga tahunan", value: earns ? `${formatBpsRate(terms.interestRateBps)} (pajak ${formatBpsRate(terms.interestTaxBps)})` : "Tanpa bunga" },
+        ...(earns ? [
+          { label: "Jadwal cair bunga", value: formatInterestCycleLabel(terms.interestCycle, terms.interestDay) },
+          { label: "Perkiraan bunga bersih", value: <Amount value={`+${money(estimate.netInterestMonthlyMinor)}/bln`} tone="positive" /> },
+        ] : []),
+        ...(pays ? [{ label: "Jadwal biaya admin", value: formatAdminScheduleLabel(terms.adminDay) }] : []),
+        ...(earns && pays ? [{ label: "Bunga dikurangi admin", value: <Amount value={`${formatSignedMinor(estimate.netAfterAdminMonthlyMinor, asset.currency, asset.exponent)}/bln`} /> }] : []),
+        { label: "Penyedia", value: asset.providerName || "—" },
+        { label: "Dana likuid", value: asset.normallyLiquid ? "Ya" : "Tidak" },
+        ...(note ? [{ label: "Catatan", value: note }] : []),
+        { label: "Nomor akun di moneytor", value: shortRefCode("AKN", asset.id) },
+      ]}
+    />
+  );
 }
 
-export interface AssetInspectorActions {
-  close: () => void;
-  setTopUpPreset: (preset: TransactionPreset) => void;
-  setViewingAsset: (asset: FinanceAsset) => void;
-  setCorrecting: (asset: FinanceAsset) => void;
-  setEditing: (asset: FinanceAsset) => void;
+/** Di ponsel panel ini punya entri riwayat sendiri: tutup dulu, baru pindah, supaya Kembali langsung ke daftar akun. */
+function BalanceLink() {
+  const router = useRouter();
+  const { close } = useInspector();
+  return (
+    <AppLink className="text-link" href={BALANCE_PAGE} onClick={(event) => {
+      if (!usesBackLayer() || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      close();
+      afterBackLayer(() => router.push(BALANCE_PAGE));
+    }}>Cocokkan saldo</AppLink>
+  );
 }
 
-export function openAssetInspectorEntry(
-  asset: FinanceAsset,
-  actions: AssetInspectorActions,
-  emit: (entry: InspectorEntry, trigger?: HTMLElement | null) => void,
-  trigger?: HTMLElement | null,
-) {
-  const { close, setTopUpPreset, setViewingAsset, setCorrecting, setEditing } = actions;
-    const terms = parseAssetTerms(asset.note);
-    const yieldEst = estimateAssetMonthlyYield(BigInt(asset.balanceMinor), terms);
-    const money = (val: string | bigint) => formatMinor(val, asset.currency, asset.exponent);
-    const isEmoney = isEmoneyAccount(asset);
-    const subtitle = [asset.providerName, asset.assetTypeName].filter(Boolean).join(" · ");
+export type AssetActions = Readonly<Record<"onEdit" | "onHistory" | "onCorrect" | "onTopUp" | "onSettle", (asset: FinanceAsset) => void>>;
 
-    emit(
-      {
-        id: `asset:${asset.id}`,
-        title: asset.displayName,
-        subtitle: subtitle || "Aset",
-        body: (
-          <div className="inspector-cards">
-            {/* Kartu 1: Ringkasan Hero Rekening */}
-            <section className="inspector-card inspector-card--hero">
-              <div className="inspector-card-top">
-                <span className="inspector-ref-badge">{shortAccountRef(asset.id)}</span>
-                <Chip tone={asset.normallySpendable ? "positive" : "info"}>
-                  {isEmoney
-                    ? "Kartu E-Money"
-                    : asset.normallySpendable
-                    ? "Likuid · Siap Pakai"
-                    : "Tabungan / Cadangan"}
-                </Chip>
-              </div>
-              <div className="inspector-hero-metric">
-                <span className="inspector-hero-caption">Saldo Tercatat Saat Ini</span>
-                <div className="inspector-hero-amount">
-                  <Amount
-                    value={money(asset.balanceMinor)}
-                    level="summary"
-                    tone={BigInt(asset.balanceMinor) < 0n ? "negative" : "positive"}
-                  />
-                </div>
-              </div>
-              <div className="inspector-meta-grid">
-                <div>
-                  <span className="inspector-meta-label">Institusi / Penyedia</span>
-                  <strong className="inspector-meta-value">{asset.providerName || "—"}</strong>
-                </div>
-                <div>
-                  <span className="inspector-meta-label">Jenis &amp; Nomor Ekor</span>
-                  <strong className="inspector-meta-value">
-                    {asset.assetTypeName}
-                    {asset.safeSuffix ? ` · •••• ${asset.safeSuffix}` : ""}
-                  </strong>
-                </div>
-              </div>
-            </section>
-
-            {/* Kartu 2: Rincian Bunga, Pajak & Biaya Admin Bulanan */}
-            <section className="inspector-card inspector-card--breakdown">
-              <h3 className="inspector-card-heading">Rincian Bunga, Pajak &amp; Biaya Admin Bulanan</h3>
-              <InspectorFacts
-                items={[
-                  { label: "Saldo awal tercatat", value: <Amount value={money(asset.openingMinor)} /> },
-                  {
-                    label: "Suku bunga tahunan",
-                    value:
-                      terms.interestRateBps > 0
-                        ? `${formatBpsRate(terms.interestRateBps)} p.a. (Pajak ${formatBpsRate(terms.interestTaxBps)})`
-                        : "0% (Tanpa bunga)",
-                  },
-                  ...(terms.interestRateBps > 0
-                    ? [
-                        {
-                          label: "Jadwal cair bunga",
-                          value: formatInterestCycleLabel(terms.interestCycle, terms.interestDay),
-                        },
-                        {
-                          label: "Estimasi bunga bersih",
-                          value: (
-                            <Amount
-                              value={`+${money(yieldEst.netInterestMonthlyMinor)}/bln`}
-                              tone="positive"
-                            />
-                          ),
-                        },
-                      ]
-                    : []),
-                  {
-                    label: "Biaya admin bank",
-                    value:
-                      terms.adminFeeMinor > 0n ? (
-                        <Amount value={`−${money(terms.adminFeeMinor)}/bln`} tone="negative" />
-                      ) : (
-                        "Bebas biaya admin"
-                      ),
-                  },
-                ]}
-              />
-              {(terms.interestRateBps > 0 || terms.adminFeeMinor > 0n) && (
-                <div className="inspector-highlight-box">
-                  <span>Dampak Bersih Bulanan (Bunga − Admin)</span>
-                  <strong>
-                    {formatSignedMinor(
-                      yieldEst.netAfterAdminMonthlyMinor,
-                      asset.currency,
-                      asset.exponent
-                    )}
-                    /bln
-                  </strong>
-                </div>
-              )}
-            </section>
-
-            {/* Kartu 3: Tindakan Rekening */}
-            <section className="inspector-card inspector-card--actions">
-              <div className="assets-inspector-actions">
-                {isEmoney && (
-                  <button
-                    type="button"
-                    className="button-primary"
-                    onClick={() => {
-                      close();
-                      setTopUpPreset({
-                        kind: "transfer",
-                        destinationId: asset.id,
-                        note: `Top-Up ${asset.displayName}`,
-                      });
-                    }}
-                  >
-                    <Plus size={14} weight="bold" aria-hidden="true" />
-                    <span>Top-Up E-Money</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="finance-secondary"
-                  onClick={() => {
-                    close();
-                    setViewingAsset(asset);
-                  }}
-                >
-                  Riwayat Transaksi Akun
-                </button>
-                <button
-                  type="button"
-                  className="finance-secondary"
-                  onClick={() => {
-                    close();
-                    setCorrecting(asset);
-                  }}
-                >
-                  Koreksi Saldo Awal
-                </button>
-                <button
-                  type="button"
-                  className="finance-secondary"
-                  onClick={() => {
-                    close();
-                    setEditing(asset);
-                  }}
-                >
-                  <PencilSimple size={14} weight="bold" aria-hidden="true" />
-                  <span>Ubah Rekening</span>
-                </button>
-              </div>
-            </section>
-          </div>
-        ),
-      },
-      trigger ?? (document.activeElement as HTMLElement | null)
-    );
-  }
+/** Isi panel rincian satu akun, susunannya sama dengan rincian transaksi. */
+export function AssetInspector({ asset, onEdit, onHistory, onCorrect, onTopUp, onSettle }: AssetActions & { asset: FinanceAsset }) {
+  const { close } = useInspector();
+  const terms = parseAssetTerms(asset.note);
+  const money = (value: string | bigint) => formatMinor(value, asset.currency, asset.exponent);
+  const leave = (next: (asset: FinanceAsset) => void) => () => { close(); next(asset); };
+  const receivable = isReceivableAsset(asset);
+  return (
+    <DetailPanel
+      caption={receivable ? "Sisa piutang" : "Saldo tercatat"}
+      amount={money(asset.balanceMinor)}
+      tone={BigInt(asset.balanceMinor) < 0n ? "pnl-negative" : ""}
+      link={receivable ? undefined : <BalanceLink />}
+      facts={[
+        { label: "Jenis", value: asset.assetTypeName },
+        ...(asset.safeSuffix ? [{ label: "Nomor", value: `•••• ${asset.safeSuffix}` }] : []),
+        ...(terms.adminFeeMinor > 0n ? [{ label: "Biaya admin", value: `${money(terms.adminFeeMinor)}/bln` }] : []),
+        { label: "Bisa dipakai belanja", value: asset.normallySpendable && !receivable ? "Ya" : "Tidak" },
+      ]}
+      primary={{ label: "Ubah akun", onClick: leave(onEdit) }}
+      secondary={[
+        ...(isEmoneyAccount(asset) ? [{ label: "Top-Up", onClick: leave(onTopUp) }] : []),
+        ...(canSettle(asset) ? [{ label: "Terima pelunasan", onClick: leave(onSettle) }] : []),
+        { label: "Riwayat transaksi", onClick: leave(onHistory) },
+      ]}
+      quiet={[{ label: "Koreksi saldo awal", onClick: leave(onCorrect) }]}
+      fold={{ label: "Saldo awal, bunga, dan rincian lain", content: <AccountDetails asset={asset} /> }}
+    />
+  );
+}

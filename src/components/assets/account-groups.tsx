@@ -1,0 +1,68 @@
+"use client";
+
+import { useState } from "react";
+import { CaretDown, CaretRight } from "@phosphor-icons/react";
+import { isEmoneyAccount } from "@/lib/domain/asset-classification";
+import { estimateAssetMonthlyYield, formatBpsRate, parseAssetTerms } from "@/lib/domain/asset-terms";
+import { resolveProviderMark } from "@/lib/domain/provider-marks";
+import { formatMinor } from "@/lib/finance/format";
+import type { FinanceAsset } from "@/lib/finance/types";
+import { FinancialAmount } from "../shared/ui/financial-amount";
+import { ICON_SM } from "../shared/ui/icon-size";
+import { useInspector } from "../shared/ui/inspector";
+import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
+import { canSettle } from "./asset-inspector";
+
+/** Bunga dan biaya admin per bulan, hanya yang ada. */
+function termLines(asset: FinanceAsset): string[] {
+  const terms = parseAssetTerms(asset.note);
+  const money = (value: bigint) => formatMinor(value, asset.currency, asset.exponent);
+  const interest = estimateAssetMonthlyYield(BigInt(asset.balanceMinor), terms).netInterestMonthlyMinor;
+  return [
+    ...(terms.interestRateBps > 0 ? [`Bunga ${formatBpsRate(terms.interestRateBps)}${interest > 0n ? ` · +${money(interest)}/bln` : ""}`] : []),
+    ...(terms.adminFeeMinor > 0n ? [`Admin ${money(terms.adminFeeMinor)}/bln`] : []),
+  ];
+}
+
+export type AccountGroup = Readonly<{ id: string; title: string; /** Keterangan kecil di samping judul. */ note?: string; items: readonly FinanceAsset[] }>;
+type RowProps = { onOpen: (asset: FinanceAsset, trigger: HTMLElement) => void; onTopUp: (asset: FinanceAsset) => void; onSettle: (asset: FinanceAsset) => void };
+
+function AccountRow({ asset, onOpen, onTopUp, onSettle }: RowProps & { asset: FinanceAsset }) {
+  const { entry } = useInspector();
+  const lines = termLines(asset);
+  const action = isEmoneyAccount(asset) ? { label: "Top-Up", run: onTopUp } : canSettle(asset) ? { label: "Terima pelunasan", run: onSettle } : null;
+  return (
+    <li className="assets-row" data-selected={entry?.id === `asset:${asset.id}`}>
+      <ProviderBrandMark mark={resolveProviderMark(asset.providerName, asset.displayName, asset.normallySpendable ? "blue" : asset.normallyLiquid ? "cyan" : "violet")} />
+      <div className="assets-name">
+        {/* Tombolnya membentang ke seluruh baris (CSS). */}
+        <button type="button" aria-haspopup="dialog" onClick={(event) => onOpen(asset, event.currentTarget)}>{asset.displayName}</button>
+        {asset.safeSuffix && <span className="wide-only">•••• {asset.safeSuffix}</span>}
+        <small className="wide-only">{[asset.providerName, asset.assetTypeName].filter(Boolean).join(" · ")}</small>
+      </div>
+      {lines.length > 0 && <p className="assets-terms wide-only">{lines.map((line) => <span key={line}>{line}</span>)}</p>}
+      {action && <button type="button" className="finance-secondary assets-row-action wide-only" aria-label={`${action.label} ${asset.displayName}`} onClick={() => action.run(asset)}>{action.label}</button>}
+      <FinancialAmount value={formatMinor(asset.balanceMinor, asset.currency, asset.exponent)} className={BigInt(asset.balanceMinor) < 0n ? "pnl-negative" : ""} />
+    </li>
+  );
+}
+
+/** Kelompok akun yang bisa dilipat. Kolom biaya, tombol, dan saldo sejajar di semua kelompok. */
+export function AccountGroups({ groups, currency, exponent, ...row }: RowProps & { groups: readonly AccountGroup[]; currency: string; exponent: number }) {
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  return groups.map((group) => {
+    const closed = Boolean(collapsed[group.id]), Caret = closed ? CaretRight : CaretDown;
+    return (
+      <section className="assets-group" key={group.id}>
+        <button type="button" className="assets-group-header" aria-expanded={!closed} onClick={() => setCollapsed({ ...collapsed, [group.id]: !closed })}>
+          <Caret size={ICON_SM} aria-hidden="true" />
+          <span className="assets-group-title">{group.title}{group.note && <small>{group.note}</small>}</span>
+          <FinancialAmount value={formatMinor(group.items.reduce((sum, item) => sum + BigInt(item.balanceMinor), 0n), currency, exponent)} />
+        </button>
+        {!closed && (group.items.length
+          ? <ul>{group.items.map((asset) => <AccountRow key={asset.id} asset={asset} {...row} />)}</ul>
+          : <p className="assets-group-empty">Belum ada akun pada kelompok ini.</p>)}
+      </section>
+    );
+  });
+}

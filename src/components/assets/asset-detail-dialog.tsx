@@ -619,7 +619,7 @@ export function AssetDetailDialog({
               onSettleReceivable?.();
             }}
           >
-            Terima ganti
+            Terima pelunasan
           </button>
         )}
         {asset.isActive && (

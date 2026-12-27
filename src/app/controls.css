@@ -13,8 +13,8 @@ button:disabled:has(.busy-label) { cursor: progress; }
 .page .row-action[aria-disabled="true"] { color: var(--disabled-ink); cursor: default; text-decoration: none; }
 
 /* Buttons with a shape */
-:is(.button-primary, .auth-primary, .finance-secondary, .finance-danger, .finance-warning, .finance-edit-button, .planning-warning, .planning-success, .security-button, .icon-button, .audit-btn, .assets-topup-btn, .settings-catalog-add, .export-trigger-button, .split-add-friend-btn):disabled:not(:has(.busy-label)),
-:is(.button-primary, .auth-primary, .finance-secondary, .finance-danger, .finance-warning, .finance-edit-button, .planning-warning, .planning-success, .security-button, .icon-button, .audit-btn, .assets-topup-btn, .settings-catalog-add, .export-trigger-button, .split-add-friend-btn):disabled:not(:has(.busy-label)):hover {
+:is(.button-primary, .auth-primary, .finance-secondary, .finance-danger, .finance-warning, .finance-edit-button, .planning-warning, .planning-success, .security-button, .icon-button, .audit-btn, .settings-catalog-add, .export-trigger-button, .split-add-friend-btn):disabled:not(:has(.busy-label)),
+:is(.button-primary, .auth-primary, .finance-secondary, .finance-danger, .finance-warning, .finance-edit-button, .planning-warning, .planning-success, .security-button, .icon-button, .audit-btn, .settings-catalog-add, .export-trigger-button, .split-add-friend-btn):disabled:not(:has(.busy-label)):hover {
   border-color: var(--disabled-bg);
   background: var(--disabled-bg);
   color: var(--disabled-ink);
