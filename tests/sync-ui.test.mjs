@@ -510,6 +510,12 @@ test("an empty list is one sentence and keeps the history", () => {
   assert.match(out, />Dilewati</); assert.match(out, />Tercatat</); assert.doesNotMatch(out, /filter-chip|sync-draft-list/);
 });
 
+test("only a recorded draft in the history opens its transaction", () => {
+  const out = showDrafts(draftOf({ status: "dismissed", merchantName: "Toko Lewat" }), draftOf({ id: "d2", status: "confirmed", merchantName: "Toko Catat", confirmedActivityId: "a-lama" }));
+  assert.match(out, /href="\/transactions\?detail=a-lama"[^>]*>Toko Catat<\/a>/);
+  assert.match(out, /<strong class="sync-draft-cut">Toko Lewat<\/strong>/);
+});
+
 test("Lewati is sent only after five seconds; undo and leaving the page cancel it", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const sent = [], queue = createSkipQueue((id) => sent.push(id));

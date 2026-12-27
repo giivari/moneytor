@@ -1,6 +1,7 @@
 import { TransactionsView } from "@/components/transactions-view";
 import "./transactions.css";
-import { listActivities } from "@/lib/finance/service";
+import { redirect } from "next/navigation";
+import { listActivities, readLatestActivity } from "@/lib/finance/service";
 import { activityTotals, monthlyExpenses } from "@/lib/finance/summary";
 import { reconcilePageNavigation } from "@/lib/automation/reconcile";
 import { PageReady } from "@/components/shared/layout/page-ready";
@@ -17,14 +18,16 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     listActivities(false, 51),
     monthlyExpenses(),
     activityTotals(),
-    detailId && UUID.test(detailId) ? listActivities(false, 1, {}, { id: detailId }) : [],
+    detailId && UUID.test(detailId) ? readLatestActivity(detailId) : null,
   ]);
+  // Tautan lama, misalnya dari riwayat draft: koreksi membuat id baru, jadi yang dibuka selalu versi terakhirnya.
+  if (detail && detail.id !== detailId) redirect(`/transactions?detail=${detail.id}`);
   return (
     <>
       <PageReady />
       <TransactionsView
         activities={activities}
-        detail={detailId ? { id: detailId, item: detail[0] ?? null } : null}
+        detail={detailId ? { id: detailId, item: detail } : null}
         monthly={monthly}
         totals={totals}
       />

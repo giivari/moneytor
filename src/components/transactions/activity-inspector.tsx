@@ -93,6 +93,7 @@ export function ActivityInspector({
 
   return (
     <div className="inspector-cards" aria-busy={pending}>
+      {item.status === "voided" && <p className="ui-notice" data-tone="warning">Transaksi ini sudah dibatalkan.</p>}
       {/* Kartu 1: Ringkasan Hero */}
       <section className="inspector-card inspector-card--hero">
         <div className="inspector-card-top">
@@ -221,7 +222,7 @@ export function ActivityInspector({
                 onEdit(item);
               }}
             >
-              Koreksi Nominal
+              Ubah
             </button>
             {canRefund && (
               <button

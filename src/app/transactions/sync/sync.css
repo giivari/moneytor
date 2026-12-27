@@ -67,7 +67,7 @@
 .sync-draft-item {
   display: grid;
   grid-template-rows: 1fr;
-  transition: grid-template-rows var(--duration-normal) var(--ease-exit), opacity var(--duration-normal) var(--ease-exit);
+  transition: grid-template-rows var(--duration-normal) var(--ease-exit), opacity var(--duration-normal) var(--ease-exit), background-color var(--duration-slow) ease;
 }
 
 .sync-draft-item + .sync-draft-item {
@@ -235,9 +235,65 @@
   padding: 0 var(--space-3);
 }
 
+/* Baru tercatat: masih di tempatnya selama 5 detik. */
+.sync-draft-skipped[data-recorded] {
+  background: transparent;
+  color: var(--ink);
+}
+
+.sync-draft-item[data-fresh="true"] {
+  background: var(--info-light);
+}
+
+.sync-draft-skipped[data-recorded] > .sync-draft-amount {
+  order: 0;
+}
+
+.sync-draft-skipped[data-recorded] > .finance-secondary {
+  width: 82px;
+}
+
+.sync-draft-done {
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sync-draft-done > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--positive);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+/* Ponsel: satu tombol per baris; mengetuk baris membuka form, dan Lewati ada di dalamnya. */
+@media (max-width: 767px) {
+  .sync-draft-skip {
+    display: none;
+  }
+
+  .sync-draft-row {
+    padding-right: var(--space-6);
+  }
+
+  .sync-draft-row::after {
+    position: absolute;
+    inset: 0 var(--space-3) 0 auto;
+    display: grid;
+    align-items: center;
+    color: var(--muted);
+    font-size: var(--text-lg);
+    content: "›";
+    pointer-events: none;
+  }
+}
+
 @container page (min-width: 900px) {
   .sync-draft-row {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1fr) 120px 56px 152px;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1fr) 120px 56px 204px;
     gap: var(--space-4);
     height: 52px;
     padding: 0 var(--space-3) 0 var(--space-4);
@@ -429,6 +485,36 @@
 
 .sync-history-row:first-child {
   border-top: 0;
+}
+
+/* Yang tercatat membuka rincian transaksinya; seluruh baris bisa ditekan. */
+.sync-history-row:has(> .sync-history-open) {
+  position: relative;
+}
+
+.sync-history-row:has(> .sync-history-open):hover {
+  background: var(--surface-hover);
+}
+
+.sync-history-open {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.sync-history-open::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.sync-history-open:focus-visible {
+  outline: 0;
+}
+
+.sync-history-open:focus-visible::after {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 /* Cocokkan saldo: satu baris per akun. Bawaan dua baris (ponsel, tablet); mulai 900px lebar halaman menjadi satu baris. */

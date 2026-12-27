@@ -28,7 +28,7 @@ const VOIDED_ROW_MS = 2500;
 
 export function TransactionsView(props: {
   activities: FinanceActivity[];
-  /** Transaksi pada ?detail=; `item` null bila sudah tidak aktif atau tidak ada. */
+  /** Transaksi pada ?detail=; `item` versi terakhirnya, atau null bila tidak ada. */
   detail?: { id: string; item: FinanceActivity | null } | null;
   monthly: { currency: string; exponent: number; expenseMinor: string }[];
   /** Count and money totals over every posted activity, independent of the rows loaded in the list. */
@@ -343,7 +343,7 @@ export function TransactionsView(props: {
     <div className="mutasi-workspace" data-tour="transactions-table">
       {detailMissing && (
         <div className="mutasi-notice" role="alert">
-          <span>Transaksi itu tidak ditemukan. Mungkin sudah dikoreksi atau dibatalkan.</span>
+          <span>Transaksi itu tidak ditemukan.</span>
           <button type="button" className="mutasi-btn" onClick={() => setDetailMissing(false)}>Tutup</button>
         </div>
       )}

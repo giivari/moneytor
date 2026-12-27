@@ -12,6 +12,7 @@ import {
   type SyncProvider,
   type SyncWorkspaceData,
 } from "@/lib/sync/types";
+import { AppLink } from "../shared/layout/app-link";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { Card, Chip } from "../shared/ui/ui";
@@ -21,6 +22,10 @@ import { DraftAmount, draftDay, SyncDraftRow, type DraftRowState } from "./sync-
 
 /** Sama dengan --duration-normal, yang menutup baris. */
 const LEAVE_MS = 200;
+/** Lama baris "Tercatat" tetap di tempatnya sebelum pindah ke riwayat. */
+const RECORDED_MS = 5000;
+/** "Ubah" muncul di tempat tombol Catat: ketukan kedua yang terlalu cepat tidak boleh membukanya. */
+const RECORDED_GUARD_MS = 500;
 
 function postSync<T>(body: Record<string, unknown>): Promise<T> {
   return requestJson<T>("/api/sync", {
@@ -55,7 +60,7 @@ export function SyncDraftList({
   pasteOpen: boolean;
   onPasteOpenChange: (open: boolean) => void;
 }) {
-  const { notify, refresh, refreshing } = useFinanceFeedback();
+  const { notify, highlight, editActivity, refresh, refreshing } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
   const [filter, setFilter] = useState<"all" | SyncProvider>("all");
   const [editingDraft, setEditingDraft] = useState<SyncDraftRecord | null>(null);
@@ -64,13 +69,16 @@ export function SyncDraftList({
   const [error, setError] = useState("");
   const [activeId, setActiveId] = useState("");
   const [rowStates, setRowStates] = useState<Record<string, DraftRowState>>({});
+  // Draft yang baru tercatat, dengan transaksinya: barisnya masih di antara yang menunggu selama 5 detik.
+  const [recorded, setRecorded] = useState<Record<string, { activityId: string; at: number }>>({});
 
   const pendingDrafts = workspace.drafts.filter((d) => d.status === "pending");
-  const resolvedDrafts = workspace.drafts.filter((d) => d.status !== "pending");
+  const resolvedDrafts = workspace.drafts.filter((d) => d.status !== "pending" && !recorded[d.id]);
+  const waitingDrafts = workspace.drafts.filter((d) => d.status === "pending" || recorded[d.id]).sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
   const providers = SYNC_PROVIDERS.map((provider) => ({ provider, count: pendingDrafts.filter((d) => d.provider === provider).length })).filter((item) => item.count > 0);
   // Penyedia yang draftnya habis hilang dari pilihan, jadi daftarnya kembali ke semua.
   const activeFilter = providers.length > 1 && providers.some((item) => item.provider === filter) ? filter : "all";
-  const visiblePending = activeFilter === "all" ? pendingDrafts : pendingDrafts.filter((d) => d.provider === activeFilter);
+  const visibleWaiting = activeFilter === "all" ? waitingDrafts : waitingDrafts.filter((d) => d.provider === activeFilter);
 
   function readDraft(draft: SyncDraftRecord) {
     const accounts = draftAccountOptions(assets, draft.currency);
@@ -98,19 +106,46 @@ export function SyncDraftList({
     });
   }
 
-  /** Server sudah menyimpan: tutup barisnya dengan halus, pindahkan ke riwayat, lalu segarkan jumlah draft di menu. */
-  async function finishDraft(id: string, status: "confirmed" | "dismissed") {
-    setRowState(id, status === "confirmed" ? "recorded" : "dismissed");
+  /** Menutup barisnya dengan halus, lalu `move` memindahkannya ke riwayat. */
+  async function leaveList(id: string, move: () => void) {
+    setRowState(id, "leaving");
     const row = document.getElementById(`sync-draft-${id}`);
     const hadFocus = Boolean(row?.contains(document.activeElement));
     const neighbour = row?.nextElementSibling ?? row?.previousElementSibling;
     await new Promise((resolve) => setTimeout(resolve, LEAVE_MS));
-    onSyncUpdate((current) => ({ ...current, drafts: current.drafts.map((draft) => draft.id === id ? { ...draft, status } : draft) }));
+    move();
     setRowState(id, null);
-    if (hadFocus) neighbour?.querySelector("button")?.focus({ preventScroll: true });
+    if (hadFocus) [...neighbour?.querySelectorAll("button") ?? []].find((button) => button.checkVisibility())?.focus({ preventScroll: true });
+  }
+
+  const markDraft = (id: string, change: Partial<SyncDraftRecord>) =>
+    onSyncUpdate((current) => ({ ...current, drafts: current.drafts.map((draft) => draft.id === id ? { ...draft, ...change } : draft) }));
+
+  // Jumlah draft di menu ikut disegarkan. Penyimpanannya sudah berhasil; daftar yang belum segar bukan kegagalan.
+  function refreshAll() {
     refresh();
-    // Penyimpanannya sudah berhasil; daftar yang belum segar bukan kegagalan.
-    await reloadWorkspace().catch(() => undefined);
+    void reloadWorkspace().catch(() => undefined);
+  }
+
+  /** Server sudah mencatat: barisnya menjadi "Tercatat" dengan tombol "Ubah" selama 5 detik, lalu pindah ke riwayat. */
+  function showRecorded(draft: SyncDraftRecord, activityId: string) {
+    const { id } = draft;
+    setRecorded((previous) => ({ ...previous, [id]: { activityId, at: performance.now() } }));
+    markDraft(id, { status: "confirmed", confirmedActivityId: activityId });
+    highlight([`sync-draft-${id}`], `${draft.merchantName} tercatat.`);
+    refreshAll();
+    // Setelah dari form, tombol yang membukanya sudah tidak ada.
+    window.setTimeout(() => { if (document.activeElement === document.body) document.getElementById(`sync-draft-${id}`)?.querySelector("button")?.focus({ preventScroll: true }); }, LEAVE_MS);
+    window.setTimeout(() => void leaveList(id, () => setRecorded((previous) => {
+      const next = { ...previous };
+      delete next[id];
+      return next;
+    })), RECORDED_MS);
+  }
+
+  function editRecorded(id: string) {
+    const entry = recorded[id];
+    if (entry && performance.now() - entry.at >= RECORDED_GUARD_MS) editActivity(entry.activityId);
   }
 
   async function handleConfirm(draft: SyncDraftRecord) {
@@ -119,7 +154,7 @@ export function SyncDraftList({
     setError("");
     setActiveId(draft.id);
     try {
-      await postSync<{ activityId: string }>({
+      const { activityId } = await postSync<{ activityId: string }>({
         action: "confirm",
         id: draft.id,
         kind: form.kind,
@@ -131,8 +166,7 @@ export function SyncDraftList({
         occurredAt: draft.occurredAt,
         note: form.note,
       });
-      notify("Draft berhasil dikonfirmasi dan dicatat ke Transaksi.");
-      void finishDraft(draft.id, "confirmed");
+      showRecorded(draft, activityId);
     } catch (cause) {
       setError(draftRecordError(cause, "Gagal mengonfirmasi draft."));
     } finally {
@@ -145,7 +179,8 @@ export function SyncDraftList({
     setRowState(id, "sending");
     try {
       await postSync<{ ok: true }>({ action: "dismiss", id });
-      await finishDraft(id, "dismissed");
+      await leaveList(id, () => markDraft(id, { status: "dismissed" }));
+      refreshAll();
     } catch (cause) {
       setRowState(id, null);
       setError(`Draft belum dilewati. ${cause instanceof Error ? cause.message : "Coba lagi."}`);
@@ -165,7 +200,7 @@ export function SyncDraftList({
   function handleUndo(id: string) {
     if (!skipQueue.undo(id)) return;
     setRowState(id, null);
-    requestAnimationFrame(() => document.getElementById(`sync-draft-${id}`)?.querySelector<HTMLElement>(".sync-draft-skip")?.focus());
+    requestAnimationFrame(() => document.getElementById(`sync-draft-${id}`)?.querySelector<HTMLElement>(".sync-draft-open")?.focus());
   }
 
   async function handlePasteEmail(event: React.FormEvent) {
@@ -259,11 +294,11 @@ export function SyncDraftList({
         </Card>
       )}
 
-      {!pendingDrafts.length ? (
+      {!waitingDrafts.length ? (
         <p className="sync-empty">Semua draft sudah diproses</p>
       ) : (
         <ul className="sync-draft-list" aria-label="Draft yang menunggu">
-          {visiblePending.map((draft) => {
+          {visibleWaiting.map((draft) => {
             const { accountName, category, complete } = readDraft(draft);
             const state = rowStates[draft.id];
             return (
@@ -274,12 +309,14 @@ export function SyncDraftList({
                 categoryName={category?.displayName}
                 complete={complete}
                 state={state}
+                recorded={recorded[draft.id] !== undefined}
                 busy={pending && activeId === draft.id}
                 disabled={pending || refreshing || state !== undefined}
                 onOpen={() => { setError(""); setEditingDraft(draft); }}
                 onRecord={() => void handleConfirm(draft)}
                 onSkip={() => handleSkip(draft.id)}
                 onUndo={() => handleUndo(draft.id)}
+                onEdit={() => editRecorded(draft.id)}
               />
             );
           })}
@@ -291,7 +328,9 @@ export function SyncDraftList({
           <ul className="sync-history-list">
             {resolvedDrafts.map((row) => (
               <li className="sync-history-row" key={row.id}>
-                <strong className="sync-draft-cut">{row.merchantName}</strong>
+                {row.confirmedActivityId
+                  ? <AppLink className="sync-history-open sync-draft-cut" href={`/transactions?detail=${row.confirmedActivityId}`}>{row.merchantName}</AppLink>
+                  : <strong className="sync-draft-cut">{row.merchantName}</strong>}
                 <span className="sync-history-meta">{SYNC_PROVIDER_LABELS[row.provider]} · {draftDay(row.occurredAt)}</span>
                 <Chip tone={row.status === "confirmed" ? "positive" : "neutral"}>{row.status === "confirmed" ? "Tercatat" : "Dilewati"}</Chip>
                 <DraftAmount draft={row} />
@@ -332,8 +371,9 @@ export function SyncDraftList({
             }}
             onSaved={async (saved) => {
               await postSync({ action: "link-confirmed", id: draft.id, activityId: saved.activityId, kind: saved.kind, categoryId: saved.categoryId });
-              void finishDraft(draft.id, "confirmed");
+              showRecorded(draft, saved.activityId);
             }}
+            onSkip={() => handleSkip(draft.id)}
             onClose={() => setEditingDraft(null)}
           />
         );

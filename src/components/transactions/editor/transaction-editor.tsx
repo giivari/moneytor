@@ -71,6 +71,7 @@ export function TransactionEditor({
   requireAccountChoice,
   draftId,
   onSaved,
+  onSkip,
 }: {
   onClose: () => void;
   initial?: FinanceActivity;
@@ -81,6 +82,8 @@ export function TransactionEditor({
   draftId?: string;
   /** Runs after the posting. When it fails, only this step is repeated; the posting is not. */
   onSaved?: (saved: SavedEditorActivity) => Promise<void> | void;
+  /** Email drafts: "Lewati" on phones, where the list row has no room for it. */
+  onSkip?: () => void;
 }) {
   const { refresh, reportActivity } = useFinanceFeedback();
   const dialog = useFinanceDialog(onClose);
@@ -884,6 +887,7 @@ export function TransactionEditor({
                 <SheetRow key={key} label={extraSummary[key].label} value={extraSummary[key].value} message={key === "charges" || key === "split" ? missing[key] : undefined} onClick={() => setSheet(key)} />
               ))}
               {(extraActions.length > 0 || canRepeat) && <SheetRow label="Opsi lain" onClick={() => setSheet("more")} />}
+              {onSkip && !unmarked && <button type="button" className="entry-row" onClick={() => { onClose(); onSkip(); }}><span className="entry-label">Lewati draft ini</span></button>}
             </div>
             {savedLine}
           </> : <div className="entry-rows">
