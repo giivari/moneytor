@@ -1,4 +1,4 @@
-// Komponen bersama standar tampilan: angka ringkasan, ikon kategori, perbandingan periode, dan versi lengkap di ponsel.
+// Komponen bersama standar tampilan: angka ringkasan, ikon kategori, perbandingan periode, dan satu versi di ponsel.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -6,6 +6,7 @@ import { registerHooks } from "node:module";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { standardProblems } from "../scripts/ui-standard.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (file) => fs.readFileSync(new URL(file, root), "utf8");
@@ -81,9 +82,12 @@ test("a comparison always says what it is compared with", () => {
   assert.deepEqual([wholePercent(1n, 1000n), wholePercent(1n, 3n), wholePercent(0n, 5n), wholePercent(1n, 0n)], ["<1%", "33%", "0%", "0%"]);
 });
 
-test("Buka versi lengkap shows what the phone leaves out, and there is a way back", () => {
-  const css = read("src/app/folder-panel.css") + read("src/app/page-header.css"), full = read("src/components/shared/layout/full-version.tsx"), header = read("src/components/shared/layout/page-header.tsx");
-  assert.match(css, /html:not\(\[data-full\]\)[^{]*\.full-only[^{]*\{ display: none/); assert.match(css, /\[data-full\][^{]*\.compact-only[^{]*\{ display: none/);
-  assert.match(full, /ringkas/); assert.match(header, /full-version-bar phone-only full-only"><CompactVersionLink \/>/);
-  assert.match(read("src/components/shared/layout/app-shell.tsx"), /<FullVersionFoot \/>/); assert.match(full, /Buka versi lengkap/);
+test("the phone has one version, one button per row, and every list choice inside Filter", () => {
+  const files = ["app-shell.tsx", "page-header.tsx", "page-menu.tsx", "folder-panel.tsx", "folder-preference.ts", "navigation.ts"].map((name) => read(`src/components/shared/layout/${name}`)).join("");
+  assert.doesNotMatch(files + read("src/app/folder-panel.css") + read("src/app/page-header.css"), /full-version|full-only|compact-only|data-full|versi (lengkap|ringkas)/i);
+  const row = { name: "li.list-row", text: "Kopi", height: 56, font: 14, radius: 0, taps: 2 }, select = { name: "select.", text: "Urutan", height: 36, font: 14, radius: 6 };
+  const sample = (device, extra) => ({ device, buttons: [], fields: [], chips: [], heads: [], titles: [], rows: [], pairs: [], empties: [], bands: [], kpis: [], cut: [], money: [], tables: 0, ...extra });
+  assert.match(standardProblems(sample("phone", { crowded: [row] }))[0], /punya 2 tombol di ponsel/); assert.match(standardProblems(sample("phone", { choices: [select] }))[0], /seharusnya di Filter/);
+  assert.deepEqual(standardProblems(sample("mouse", { crowded: [row], choices: [select] })), []);
+  assert.deepEqual(standardProblems(sample("phone", { fields: [{ ...select, select: true }] })), []); assert.match(standardProblems(sample("phone", { fields: [select] }))[0], /44\/16/);
 });

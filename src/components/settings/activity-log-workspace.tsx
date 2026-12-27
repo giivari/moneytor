@@ -20,6 +20,7 @@ import { requestJson } from "@/lib/finance/client";
 import { dayKey, dayText, nearDay, timeText } from "@/lib/finance/day-label";
 import { AppLink } from "../shared/layout/app-link";
 import { PageHeader } from "../shared/layout/page-header";
+import { FilterChoice, PhoneFilter } from "../shared/list/phone-filter";
 import { ICON_MD, ICON_SM } from "../shared/ui/icon-size";
 import { InspectorFacts } from "../shared/ui/inspector-facts";
 import { InspectorRow, InspectorRowButton } from "../shared/ui/inspector";
@@ -212,8 +213,13 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
         ], about: busiest.length ? `Per modul: ${busiest.map(([name, count]) => `${LOG_MODULES[name as AuditDomain] ?? name} ${count.toLocaleString("id-ID")}`).join(", ")}.` : undefined }]} />}
         actions={[
           { label: "Segarkan", icon: <ArrowClockwise size={ICON_MD} aria-hidden="true" />, more: true, disabled: loading, onClick: () => setRefreshTick((value) => value + 1) },
-          { label: "Ekspor halaman ini", icon: <FileCsv size={ICON_MD} aria-hidden="true" />, more: true, disabled: !page.items.length, onClick: handleDownloadCsv, detail: "CSV, hanya baris yang tampil di halaman ini." },
-        ]} />
+          { label: "Ekspor halaman ini", icon: <FileCsv size={ICON_MD} aria-hidden="true" />, more: true, disabled: !page.items.length, onClick: handleDownloadCsv, detail: "CSV, hanya baris yang tampil di halaman ini.", laptop: true },
+        ]}
+        filter={<PhoneFilter count={Number(domain !== "all") + Number(actor !== "all")} onReset={() => resetToFirstPage(() => { setDomain("all"); setActor("all"); })}>
+          <FilterChoice label="Modul" value={domain} options={[{ value: "all" as const, label: "Semua modul" }, ...AUDIT_DOMAINS.map((item) => ({ value: item, label: LOG_MODULES[item] }))]} onChange={(next) => resetToFirstPage(() => setDomain(next))} />
+          <FilterChoice label="Pelaku" value={actor} options={[{ value: "all" as const, label: "Semua pelaku" }, ...AUDIT_ACTORS.map((item) => ({ value: item, label: LOG_ACTORS[item] }))]} onChange={(next) => resetToFirstPage(() => setActor(next))} />
+          <FilterChoice label="Urutan" value={direction} options={[{ value: "desc", label: "Terbaru" }, { value: "asc", label: "Terlama" }]} onChange={(next) => resetToFirstPage(() => setDirection(next))} />
+        </PhoneFilter>} />
 
       <div className="audit-workspace">
         {!page.ready && (
@@ -230,15 +236,15 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
             <input type="search" enterKeyHint="search" aria-label="Cari di log: catatan, kode aksi, atau ID" placeholder="Cari catatan atau ID" title="Tekan Enter untuk mencari"
               value={searchInput} onChange={(event) => setSearchInput(event.target.value)} maxLength={120} />
           </div>
-          <select aria-label="Filter modul" value={domain} onChange={(event) => resetToFirstPage(() => setDomain(event.target.value as "all" | AuditDomain))}>
+          <select className="wide-only" aria-label="Filter modul" value={domain} onChange={(event) => resetToFirstPage(() => setDomain(event.target.value as "all" | AuditDomain))}>
             <option value="all">Semua modul</option>
             {AUDIT_DOMAINS.map((item) => <option key={item} value={item}>{LOG_MODULES[item]}</option>)}
           </select>
-          <select aria-label="Filter pelaku" value={actor} onChange={(event) => resetToFirstPage(() => setActor(event.target.value as "all" | AuditActor))}>
+          <select className="wide-only" aria-label="Filter pelaku" value={actor} onChange={(event) => resetToFirstPage(() => setActor(event.target.value as "all" | AuditActor))}>
             <option value="all">Semua pelaku</option>
             {AUDIT_ACTORS.map((item) => <option key={item} value={item}>{LOG_ACTORS[item]}</option>)}
           </select>
-          <button type="button" className="finance-secondary" title="Ubah urutan waktu" onClick={() => resetToFirstPage(() => setDirection((prev) => (prev === "desc" ? "asc" : "desc")))}>
+          <button type="button" className="finance-secondary wide-only" title="Ubah urutan waktu" onClick={() => resetToFirstPage(() => setDirection((prev) => (prev === "desc" ? "asc" : "desc")))}>
             <Arrow size={ICON_SM} aria-hidden="true" /><span>{direction === "desc" ? "Terbaru" : "Terlama"}</span>
           </button>
         </form>

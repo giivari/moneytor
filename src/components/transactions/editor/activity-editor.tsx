@@ -8,7 +8,7 @@ import { ModalDialog } from "../../shared/ui/modal-dialog";
 import { TransactionEditor } from "./transaction-editor";
 
 /** Tombol "Ubah" di luar daftar Transaksi: membuka form versi terakhir transaksi itu, walau sudah pernah dikoreksi. */
-export function ActivityEditor({ activityId, layered, onClose }: { activityId: string; /** Lihat `TransactionEditor`. */ layered?: boolean; onClose: () => void }) {
+export function ActivityEditor({ activityId, onClose }: { activityId: string; onClose: () => void }) {
   const [item, setItem] = useState<FinanceActivity | null>(null);
   const [problem, setProblem] = useState("");
   const loading = useMutationPending();
@@ -27,6 +27,6 @@ export function ActivityEditor({ activityId, layered, onClose }: { activityId: s
       .finally(finish);
     return () => { current = false; finish(); };
   }, [activityId]);
-  if (item) return <TransactionEditor initial={item} layered={layered} onClose={onClose} />;
+  if (item) return <TransactionEditor initial={item} onClose={onClose} />;
   return problem ? <ModalDialog title="Ubah transaksi" onClose={onClose}>{() => <p className="finance-error" role="alert">{problem}</p>}</ModalDialog> : null;
 }

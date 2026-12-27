@@ -43,9 +43,9 @@ export function InvestmentManager(workspace: Workspace) {
     summary: sets.length > 0 && <Kpis tour="investment-summary" sets={sets} />,
     actions: [
       { label: canTrade ? "Catat beli / jual" : "Mulai investasi", icon: <Plus size={ICON_MD} aria-hidden="true" />, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: canTrade ? "trade" : start }) },
-      { label: "Posisi awal", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, full: true, disabled: !ws.hasPair || ws.refreshing, detail: "Unit yang sudah dimiliki sebelum dicatat di sini.", onClick: () => ws.setForm({ mode: "opening" }) },
-      { label: "Tambah instrumen", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, full: true, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: "instrument" }) },
-      { label: "Tambah portofolio", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, full: true, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: "portfolio" }) },
+      { label: "Posisi awal", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, laptop: true, disabled: !ws.hasPair || ws.refreshing, detail: "Unit yang sudah dimiliki sebelum dicatat di sini.", onClick: () => ws.setForm({ mode: "opening" }) },
+      { label: "Tambah instrumen", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, laptop: true, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: "instrument" }) },
+      { label: "Tambah portofolio", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, laptop: true, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: "portfolio" }) },
     ],
     exports: { dataset: "investments", label: "Ekspor investasi" },
   };

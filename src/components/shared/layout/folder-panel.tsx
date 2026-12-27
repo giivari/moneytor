@@ -84,7 +84,7 @@ function switchView(event: MouseEvent<HTMLAnchorElement>, item: FolderView, fold
 function FolderLinks({ className }: { className: string }) {
   const open = useActiveFolder(), { close } = useContext(FolderMenuContext);
   if (!open) return null;
-  const link = (item: FolderView) => <AppLink key={item.href} href={item.href} className={item.full ? `${className} full-only` : className} aria-current={item === open.active ? "page" : undefined}
+  const link = (item: FolderView) => <AppLink key={item.href} href={item.href} className={item.laptop && item !== open.active ? `${className} wide-only` : className} aria-current={item === open.active ? "page" : undefined}
     onClick={(event) => { switchView(event, item, open.folder); close(); }}><span>{item.label}</span>{item.drafts && <DraftCount />}</AppLink>;
   return <>{folderGroups(open.folder).map(({ title, views }) => title
     ? <div key={title} className="folder-group" role="group" aria-label={title}><span className="folder-group-title" aria-hidden="true">{title}</span>{views.map(link)}</div>
@@ -112,9 +112,9 @@ export function FolderRow({ children }: { children?: ReactNode }) {
   }, [current]);
   if (!open || open.folder.home === pathname) return null;
   const { home, label, views } = open.folder;
-  // Satu tampilan saja di versi ringkas: barisnya tidak perlu tampil (folder-panel.css).
-  const single = !home && !children && views.filter((view) => !view.full).length < 2;
-  return <nav className="folder-row" data-single={single || undefined} data-tour="folder-nav" aria-label={`Tampilan ${label}`}>
+  // Satu tampilan saja di ponsel: barisnya tidak perlu tampil.
+  if (!home && !children && views.filter((view) => !view.laptop || view === open.active).length < 2) return null;
+  return <nav className="folder-row" data-tour="folder-nav" aria-label={`Tampilan ${label}`}>
     {home ? <AppLink href={home} className="settings-back"><CaretLeft size={ICON_SM} weight="bold" aria-hidden="true" /> {label}</AppLink>
       : <div className="page-tabs folder-row-links" ref={rowRef}><FolderLinks className="page-tab" /></div>}
     {children && <div className="folder-row-end">{children}</div>}

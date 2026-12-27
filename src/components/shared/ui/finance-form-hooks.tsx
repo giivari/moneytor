@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadFinanceOptions, type FinanceOptions } from "@/lib/finance/client";
 import { connectFinanceDialog } from "@/lib/finance/dialog-lifecycle";
+import { useMobileViewport } from "../list/use-mobile-viewport";
 import { trackDialog } from "./notice-outlet";
+import { useBackLayer } from "./use-back-layer";
 
 let cachedOptions: FinanceOptions | null = null;
 let inflightOptionsPromise: Promise<FinanceOptions> | null = null;
@@ -41,8 +43,16 @@ export function invalidateFinanceOptions() {
   if (subscribers.size > 0) void fetchSharedFinanceOptions(true).catch(() => undefined);
 }
 
-export function useFinanceDialog(onClose: () => void) {
+/** Dialog bawaan. Di ponsel tombol Kembali menutupnya lebih dulu, kecuali `ownsBack` (dialog itu mengatur lapisannya sendiri). */
+export function useFinanceDialog(onClose: () => void, ownsBack = false) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const phone = useMobileViewport();
+  // Dialog yang sedang menyimpan menolak ditutup; lapisannya dipasang lagi supaya Kembali berikutnya tetap ditangani.
+  const [refused, setRefused] = useState(0);
+  useBackLayer(() => {
+    if (dialog.current?.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.current.close();
+    else setRefused((times) => times + 1);
+  }, phone && !ownsBack && refused + 1);
   useEffect(() => {
     if (!dialog.current) return;
     return connectFinanceDialog(dialog.current, onClose);

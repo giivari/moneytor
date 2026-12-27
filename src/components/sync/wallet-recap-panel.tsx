@@ -150,13 +150,13 @@ export function WalletRecapPanel({ assets, bankAdminFees = [], drafts = [], onSy
       {opened && <BalancePage key={opened.id} {...workOf(opened)} onClose={() => setPage("")} />}
       {page === ADMIN_FEES && <FormSheet title="Biaya admin bulanan" full onClose={() => setPage("")}><div className="balance-page">{adminFees(false)}</div></FormSheet>}
       {adding && (
-        <TransactionEditor layered preset={adding.preset} onClose={() => setAdding(null)}
+        <TransactionEditor preset={adding.preset} onClose={() => setAdding(null)}
           onSaved={({ activityId }) => {
             update(adding.assetId, (entry) => ({ added: [...entry.added, activityId] }));
             highlight(rowsOf(adding.assetId), "Transaksi tercatat. Sisa selisih dihitung ulang.");
           }} />
       )}
-      {editingId && <ActivityEditor layered activityId={editingId} onClose={() => setEditingId("")} />}
+      {editingId && <ActivityEditor activityId={editingId} onClose={() => setEditingId("")} />}
     </div>
   );
 }

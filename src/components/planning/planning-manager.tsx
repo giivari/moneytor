@@ -162,7 +162,7 @@ export function PlanningManager({
       <section className="surface planning-section" data-kind={kind} key={kind} aria-label={name}>
         <div className="planning-section-head">
           <h2>{name}</h2>
-          <div className="full-only">
+          <div className="wide-only">
             {kind === "obligation" && closed.length > 0 && (
               <ListSortControl {...obligationHistorySort} label="Riwayat" />
             )}
@@ -238,7 +238,7 @@ export function PlanningManager({
     return { set, over: BigInt(total.spendableMinor) < 0n || BigInt(total.availableMinor) < 0n };
   });
 
-  const add = (kind: PlanKind, label: string) => ({ label, icon: <Plus size={ICON_SM} aria-hidden="true" />, full: true, onClick: () => setForm({ kind }) });
+  const add = (kind: PlanKind, label: string) => ({ label, icon: <Plus size={ICON_SM} aria-hidden="true" />, laptop: true, onClick: () => setForm({ kind }) });
   const heading: PageHeaderProps = {
     title: "Rencana",
     summary: <Kpis tour="planning-summary" sets={summaries.map((row) => row.set)} />,
@@ -257,7 +257,7 @@ export function PlanningManager({
           Komitmen{several ? ` ${set.id}` : ""} melebihi dana yang dapat digunakan.
         </p>
       ))}
-      <div className="planning-toolbar full-only">
+      <div className="planning-toolbar wide-only">
         <label className="list-sort-control" htmlFor="planning-horizon">
           <span>Jangka kewajiban</span>
           <select
@@ -301,7 +301,7 @@ export function PlanningManager({
         </p>
       )}
 
-      <div className="full-only"><LabelManager data={data} /></div>
+      <div className="wide-only"><LabelManager data={data} /></div>
 
       {form && (
         <PlanningForm

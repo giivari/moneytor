@@ -34,7 +34,8 @@ import { keepsAccountRole, resolveEditorAccounts, type RequiredAccountChoice } f
 import { CategoryCombobox, NO_CATEGORY } from "./category-combobox";
 import { CreditInstallmentFields } from "./credit-installment-fields";
 import { describeEntryDate } from "./entry-date";
-import { AccountRow, AmountField, DateRow, SelectRow } from "./entry-rows";
+import { AccountRow, AmountField, DateRow } from "./entry-rows";
+import { SelectRow } from "../../shared/ui/select-row";
 import { allowedKindsOf, KIND_LABELS, KindPicker } from "./kind-picker";
 import { cachedLastUsed, lastUsedAccounts, loadLastUsed, NOTHING_USED, rememberLastUsed, withLatest, type LastUsed } from "./last-used";
 import {
@@ -75,7 +76,6 @@ export function TransactionEditor({
   draftId,
   onSaved,
   onSkip,
-  layered = false,
 }: {
   onClose: () => void;
   initial?: FinanceActivity;
@@ -88,11 +88,9 @@ export function TransactionEditor({
   onSaved?: (saved: SavedEditorActivity) => Promise<void> | void;
   /** Email drafts: "Lewati" on phones, where the list row has no room for it. */
   onSkip?: () => void;
-  /** Dibuka dari halaman ponsel lain (`FormSheet`): tombol Kembali menutup form ini dulu, bukan halaman di bawahnya. */
-  layered?: boolean;
 }) {
   const { refresh, reportActivity } = useFinanceFeedback();
-  const dialog = useFinanceDialog(onClose);
+  const dialog = useFinanceDialog(onClose, true);
   const replay = useRef<{ payload: string; key: string; reminderKey: string } | null>(null);
   // Kunci idempotensi tetap per payload untuk split bill (1 atau banyak teman) dalam satu transaksi atomik.
   const splitReplay = useRef<{ payload: string; key: string } | null>(null);
@@ -114,7 +112,6 @@ export function TransactionEditor({
   // Susunannya saja yang berbeda per lebar layar; isian, aturan, dan cara menyimpannya sama.
   const mode = useFormMode();
   const phone = mode === "phone";
-  const hasBackLayer = layered && phone;
   /** Naik setiap kali Kembali ditekan tetapi form tetap terbuka: lapisannya dipasang lagi. */
   const [backs, setBacks] = useState(0);
   const [sheet, setSheet] = useState<PhoneSheet | null>(null);
@@ -891,7 +888,7 @@ export function TransactionEditor({
       event.preventDefault();
       if (leaving) stay(); else requestClose();
     }}>
-    {hasBackLayer && <BackLayer key={backs} onBack={() => { if (pending || asksBeforeClosing) setBacks(backs + 1); requestClose(); }} />}
+    {phone && <BackLayer key={backs} onBack={() => { if (pending || asksBeforeClosing) setBacks(backs + 1); requestClose(); }} />}
     <div className="dialog-heading">
       {phone && !initial && <button type="button" className="entry-kind-button" aria-haspopup="dialog" aria-label={`Jenis transaksi: ${KIND_LABELS[kind]}${canChangeKind ? ", ganti" : ""}`}
         disabled={!options || !canChangeKind || pending || unmarked} onClick={() => setSheet("kind")}><strong>{KIND_LABELS[kind]}</strong>{canChangeKind && <CaretDown size={ICON_SM} aria-hidden="true" />}</button>}

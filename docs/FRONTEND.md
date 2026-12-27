@@ -53,10 +53,11 @@ Elemen dengan fungsi yang sama harus berbentuk, berukuran, berwarna, dan berperi
 | | Laptop (mulai 768 px) | Tablet sentuh | Ponsel |
 |---|---|---|---|
 | Tombol | 34 px, di dalam baris 30 px, huruf 13 | 36 px, area sentuh 44 px | 36 px, di dalam baris 30 px, huruf 14, area sentuh 44 px; hanya tombol utama di kaki layar yang 44 px |
-| Isian dan pilihan | 34 px, huruf 14 | 44 px, huruf 14 | 44 px, huruf 16 |
+| Isian yang diketik | 34 px, huruf 14 | 44 px, huruf 14 | 44 px, huruf 16 |
+| Kotak pilihan | 34 px, huruf 14 | 44 px, huruf 14 | 36 px, huruf 14 |
 | Baris daftar dan tabel | 48 px, ikon 28 | sama | 56 px, ikon 32; garis pemisah mulai 60 px |
 | Pita tanggal atau kelompok | 36 px, huruf 13 tebal | sama | 32 px |
-| Kepala tabel | 38 px, huruf 13 | sama | tidak ada tabel, kecuali di versi lengkap |
+| Kepala tabel | 38 px, huruf 13 | sama | tidak ada, kecuali di halaman yang tidak ditawarkan |
 | Angka ringkasan | utama 24, pendukung 16, label 12 | sama | sama, tetapi hanya satu pendukung |
 
 - **Ponsel** berarti `(max-width: 767px), (max-width: 959px) and (max-height: 500px)`, jadi termasuk ponsel yang dimiringkan. Di JS pakai `PHONE_QUERY` (`shared/ui/phone-query.ts`). Jangan menulis batas ponsel lain.
@@ -80,15 +81,11 @@ Elemen dengan fungsi yang sama harus berbentuk, berukuran, berwarna, dan berperi
 - **Satu layar satu tugas, satu tindakan utama.** Susun ulang untuk ponsel; jangan mengecilkan tampilan laptop.
 - **Pakai daftar baris, bukan kotak-kotak:** label di kiri, nilai di kanan, tinggi 56 px. Isian tambahan baru tampil sebagai baris setelah terisi.
 - **Ponsel untuk pemakaian cepat, bukan laptop yang dikompres.** Hal utama terlihat tanpa menggulir.
-- **Versi ringkas dan versi lengkap** (`shared/layout/full-version.tsx`). Ponsel menampilkan versi ringkas. "Buka versi lengkap" di bawah halaman memunculkan sisanya (kelas `full-only`, atau `full: true` pada tampilan di `folders` dan pada tindakan di "⋯") di semua halaman, sampai "Kembali ke versi ringkas" ditekan atau tab ditutup. Tampilan yang hanya ada di versi lengkap ikut membukanya bila dibuka dari alamatnya. `compact-only` hanya untuk versi ringkas. Tidak ada fitur yang dihapus dari sistem. Yang hanya ada di versi lengkap:
-  - Sinkron: sumber email. Transaksi: impor.
-  - Aset: bunga dan biaya.
-  - Kredit: atur cicilan.
-  - Investasi: atur portofolio dan instrumen.
-  - Rencana: buat dan ubah rencana.
-  - Otomatisasi: buat dan ubah aturan.
-  - Analitik: selain angka ringkasan dan belanja per kategori bulan ini.
-  - Setelan: katalog, log aktivitas, ekspor. Keamanan dan sesi tetap tampil.
+- **Ponsel hanya punya satu versi.** Semua daftar memakai pola yang sama:
+  - Daftar polos. Tiap baris paling banyak satu tombol kecil atau satu sakelar; mengetuk barisnya membuka rincian. Ubah, jeda, arsipkan, hapus, dan tindakan lain ada di rincian itu.
+  - Pilihan, urutan, dan sakelar daftar masuk ke satu tombol Filter (`PhoneFilter` dan `FilterChoice` di `shared/list/phone-filter.tsx`, lewat `filter` di `PageHeader`), tidak di atas daftar.
+  - Tindakan yang jarang dipakai ada di "⋯" di kepala halaman (`actions`).
+- **Yang tidak ditawarkan di ponsel**, tanpa tautan pengganti: impor, sumber email, bunga dan biaya, buat otomatisasi baru, portofolio dan instrumen, katalog selain Kategori, log aktivitas, ekspor, serta Arus kas dan Rincian di Analitik. Tandai dengan `laptop: true` pada tampilan di `folders` dan pada tindakan di `actions`, atau kelas `wide-only` di badan halaman. Bila alamatnya dibuka langsung, halamannya tetap berfungsi.
 - **Yang paling sering dipakai di depan**, sisanya satu ketukan (contoh: "Sering dipakai", "Opsi lain").
 - **Pilihan panjang membuka halaman sendiri**, tidak di dalam form. Pakai `FormSheet` (`shared/ui/form-sheet.tsx`): tombol Kembali, Esc, dan X hanya menutup lapisan teratas (`shared/ui/use-back-layer.ts`). Kotak cari di bawah, dekat jempol.
 - Menyimpan atau `refresh()` tepat setelah lapisan ditutup harus lewat `afterBackLayer`, supaya tidak dibatalkan router.
@@ -104,10 +101,10 @@ Daftar tampilan ada di `folders` pada `shared/layout/navigation.ts`; komponennya
 
 ## Kepala halaman (Tahap 2b-2 dan 2b-3a)
 Semua halaman, termasuk penyusun otomatisasi dan kerangka muat, memakai `PageHeader` (`shared/layout/page-header.tsx`, gaya di `page-header.css`). Jangan membuat kepala halaman lain.
-- **Urutannya tetap:** ☰ dan judul di kiri, Catat di kanan, dalam satu baris yang membentang di atas submenu dan isi; lalu ringkasan. Letaknya sama di semua halaman, dengan submenu terbuka maupun tertutup. Aksi halaman (`actions`) berada di kiri Catat; yang jarang dipakai (`more`) dan ekspor (`exports`) ada di "⋯" (`page-menu.tsx`). Di ponsel semuanya ada di "⋯", bersama tema dan panduan, dan "Filter" (`filter`) ada di kanan baris tampilan. Mulai 768 px baris judul menempel di atas saat halaman digulir. Di ponsel Catat ada di dock.
+- **Urutannya tetap:** ☰ dan judul di kiri, Catat di kanan, dalam satu baris yang membentang di atas submenu dan isi; lalu ringkasan. Letaknya sama di semua halaman, dengan submenu terbuka maupun tertutup. Aksi halaman (`actions`) berada di kiri Catat; yang jarang dipakai (`more`) dan ekspor (`exports`) ada di "⋯" (`page-menu.tsx`). Di ponsel aksinya ada di "⋯", bersama tema dan bantuan; ekspor hanya di laptop, dan "Filter" (`filter`) ada di kanan baris tampilan. Mulai 768 px baris judul menempel di atas saat halaman digulir. Di ponsel Catat ada di dock.
 - **Lebarnya selebar `.main-content`** (`--main-width`), bukan selebar isi, jadi letaknya tidak bergantung pada submenu atau batas lebar isi. Submenu dan isi berada di sel grid yang sama; isi menyisihkan `--folder-inset`. Halaman yang memakai `gap` menaruh nilainya di `--page-gap`. `scrollbar-gutter: stable` mencegah geseran antara halaman panjang dan pendek.
 - **Tanpa eyebrow** dan tanpa deskripsi yang mengulang judul. Keterangan yang memuat informasi ditulis sebagai teks biasa.
-- **`npm run test:layout`** mengukur semua tampilan di 9 ukuran layar, submenu terbuka, tertutup, dan laci, terang dan gelap, ponsel ringkas dan lengkap: letak, ukuran standar, area sentuh, kontras, teks terpotong, baris dua teks (48 px, ponsel 56 px), keadaan kosong, dan kartu sendirian yang menyisakan lebih dari sepertiga lebar. Halaman di `REQUIRED_PAGES` dan pilihan di `TABS` wajib terukur. Memakai Chrome yang terpasang dan database contoh lokal `moneytor_ui_audit`. Jalankan setelah `npm run build` dan sebelum setiap push. `-- --all` menampilkan semua masalah, `--only=<alamat>` membatasi halaman, `--database=moneytor_ui_<nama>` memakai database contoh lain (misalnya yang kosong), `--shots=<folder>` menyimpan tangkapan 1536 dan 390 px (`--dark` untuk gelap).
+- **`npm run test:layout`** mengukur semua tampilan di 9 ukuran layar, submenu terbuka, tertutup, dan laci, terang dan gelap: letak, ukuran standar, area sentuh, kontras, teks terpotong, baris dua teks (48 px, ponsel 56 px), lebih dari satu tombol per baris atau pilihan di atas daftar di ponsel, keadaan kosong, dan kartu sendirian yang menyisakan lebih dari sepertiga lebar. Halaman di `REQUIRED_PAGES` dan pilihan di `TABS` wajib terukur. Memakai Chrome yang terpasang dan database contoh lokal `moneytor_ui_audit`. Jalankan setelah `npm run build` dan sebelum setiap push. `-- --all` menampilkan semua masalah, `--only=<alamat>` membatasi halaman, `--database=moneytor_ui_<nama>` memakai database contoh lain (misalnya yang kosong), `--shots=<folder>` menyimpan tangkapan 1536 dan 390 px (`--dark` untuk gelap).
 - **Satu tombol gelap per layar.** Itu Catat, jadi aksi di badan halaman memakai `finance-secondary`. Hanya layar yang sedang mengisi form penuh (penyusun otomatisasi, Impor setelah file dipilih) memakai `quiet`, sehingga Catat menjadi sekunder. Dialog dan panel detail adalah lapisan sendiri dan boleh punya tombol utamanya. Dijaga `tests/command-bar.test.mjs`.
 - **Pintasan `N`** (`quick-add-shortcut.ts`) berlaku di semua halaman, kecuali saat mengetik atau saat dialog, menu, atau panel detail terbuka. Lapisan baru harus memakai `<dialog>`, `role="dialog"`, `role="menu"`, atau `role="listbox"` supaya dikenali.
 - **Total di Transaksi** ada di ringkasan kepala halaman, dengan "Belanja bulan ini" terpisah dari "Sepanjang waktu", dan selalu berasal dari server (`activityTotals`). Saat mencari atau menyaring, hanya jumlah baris yang tampil; jangan menjumlahkan baris yang dimuat. Bila ada beberapa mata uang, sebutkan yang dihitung.

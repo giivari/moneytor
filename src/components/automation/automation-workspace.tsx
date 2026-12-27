@@ -139,7 +139,7 @@ export function AutomationWorkspace({ schedules, income, general }: { schedules:
           { label: "Aturan aktif", value: String(rules.filter((item) => item.status === "active").length), plain: true },
           { label: "Mendatang", value: String(instances.filter((item) => activityClassification(item).tab === "upcoming").length), plain: true },
         ], about: "Aturan menghubungkan pemicu, kondisi, dan tindakan. Jadwal diproses ketika moneytor dibuka. Tindakan dari transaksi selalu memerlukan konfirmasi. Koreksi dan pembatalan tetap lewat Transaksi dan menyimpan riwayat." }]} />}
-        actions={[{ label: "Tambah otomatisasi", icon: <Plus size={ICON_SM} aria-hidden="true" />, href: general.ready ? "/transactions/automation/new" : undefined, disabled: !general.ready || pending || refreshing, full: true }]}
+        actions={[{ label: "Tambah otomatisasi", icon: <Plus size={ICON_SM} aria-hidden="true" />, href: general.ready ? "/transactions/automation/new" : undefined, disabled: !general.ready || pending || refreshing, laptop: true }]}
         filter={<FilterButton count={Number(Boolean(source)) + Number(Boolean(category))} onClick={() => setFiltering(true)} />}
       />
     {!general.ready && <p className="finance-hint">Pembuatan aturan umum menunggu aktivasi lokal. Aturan yang sudah ada tetap dapat dikelola.</p>}
@@ -150,7 +150,7 @@ export function AutomationWorkspace({ schedules, income, general }: { schedules:
         <ListFilterControl value={view} onChange={setView} label="Tampilan aktivitas"
           options={[{value:"attention",label:"Perlu perhatian"},{value:"upcoming",label:"Mendatang"},{value:"history",label:"Riwayat"}]} />
         <div className="automation-filters wide-only">{filters}</div>
-        <div className="automation-sort full-only"><ListSortControl {...activitySort} mode={view === "upcoming" ? "upcoming" : "history"} /></div></div>
+        <div className="automation-sort wide-only"><ListSortControl {...activitySort} mode={view === "upcoming" ? "upcoming" : "history"} /></div></div>
       <ListContent loading={view==='history'&&historyReveal.loading} error={view==='history'?historyReveal.error:''} hasItems={visible.length>0} onRetry={historyReveal.retry}
         empty={view==='history'?'Belum ada riwayat otomatisasi.':'Tidak ada aktivitas pada tampilan ini.'}>
       {visible.length>0 && <div id="automation-activity-list" className="list-rows">{visible.map(renderRow)}</div>}
@@ -161,21 +161,21 @@ export function AutomationWorkspace({ schedules, income, general }: { schedules:
         {reveal.canCollapse && <button type="button" className="text-link list-disclosure list-disclosure--quiet" aria-controls="automation-activity-list" aria-expanded={true} onClick={reveal.collapse}>Tampilkan lebih sedikit <ArrowUp size={15} aria-hidden="true" /></button>}
       </div>}
     </section>
-    <AutomationRulesSection archived={archived} onArchivedChange={(value) => { setArchived(value); setStatus(""); }} utilities={<>      {!archived && <div className="full-only"><ListFilterControl value={status} onChange={setStatus} label="Status aturan" options={[{value:"",label:"Semua status"},{value:"active",label:"Aktif"},{value:"paused",label:"Dijeda"}]} /></div>}
-<div className="automation-sort full-only"><ListSortControl {...ruleSort} /></div></>}>
+    <AutomationRulesSection archived={archived} onArchivedChange={(value) => { setArchived(value); setStatus(""); }} utilities={<>      {!archived && <div className="wide-only"><ListFilterControl value={status} onChange={setStatus} label="Status aturan" options={[{value:"",label:"Semua status"},{value:"active",label:"Aktif"},{value:"paused",label:"Dijeda"}]} /></div>}
+<div className="automation-sort wide-only"><ListSortControl {...ruleSort} /></div></>}>
       {!visibleRules.length ? <p className="finance-empty-inline">Belum ada aturan pada filter ini.</p> : <div className="list-rows">{visibleRules.map((rule) => <article className="list-row automation-row automation-rule" data-row key={rule.key}>
         <TriggerMark source={rule.triggerSource} />
         <span className="list-copy"><strong className="list-cut" title={rule.title}>{rule.title}</strong>
           <span className="list-line"><small title={rule.context}>{rule.categoryName ? `${rule.categoryName} · ` : ""}{rule.context}</small><small className="phone-only automation-state-text">{labels[rule.status]}</small></span></span>
         <span className="wide-only"><Chip tone={statusTone(rule.status)}>{labels[rule.status]}</Chip></span>
-        <div className="automation-row-actions full-only">
+        <div className="automation-row-actions wide-only">
           {rule.status !== "archived" && <button type="button" className="row-action" disabled={pending || refreshing} onClick={() => setConfirm({ action: lifecycleCommand(rule.storage, "archive"), id: rule.id, name: rule.title })}>Arsipkan</button>}
           <button type="button" className="finance-secondary" disabled={pending || refreshing} onClick={() => run(lifecycleCommand(rule.storage, rule.status === "active" ? "pause" : rule.status === "archived" ? "restore" : "resume"), rule.id)}>{rule.status === "active" ? "Jeda" : rule.status === "archived" ? "Pulihkan" : "Lanjutkan"}</button>
           <AppLink className="finance-secondary" aria-disabled={pending || refreshing} onClick={(event) => { if (pending || refreshing) event.preventDefault(); }} href={`/transactions/automation/${rule.id}/edit${rule.storage === "general" ? "" : `?source=${rule.storage}`}`}>Ubah</AppLink>
         </div>
       </article>)}</div>}
     </AutomationRulesSection>
-    {general.ready && <ResponsiveDisclosure label="Kelola kategori otomatisasi" className="history-detail full-only"><div className="compact-management-body">
+    {general.ready && <ResponsiveDisclosure label="Kelola kategori otomatisasi" className="history-detail wide-only"><div className="compact-management-body">
       {!general.categories.length && <p className="finance-hint">Kategori dapat dibuat saat menambah otomatisasi.</p>}
       {sortNamed(general.categories, item => item.name, item => item.id).map((item) => <div className="automation-category-row" key={item.id}><div className="inline-field-action">
         <label className="field"><span>Nama kategori</span><input disabled={pending || refreshing} maxLength={80} value={categoryNames[item.id] ?? item.name} onChange={(event) => setCategoryNames({ ...categoryNames, [item.id]: event.target.value })} /></label>

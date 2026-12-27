@@ -7,7 +7,7 @@ import { FormSheet } from "../shared/ui/form-sheet";
 import { NON_ROUTINE_LABEL, SwitchRow } from "../shared/ui/switch-row";
 import { ICON_SM } from "../shared/ui/icon-size";
 import { ACTIVITY_LABELS } from "./activity-meta";
-import { SelectRow } from "./editor/entry-rows";
+import { SelectRow } from "../shared/ui/select-row";
 
 /** "non_routine" disaring di browser, hanya untuk baris yang sudah dimuat; jenis lainnya disaring server. */
 export type KindFilter = "all" | "non_routine" | FinanceActivity["kind"];

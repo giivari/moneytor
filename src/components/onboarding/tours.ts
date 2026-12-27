@@ -323,7 +323,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         badge: "Cakrawala & Dana Siap Pakai",
         title: "Simulasi Kewajiban 7 / 30 / 90 Hari",
         description:
-          "Angka ringkasan menunjukkan sisa kas yang bisa dibelanjakan setelah cadangan dan tagihan. Pilihan 7, 30, atau 90 hari ada di atas daftar; di ponsel, di versi lengkap.",
+          "Angka ringkasan menunjukkan sisa kas yang bisa dibelanjakan setelah cadangan dan tagihan. Pilihan 7, 30, atau 90 hari ada di atas daftar di laptop.",
         points: [
           "Definisi Dana siap pakai di Rencana identik dengan yang tampil di Beranda.",
         ],
@@ -350,7 +350,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         badge: "Filter Periode & Granularitas",
         title: "Pilih Rentang Waktu, Mata Uang & Resolusi Grafik",
         description:
-          "Laporan mengikuti pilihan periode tanpa perlu menekan tombol. Di ponsel, pilihannya ada di versi lengkap.",
+          "Laporan mengikuti pilihan periode tanpa perlu menekan tombol. Di ponsel, pilihannya ada di Filter.",
         points: [
           "Pilih Bulan ini, Bulan lalu, 3 bulan, 1 tahun, atau rentang lain termasuk tanggal sendiri.",
           "Ubah kelompok waktu (Per Hari / Minggu / Bulan / Tahun) serta mata uang analisis bila memiliki lebih dari satu mata uang.",

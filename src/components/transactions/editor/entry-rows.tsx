@@ -1,11 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ComponentPropsWithoutRef, type ReactNode, type Ref } from "react";
+import { useLayoutEffect, useRef, type ComponentPropsWithoutRef, type Ref } from "react";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
 import { isReceivableAsset } from "@/lib/domain/credit";
 import { receivablePerson } from "@/lib/domain/receivables";
 import type { FinanceAsset } from "@/lib/finance/types";
 import { ProviderBrandMark } from "../../shared/ui/provider-brand-mark";
+import { SelectRow } from "../../shared/ui/select-row";
 import { groupAmount, pastedAmount, ungroupAmount } from "./amount-text";
 import { dayBefore, describeEntryDate, onDay } from "./entry-date";
 import { formatAssetBalance, formatAssetOptionLabel, localDate } from "./payload-builders";
@@ -57,23 +58,6 @@ export function AmountField({ label, currency, exponent, value, message, inputRe
         <span aria-hidden="true">{currency === "IDR" ? "Rp" : currency}</span>
         <AmountInput required enterKeyHint="done" placeholder="0" exponent={exponent} value={value} inputRef={inputRef} onChange={onChange} />
       </span>
-      {message && <small className="entry-message" role="alert">{message}</small>}
-    </label>
-  );
-}
-
-/** Baris berisi select asli yang transparan di atas tampilannya, sehingga keyboard dan daftar bawaan ponsel tetap dipakai. */
-export function SelectRow({ label, value, required = true, disabled = false, needed = false, message, placeholder, shown, onChange, children }: {
-  label: string; value: string; required?: boolean; disabled?: boolean; /** Bagian draft yang belum terisi: ditandai kuning. */ needed?: boolean; /** Pesan di dalam baris saat belum diisi (ponsel). */ message?: string; placeholder: string; shown: ReactNode; onChange: (value: string) => void; children: ReactNode;
-}) {
-  return (
-    <label className="entry-row" data-arrow="true" data-needed={needed || undefined}>
-      <span className="entry-label">{label}</span>
-      <span className="entry-value">{shown ?? <span className="entry-placeholder">{placeholder}</span>}</span>
-      <select className="entry-select" required={required} disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="" disabled hidden>{placeholder}</option>
-        {children}
-      </select>
       {message && <small className="entry-message" role="alert">{message}</small>}
     </label>
   );

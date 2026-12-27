@@ -62,12 +62,13 @@ function discardClosed() {
   }, 0)));
 }
 
-/** Selama komponen ini terpasang, tombol Kembali memanggil `onBack` dan tetap di halaman yang sama. Lapisan di bawahnya tidak ikut tertutup. */
-export function useBackLayer(onBack: () => void) {
+/** Selama komponen ini terpasang, tombol Kembali memanggil `onBack` dan tetap di halaman yang sama. Lapisan di bawahnya tidak ikut tertutup. `active` yang berubah memasangnya ulang; nilai kosong melepasnya. */
+export function useBackLayer(onBack: () => void, active: unknown = true) {
   const latest = useRef(onBack);
   const layer = useRef("");
   useLayoutEffect(() => { latest.current = onBack; });
   useLayoutEffect(() => {
+    if (!active) return;
     const id = layer.current || crypto.randomUUID();
     layer.current = id;
     open.push(id);
@@ -80,7 +81,7 @@ export function useBackLayer(onBack: () => void) {
       open.splice(open.indexOf(id), 1);
       discardClosed();
     };
-  }, []);
+  }, [active]);
 }
 
 /** `useBackLayer` untuk lapisan yang sudah terbuka: dipasang atau dilepas lewat render. */

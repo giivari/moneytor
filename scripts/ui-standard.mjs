@@ -18,7 +18,7 @@ export function measureStandard() {
   const free = ".page-tab, .info-button, .inspector-row-trigger, .mutasi-open, .mutasi-month, .mutasi-list-mobile button, .assets-group-header, .kpis button, .home-links a, .list-row:is(a, button), .balance-account, .detail-more, .category-page-row, .filter-button, .tool-button, .page-menu-item, .planning-row-trigger, .automation-row-trigger, .insight-toolbar .segmented button, .segmented button, .entry-kinds, .entry-row, .category-panel, .category-page, .notice, summary, .settings-list-row, [role=menuitem], [role=option], [role=switch], [role=tab], svg *";
   const items = all("button, a, input[type=submit]").filter((element) => !element.closest(free)).map((element) => ({ ...read(element), icon: element.matches(".icon-button"), row: !!element.closest("td, li, [data-row]"), foot: !!element.closest(FOOT) }));
   const wrapped = ".entry-kinds, .balance-money, .entry-amount-line, .entry-row, .entry-date-field, .header-search, .category-panel, .category-page, .balance-line-row";
-  // Baris tabel berkolom banyak menjadi beberapa baris di ponsel; hanya ada di versi lengkap.
+  // Baris tabel berkolom banyak menjadi beberapa baris di ponsel; hanya di halaman yang tidak ditawarkan di sana.
   const rowsOf = all(".list-row, .page table tbody > tr:not(.mutasi-day)").filter((row) => !(row.tagName === "TR" && getComputedStyle(row).display === "grid" && row.children.length > 2)).filter((row) => !row.querySelector("input:not([type=checkbox]), select, .finance-error, .import-reason, .automation-row-actions, .export-formats, .settings-catalog-actions"));
   /** Baris berisi tepat dua baris teks, apa pun nama kelasnya: nama di atas, keterangan di bawah. Yang memuat isian, tombol sendiri di bawahnya, atau pesan gagal bukan baris daftar. */
   const linesOf = (element) => {
@@ -33,7 +33,17 @@ export function measureStandard() {
   const LIST = "li, tr, [data-row], .list-row, .inspector-row, .settings-list-row";
   const pairs = all(LIST).filter((row) => !row.closest(".entry-list, .entry-rows, .kpis, .kpi-about, .notice, .category-panel, .category-page, thead, tfoot, .automation-timeline, .insight-legend") && !row.querySelector(`:is(${LIST}, input:not([type=checkbox], [role=switch]), select, textarea, .finance-error, .import-reason, details)`))
     .filter((row) => row.querySelector("small, .u-cell-sub, .list-copy") && linesOf(row) === 2);
+  /** Ponsel: yang bisa ditekan di satu baris, di luar pembuka rinciannya (yang bidang ketuknya selebar baris). */
+  const opens = (element, row) => {
+    const wide = row.getBoundingClientRect().width * 0.7, cover = getComputedStyle(element, "::after");
+    return element.matches(".inspector-row-trigger") || element.getBoundingClientRect().width >= wide || (cover.content !== "none" && cover.position === "absolute" && parseFloat(cover.width) >= wide);
+  };
+  const taps = (row) => [...row.querySelectorAll("button, a[href], input[type=checkbox], select")].filter((element) => seen(element) && !opens(element, row));
+  const lists = layers.length ? [] : all(LIST).filter((row) => !row.closest("dialog, .kpis, .notice, .page-header, form, thead, tfoot") && !row.querySelector(`:is(${LIST})`));
   return {
+    crowded: lists.map((row) => ({ ...read(row), taps: taps(row).length })).filter((row) => row.taps > 1),
+    /** Pilihan, urutan, atau centang yang berdiri di halaman, bukan di dalam form, baris, atau lembar Filter. */
+    choices: layers.length ? [] : all("select, input[type=checkbox], input[type=radio], .filter-chip").filter((element) => !element.closest(`dialog, form, .field, ${LIST}`)).map(read),
     pairs: pairs.map(read),
     /** Keadaan kosong: teksnya tidak menempel ke tepi kartunya. */
     empties: all("[class*=empty], .finance-hint, .insight-note").filter((element) => element.innerText?.trim() && !element.querySelector("[class*=empty]")).map((element) => {
@@ -51,7 +61,7 @@ export function measureStandard() {
     money: all(".financial-value").filter((element) => element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).overflowX !== "visible").map(read),
     buttons: items.filter((item) => item.border || item.fill), links: items.filter((item) => !item.border && !item.fill),
     fields: [...all("input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=submit]), select, textarea").filter((element) => !element.closest(wrapped)), ...all(".balance-money").filter((element) => !element.closest(".balance-line-row"))]
-      .map((element) => ({ ...read(element), area: element.tagName === "TEXTAREA" })),
+      .map((element) => ({ ...read(element), area: element.tagName === "TEXTAREA", select: element.tagName === "SELECT" })),
     chips: all(".ui-chip, .count-pill, [class*=badge], [class*=status], [class*=pill], [class*=tag]").filter((element) => (element.childElementCount === 0 && element.innerText?.trim()) || element.matches(".ui-chip")).map((element) => ({ ...read(element), count: element.matches(".count-pill, [class*=badge]:not(.ui-chip)") && /^\d+$/.test(element.innerText.trim()) })).filter((item) => item.fill || item.border),
     heads: all("thead:not(.sr-only) th, .balance-head, .credit-contract-head").map(read),
     tables: all("table").filter((element) => getComputedStyle(element).display === "table").length,
@@ -69,7 +79,7 @@ export function standardProblems(sample) {
     if (!near(item.height, height) || !near(item.radius, 6) || (!item.icon && item.font !== font)) say("tombol", item, `${height}/${font}/6`);
   }
   for (const item of sample.fields) {
-    const height = touch ? 44 : 34, font = phone ? 16 : 14;
+    const height = phone && item.select ? 36 : touch ? 44 : 34, font = phone && !item.select ? 16 : 14;
     if ((item.area ? item.height < 76 : !near(item.height, height)) || !near(item.radius, 6) || item.font !== font) say("isian", item, `${item.area ? "min 76" : height}/${font}/6`);
   }
   for (const item of sample.chips) if (item.count ? item.font !== 12 : !near(item.height, 20) || item.font !== 12 || item.radius !== 4) say("label", item, "20/12/4");
@@ -82,6 +92,8 @@ export function standardProblems(sample) {
   for (const item of sample.kpis) if (item.main !== 24 || item.others.some((size) => size !== 16) || item.labels.some((size) => size !== 12) || item.others.length > (phone ? 1 : 3) || item.border || item.fill) say("angka ringkasan", item, `utama 24, ${phone ? "satu" : "paling banyak tiga"} pendukung 16, label 12, tanpa kotak`);
   if (sample.device === "mouse") for (const item of sample.cut) problems.add(`teks terpotong tanpa tooltip "${item.text}" (${item.name})`);
   for (const item of sample.money) problems.add(`nominal terpotong "${item.text}" (${item.name})`);
+  if (phone) for (const item of sample.crowded ?? []) problems.add(`baris "${item.text}" (${item.name}) punya ${item.taps} tombol di ponsel, paling banyak satu; sisanya di rincian`);
+  if (phone) for (const item of sample.choices ?? []) problems.add(`pilihan "${item.text}" (${item.name}) di atas daftar di ponsel, seharusnya di Filter`);
   if (phone && sample.tables) problems.add(`${sample.tables} tabel di ponsel, seharusnya daftar baris`);
   return [...problems];
 }

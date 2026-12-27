@@ -30,6 +30,7 @@
         "/^var\\(--(text|type)-[a-z0-9-]+\\)$/",
         "var(--button-font)",
         "var(--field-font)",
+        "var(--select-font)",
         "inherit",
         "100%",
         "1em"

@@ -56,8 +56,3 @@
   .transactions-page .automation-page,
   .transactions-page .import-page { gap: var(--space-2); }
 }
-
-/* Halaman Filter (ponsel) */
-.mutasi-filter-page { flex: 1 1 0; min-height: 0; padding: 0 var(--space-4) var(--space-4); overflow-y: auto; }
-.mutasi-filter-page > .mutasi-scope { padding-top: var(--space-3); }
-.mutasi-filter-foot { display: grid; gap: var(--space-2); }

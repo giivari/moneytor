@@ -131,6 +131,8 @@
   --button-font: var(--text-sm);
   --field-height: 34px;
   --field-font: var(--text-md);
+  --select-height: var(--field-height); /* kotak pilihan; di ponsel lebih pendek dari isian yang diketik */
+  --select-font: var(--field-font);
   --chip-height: 20px;
   --table-head-height: 38px;
   --row-height: 48px; /* semua baris daftar dan tabel */
@@ -319,6 +321,8 @@ html[data-theme="dark"] {
     --button-font: var(--text-md);
     --field-height: var(--touch-target);
     --field-font: var(--text-lg);
+    --select-height: 36px;
+    --select-font: var(--text-md);
     --row-height: 56px;
     --row-mark: 32px;
     --type-value-entity: var(--text-md);

@@ -22,9 +22,9 @@ export default async function SettingsPage() {
   return <div className="page settings-page"><PageReady />
     <PageHeader title={<><span className="phone-only">Setelan</span><span className="wide-only">Kategori</span></>} />
     <nav className="settings-list phone-only" aria-label="Semua setelan">
-      {folderGroups(folders.settings!).map(({ title, views }) => <section key={title} className={views.every((item) => item.full) ? "full-only" : undefined} aria-label={title}>
+      {folderGroups(folders.settings!).map(({ title, views }) => <section key={title} className={views.every((item) => item.laptop) ? "wide-only" : undefined} aria-label={title}>
         <h2 className="folder-group-title">{title}</h2>
-        <div className="settings-list-group">{views.map((item) => <Link key={item.href} href={item.href} className={item.full ? "settings-list-row full-only" : "settings-list-row"}>
+        <div className="settings-list-group">{views.map((item) => <Link key={item.href} href={item.href} className={item.laptop ? "settings-list-row wide-only" : "settings-list-row"}>
           <span>{item.label}</span>{notes[item.href] && <small>{notes[item.href]}</small>}<SettingsLinkStatus />
         </Link>)}</div>
       </section>)}

@@ -46,7 +46,7 @@ test("Setelan lists every choice in three groups, each named exactly like its pa
   // Di ponsel hanya daftarnya yang dimuat; kontrol Kategori dibuat mulai 768px.
   assert.match(read("src/components/settings/settings-categories.tsx"), /return opened \? <CatalogManager/);
   const css = read("src/app/folder-panel.css");
-  assert.match(css.slice(css.indexOf("@media (min-width: 960px), (min-width: 768px) and (min-height: 501px)")).split("\n}\n")[0], /\.main-content \.phone-only \{ display: none; \}/); assert.match(css.slice(css.indexOf("@media (max-width: 767px), (max-width: 959px) and (max-height: 500px)")).split("\n}\n")[0], /\.main-content \.wide-only \{ display: none; \}/);
+  assert.match(css.slice(css.indexOf("@media (min-width: 960px), (min-width: 768px) and (min-height: 501px)")).split("\n}\n")[0], /\.main-content \.phone-only\.phone-only \{ display: none; \}/); assert.match(css.slice(css.indexOf("@media (max-width: 767px), (max-width: 959px) and (max-height: 500px)")).split("\n}\n")[0], /\.main-content \.wide-only\.wide-only \{ display: none; \}/);
 });
 
 test("the layout check reports a shifted title, a second dark button, and horizontal scroll", () => {

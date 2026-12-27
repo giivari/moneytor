@@ -10,7 +10,6 @@ import { BrandIdentity } from "./brand-identity";
 import { FeatureOnboarding } from "../../feature-onboarding";
 import { FolderMenuProvider, FolderPanel, useFolderMenu } from "./folder-panel";
 import { GlobalSearch } from "./global-search";
-import { FullVersionFoot } from "./full-version";
 import { PrivacyAmountToggle } from "./privacy-toggle";
 import { PrivacyCover } from "./route-loading";
 import { ThemeToggle } from "./theme-toggle";
@@ -21,6 +20,7 @@ import { useFinanceFeedback } from "../ui/finance-feedback";
 import { InspectorPanel, InspectorProvider, useInspector } from "../ui/inspector";
 import { activeArea, activeFolder, dockPrimary, modules, settingsModule, type ModuleArea, type NavModule } from "./navigation";
 import { ICON_MD } from "../ui/icon-size";
+import { useSelectLabels } from "../ui/use-select-labels";
 
 const icons: Record<ModuleArea, ComponentType<IconProps>> = {
   home: House, transactions: Rows, sync: ArrowsClockwise, assets: Wallet, credit: CreditCard, investments: TrendUp,
@@ -112,7 +112,6 @@ function Shell({ children }: { children: React.ReactNode }) {
 
     <main id="main-content" className="main-content" aria-busy={refreshing || navigating}>
       {children}
-      <FullVersionFoot />
       <PrivacyCover pathname={pathname} />
     </main>
 
@@ -130,6 +129,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 export function AppShell({ children, draftCount }: { children: React.ReactNode; draftCount?: Promise<number> }) {
+  useSelectLabels();
   const pathname = usePathname();
   if (["/unlock", "/recover", "/enroll"].includes(pathname)) return <>{children}</>;
   return <DraftCountProvider count={draftCount}><InspectorProvider><Shell>{children}</Shell></InspectorProvider></DraftCountProvider>;

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { FolderMenuButton, FolderRow } from "./folder-panel";
-import { CompactVersionLink, FullVersionGuard } from "./full-version";
 import { PageActions, PhoneTools, type PageAction, type PageExports } from "./page-menu";
 import { QuickAdd } from "./quick-add";
 
@@ -26,10 +25,8 @@ export function PageHeader({ title, description, summary, actions = NONE, export
       <FolderMenuButton />
       {title ? <h1>{title}</h1> : <span className="loading-skeleton page-title-skeleton" aria-hidden="true" />}
       <div className="page-heading-actions wide-only" role="group" aria-label="Aksi halaman"><PageActions actions={actions} exports={exports} />{controls}<QuickAdd quiet={quiet} /></div>
-      <PhoneTools title={title} actions={actions} exports={exports} />
+      <PhoneTools title={title} actions={actions} />
     </div>
-    <FullVersionGuard />
-    <div className="full-version-bar phone-only full-only"><CompactVersionLink /></div>
     <FolderRow>{controls ?? filter}</FolderRow>
     {(summary || description) && <div className="page-heading-summary">{summary}{description && <p>{description}</p>}</div>}
   </header>;

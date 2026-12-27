@@ -42,8 +42,6 @@ const FORM_SCREENS = ["390x844", "768x1024", "1366x768"];
 const FORMS = { "/": "Catat", "/assets": "Tambah akun", "/credit": "Tambah Kredit / PayLater", "/assets/investments": "Catat beli / jual", "/planning": "Tambah batas", "/transactions/sync": "Tempel email" };
 
 const CONTRAST_SCREENS = ["390x844", "1366x768"];
-/** Ponsel: versi ringkas di dua layar, versi lengkap ("Buka versi lengkap") di layar yang juga diukur kontrasnya. */
-const FULL_SCREEN = "390x844";
 let shotsDark = false;
 
 /** Setiap tampilan hanya boleh dimiliki satu modul, dan rail harus menandai modul yang sama dengan panelnya. */
@@ -95,6 +93,7 @@ function measurePage() {
     nav, main: box(main).left,
     titles: all("h1", main).map((h1) => { const style = getComputedStyle(h1); return { ...box(h1), text: h1.innerText, size: style.fontSize, weight: style.fontWeight, cut: h1.scrollWidth > h1.clientWidth + 1, lines: Math.round(h1.getBoundingClientRect().height / parseFloat(style.lineHeight) || 1) }; }),
     rows: all(".folder-row", main).map(box),
+    filter: !!all(".folder-row-end > *", main).length,
     menu: all(".folder-menu").map(box),
     panel: all(".folder-panel").map(box),
     openMenu: document.querySelector(".folder-menu")?.ariaExpanded === "true",
@@ -132,7 +131,7 @@ export function findProblems(samples) {
     if (sample.panel.length !== (shown && !phone ? 1 : 0)) report(sample, `submenu terlihat ${sample.panel.length}, seharusnya ${shown && !phone ? 1 : 0}`);
     if (!phone && sample.openMenu !== shown) report(sample, "aria-expanded ☰ tidak sesuai");
     if (sample.panel[0] && bar && sample.panel[0].top < bar.top + bar.height) report(sample, "submenu menutupi baris judul");
-    if (sample.rows.length !== (phone && area?.home !== sample.page && (sample.full || (area?.views ?? []).filter((view) => !view.full || view.href === sample.page).length > 1) ? 1 : 0)) report(sample, `baris pilihan terlihat ${sample.rows.length}`);
+    if (sample.rows.length !== (phone && area?.home !== sample.page && (sample.filter || (area?.views ?? []).filter((view) => !view.laptop || view.href === sample.page).length > 1 || area?.home) ? 1 : 0)) report(sample, `baris pilihan terlihat ${sample.rows.length}`);
     if (sample.quickAdd.length !== 1) report(sample, `tombol Catat terlihat ${sample.quickAdd.length}`);
     else if (!form && !sample.quickAdd[0].dark) report(sample, "tombol Catat tidak gelap");
     const dark = sample.dark.length - (form && phone ? 1 : 0);
@@ -153,8 +152,7 @@ export function findProblems(samples) {
   compare("jarak tepi isi", (sample) => `${sample.screen} ${sample.menuState}`, (sample) => (sample.phone ? undefined : sample.sides?.[1]));
   compare("posisi x ☰", width, (sample) => sample.menu[0]?.left);
   compare("posisi y ☰", width, (sample) => sample.menu[0]?.top);
-  // Di versi lengkap ada bilah "Kembali ke versi ringkas" di atasnya.
-  compare("posisi y baris pilihan", (sample) => `${size(sample)} ${sample.full}`, (sample) => sample.rows[0]?.top);
+  compare("posisi y baris pilihan", size, (sample) => sample.rows[0]?.top);
   compare("tinggi baris pilihan", size, (sample) => sample.rows[0]?.height);
   compare("posisi x Catat", width, (sample) => sample.quickAdd[0]?.left);
   compare("posisi y Catat", width, (sample) => sample.quickAdd[0]?.top);
@@ -277,31 +275,23 @@ async function measureView(tab, base, page, shots, forms) {
   await tab.run("document.activeElement?.blur(); document.head.appendChild(document.createElement('style')).textContent = '*, ::before, ::after { transition: none !important; animation: none !important }'");
   await sleep(250);
   const standard = async (screen) => [...standardProblems({ device: DEVICES[screen.name], ...await tab.run(`(${measureStandard})()`) }), ...(screen.phone ? await tab.run(`(${measureTouch})()`) : [])];
-  const samples = [], fullOnly = Object.values(folders).some((folder) => folder.views.some((view) => view.full && view.href === page));
-  // Versi lengkap ponsel tidak terbawa ke halaman berikutnya.
-  await tab.run("sessionStorage.removeItem('moneytor.full-version')");
+  const samples = [];
   const capture = async (name) => { const { data } = await tab.send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(shots, `${name}${page.replace(/[^a-z]+/gi, "_").slice(0, 60) || "_"}.png`), Buffer.from(data, "base64")); };
   for (const screen of SCREENS) {
-    const { width, phone } = screen, full = phone && (fullOnly || screen.name === FULL_SCREEN);
+    const { width, phone } = screen;
     await tab.resize(screen);
     // Di layar lebar pilihannya diingat di <html>; laci tablet dibuka lewat ☰ dan ditutup dengan Esc.
     const states = width >= PANEL_FROM ? ["terbuka", "tertutup"] : phone ? ["tertutup"] : ["laci", "tertutup"];
     for (const menuState of states) for (const theme of ["light", "dark"]) {
       if (theme === "light" && width < PANEL_FROM && !phone) await tab.run(menuState === "laci" ? "document.querySelector('.folder-menu').click()" : "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))");
-      await tab.run(`document.documentElement.toggleAttribute("data-folder-panel", false);${width >= PANEL_FROM && menuState === "tertutup" ? 'document.documentElement.setAttribute("data-folder-panel", "collapsed");' : ""}document.documentElement.toggleAttribute("data-full", ${full});document.documentElement.setAttribute("data-theme", "${theme}");scrollTo({ top: 0, behavior: "instant" });${SETTLE}`);
+      await tab.run(`document.documentElement.toggleAttribute("data-folder-panel", false);${width >= PANEL_FROM && menuState === "tertutup" ? 'document.documentElement.setAttribute("data-folder-panel", "collapsed");' : ""}document.documentElement.setAttribute("data-theme", "${theme}");scrollTo({ top: 0, behavior: "instant" });${SETTLE}`);
       const layout = await tab.run(`(${measurePage})()`);
       // Gambar diambil sebelum area sentuh diukur, karena pengukuran itu menggulir halaman.
       if (shots && (theme === "light" || shotsDark) && menuState === states[0] && SHOT_SCREENS.includes(screen.name)) {
-        const name = `${width}${theme === "dark" ? "-gelap" : ""}`;
-        if (full && !fullOnly) {
-          await capture(`${name}-lengkap`);
-          await tab.run(`document.documentElement.removeAttribute("data-full");${SETTLE}`);
-          await capture(name);
-          await tab.run(`document.documentElement.setAttribute("data-full", "");${SETTLE}`);
-        } else await capture(name);
+        await capture(`${width}${theme === "dark" ? "-gelap" : ""}`);
       }
       const checked = [...(DEVICES[screen.name] && theme === "light" && menuState === "tertutup" ? await standard(screen) : []), ...(CONTRAST_SCREENS.includes(screen.name) && menuState === "tertutup" ? await tab.run(`(${measureContrast})()`) : [])];
-      samples.push({ page, screen: screen.name, width, phone, full, menuState, theme, ...layout, standard: checked });
+      samples.push({ page, screen: screen.name, width, phone, menuState, theme, ...layout, standard: checked });
     }
   }
   // Tanpa akun, Arus kas hanya menampilkan satu kalimat; di database contoh pilihannya wajib ada.
@@ -309,11 +299,11 @@ async function measureView(tab, base, page, shots, forms) {
   for (const name of bare ? [] : TABS[page] ?? []) for (const screen of SCREENS) {
     await tab.resize(screen);
     const button = `[...document.querySelectorAll("#main-content button")].find((item) => item.checkVisibility() && item.innerText.trim() === ${JSON.stringify(name)})`;
-    await tab.run(`document.documentElement.toggleAttribute("data-folder-panel", false);document.documentElement.toggleAttribute("data-full", ${screen.phone});document.documentElement.setAttribute("data-theme", "light");${button}.click();scrollTo({ top: 0, behavior: "instant" });${SETTLE}`);
+    await tab.run(`document.documentElement.toggleAttribute("data-folder-panel", false);document.documentElement.setAttribute("data-theme", "light");${button}.click();scrollTo({ top: 0, behavior: "instant" });${SETTLE}`);
     for (const theme of ["light", "dark"]) {
       await tab.run(`document.documentElement.setAttribute("data-theme", "${theme}");${SETTLE}`);
       if (shots && theme === "light" && SHOT_SCREENS.includes(screen.name)) await capture(`${screen.width}-${name.toLowerCase().replace(" ", "-")}`);
-      samples.push({ page, tab: name, screen: screen.name, width: screen.width, phone: screen.phone, full: screen.phone, menuState: screen.width >= PANEL_FROM ? "terbuka" : "tertutup", theme, ...await tab.run(`(${measurePage})()`),
+      samples.push({ page, tab: name, screen: screen.name, width: screen.width, phone: screen.phone, menuState: screen.width >= PANEL_FROM ? "terbuka" : "tertutup", theme, ...await tab.run(`(${measurePage})()`),
         standard: [...(theme === "light" && DEVICES[screen.name] ? await standard(screen) : []), ...(CONTRAST_SCREENS.includes(screen.name) ? await tab.run(`(${measureContrast})()`) : [])] });
     }
   }
@@ -321,8 +311,8 @@ async function measureView(tab, base, page, shots, forms) {
   if (FORMS[page] && forms) for (const screen of SCREENS.filter((item) => FORM_SCREENS.includes(item.name))) {
     await tab.resize(screen);
     await load();
-    // Di ponsel tindakan yang jarang dipakai ada di "⋯", sebagian hanya di versi lengkap.
-    if (screen.phone && page !== "/") await tab.run(`document.documentElement.setAttribute("data-full", ""); document.querySelector('[aria-label="Menu halaman"]').click()`).then(() => sleep(250));
+    // Di ponsel tindakan yang jarang dipakai ada di "⋯".
+    if (screen.phone && page !== "/") await tab.run(`document.querySelector('[aria-label="Menu halaman"]').click()`).then(() => sleep(250));
     const open = `[...document.querySelectorAll("button")].find((button) => button.checkVisibility() && button.innerText.trim() === ${JSON.stringify(FORMS[page])})`;
     await until(`form ${FORMS[page]}`, () => tab.run(`!!document.querySelector("dialog[open]:not(:has(.page-menu)), .sync-paste-box") || (${open}?.click(), false)`), 10_000);
     await sleep(400);
