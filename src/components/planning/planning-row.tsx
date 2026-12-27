@@ -155,7 +155,7 @@ export function PlanRow({
         </span>
         <div className="planning-row-badges">
           {dailySafe && (
-            <span className="planning-daily-allowance">Aman harian {dailySafe}/hari</span>
+            <span className="ui-chip" data-tone="info">Aman harian {dailySafe}/hari</span>
           )}
           {progress && (
             <Chip

@@ -100,6 +100,7 @@
   --text-xs: 12px;
   --text-sm: 13px;
   --text-md: 14px;
+  --text-control: 15px; /* hanya tombol di ponsel */
   --text-lg: 16px;
   --text-xl: 20px;
   --text-2xl: 24px;
@@ -123,6 +124,15 @@
   --control-md: 30px;
   --control-lg: 34px;
   --touch-target: 44px;
+  /* Ukuran standar elemen; dipakai di controls.css, nilainya berubah di layar sentuh dan ponsel (bawah berkas ini). */
+  --button-height: 34px;
+  --button-height-row: 30px;
+  --button-font: var(--text-sm);
+  --field-height: 34px;
+  --field-font: var(--text-md);
+  --chip-height: 20px;
+  --table-head-height: 38px;
+  --row-height: 48px;
   --icon-sm: 16px;
   --icon-md: 20px;
 
@@ -171,7 +181,7 @@
   --radius-surface: var(--radius-lg);
   --radius-control: var(--radius-md);
   --radius-compact: var(--radius-md);
-  --control-height: var(--control-lg);
+  --control-height: var(--field-height);
   --control-target: 44px;
   --row-icon-size: var(--control-md);
   --space-xs: var(--space-1);
@@ -290,9 +300,26 @@ html[data-theme="dark"] {
   --shadow-3: 0 16px 48px rgb(0 0 0 / 56%);
 }
 
-@media (max-width: 767px) {
+/* Layar sentuh yang lebar (tablet). */
+@media (pointer: coarse) {
+  :root {
+    --button-height: var(--touch-target);
+    --button-height-row: var(--touch-target);
+    --field-height: var(--touch-target);
+  }
+}
+
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
+  :root {
+    --button-height: var(--touch-target);
+    --button-height-row: var(--touch-target);
+    --button-font: var(--text-control);
+    --field-height: var(--touch-target);
+    --field-font: var(--text-lg);
+    --row-height: 52px;
+  }
   body {
-    --surface-padding: var(--space-2);
+    --surface-padding: var(--space-3);
     --dashboard-gap: var(--space-2);
     --kpi-padding: var(--space-2);
     --type-amount-primary: var(--text-lg);

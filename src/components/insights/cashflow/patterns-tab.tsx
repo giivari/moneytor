@@ -84,12 +84,12 @@ export function PatternsTab({ weekdays, incomeCategories, opIncome, money }: Pat
                       <th scope="row">
                         <strong>{day.name}</strong>
                         {isPeak && (
-                          <em className="u-pill" data-tone="credit">
+                          <em className="ui-chip" data-tone="info">
                             Tertinggi
                           </em>
                         )}
                       </th>
-                      <td className="insight-zero-muted">{day.expenseCount}x</td>
+                      <td data-label="Transaksi" className="insight-zero-muted">{day.expenseCount}x</td>
                       <td>
                         <span className="u-inline-bar" aria-hidden="true">
                           <span
@@ -130,10 +130,10 @@ export function PatternsTab({ weekdays, incomeCategories, opIncome, money }: Pat
                   <tr key={row.key}>
                     <th scope="row">
                       <strong>{row.name}</strong>
-                      {row.archived && <em className="u-pill">Diarsipkan</em>}
+                      {row.archived && <em className="ui-chip" data-tone="neutral">Diarsipkan</em>}
                     </th>
-                    <td className="insight-zero-muted">{row.incomeCount}x</td>
-                    <td className="insight-zero-muted">{percentageLabel(row.shareBps)}</td>
+                    <td data-label="Transaksi" className="insight-zero-muted">{row.incomeCount}x</td>
+                    <td data-label="Porsi" className="insight-zero-muted">{percentageLabel(row.shareBps)}</td>
                     <td className="insight-positive">
                       <FinancialAmount as="span" value={money(row.incomeMinor)} />
                     </td>

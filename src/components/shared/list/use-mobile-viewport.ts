@@ -1,14 +1,14 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { PHONE_QUERY } from "../ui/phone-query";
 
-const mobileQuery = "(max-width: 600px)";
 function subscribe(callback: () => void) {
-  const query = window.matchMedia(mobileQuery);
+  const query = window.matchMedia(PHONE_QUERY);
   query.addEventListener("change", callback);
   return () => query.removeEventListener("change", callback);
 }
 
 export function useMobileViewport() {
-  return useSyncExternalStore(subscribe, () => window.matchMedia(mobileQuery).matches, () => true);
+  return useSyncExternalStore(subscribe, () => window.matchMedia(PHONE_QUERY).matches, () => true);
 }

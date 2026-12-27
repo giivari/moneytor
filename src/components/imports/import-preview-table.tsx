@@ -16,19 +16,19 @@ export type ImportStatusFilter = "all" | "ready" | "duplicate" | "invalid";
 function renderRowStatusBadge(row: StagedPreviewRow, checked: boolean) {
   if (row.status === "ready") {
     return (
-      <span className="automation-status posted">
+      <span className="ui-chip" data-tone="positive">
         <CheckCircle size={14} aria-hidden="true" /> Siap diimpor
       </span>
     );
   }
   if (row.status === "duplicate") {
     return (
-      <span className="automation-status pending_confirmation">
+      <span className="ui-chip" data-tone="warning">
         <WarningCircle size={14} aria-hidden="true" /> {checked ? "Diimpor (Override)" : "Lewati (Duplikat)"}
       </span>
     );
   }
-  return <span className="automation-status" data-financial-state="source_voided">Perlu pemetaan</span>;
+  return <span className="ui-chip" data-tone="negative">Perlu pemetaan</span>;
 }
 
 type ImportPreviewTableProps = {
@@ -85,7 +85,7 @@ export function ImportPreviewTable({
   return (
     <section className="surface import-section">
       <SectionHeading title="3. Pratinjau Baris & Deteksi Duplikat" />
-      <div className="summary-strip import-summary-strip">
+      <div className="figures">
         <div>
           <span>Total baris terbaca</span>
           <strong>{preview.summary.totalRows}</strong>

@@ -95,7 +95,7 @@ export function AutomationActivityDetails({ item, status, onClose }: { item: Wor
     {detail?.context.canAcknowledge && <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={()=>void review('acknowledged')}><BusyLabel busy={pending} busyText="Menyimpan…">Tandai sudah ditinjau</BusyLabel></button></div>}
     {detail?.context.canDecline && <div className="compact-form-block">
       {declining ? <><p className="finance-hint">Tidak mencatat tambahan untuk revisi ini? Kekurangan alokasi tetap tersimpan; tidak ada transaksi baru. Perubahan sumber / hasil berikutnya dapat memerlukan tinjauan lagi.</p>
-        <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={()=>setDeclining(false)}>Kembali</button><button type="button" className="finance-warning" disabled={pending} onClick={()=>void review('declined_allocation')}><BusyLabel busy={pending} busyText="Menyimpan…">Ya, tidak catat tambahan</BusyLabel></button></div></>:
+        <div className="finance-actions"><button type="button" className="finance-secondary" disabled={pending} onClick={()=>setDeclining(false)}>Kembali</button><button type="button" className="finance-secondary" disabled={pending} onClick={()=>void review('declined_allocation')}><BusyLabel busy={pending} busyText="Menyimpan…">Ya, tidak catat tambahan</BusyLabel></button></div></>:
         <button type="button" className="row-action" data-tone="warning" disabled={pending} onClick={()=>setDeclining(true)}>Tidak catat tambahan untuk revisi ini</button>}
     </div>}
   </dialog>;

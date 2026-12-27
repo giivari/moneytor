@@ -3,12 +3,12 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import { carouselPosition } from "@/lib/analytics/visuals";
-import { useInsightsViewport } from "./use-insights-viewport";
+import { useMobileViewport } from "../shared/list/use-mobile-viewport";
 
 export type InsightsSlideSelection = { index: number; select: (index: number) => void };
 export function InsightsCarousel({ children, selection }: { children: ReactNode[]; selection: InsightsSlideSelection }) {
   const track = useRef<HTMLDivElement>(null), fromSwipe = useRef(false);
-  const mobile = useInsightsViewport();
+  const mobile = useMobileViewport();
   const index = Math.max(0, Math.min(children.length - 1, selection.index));
   useLayoutEffect(() => {
     const element = track.current;
@@ -42,8 +42,8 @@ export function InsightsCarousel({ children, selection }: { children: ReactNode[
     <div className="insight-carousel-controls" role="group" aria-label="Navigasi analisis">
       <span aria-live="polite">{index + 1} dari {children.length}</span>
       <div className="insight-carousel-pagination" role="group" aria-label="Pilih analisis">{children.map((_, position) => <button type="button" key={position} aria-label={`Analisis ${position + 1} dari ${children.length}`} aria-current={position === index ? "true" : undefined} onClick={() => selection.select(position)}><span aria-hidden="true" /></button>)}</div>
-      <div><button type="button" aria-label="Analisis sebelumnya" aria-disabled={index === 0} onClick={() => { if (index > 0) selection.select(index - 1); }}><ArrowLeft size={18} /></button>
-        <button type="button" aria-label="Analisis berikutnya" aria-disabled={index === children.length - 1} onClick={() => { if (index < children.length - 1) selection.select(index + 1); }}><ArrowRight size={18} /></button></div>
+      <div><button type="button" className="icon-button" aria-label="Analisis sebelumnya" aria-disabled={index === 0} onClick={() => { if (index > 0) selection.select(index - 1); }}><ArrowLeft size={18} /></button>
+        <button type="button" className="icon-button" aria-label="Analisis berikutnya" aria-disabled={index === children.length - 1} onClick={() => { if (index < children.length - 1) selection.select(index + 1); }}><ArrowRight size={18} /></button></div>
     </div>
     <div className="insight-carousel-viewport">
     <div ref={track} className="insight-carousel-track" role="region" aria-label="Tiga analisis keuangan" tabIndex={0}

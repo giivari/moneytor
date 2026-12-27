@@ -7,17 +7,17 @@ import { ICON_SM } from "./icon-size";
 import { useFormMode } from "./use-form-mode";
 import { FinancialAmount } from "./financial-amount";
 
-export type DetailAction = Readonly<{ label: string; /** Nama lengkap untuk pembaca layar. */ name?: string; onClick: () => void }>;
+export type DetailAction = Readonly<{ label: string; /** Nama lengkap untuk pembaca layar. */ name?: string; onClick: () => void; disabled?: boolean }>;
 
 /**
  * Isi panel rincian yang sama untuk transaksi dan akun: nominal, fakta utama, tindakan, lalu rincian yang dilipat.
  * Laptop: tindakan berderet dan `quiet` berupa tautan. Ponsel: satu tombol utama di kaki, tindakan lain di "Opsi lain", lipatan membuka halaman sendiri.
  */
-export function DetailPanel({ caption, amount, tone = "", link, notice, facts, primary, secondary = [], quiet = [], fold, disabled = false, confirm, error }: {
+export function DetailPanel({ caption, amount, tone = "", link, notice, facts, primary, action, secondary = [], quiet = [], fold, disabled = false, confirm, error }: {
   caption?: string; amount: string; tone?: string; /** Di bawah nominal. */ link?: ReactNode; notice?: ReactNode;
   facts: readonly { label: string; value: ReactNode }[];
-  primary?: DetailAction; secondary?: readonly DetailAction[]; quiet?: readonly DetailAction[];
-  fold: { label: string; content: ReactNode };
+  primary?: DetailAction; /** Tombol yang membawa dialognya sendiri, menggantikan `primary`. */ action?: ReactNode; secondary?: readonly DetailAction[]; quiet?: readonly DetailAction[];
+  fold?: { label: string; content: ReactNode };
   disabled?: boolean; /** Pertanyaan yang menggantikan tindakan. */ confirm?: ReactNode; error?: string;
 }) {
   const phone = useFormMode() === "phone";
@@ -25,7 +25,7 @@ export function DetailPanel({ caption, amount, tone = "", link, notice, facts, p
   const others = [...secondary, ...quiet];
   const problem = error && <p role="alert" className="finance-error">{error}</p>;
   const button = (action: DetailAction, className: string) =>
-    <button type="button" key={action.label} className={className} aria-label={action.name} disabled={disabled} onClick={action.onClick}>{action.label}</button>;
+    <button type="button" key={action.label} className={className} aria-label={action.name} disabled={disabled || action.disabled} onClick={action.onClick}>{action.label}</button>;
   const pageRow = (label: string, open: "fold" | "more") =>
     <button type="button" className="detail-more" aria-haspopup="dialog" onClick={() => setSheet(open)}><span>{label}</span><CaretRight size={ICON_SM} aria-hidden="true" /></button>;
   return (
@@ -38,17 +38,17 @@ export function DetailPanel({ caption, amount, tone = "", link, notice, facts, p
       </div>
       <dl className="detail-facts">{facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
       {phone ? <>
-        {pageRow(fold.label, "fold")}
+        {fold && pageRow(fold.label, "fold")}
         {others.length > 0 && !confirm && pageRow("Opsi lain", "more")}
-        {(confirm || primary || problem) && <div className="detail-foot">{problem}{confirm ?? (primary && button(primary, "button-primary"))}</div>}
-        {sheet === "fold" && <FormSheet full title={fold.label} onClose={() => setSheet(null)}><div className="detail-sheet">{fold.content}</div></FormSheet>}
+        {(confirm || primary || action || problem) && <div className="detail-foot">{problem}{confirm ?? (primary ? button(primary, "button-primary") : action)}</div>}
+        {fold && sheet === "fold" && <FormSheet full title={fold.label} onClose={() => setSheet(null)}><div className="detail-sheet">{fold.content}</div></FormSheet>}
         {sheet === "more" && <FormSheet title="Opsi lain" onClose={() => setSheet(null)}>
           <div className="form-sheet-list">{others.map((action) => button({ ...action, onClick: () => { setSheet(null); action.onClick(); } }, "category-page-row"))}</div>
         </FormSheet>}
       </> : <>
-        {confirm ?? ((primary || secondary.length > 0) && <div className="detail-actions">{primary && button(primary, "finance-secondary")}{secondary.map((action) => button(action, "finance-secondary"))}</div>)}
+        {confirm ?? ((primary || action || secondary.length > 0) && <div className="detail-actions">{primary ? button(primary, "finance-secondary") : action}{secondary.map((action) => button(action, "finance-secondary"))}</div>)}
         {problem}
-        <details className="detail-fold"><summary>{fold.label}<CaretRight size={ICON_SM} aria-hidden="true" /></summary>{fold.content}</details>
+        {fold && <details className="detail-fold"><summary>{fold.label}<CaretRight size={ICON_SM} aria-hidden="true" /></summary>{fold.content}</details>}
         {!confirm && quiet.map((action) => button(action, "text-link detail-quiet"))}
       </>}
     </div>

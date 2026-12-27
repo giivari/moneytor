@@ -165,23 +165,23 @@ export function AssetsManager({
   // Tab 2: Bunga, Biaya Admin & Rekonsiliasi Saldo Awal (Functional Audit & Yield Comparison Tab)
   const rekonsiliasiPanel = (
     <div className="assets-workspace">
-      <div className="assets-terms-summary-strip">
-        <div className="assets-terms-stat-card">
-          <span className="assets-terms-stat-label">Estimasi Bunga Bersih / Bulan</span>
-          <strong className="assets-terms-stat-val pnl-positive">
+      <div className="figures">
+        <div>
+          <span>Estimasi Bunga Bersih / Bulan</span>
+          <strong className="pnl-positive">
             +{formatMinor(totalEstInterestBig.toString(), pCurr, pExp)}
           </strong>
         </div>
-        <div className="assets-terms-stat-card">
-          <span className="assets-terms-stat-label">Total Potongan Admin Bank / Bulan</span>
-          <strong className="assets-terms-stat-val pnl-negative">
+        <div>
+          <span>Total Potongan Admin Bank / Bulan</span>
+          <strong className="pnl-negative">
             −{formatMinor(totalAdminBig.toString(), pCurr, pExp)}
           </strong>
         </div>
-        <div className="assets-terms-stat-card">
-          <span className="assets-terms-stat-label">Dampak Bersih (Bunga − Admin) / Bulan</span>
+        <div>
+          <span>Dampak Bersih (Bunga − Admin) / Bulan</span>
           <strong
-            className={`assets-terms-stat-val ${
+            className={`${
               netMonthlyCarryBig >= 0n ? "pnl-positive" : "pnl-negative"
             }`}
           >

@@ -66,7 +66,7 @@ export function OpeningHistory({ opening, currency, exponent }: { opening: Recor
   }}>
     <summary>Posisi asli & riwayat koreksi</summary>
     {showHistoryLoader && <p className="inline-disclosure-loading" role="status" aria-live="polite">Memuat riwayat...</p>}
-    {history.status === "error" && <p className="inline-disclosure-error" role="alert">{history.message} <button type="button" className="inline-disclosure-retry" onClick={() => void load()}>Coba lagi</button></p>}
+    {history.status === "error" && <p className="inline-disclosure-error" role="alert">{history.message} <button type="button" className="text-link" onClick={() => void load()}>Coba lagi</button></p>}
     {history.status !== "pending" && <>
     <dl className="investment-opening-state">
       <div><dt>Posisi asli</dt><dd>{formatQuantity(opening.originalQuantity)} unit · {formatMinor(opening.originalCostBasisMinor, currency, exponent)}</dd></div>

@@ -12,6 +12,7 @@ import pg from "pg";
 import { activeArea, folders } from "../src/components/shared/layout/navigation.ts";
 import { catalogSections } from "../src/lib/settings/catalog-sections.ts";
 import { assertLocal, cleanEnvironment } from "./test-db-all.mjs";
+import { measureStandard, standardProblems } from "./ui-standard.mjs";
 
 const root = new URL("../", import.meta.url);
 const SAMPLE_DATABASE = "moneytor_ui_audit";
@@ -20,6 +21,10 @@ const PANEL_FROM = 1280, PHONE_TO = 767, FOLDER_WIDTH = 200, BROWSERS = 2, TOLER
 const SHOT_WIDTHS = [1536, 390];
 /** Satu-satunya layar yang tombol utamanya bukan Catat: form penuh. Impor yang sudah berisi file dijaga tests/command-bar.test.mjs. */
 const FULL_FORM = /^\/transactions\/automation\/(new$|[^/]+\/edit)/;
+
+/** Standar elemen (docs/FRONTEND.md) diukur di ponsel, tablet, dan laptop, juga di form yang dibuka tombol ini. */
+const DEVICES = { 390: "phone", 768: "touch", 1366: "mouse" };
+const FORMS = { "/": "Catat", "/assets": "Tambah akun", "/credit": "Tambah Kredit / PayLater", "/assets/investments": "Catat Beli / Jual", "/planning": "Tambah", "/transactions/sync": "Tempel email" };
 
 /** Setiap tampilan hanya boleh dimiliki satu modul, dan rail harus menandai modul yang sama dengan panelnya. */
 export function ownershipProblems(registry = folders, areaOf = activeArea) {
@@ -74,6 +79,7 @@ export function findProblems(samples) {
   const problems = [];
   const report = (sample, text) => problems.push({ page: sample.page, at: `${sample.width} ${sample.menuState}`, theme: sample.theme, text });
   for (const sample of samples) {
+    for (const text of sample.standard ?? []) report(sample, text);
     const phone = sample.width <= PHONE_TO, title = sample.titles[0], form = FULL_FORM.test(sample.page);
     if (sample.titles.length !== 1) report(sample, `h1 yang aktif ${sample.titles.length}, seharusnya 1`);
     if (title && (title.size !== (phone ? "16px" : "20px") || title.weight !== "600")) report(sample, `gaya judul ${title.size}/${title.weight}`);
@@ -208,7 +214,11 @@ async function openBrowser(path, cleanup) {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? "Skrip pengukur gagal.");
     return result.value;
   };
-  return { send, run, resize: (width) => send("Emulation.setDeviceMetricsOverride", { width, height: width <= PHONE_TO ? 844 : 900, deviceScaleFactor: 1, mobile: width <= PHONE_TO }) };
+  return { send, run, resize: async (width) => {
+    const touch = width < 1024;
+    await send("Emulation.setTouchEmulationEnabled", { enabled: touch, maxTouchPoints: touch ? 5 : 1 });
+    await send("Emulation.setDeviceMetricsOverride", { width, height: width <= PHONE_TO ? 844 : 900, deviceScaleFactor: 1, mobile: touch });
+  } };
 }
 
 const SETTLE = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 40))))";
@@ -226,6 +236,7 @@ async function measureView(tab, base, page, shots) {
   // Tanpa transisi, supaya warna tidak terbaca di tengah pergantian tema.
   await tab.run("document.activeElement?.blur(); document.head.appendChild(document.createElement('style')).textContent = '*, ::before, ::after { transition: none !important; animation: none !important }'");
   await sleep(250);
+  const standard = async (width) => standardProblems({ device: DEVICES[width], ...await tab.run(`(${measureStandard})()`) });
   const samples = [];
   for (const width of WIDTHS) {
     await tab.resize(width);
@@ -234,12 +245,20 @@ async function measureView(tab, base, page, shots) {
     for (const menuState of states) for (const theme of ["light", "dark"]) {
       if (theme === "light" && width < PANEL_FROM && width > PHONE_TO) await tab.run(menuState === "laci" ? "document.querySelector('.folder-menu').click()" : "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))");
       await tab.run(`document.documentElement.toggleAttribute("data-folder-panel", false);${width >= PANEL_FROM && menuState === "tertutup" ? 'document.documentElement.setAttribute("data-folder-panel", "collapsed");' : ""}document.documentElement.setAttribute("data-theme", "${theme}");scrollTo(0, 0);${SETTLE}`);
-      samples.push({ page, width, menuState, theme, ...await tab.run(`(${measurePage})()`) });
+      samples.push({ page, width, menuState, theme, ...await tab.run(`(${measurePage})()`), ...(DEVICES[width] && theme === "light" && menuState === states[0] ? { standard: await standard(width) } : {}) });
       if (shots && theme === "light" && menuState === states[0] && SHOT_WIDTHS.includes(width)) {
         const { data } = await tab.send("Page.captureScreenshot", { format: "png" });
         writeFileSync(join(shots, `${width}${page.replace(/[^a-z]+/gi, "_").slice(0, 60) || "_"}.png`), Buffer.from(data, "base64"));
       }
     }
+  }
+  if (FORMS[page]) for (const width of Object.keys(DEVICES).map(Number)) {
+    await tab.resize(width);
+    await load();
+    const open = `[...document.querySelectorAll("button")].find((button) => button.checkVisibility() && button.innerText.trim() === ${JSON.stringify(FORMS[page])})`;
+    await until(`form ${FORMS[page]}`, () => tab.run(`!!document.querySelector("dialog[open], .sync-paste-box") || (${open}?.click(), false)`), 10_000);
+    await sleep(400);
+    samples.find((sample) => sample.width === width && sample.standard).standard.push(...(await standard(width)).map((text) => `form ${FORMS[page]}: ${text}`));
   }
   return samples;
 }

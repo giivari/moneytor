@@ -41,7 +41,7 @@ function FacilityCard({ facility }: { facility: CreditFacility }) {
             </InspectorRowButton>
             <small>
               {provider(asset)}
-              {asset.safeSuffix ? ` · •••• ${asset.safeSuffix}` : ""}
+              {asset.safeSuffix ? ` · ••••\u00a0${asset.safeSuffix}` : ""}
             </small>
           </div>
         </div>
@@ -49,7 +49,7 @@ function FacilityCard({ facility }: { facility: CreditFacility }) {
       </header>
 
       <div className="credit-facility-cycle-row">
-        <span className="credit-facility-cycle">
+        <span className="ui-chip" data-tone="neutral">
           Cetak tgl {bills.cutoffDay} · Jatuh tempo tgl {bills.dueDay}
         </span>
       </div>
@@ -74,7 +74,7 @@ function FacilityCard({ facility }: { facility: CreditFacility }) {
         </div>
       )}
 
-      <dl className="credit-facility-bills">
+      <dl className="figures">
         <div>
           <dt>Tagihan {shortDate(bills.currentDueIso)}</dt>
           <dd>

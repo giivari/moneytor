@@ -1,12 +1,7 @@
 /* Context belongs to information and actions; the application base stays white. */
-.surface, .summary-strip, .settings-detail-surface { border-color: var(--line); }
-.text-link { color: var(--link); text-decoration: underline; text-decoration-color: var(--link-line); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.text-link:hover { color: var(--link); text-decoration-color: currentColor; }
-.text-link:focus-visible { border-radius: var(--radius-sm); outline: 2px solid var(--focus-ring); outline-offset: 3px; text-decoration: underline; }
+.surface, .settings-detail-surface { border-color: var(--line); }
+.text-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; text-decoration: underline; }
 .transaction-icon.transfer { color: var(--info); background: var(--info-light); }
-.filter-chip.active[data-kind="expense"] { color: var(--negative); border-color: var(--line-strong); background: var(--negative-light); }
-.filter-chip.active[data-kind="income"] { color: var(--positive); border-color: var(--line-strong); background: var(--positive-light); }
-.filter-chip.active[data-kind="transfer"] { color: var(--info); border-color: var(--line-strong); background: var(--info-light); }
 .finance-asset-mark[data-tone="blue"] { color: var(--accent-home); background: var(--accent-home-soft); }
 .finance-asset-mark[data-tone="cyan"] { color: var(--accent-sync); background: var(--accent-sync-soft); }
 .finance-asset-mark[data-tone="violet"] { color: var(--accent-assets); background: var(--accent-assets-soft); }
@@ -27,7 +22,7 @@ button .loading-indicator { color: inherit; }
    Ketiga field berbagi satu baris grid dan konten tiap field rata bawah, jadi label membungkus ke atas dan semua input sejajar,
    tanpa menyisakan ruang kosong bila label muat satu baris. Baris di bawahnya (sifat efektif, pembuat) tetap lebar penuh di kolom 1.
    Tumpukan 1 kolom (mobile) tidak butuh ini. */
-@media (min-width: 768px) {
+@media (min-width: 960px), (min-width: 768px) and (min-height: 501px) {
   .field-grid:has(> .inline-catalog-select > .field-grid) > .inline-catalog-select { display: contents; }
   .field-grid:has(> .inline-catalog-select > .field-grid) > .inline-catalog-select > .field-grid { grid-column: 1; grid-row: 1; }
   .field-grid:has(> .inline-catalog-select > .field-grid) > .inline-catalog-select > :not(.field-grid) { grid-column: 1 / -1; margin-top: 6px; }
@@ -80,25 +75,9 @@ details[open] > summary { color: var(--ink); }
 details > summary:active { color: var(--ink-soft); }
 details > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; text-decoration: underline; text-underline-offset: 3px; }
 details[open] > summary + * { margin-top: 8px; }
-.investment-management > summary {
-  display: flex;
-  width: 100%;
-  min-height: 44px;
-  padding: 9px 13px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-}
-.investment-management[open] > summary {
-  border-color: var(--line);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--bg);
-}
-.investment-management > summary:hover { background: var(--neutral-soft); }
-.investment-management[open] > summary::before { color: var(--ink); }
 .investment-management-grid { border-top: 1px solid var(--line); }
 .investment-price-history > summary,
-.investment-optional > summary,
-.advanced > summary {
+.investment-optional > summary {
   min-height: 38px;
   padding: 3px 0;
   color: var(--ink-soft);
@@ -110,10 +89,8 @@ details[open] > summary + * { margin-top: 8px; }
   color: var(--muted);
   text-align: left;
 }
-.investment-management > summary > span { min-width: 0; margin-left: auto; color: var(--muted); text-align: right; }
 .investment-price-history[open] > summary + *,
-.investment-optional[open] > summary + *,
-.advanced[open] > summary + * { margin-top: 8px; }
+.investment-optional[open] > summary + * { margin-top: 8px; }
 .investment-opening-history { display: grid; gap: 10px; margin-block: 12px; }
 .investment-opening-state { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
 .investment-opening-state > div { min-width: 0; }
@@ -124,20 +101,15 @@ details[open] > summary + * { margin-top: 8px; }
 .investment-correction-entry small { display: block; margin-bottom: 5px; color: var(--muted); }
 .investment-correction-entry p { margin: 3px 0; color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
 .investment-correction-entry .investment-correction-note { color: var(--muted); }
-.investment-holding > .investment-row-actions { margin-top: 14px; }
 .inline-disclosure-loading { display: inline-flex; align-items: center; gap: 6px; margin: 3px 0 6px; color: var(--muted); line-height: 1.4; }
 .inline-disclosure-loading .loading-spinner { width: 15px; height: 15px; color: var(--muted); }
 .inline-disclosure-error { margin: 3px 0 6px; color: var(--negative); line-height: 1.45; }
-.inline-disclosure-retry { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--link); font-family: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.inline-disclosure-retry:hover { color: var(--ink-soft); background: transparent; }
-.inline-disclosure-retry:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (max-width: 390px) {
   .investment-opening-state { grid-template-columns: minmax(0, 1fr); gap: 9px; }
-  .investment-management > summary > span { margin-left: 0; text-align: left; }
 }
 @keyframes navigation-flow { to { background-position: -200% 0; } }
 @keyframes feedback-appear { from { opacity: 0; } to { opacity: 1; } }
-@media(max-width: 767px) {
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .loading-card-grid { grid-template-columns: minmax(0,1fr); }
   .route-loading .loading-content-placeholder { min-height: 85px; }
 }

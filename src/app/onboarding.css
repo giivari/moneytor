@@ -131,24 +131,6 @@ html[data-privacy="hidden"] .financial-amount {
   font-weight: var(--weight-medium);
 }
 
-.onboarding-close-btn {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-md);
-  border: 0;
-  background: var(--neutral-soft);
-  color: var(--ink-soft);
-  cursor: pointer;
-  flex: none;
-}
-
-.onboarding-close-btn:hover {
-  background: var(--track);
-  color: var(--ink);
-}
-
 .onboarding-callout-title {
   margin: 0 0 7px;
   font-size: var(--text-lg);
@@ -232,62 +214,7 @@ html[data-privacy="hidden"] .financial-amount {
   gap: 8px;
 }
 
-.onboarding-skip-btn {
-  padding: 7px 10px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--subtle);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-
-.onboarding-skip-btn:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
-}
-
-.onboarding-prev-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-
-.onboarding-prev-btn:hover {
-  background: var(--surface-hover);
-}
-
-.onboarding-next-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  border: 0;
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-  box-shadow: var(--shadow-1);
-}
-
-.onboarding-next-btn:hover {
-  background: var(--primary-hover);
-}
-
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .onboarding-callout,
   .onboarding-callout--anchored {
     left: 14px;

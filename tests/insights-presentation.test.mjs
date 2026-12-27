@@ -18,12 +18,12 @@ registerHooks({resolve(specifier,context,next){
   }
   return next(specifier,context);
 },load(url,context,next){
-  if(url.endsWith('.tsx') || url.endsWith('/use-insights-viewport.ts')){
+  if(url.endsWith('.tsx') || url.endsWith('/use-mobile-viewport.ts')){
     let source=fs.readFileSync(new URL(url),'utf8');
     // SSR coverage of explicitly opened details; default-closed and real toggle
     // transitions are tested separately, without a production test-only prop.
     if(url.endsWith('/insights-disclosure.tsx'))source=source.replace('useState(false)','useState(globalThis.insightsExpandedTest ?? false)');
-    if(url.endsWith('/use-insights-viewport.ts'))source=source.replace('() => true','() => globalThis.insightsMobileTest ?? true');
+    if(url.endsWith('/use-mobile-viewport.ts'))source=source.replace('() => true','() => globalThis.insightsMobileTest ?? true');
     if(url.endsWith('/insights-detail-pair.tsx'))source=source.replace('useState<string | null>(null)','useState<string | null>(globalThis.insightsDetailTest?.[label] ?? null)');
     return {format:'module',shortCircuit:true,source:ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText};
   }
@@ -126,8 +126,8 @@ test('loading/error rendering cannot claim empty financial results and provides 
  const error=renderToStaticMarkup(React.createElement(InsightsLoadState,{loading:false,error:'Sesi berakhir',retry:()=>{}}));assert.match(error,/role="alert"/);assert.match(error,/Coba lagi/);assert.doesNotMatch(error,/Memuat|Belum ada/);
 });
 test('responsive CSS confines chart overflow, prevents mid-number wrapping, and preserves global dock/navigation styles',()=>{
- const css=fs.readFileSync(new URL('../src/app/insights/insights.css',import.meta.url),'utf8');assert.match(css,/@media \(max-width: 767px\)/);assert.match(css,/grid-template-columns: minmax\(0, 1fr\)/);assert.match(css,/overflow-x: auto/);assert.match(css,/prefers-reduced-motion/);assert.match(css,/:focus-visible/);assert.doesNotMatch(css,/\.bottom-dock|\.app-header|\.main-content/);
- assert.match(css,/\.insight-compact-kpis > div > span/);assert.match(css,/\.financial-amount\[data-wide="false"\] \{ white-space: nowrap; \}/);
+ const css=fs.readFileSync(new URL('../src/app/insights/insights.css',import.meta.url),'utf8');assert.match(css,/@media \(max-width: 767px\), \(max-width: 959px\) and \(max-height: 500px\)/);assert.match(css,/grid-template-columns: minmax\(0, 1fr\)/);assert.match(css,/overflow-x: auto/);assert.match(css,/prefers-reduced-motion/);assert.match(css,/:focus-visible/);assert.doesNotMatch(css,/\.bottom-dock|\.app-header|\.main-content/);
+ assert.match(css,/\.financial-amount\[data-wide="false"\] \{ white-space: nowrap; \}/);
  const page=fs.readFileSync(new URL('../src/app/insights/page.tsx',import.meta.url),'utf8');assert.match(page,/await requireOwnerSession\(\)/);assert.match(page,/force-dynamic/);assert.doesNotMatch(page,/demo-data|postActivity|reconcile/);
 });
 
@@ -157,7 +157,7 @@ test('desktop renders two clean summary pairs plus cashflow suite, without dupli
 test('desktop previews show genuine account-spending, live asset snapshot, and investment flow charts with exact scopes',()=>{
  const r=fixture(),before=JSON.stringify(r),output=desktopHtml(r);
  assert.equal((output.match(/class="insight-cost-bars"/g)||[]).length,2);
- assert.match(output,/Belanja per akun pembayar/); assert.match(output,/insight-asset-snapshot-grid/);
+ assert.match(output,/Belanja per akun pembayar/); assert.match(output,/<dl class="figures">/);
  assert.match(output,/Total aset diketahui/); assert.match(output,/Dana likuid/);
  assert.match(output,/Rekening lama · Diarsipkan/); assert.match(output,/Pembelian investasi/); assert.match(output,/Penjualan investasi/);
  assert.match(output,/Transaksi investasi terpisah dari pengeluaran konsumsi/);
@@ -251,7 +251,7 @@ test('generalized Kredit & Tagihan (multi-facility ready), 4+ categories, Transf
  assert.match(mobOut,/Internet Rumah/);
  assert.match(mobOut,/Pengeluaran terbesar/);
  assert.match(mobOut,/patungan padel/);
- assert.match(mobOut,/insight-credit-chip"[^>]*>Kredit<\/em>/);
+ assert.match(mobOut,/ui-chip"[^>]*>Kredit</);
  assert.match(mobOut,/Beban thd Pemasukan \(DTI\)/);
  assert.match(mobOut,/Beban thd Dana Kas Likuid/);
  // Automation is a recording method, NOT a bill or credit debt; Credit & Bills are never merged into one card
@@ -304,7 +304,7 @@ test('generalized Kredit & Tagihan (multi-facility ready), 4+ categories, Transf
  assert.doesNotMatch(insightsCss,/table:has\(tfoot\)|\.insights-page tfoot|content:\s*"▸"/);
  assert.match(insightsCss,/\.insights-page \.insight-inline-select select \{[^}]*appearance:\s*none/);
  assert.match(insightsCss,/\.insights-page \.insight-mid-grid \{[^}]*align-items:\s*stretch/);
- assert.match(insightsCss,/\.insights-page \.insight-credit-ratios-strip/);
+ assert.match(mobOut,/<div class=\"figures\">/);
  assert.match(insightsCss,/\.insights-page \.insight-period-select-mobile\s*\{[^}]*display:\s*none/);
  assert.match(insightsCss,/\.insights-page \.insight-period-pills-desktop\s*\{[^}]*display:\s*none/);
  assert.match(insightsCss,/\.insights-page \.insight-fit-chart \.insight-axis\s*\{[^}]*font-size:\s*var\(--text-xs\)/); // 12px minimum for content text

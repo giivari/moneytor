@@ -44,7 +44,7 @@ export function InsightsReconciliationBridge({
         {/* Sisi 1 */}
         <div className="insight-reconciliation-card insight-reconciliation-side1">
           <div className="insight-reconciliation-card-head">
-            <span className="u-pill" data-tone="positive">Sisi 1</span>
+            <span className="ui-chip" data-tone="positive">Sisi 1</span>
             <h4>Ekonomi Murni Saya</h4>
             <small>Arus riil yang mengubah kekayaan bersih Anda</small>
           </div>
@@ -86,7 +86,7 @@ export function InsightsReconciliationBridge({
         {/* Sisi 2 */}
         <div className="insight-reconciliation-card insight-reconciliation-side2">
           <div className="insight-reconciliation-card-head">
-            <span className="u-pill" data-tone="info">Sisi 2</span>
+            <span className="ui-chip" data-tone="info">Sisi 2</span>
             <h4>Arus Kas Rekening &amp; Jembatan Selisih</h4>
             <small>Seluruh mutasi lewat rekening (termasuk talangan &amp; mutasi)</small>
           </div>

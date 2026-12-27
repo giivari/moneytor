@@ -34,11 +34,14 @@ import { AutomationRulesSection } from "./automation-rules-section";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { AppLink } from "../shared/layout/app-link";
 import { PageHeader } from "../shared/layout/page-header";
+import { Chip } from "../shared/ui/ui";
 
 const labels: Record<string, string> = { active: "Aktif", paused: "Dijeda", archived: "Diarsipkan", upcoming: "Akan datang", due: "Jatuh tempo",
   pending_confirmation: "Perlu konfirmasi", awaiting_confirmation: "Perlu konfirmasi", failed: "Perlu diperiksa", review_required: "Tinjau sumber",
   posted: "Tercatat", skipped: "Dilewati", voided: "Dibatalkan", superseded: "Diganti", income: "Pemasukan", expense: "Pengeluaran", transfer: "Transfer" };
 function date(value: string) { return new Date(value).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) + " WIB"; }
+const doneStatus = ["active", "posted"], waitingStatus = ["pending_confirmation", "awaiting_confirmation", "due", "failed", "review_required"];
+const statusTone = (status: string) => doneStatus.includes(status) ? "positive" as const : waitingStatus.includes(status) ? "warning" as const : "neutral" as const;
 type Confirmation = { action: string; id: string; name: string };
 export function AutomationWorkspace({ schedules, income, general }: { schedules: AutomationView; income: IncomeEventView; general: GeneralView }) {
   const { rules, instances } = unifyAutomation(schedules, income, general);
@@ -92,8 +95,8 @@ export function AutomationWorkspace({ schedules, income, general }: { schedules:
   const renderAmount=(item:WorkspaceInstance)=>item.canPost && item.needsAmount ? <label className="field"><span className="sr-only">Nominal ({item.currency})</span><input placeholder={`Nominal (${item.currency})`} disabled={pending || refreshing} inputMode="decimal" aria-invalid={errorId===item.id&&!!error} aria-describedby={errorId===item.id&&error?`${item.id}-amount-error`:undefined} value={amounts[item.key] ?? ""} onChange={(event) => setAmounts({ ...amounts, [item.key]: event.target.value })} /></label> : undefined;
   const openAllocation=(item:WorkspaceInstance)=>setAllocationReview(item);
   const statusLabel=(item:WorkspaceInstance)=>financialStateLabel(activityClassification(item).financialState);
-  const renderStatus=(item:WorkspaceInstance)=><span className={`automation-status ${item.status}`} data-financial-state={activityClassification(item).financialState}>{statusLabel(item)}</span>;
-  const renderPrimary=(item:WorkspaceInstance)=>activityClassification(item).tab!=='attention'?undefined:item.allocation?.state==='additional' && !item.review?.assessmentStale ? <button type="button" className="finance-secondary automation-confirm-button" disabled={pending || refreshing} onClick={()=>openAllocation(item)}>Catat tambahan</button> : item.canPost ? <AutomationConfirmButton disabled={pending || refreshing} busy={busy === `${instanceCommand(item.storage, "post")}:${item.id}`} onClick={() => post(item)} /> : <button type="button" className="row-action" disabled={pending || refreshing} onClick={()=>openDetails(item)}>Tinjau</button>;
+  const renderStatus=(item:WorkspaceInstance)=><Chip tone={activityClassification(item).financialState==="source_voided"?"negative":statusTone(item.status)}>{statusLabel(item)}</Chip>;
+  const renderPrimary=(item:WorkspaceInstance)=>activityClassification(item).tab!=='attention'?undefined:item.allocation?.state==='additional' && !item.review?.assessmentStale ? <button type="button" className="finance-secondary" disabled={pending || refreshing} onClick={()=>openAllocation(item)}>Catat tambahan</button> : item.canPost ? <AutomationConfirmButton disabled={pending || refreshing} busy={busy === `${instanceCommand(item.storage, "post")}:${item.id}`} onClick={() => post(item)} /> : <button type="button" className="row-action" disabled={pending || refreshing} onClick={()=>openDetails(item)}>Tinjau</button>;
   const renderSecondary=(item:WorkspaceInstance)=>item.canSkip || (item.storage === "schedule" && item.status === "posted" && item.latestResultStatus !== "voided") ? <>{item.canSkip && <button type="button" className="row-action" data-tone="warning" disabled={pending || refreshing} onClick={() => setConfirm({ action: instanceCommand(item.storage, "skip"), id: item.id, name: item.title })}>Lewati</button>}
               {item.storage === "schedule" && item.status === "posted" && item.latestResultStatus !== "voided" && <button type="button" className="row-action" data-tone="danger" disabled={pending || refreshing} onClick={() => setConfirm({ action: "void", id: item.id, name: item.title })}>Batalkan transaksi</button>}</> : undefined;
   const renderContext=(item:WorkspaceInstance, concise=false)=><>{concise ? new Date(item.at).toLocaleDateString("id-ID", {timeZone:"Asia/Jakarta",day:"numeric",month:"short"}) : date(item.at)}
@@ -183,7 +186,7 @@ export function AutomationWorkspace({ schedules, income, general }: { schedules:
     <AutomationRulesSection archived={archived} onArchivedChange={(value) => { setArchived(value); setStatus(""); }} utilities={<>      {!archived && <ListFilterControl value={status} onChange={setStatus} label="Status aturan" options={[{value:"",label:"Semua status"},{value:"active",label:"Aktif"},{value:"paused",label:"Dijeda"}]} />}
 <ListSortControl {...ruleSort} /></>}>
       {!visibleRules.length ? <p className="finance-empty-inline">Belum ada aturan pada filter ini.</p> : <div className="automation-rule-list">{visibleRules.map((rule) => <article className="surface automation-rule" key={rule.key}>
-        <div className="automation-rule-heading"><div><h3>{rule.title}</h3><p>{rule.context}</p>{rule.categoryName && <p>{rule.categoryName}</p>}</div><span className={`automation-status ${rule.status}`}>{labels[rule.status]}</span></div>
+        <div className="automation-rule-heading"><div><h3>{rule.title}</h3><p>{rule.context}</p>{rule.categoryName && <p>{rule.categoryName}</p>}</div><Chip tone={statusTone(rule.status)}>{labels[rule.status]}</Chip></div>
         <ResponsiveDisclosure label="Kelola otomatisasi" className="history-detail compact-management-controls"><div className="finance-actions compact-management-actions">
           <AppLink className="row-action" aria-disabled={pending || refreshing} onClick={(event) => { if (pending || refreshing) event.preventDefault(); }} href={`/transactions/automation/${rule.id}/edit${rule.storage === "general" ? "" : `?source=${rule.storage}`}`}>Ubah</AppLink>
           <button type="button" className="row-action" disabled={pending || refreshing} onClick={() => run(lifecycleCommand(rule.storage, rule.status === "active" ? "pause" : rule.status === "archived" ? "restore" : "resume"), rule.id)}>{rule.status === "active" ? "Jeda" : rule.status === "archived" ? "Pulihkan" : "Lanjutkan"}</button>
@@ -213,7 +216,7 @@ function AutomationConfirmation({ value, pending, error, onClose, onConfirm }: {
     <h2 id="workspace-confirm-title">{skipping ? "Lewati aktivitas ini?" : voiding ? "Batalkan transaksi?" : "Arsipkan otomatisasi?"}</h2>
     <p>{skipping ? `“${value.name}” dilewati tanpa mencatat transaksi.` : voiding ? "Pergerakan transaksi dibalik; riwayat tetap tersimpan." : `“${value.name}” berhenti menjalankan aturan. Riwayat tetap tersimpan dan aturan dapat dipulihkan.`}</p>
     <div className="finance-actions"><button autoFocus type="button" className="finance-secondary" disabled={pending} onClick={onClose}>Kembali</button>
-      <button type="button" className={voiding ? "finance-danger" : "finance-warning"} disabled={pending} onClick={onConfirm}><BusyLabel busy={pending} busyText="Menyimpan…">Ya, lanjutkan</BusyLabel></button></div>
+      <button type="button" className={voiding ? "finance-danger" : "finance-secondary"} disabled={pending} onClick={onConfirm}><BusyLabel busy={pending} busyText="Menyimpan…">Ya, lanjutkan</BusyLabel></button></div>
     {error && <p role="alert" className="finance-error">{error}</p>}
   </dialog>;
 }

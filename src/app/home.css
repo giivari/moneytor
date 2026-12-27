@@ -93,7 +93,7 @@
   .home-figures > dl > div + div .financial-value { font-size: var(--text-lg); }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .home-summary, .home-grid { gap: var(--space-3); }
   .home-figures-phone { width: 100%; }
   .home-figures-phone > p { display: grid; padding-block: var(--space-1) var(--space-2); }

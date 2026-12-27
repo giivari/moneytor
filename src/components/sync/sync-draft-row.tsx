@@ -72,8 +72,8 @@ export function SyncDraftRow({ draft, accountName, categoryName, complete, state
             <span className="sync-draft-date">{draftDay(draft.occurredAt)}</span>
           </span>
           <span className="sync-row-actions">
-            <button type="button" className="sync-draft-skip" aria-label={`Lewati ${draft.merchantName}`} disabled={busy || state !== undefined} onClick={onSkip}>Lewati</button>
-            {complete && <button type="button" className="sync-draft-skip" aria-label={`Ubah ${draft.merchantName}`} disabled={disabled} onClick={onOpen}>Ubah</button>}
+            <button type="button" className="row-action sync-draft-skip" aria-label={`Lewati ${draft.merchantName}`} disabled={busy || state !== undefined} onClick={onSkip}>Lewati</button>
+            {complete && <button type="button" className="row-action sync-draft-skip" aria-label={`Ubah ${draft.merchantName}`} disabled={disabled} onClick={onOpen}>Ubah</button>}
             <button type="button" className="finance-secondary" aria-label={`${complete ? "Catat" : "Lengkapi"} ${draft.merchantName}`} disabled={disabled} onClick={complete ? onRecord : onOpen}>
               <BusyLabel busy={busy} busyText="Mencatat…">{complete ? "Catat" : "Lengkapi"}</BusyLabel>
             </button>

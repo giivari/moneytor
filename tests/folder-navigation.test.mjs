@@ -46,7 +46,7 @@ test("Setelan lists every choice in three groups, each named exactly like its pa
   // Di ponsel hanya daftarnya yang dimuat; kontrol Kategori dibuat mulai 768px.
   assert.match(read("src/components/settings/settings-categories.tsx"), /return opened \? <CatalogManager/);
   const css = read("src/app/folder-panel.css");
-  assert.match(css.slice(css.indexOf("@media (min-width: 768px)")).split("\n}\n")[0], /\.page \.phone-only \{ display: none; \}/); assert.match(css.slice(css.indexOf("@media (max-width: 767px)")).split("\n}\n")[0], /\.page \.wide-only \{ display: none; \}/);
+  assert.match(css.slice(css.indexOf("@media (min-width: 960px), (min-width: 768px) and (min-height: 501px)")).split("\n}\n")[0], /\.page \.phone-only \{ display: none; \}/); assert.match(css.slice(css.indexOf("@media (max-width: 767px), (max-width: 959px) and (max-height: 500px)")).split("\n}\n")[0], /\.page \.wide-only \{ display: none; \}/);
 });
 
 test("the layout check reports a shifted title, a second dark button, and horizontal scroll", () => {
@@ -93,11 +93,12 @@ test("pages with ?view= pass one panel per view, in the same order", () => {
 
 test("the submenu sits beside the page from 1280px, opens as a drawer from 768px, and is a row only on the phone", () => {
   const css = read("src/app/folder-panel.css"), base = css.slice(0, css.indexOf("@media")), part = (query) => css.slice(css.indexOf(`@media (${query})`)).split("\n}\n")[0];
+  const PHONE = "max-width: 767px), (max-width: 959px) and (max-height: 500px";
   const shown = 'html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"]';
   assert.match(base, /^\.folder-panel \{[^}]*display: none;/m); assert.match(base, /^\.folder-row \{ display: none; \}/m);
   assert.ok(part("min-width: 1280px").includes(`${shown} .folder-panel { display: flex; }`)); assert.ok(part("min-width: 1280px").includes(`${shown} { --folder-inset: var(--folder-width); }`));
-  assert.match(part("min-width: 768px"), /\[data-folder-drawer\] \.folder-panel \{ display: flex;/);
-  assert.match(part("max-width: 767px"), /\.folder-row \{ display: flex;/); assert.match(part("max-width: 767px"), /\.folder-menu \{ display: none; \}/);
+  assert.match(part("min-width: 960px), (min-width: 768px) and (min-height: 501px"), /\[data-folder-drawer\] \.folder-panel \{ display: flex;/);
+  assert.match(part(PHONE), /\.folder-row \{ display: flex;/); assert.match(part(PHONE), /\.folder-menu \{ display: none; \}/);
   assert.equal((css.match(/\.folder-row \{ display: flex/g) ?? []).length, 1);
 });
 

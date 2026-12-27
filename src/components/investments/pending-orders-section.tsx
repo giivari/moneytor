@@ -76,9 +76,9 @@ export function PendingOrdersSection({
           const isSell = order.kind === "sell";
 
           return (
-            <div key={order.id} role="listitem" className="inv-pending-row">
+            <div key={order.id} role="listitem" className="inv-pending-row" data-row>
               <div className="inv-pending-info">
-                <span className="inv-ticker-badge">{ticker}</span>
+                <span className="ui-chip" data-tone="neutral">{ticker}</span>
                 <div className="inv-instrument-copy">
                   <strong className="inv-truncate">
                     {instrument?.displayName ?? "Instrumen"}
@@ -121,7 +121,7 @@ export function PendingOrdersSection({
                 <div className="inv-pending-actions">
                   <button
                     type="button"
-                    className="finance-secondary inv-btn-sm"
+                    className="finance-secondary"
                     disabled={refreshing}
                     onClick={() => onSettle(order)}
                   >

@@ -28,7 +28,7 @@ export function DropdownMenu({ label, text, icon, heading, busy = false, error, 
     items[event.key === "Home" ? 0 : event.key === "End" ? last : event.key === "ArrowDown" ? (index + 1) % items.length : (index + last) % items.length]?.focus();
   }
   return <div ref={containerRef} className={`export-dropdown${text ? "" : " command-more"}${className ? ` ${className}` : ""}`} data-open={open} aria-busy={busy}>
-    <button ref={buttonRef} type="button" className={text ? "export-trigger-button" : "icon-button"} aria-haspopup="menu" aria-expanded={open} aria-label={label} title={text ? undefined : label} onClick={() => setOpen(!open)}>
+    <button ref={buttonRef} type="button" className={text ? "finance-secondary" : "icon-button"} aria-haspopup="menu" aria-expanded={open} aria-label={label} title={text ? undefined : label} onClick={() => setOpen(!open)}>
       {text ? <>{icon}<span>{text}</span><CaretDown size={12} weight="bold" className="export-trigger-caret" aria-hidden="true" /></> : <DotsThree size={ICON_MD} weight="bold" aria-hidden="true" />}
     </button>
     {error && !open && <p className="export-error finance-error" role="alert">{error}</p>}

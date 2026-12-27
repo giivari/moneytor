@@ -1,118 +1,58 @@
 
 .page > *, .surface { min-width: 0; }
-.surface, .summary-strip { border-color: var(--line); }
+.surface { border-color: var(--line); }
 .surface, .settings-detail-surface { border-radius: var(--radius-lg); }
-.button-primary:active, .finance-secondary:active, .finance-danger:active, .auth-primary:active { transform: translateY(1px); }
-.transaction-amount { min-width: 0;
-  max-width: 45%;
-  white-space: normal;
-  text-align: right; }
-.summary-strip > div { min-width: 0; }
-.summary-strip strong { overflow-wrap: normal; }
+.button-primary:active, .finance-secondary:active, .finance-danger:active { transform: translateY(1px); }
 .filter-row { flex-wrap: wrap; }
-.transaction-amount span { white-space: normal; overflow-wrap: anywhere; }
 .detail-list dd { min-width: 0; overflow-wrap: anywhere; }
-
-.insights-page .insight-summary { min-width: 0;
-  grid-column: 1 / -1; }
 
 .field { min-width: 0; }
 .field-grid > * { min-width: 0; }
 .field > span { color: var(--ink-soft); }
-.field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea { width: 100%; min-width: 0; min-height: var(--control-height); border: 1px solid var(--control-border); border-radius: var(--radius-md); background-color: var(--surface); color: var(--ink); font-family: inherit; }
-.field input:not([type="checkbox"]):not([type="radio"]), .field textarea { padding: 10px 14px; }
-.field textarea { min-height: 72px; resize: vertical; line-height: 1.45; }
+.field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea { width: 100%; min-width: 0; border: 1px solid var(--control-border); border-radius: var(--radius-md); background-color: var(--surface); color: var(--ink); font-family: inherit; }
+.field textarea { resize: vertical; }
 /* One dropdown look: page styles set size and color only, never the `background` shorthand, which would erase the arrow. */
-select { appearance: none; -webkit-appearance: none; padding-right: 38px; background-image: var(--select-arrow); background-repeat: no-repeat; background-position: right 13px center; background-size: 15px 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.field select { padding: 0 38px 0 13px; }
+select { appearance: none; -webkit-appearance: none; background-image: var(--select-arrow); background-repeat: no-repeat; background-size: 15px 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .field input:not([type="checkbox"]):not([type="radio"]):hover, .field select:hover, .field textarea:hover { border-color: var(--ink-soft); }
 .field input:not([type="checkbox"]):not([type="radio"]):focus-visible, .field select:focus-visible, .field textarea:focus-visible { border-color: var(--focus-ring); outline: 2px solid var(--focus-ring); outline-offset: -1px; }
 .field input:not([type="checkbox"]):not([type="radio"]):disabled, .field select:disabled, .field textarea:disabled { background-color: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--disabled-ink); cursor: default; }
-.field input[type="datetime-local"] { padding-inline: 12px; color-scheme: light; }
+.field input[type="datetime-local"] { color-scheme: light; }
 .field input[type="datetime-local"]::-webkit-calendar-picker-indicator { margin-left: 2px; opacity: .8; }
 
 .finance-dialog, .security-confirm { width: min(560px, calc(100vw - 28px)); max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border-radius: var(--radius-lg); }
 .security-confirm { width: min(420px, calc(100vw - 28px)); }
 .finance-dialog::backdrop { background: var(--scrim); }
 .finance-dialog .dialog-heading { align-items: center; }
-.finance-dialog .icon-button, .detail-dialog .icon-button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--neutral-soft); }
-.finance-dialog .icon-button:hover, .detail-dialog .icon-button:hover { background: var(--track); }
-.finance-dialog .icon-button:active, .detail-dialog .icon-button:active { background: var(--line); }
-.finance-dialog .field input:not([type="checkbox"]):not([type="radio"]), .finance-dialog .field select, .finance-dialog .field textarea { min-height: var(--control-height); border-radius: var(--radius-md); }
-.finance-dialog .finance-secondary, .finance-dialog .finance-danger, .finance-dialog .button-primary, .settings-detail-surface .button-primary, .settings-detail-surface .finance-secondary, .settings-detail-surface .finance-danger { min-height: var(--control-height); border-radius: var(--radius-md); padding-inline: 15px; }
 .finance-dialog .finance-actions { margin-top: 19px; padding-top: 0; border-top: 0; }
 .finance-dialog .finance-hint { line-height: 1.45; }
 .detail-dialog { width: min(500px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); border-radius: var(--radius-lg); }
 .auth-page, .auth-card, .auth-card form, .auth-card label { min-width: 0; }
 .auth-card { max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; }
-.auth-card input { min-height: var(--control-height); border-radius: var(--radius-md); }
-.auth-card .auth-primary { min-height: var(--control-height); border-radius: var(--radius-md); }
 .auth-card .recovery-codes { min-width: 0; }
-.security-panel input { min-height: var(--control-height); border-radius: var(--radius-md); }
 
 .transaction-dialog .field { margin-top: 15px; gap: 7px; }
 
-@media (max-width: 767px) {
-  .insights-page .insight-summary { grid-column: auto; }
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .transaction-dialog .field-grid { grid-template-columns: minmax(0, 1fr); }
   .finance-dialog { padding: var(--space-4); }
-  .finance-dialog .field input:not([type="checkbox"]):not([type="radio"]), .finance-dialog .field select, .finance-dialog .field textarea { min-height: var(--control-md); }
-  .finance-dialog .finance-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-  .finance-dialog .finance-actions > :only-child { grid-column: 1 / -1; }
-  .finance-dialog .finance-actions > button { width: 100%; }
   .detail-dialog { padding: 20px; }
   .auth-card { max-height: none; overflow: visible; }
-  .auth-card .auth-primary { min-height: 52px; }
 }
 
-@media (max-width: 767px) {
-  .ui-notices {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 100%;
-    gap: var(--space-2);
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    margin-top: 0;
-  }
-  .ui-notices::-webkit-scrollbar {
-    display: none;
-  }
-  .ui-notices > .ui-notice {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-    padding: var(--space-2) var(--space-3);
-    font-size: var(--text-xs);
-    box-sizing: border-box;
-    width: 100%;
-  }
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .section-heading { flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
   .section-heading > div { min-width: 0; flex: 1 1 170px; }
-  .account-row, .transaction-row {
+  .transaction-row {
     display: grid;
     grid-template-columns: 42px minmax(0, 1fr);
     align-items: start;
     gap: 3px 11px;
     padding-block: 12px;
   }
-  .account-row > .finance-asset-mark, .transaction-row > .transaction-icon { grid-row: 1 / span 2; }
-  .transaction-amount {
-    grid-column: 2;
-    max-width: none;
-    margin: 2px 0 0;
-    text-align: left;
-  }
+  .transaction-row > .transaction-icon { grid-row: 1 / span 2; }
   .finance-assets-page .investment-row-actions { gap: 7px; }
-  .finance-assets-page .investment-row-actions > button { min-height: 38px; }
   .filter-row { gap: 6px; padding-bottom: 12px; }
 }
 @media (max-width: 390px) {
-  .summary-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .summary-strip > div { padding: 12px; }
-  .transaction-amount { white-space: normal; }
   .finance-dialog { padding: 18px; }
-}
-@media (max-width: 390px) {
-  .finance-dialog .finance-actions > button { padding-inline: 8px; }
 }

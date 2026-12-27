@@ -7,7 +7,7 @@ import { compactAxisMoney, inclusiveEndDay, niceAxisScale } from "@/lib/analytic
 import { initialVisualInterval, visualTrend } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
 import type { InsightsMonthSelection } from "../use-insights-month";
-import { useInsightsViewport } from "../use-insights-viewport";
+import { useMobileViewport } from "../../shared/list/use-mobile-viewport";
 import { clampSpendingMinor } from "./helpers";
 
 const noSubscription = () => () => {};
@@ -29,7 +29,7 @@ export function useInsightsVisualTrend({
   dashboard = false,
   granularity = "auto",
 }: VisualTrendProps) {
-  const viewport = useInsightsViewport();
+  const viewport = useMobileViewport();
   // False on the server and during hydration: the dashboard chart stays hidden (its box is reserved) until the real viewport width is known.
   const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
   const mobile = dashboard ? false : viewport;

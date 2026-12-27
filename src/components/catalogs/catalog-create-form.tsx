@@ -130,7 +130,7 @@ export function CatalogCreateForm({
         !creationContext && (
           <button
             type="button"
-            className="settings-catalog-add"
+            className="finance-secondary"
             onClick={() => onStartNewRoot(scopeFilter === "income" ? "income" : "expense")}
           >
             <Plus size={18} aria-hidden="true" /> {isCategory ? "Tambah kategori induk" : "Tambah pilihan"}
@@ -148,7 +148,7 @@ export function CatalogCreateForm({
               <button
                 key={preset.key}
                 type="button"
-                className="finance-edit-button catalog-preset-chip"
+                className="finance-secondary"
                 onClick={() => onCreate({ displayName: preset.displayName })}
               >
                 <ProviderBrandMark mark={{ monogram: preset.monogram, tone: preset.tone, matchedKey: preset.key }} size="sm" />

@@ -11,7 +11,7 @@ import {
 import { insightsCurrency } from "@/lib/analytics/presentation";
 import { visualTrend } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
-import { useInsightsViewport } from "../use-insights-viewport";
+import { useMobileViewport } from "../../shared/list/use-mobile-viewport";
 import { CashflowTab } from "./cashflow-tab";
 import { BillsObligationsCard, CreditFacilityCard } from "./credit-bills-panel";
 import { PatternsTab } from "./patterns-tab";
@@ -31,7 +31,7 @@ export function InsightsFinancialSuite({
   exponent: number;
   granularity?: AnalyticsGranularity;
 }) {
-  const mobile = useInsightsViewport();
+  const mobile = useMobileViewport();
   const chartId = useId();
   const [activeTab, setActiveTab] = useState<DeepTab>("cashflow");
 
@@ -125,13 +125,11 @@ export function InsightsFinancialSuite({
               <h2>Arus Kas &amp; Pola Keuangan</h2>
               <p className="insight-note">Pergerakan saldo kas kumulatif, distribusi hari belanja, dan rasio ketahanan dana.</p>
             </div>
-            <div className="insight-seg-tabs" role="tablist" aria-label="Modul analisis keuangan">
+            <div className="segmented" role="tablist" aria-label="Modul analisis keuangan">
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === "cashflow"}
-                className="insight-seg-tab"
-                data-active={activeTab === "cashflow" ? "true" : "false"}
                 onClick={() => setActiveTab("cashflow")}
               >
                 Arus Kas Kumulatif
@@ -140,8 +138,6 @@ export function InsightsFinancialSuite({
                 type="button"
                 role="tab"
                 aria-selected={activeTab === "patterns"}
-                className="insight-seg-tab"
-                data-active={activeTab === "patterns" ? "true" : "false"}
                 onClick={() => setActiveTab("patterns")}
               >
                 Pola Hari &amp; Pemasukan
@@ -150,8 +146,6 @@ export function InsightsFinancialSuite({
                 type="button"
                 role="tab"
                 aria-selected={activeTab === "ratios"}
-                className="insight-seg-tab"
-                data-active={activeTab === "ratios" ? "true" : "false"}
                 onClick={() => setActiveTab("ratios")}
               >
                 Rasio &amp; Burn Rate

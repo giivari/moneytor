@@ -2,10 +2,10 @@
 
 import { InsightsDisclosure } from "./insights-disclosure";
 import { InsightsDetailPair, type InsightsDetailItem } from "./insights-detail-pair";
-import { useInsightsViewport } from "./use-insights-viewport";
+import { useMobileViewport } from "../shared/list/use-mobile-viewport";
 
 export function InsightsSecondary({ items }: { items: readonly [InsightsDetailItem, InsightsDetailItem] }) {
-  const mobile = useInsightsViewport();
+  const mobile = useMobileViewport();
   if (mobile) {
     return (
       <div className="insight-secondary-grid">

@@ -35,7 +35,7 @@ function renderExpenseTable(
                   <span className="insight-rank-num">{startIndex + idx}.</span>
                   <strong>{activityNote(item.note) || item.categoryName || "Pengeluaran"}</strong>
                   {item.isCreditSource && (
-                    <em className="u-pill insight-credit-chip" data-tone="credit">
+                    <em className="ui-chip" data-tone="info">
                       Kredit
                     </em>
                   )}

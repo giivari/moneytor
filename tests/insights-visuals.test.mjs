@@ -5,7 +5,7 @@ import {registerHooks} from 'node:module';
 import ts from 'typescript';
 
 registerHooks({resolve(specifier,context,next){
- if(specifier==='react'&&(/\/(insights-carousel|insights-visuals|insights-disclosure|insights-detail-pair|use-insights-viewport)\.tsx?$/.test(context.parentURL??'')||/\/insights\/visuals\/[^/]+\.tsx?$/.test(context.parentURL??'')))return {shortCircuit:true,url:'data:text/javascript,export const useState=(...args)=>globalThis.visualHarness.state(...args);export const useLayoutEffect=(...args)=>globalThis.visualHarness.effect(...args);export const useRef=(...args)=>globalThis.visualHarness.ref(...args);export const useId=()=>globalThis.visualHarness.id();export const useSyncExternalStore=()=>globalThis.visualHarness.mobile;'};
+ if(specifier==='react'&&(/\/(insights-carousel|insights-visuals|insights-disclosure|insights-detail-pair|use-mobile-viewport)\.tsx?$/.test(context.parentURL??'')||/\/insights\/visuals\/[^/]+\.tsx?$/.test(context.parentURL??'')))return {shortCircuit:true,url:'data:text/javascript,export const useState=(...args)=>globalThis.visualHarness.state(...args);export const useLayoutEffect=(...args)=>globalThis.visualHarness.effect(...args);export const useRef=(...args)=>globalThis.visualHarness.ref(...args);export const useId=()=>globalThis.visualHarness.id();export const useSyncExternalStore=()=>globalThis.visualHarness.mobile;'};
  if(specifier.startsWith('@/')){const base=new URL('../src/'+specifier.slice(2),import.meta.url);return next(base.href+(fs.existsSync(new URL(base.href+'.tsx'))?'.tsx':'.ts'),context);}
  if(context.parentURL?.includes('/src/')&&specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier)){const base=new URL(specifier,context.parentURL);return next(base.href+(fs.existsSync(new URL(base.href+'.tsx'))?'.tsx':'.ts'),context);}
  return next(specifier,context);
@@ -105,7 +105,7 @@ test('carousel restores selected slide after loading and stays a grid without sc
  const desktop=carouselHarness(2,1280,false);desktop.viewport.scrollWidth=1280;const tree=desktop.render();desktop.h.commit();assert.equal(desktop.writes.length,0);assert.equal(desktop.viewport.style.height,'');assert.ok(nodes(tree,n=>n.type==='section').every(n=>n.props.inert===false));desktop.h.cleanup();
 });
 test('responsive carousel CSS uses full-width snap columns and local bounds, preserving dock and wrapping',()=>{
- const css=fs.readFileSync(new URL('../src/app/insights/insights.css',import.meta.url),'utf8');assert.match(css,/@media \(max-width: 767px\)/);assert.match(css,/grid-auto-columns: 100%/);assert.match(css,/scroll-snap-type: x mandatory/);assert.match(css,/insight-slide:last-child \{ grid-column: auto; margin: 0/);assert.match(css,/minmax\(min\(100%, max\(8rem, calc\(\(100% - 12px\) \/ 2\)\)\), 1fr\)/);assert.match(css,/overflow-wrap: anywhere/);assert.doesNotMatch(css,/flex: 0 0 90%|margin-right: 10%|body|\.bottom-dock|\.app-header|\.main-content/);
+ const css=fs.readFileSync(new URL('../src/app/insights/insights.css',import.meta.url),'utf8');assert.match(css,/@media \(max-width: 767px\), \(max-width: 959px\) and \(max-height: 500px\)/);assert.match(css,/grid-auto-columns: 100%/);assert.match(css,/scroll-snap-type: x mandatory/);assert.match(css,/insight-slide:last-child \{ grid-column: auto; margin: 0/);assert.match(css,/overflow-wrap: anywhere/);assert.doesNotMatch(css,/flex: 0 0 90%|margin-right: 10%|body|\.bottom-dock|\.app-header|\.main-content/);
  const code=fs.readFileSync(new URL('../src/components/insights/insights-carousel.tsx',import.meta.url),'utf8');assert.doesNotMatch(code,/setInterval|scrollIntoView|scrollTop|fetch\(|smooth/);assert.match(code,/event.target !== event.currentTarget/);
 });
 test('annual mobile chart has four exact quarterly groups, readable labels and full monthly data',()=>{
@@ -148,13 +148,13 @@ function pairHarness(label='Group A'){
  const h=harness(InsightsDetailPair,[{label,items}]),focus=[],reveals=[];let top=400;
  const render=(nextItems=items)=>{
   const tree=h.render([{label,items:nextItems}]);nodes(tree,n=>n.props?.className==='surface insight-panel insight-detail-panel')[0].props.ref.current={contains(value){return value==='inside';}};
-  for(const node of nodes(tree,n=>n.props?.className==='insight-detail-trigger'))node.props.ref({focus(options){focus.push({id:node.props.id,options});}});
+  for(const node of nodes(tree,n=>n.props?.className==='text-link insight-detail-trigger'))node.props.ref({focus(options){focus.push({id:node.props.id,options});}});
   const heading=nodes(tree,n=>n.props?.className==='insight-detail-heading')[0];if(heading)heading.props.ref.current={getBoundingClientRect(){return {top};},scrollIntoView(options){reveals.push(options);}};
   return tree;
  };
  return {h,items,render,focus,reveals,setTop(value){top=value;}};
 }
-const trigger=(tree,key)=>nodes(tree,n=>n.props?.className==='insight-detail-trigger'&&n.props.id.endsWith('-'+key))[0];
+const trigger=(tree,key)=>nodes(tree,n=>n.props?.className==='text-link insight-detail-trigger'&&n.props.id.endsWith('-'+key))[0];
 const detailPanel=tree=>nodes(tree,n=>n.props?.className==='surface insight-panel insight-detail-panel')[0];
 
 test('paired summary details toggle, replace within group and remain siblings of stable summary content',()=>{

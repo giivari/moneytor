@@ -45,7 +45,7 @@ export function CreditFacilityCard({
         helper="Pemakaian limit, siklus jatuh tempo, dan pelunasan akun kredit."
       />
 
-      <div className="insight-compact-kpis">
+      <div className="figures">
         <div>
           <span>Belanja Kas / Debit</span>
           <strong>
@@ -68,9 +68,9 @@ export function CreditFacilityCard({
         </div>
       </div>
 
-      <div className="insight-credit-ratios-strip">
-        <div className="insight-credit-ratio-box">
-          <span className="insight-ratio-label">Beban thd Pemasukan (DTI)</span>
+      <div className="figures">
+        <div>
+          <span>Beban thd Pemasukan (DTI)</span>
           <strong
             className={
               debtToIncomeBps !== null && debtToIncomeBps > 3000n
@@ -86,8 +86,8 @@ export function CreditFacilityCard({
               : "Belum ada pemasukan pada periode ini"}
           </small>
         </div>
-        <div className="insight-credit-ratio-box">
-          <span className="insight-ratio-label">Beban thd Dana Kas Likuid</span>
+        <div>
+          <span>Beban thd Dana Kas Likuid</span>
           <strong
             className={
               debtToLiquidBps !== null && debtToLiquidBps > 10000n
@@ -128,7 +128,7 @@ export function CreditFacilityCard({
                     <tr key={fac.id}>
                       <th scope="row">
                         <strong>{fac.name}</strong>
-                        {!fac.isActive && <em className="u-pill">Diarsipkan</em>}
+                        {!fac.isActive && <em className="ui-chip" data-tone="neutral">Diarsipkan</em>}
                         <small className="u-cell-sub">
                           {fac.availableLimitMinor !== null && limit > 0n
                             ? `Sisa limit ${money(fac.availableLimitMinor)} (plafon ${usedPct}%)`
@@ -192,7 +192,7 @@ export function CreditFacilityCard({
                     <tr key={fac.id}>
                       <th scope="row">
                         <strong>{fac.name}</strong>
-                        {!fac.isActive && <em className="u-pill">Diarsipkan</em>}
+                        {!fac.isActive && <em className="ui-chip" data-tone="neutral">Diarsipkan</em>}
                         <small className="u-cell-sub">
                           {facIncomeBps !== null
                             ? `${percentageLabel(facIncomeBps.toString())} pemasukan`
@@ -359,7 +359,7 @@ export function BillsObligationsCard({ cb, money }: BillsObligationsCardProps) {
                   <tr key={cat.key}>
                     <th scope="row">
                       <strong>{cat.name}</strong>
-                      {cat.archived && <em className="u-pill">Diarsipkan</em>}
+                      {cat.archived && <em className="ui-chip" data-tone="neutral">Diarsipkan</em>}
                       <small className="u-cell-sub">{cat.expenseCount}x transaksi</small>
                     </th>
                     <td>

@@ -88,7 +88,7 @@ export function InvestmentMarketTab({
         <div className="inv-toolbar-actions">
           <button
             type="button"
-            className="finance-secondary inv-btn-sm"
+            className="finance-secondary"
             disabled={refreshing}
             onClick={() => onOpenForm({ mode: "portfolio" })}
           >
@@ -97,7 +97,7 @@ export function InvestmentMarketTab({
           </button>
           <button
             type="button"
-            className="finance-secondary inv-btn-sm"
+            className="finance-secondary"
             disabled={refreshing}
             onClick={() => onOpenForm({ mode: "instrument" })}
           >
@@ -129,7 +129,7 @@ export function InvestmentMarketTab({
               {snapshot.portfolios
                 .filter((p) => showArchived || p.isActive)
                 .map((p) => (
-                  <div className="inv-master-item" key={p.id}>
+                  <div className="inv-master-item" data-row key={p.id}>
                     <div className="inv-master-info">
                       <strong>{p.displayName}</strong>
                       <small>
@@ -205,7 +205,7 @@ export function InvestmentMarketTab({
               {snapshot.instruments
                 .filter((i) => showArchived || i.isActive)
                 .map((i) => (
-                  <div className="inv-master-item" key={i.id}>
+                  <div className="inv-master-item" data-row key={i.id}>
                     <div className="inv-master-info">
                       <strong>{i.displayName}</strong>
                       <small>

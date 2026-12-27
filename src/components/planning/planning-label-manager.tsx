@@ -25,10 +25,10 @@ export function LabelManager({ data }: { data: PlanningData }) {
     <form className="planning-label-form compact-form-block" onSubmit={(event) => { event.preventDefault(); void act({ action: "label-save",kind,id: editing ?? undefined,displayName: name },editing ? "Jenis diperbarui." : "Jenis ditambahkan."); }}><div className="inline-field-action">
       <label className="field"><span>{editing ? "Ubah nama jenis" : "Jenis baru"}</span><input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></label>
       <button type="submit" className="finance-secondary" disabled={pending} aria-busy={pending}><BusyLabel busy={pending} busyText="Menyimpan...">{editing ? "Simpan" : "Tambah jenis"}</BusyLabel></button></div>
-      {editing && <button type="button" className="finance-text-button" onClick={() => { setEditing(null); setName(""); }}>Batal</button>}</form>
+      {editing && <button type="button" className="text-link" onClick={() => { setEditing(null); setName(""); }}>Batal</button>}</form>
     {archive && <div className="finance-confirm"><p>Arsipkan {archive.displayName}? Jenis tidak tersedia untuk rencana baru, tetapi tetap tercatat dan dapat dipulihkan.</p>
       <button type="button" className="finance-secondary" disabled={pending} onClick={() => setArchive(null)}>Batal</button>
-      <button type="button" className="planning-warning" disabled={pending} aria-busy={pending} onClick={() => void act({ action: "label-archive",id: archive.id },"Jenis diarsipkan.")}><BusyLabel busy={pending} busyText="Mengarsipkan...">Arsipkan</BusyLabel></button></div>}
+      <button type="button" className="finance-secondary" disabled={pending} aria-busy={pending} onClick={() => void act({ action: "label-archive",id: archive.id },"Jenis diarsipkan.")}><BusyLabel busy={pending} busyText="Mengarsipkan...">Arsipkan</BusyLabel></button></div>}
     {error && <p className="finance-error" role="alert">{error}</p>}
   </div></div></details>;
 }

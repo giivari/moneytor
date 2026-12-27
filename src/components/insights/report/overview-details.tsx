@@ -264,7 +264,7 @@ export function OverviewDetails({
                         <tr key={parent.key}>
                           <th scope="row">
                             <strong>{parent.name}</strong>
-                            {parent.archived && <em className="u-pill">Diarsipkan</em>}
+                            {parent.archived && <em className="ui-chip" data-tone="neutral">Diarsipkan</em>}
                             <small className="u-cell-sub">
                               {parent.expenseCount}x pengeluaran
                               {(rawSpend < 0n || refCnt > 0n)

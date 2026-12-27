@@ -102,8 +102,8 @@ export function CashflowTab({
 
   return (
     <div className="insight-tab-pane">
-      <div className="insight-cashflow-kpis">
-        <div className="insight-cashflow-kpi">
+      <div className="figures">
+        <div>
           <span>Kas Masuk</span>
           <strong className="insight-positive">
             <FinancialAmount as="span" value={money(totalInflow)} className="insight-money" />
@@ -113,7 +113,7 @@ export function CashflowTab({
             {invSell > 0n ? ` + Jual instrumen ${money(invSell)}` : ""}
           </small>
         </div>
-        <div className="insight-cashflow-kpi">
+        <div>
           <span>Kas Keluar</span>
           <strong className="insight-negative">
             <FinancialAmount as="span" value={money(totalOutflow)} className="insight-money" />
@@ -124,7 +124,7 @@ export function CashflowTab({
             {invBuy + invFees > 0n ? ` + Investasi ${money(invBuy + invFees)}` : ""}
           </small>
         </div>
-        <div className="insight-cashflow-kpi">
+        <div>
           <span>Arus Kas Bersih</span>
           <strong className={netCashFlow < 0n ? "insight-negative" : "insight-positive"}>
             <FinancialAmount
@@ -135,7 +135,7 @@ export function CashflowTab({
           </strong>
           <small>{netCashFlow >= 0n ? "Surplus kas bersih" : "Defisit kas bersih"}</small>
         </div>
-        <div className="insight-cashflow-kpi">
+        <div>
           <span>Mutasi Transfer</span>
           <strong>
             <FinancialAmount as="span" value={money(summary.transferPrincipalMinor)} className="insight-money" />

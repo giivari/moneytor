@@ -510,8 +510,8 @@ test("draft amounts carry their sign, and the day follows Jakarta time", () => {
 
 test("the provider filter lists only providers that have drafts and marks the active one", () => {
   const out = showDrafts(draftOf({}), draftOf({ id: "d2", provider: "shopee" }));
-  assert.match(out, /class="filter-chip active" aria-pressed="true">Semua \(2\)/);
-  assert.equal(out.match(/class="filter-chip"/g).length, 2);
+  assert.match(out, /class="filter-chip" aria-pressed="true">Semua \(2\)/);
+  assert.equal(out.match(/class="filter-chip"/g).length, 3);
   assert.doesNotMatch(out, /Mandiri \(/);
 });
 

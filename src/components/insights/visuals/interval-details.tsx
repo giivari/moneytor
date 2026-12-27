@@ -45,7 +45,7 @@ export function InsightsIntervalDetails({ model }: { model: VisualTrendModel }) 
                   <tr key={row.key}>
                     <th scope="row">
                       <strong>{row.label}</strong>
-                      <em className="u-pill" data-status={state}>
+                      <em className="ui-chip" data-tone={state === "Berjalan" ? "warning" : "neutral"}>
                         {state}
                       </em>
                       <small className="u-cell-sub">
@@ -101,7 +101,7 @@ export function InsightsIntervalDetails({ model }: { model: VisualTrendModel }) 
                 <tr key={row.key}>
                   <th scope="row">
                     <strong>{row.label}</strong>
-                    <em className="u-pill" data-status={state}>
+                    <em className="ui-chip" data-tone={state === "Berjalan" ? "warning" : "neutral"}>
                       {state}
                     </em>
                   </th>
@@ -311,7 +311,7 @@ export function InsightsCashflowSlide({ model }: { model: VisualTrendModel }) {
           </svg>
         </div>
       )}
-      <dl className="insight-interval-values">
+      <dl className="figures">
         <div>
           <dt>Kas masuk</dt>
           <dd className="insight-positive">

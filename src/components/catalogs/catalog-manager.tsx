@@ -183,33 +183,27 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
         </label>
 
         {isCategory && (
-          <div className="settings-catalog-scope-nav" role="tablist" aria-label="Pilih jenis kategori">
+          <div className="settings-catalog-scope-nav" role="group" aria-label="Pilih jenis kategori">
             <button
               type="button"
-              role="tab"
-              aria-selected={scopeFilter === "all"}
-              className="settings-catalog-scope-btn"
-              data-active={scopeFilter === "all" ? "true" : undefined}
+              aria-pressed={scopeFilter === "all"}
+              className="filter-chip"
               onClick={() => setScopeFilter("all")}
             >
               Semua Kategori
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={scopeFilter === "expense"}
-              className="settings-catalog-scope-btn"
-              data-active={scopeFilter === "expense" ? "true" : undefined}
+              aria-pressed={scopeFilter === "expense"}
+              className="filter-chip"
               onClick={() => setScopeFilter("expense")}
             >
               Pengeluaran
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={scopeFilter === "income"}
-              className="settings-catalog-scope-btn"
-              data-active={scopeFilter === "income" ? "true" : undefined}
+              aria-pressed={scopeFilter === "income"}
+              className="filter-chip"
               onClick={() => setScopeFilter("income")}
             >
               Pemasukan

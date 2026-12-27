@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowClockwise } from "@phosphor-icons/react";
 import { formatDateId } from "@/lib/format/date";
 import { formatMinor } from "@/lib/finance/format";
 import { formatInvestmentPrice, formatQuantity } from "@/lib/investments/display";
@@ -8,10 +7,11 @@ import { decimal } from "@/lib/investments/math";
 import { priceSourceDetailLabel } from "@/lib/investments/trade-form";
 import type { Holding, InvestmentSnapshot } from "@/lib/investments/types";
 import type { InspectorEntry } from "../shared/ui/inspector";
+import { DetailPanel } from "../shared/ui/detail-panel";
 import { InspectorFacts } from "../shared/ui/inspector-facts";
-import { Amount, Chip } from "../shared/ui/ui";
+import { Amount } from "../shared/ui/ui";
 import { OpeningHistory } from "./opening-history";
-import { Pnl, tickerBadgeText, type FormState, type Workspace } from "./investment-shared";
+import { Pnl, type FormState, type Workspace } from "./investment-shared";
 
 export interface HoldingInspectorContext {
   workspace: Workspace;
@@ -36,7 +36,6 @@ export function openHoldingInspectorEntry(
   const { snapshot } = workspace;
     const { portfolio, instrument } = identity(holding);
     const money = (v: string) => formatMinor(v, instrument.currency, instrument.exponent);
-    const ticker = tickerBadgeText(instrument.symbol, instrument.displayName);
     const canTradeInstrument =
       portfolio.isActive &&
       instrument.isActive &&
@@ -48,65 +47,36 @@ export function openHoldingInspectorEntry(
     const pnlAbs =
       pnlBig !== null ? (pnlBig < 0n ? (-pnlBig).toString() : pnlBig.toString()) : null;
 
+    const leave = (form: FormState) => () => { close(); setForm(form); };
+
     emit(
       {
         id: `holding:${portfolio.id}:${instrument.id}`,
         title: "Rincian Portofolio",
         subtitle: `${instrument.displayName} · ${portfolio.displayName}`,
         body: (
-          <div className="inspector-cards">
-            {/* Kartu 1: Ringkasan Hero Posisi */}
-            <section className="inspector-card inspector-card--hero">
-              <div className="inspector-card-top">
-                <span className="inspector-ref-badge">{ticker}</span>
-                <Chip tone="info">{instrument.typeName}</Chip>
-              </div>
-              <div className="inspector-hero-metric">
-                <span className="inspector-hero-caption">Nilai Pasar Saat Ini (Market Value)</span>
-                <div className="inspector-hero-amount">
-                  <Amount
-                    value={
-                      holding.marketMinor === null
-                        ? "Belum ada harga"
-                        : money(holding.marketMinor)
-                    }
-                    level="summary"
-                    tone={
-                      pnlBig !== null && pnlBig < 0n
-                        ? "negative"
-                        : pnlBig !== null && pnlBig > 0n
-                        ? "positive"
-                        : ""
-                    }
-                  />
-                </div>
-              </div>
-              <p className="inspector-hero-title">{instrument.displayName}</p>
-              <div className="inspector-meta-grid">
-                <div>
-                  <span className="inspector-meta-label">Platform / Sekuritas</span>
-                  <strong className="inspector-meta-value">{portfolio.displayName}</strong>
-                </div>
-                <div>
-                  <span className="inspector-meta-label">Kepemilikan Aktif</span>
-                  <strong className="inspector-meta-value">
-                    {formatQuantity(holding.quantity)} unit
-                  </strong>
-                </div>
-                {hasPendingSell && (
-                  <div>
-                    <span className="inspector-meta-label">Tersedia Dijual (Dikunci Jual)</span>
-                    <strong className="inspector-meta-value">
-                      {formatQuantity(holding.availableQuantity)} unit ({formatQuantity(holding.pendingSellQuantity)} terkunci)
-                    </strong>
-                  </div>
-                )}
-              </div>
-            </section>
-
-            {/* Kartu 2: Bedah Valuasi & Harga Pasar */}
-            <section className="inspector-card inspector-card--breakdown">
-              <h3 className="inspector-card-heading">Bedah Valuasi &amp; Harga Pasar</h3>
+          <DetailPanel
+            caption="Nilai pasar"
+            amount={holding.marketMinor === null ? "Belum ada harga" : money(holding.marketMinor)}
+            facts={[
+              { label: "Jenis", value: instrument.typeName },
+              { label: "Portofolio", value: portfolio.displayName },
+              { label: "Kepemilikan", value: `${formatQuantity(holding.quantity)} unit` },
+              ...(hasPendingSell ? [{ label: "Tersedia dijual", value: `${formatQuantity(holding.availableQuantity)} unit (${formatQuantity(holding.pendingSellQuantity)} terkunci)` }] : []),
+              ...(pnlAbs !== null ? [{ label: "Laba/rugi belum terealisasi", value: <span className={pnlBig! < 0n ? "pnl-negative" : pnlBig! > 0n ? "pnl-positive" : ""}>{pnlSign}{money(pnlAbs)}{holding.unrealizedPercent !== null ? ` (${pnlBig! > 0n ? "+" : ""}${holding.unrealizedPercent}%)` : ""}</span> }] : []),
+            ]}
+            primary={{ label: "Beli", disabled: !canTradeInstrument || refreshing, onClick: leave({ mode: "trade", kind: "buy", portfolioId: portfolio.id, instrumentId: instrument.id }) }}
+            secondary={[
+              { label: "Jual", disabled: !canSellInstrument || refreshing, onClick: leave({ mode: "trade", kind: "sell", portfolioId: portfolio.id, instrumentId: instrument.id }) },
+              { label: holding.price ? "Ubah harga" : "Tambah harga", disabled: !instrument.isActive || refreshing, onClick: leave({ mode: "price", instrumentId: instrument.id }) },
+            ]}
+            quiet={[
+              ...(holding.price?.sourceType === "manual" && instrument.isActive ? [{ label: "Koreksi NAB manual", disabled: refreshing, onClick: leave({ mode: "price-correct", instrumentId: instrument.id, price: holding.price }) }] : []),
+              ...(snapshot.providerConfigured && instrument.isActive && Boolean(instrument.priceSymbol || instrument.symbol)
+                ? [{ label: "Ambil harga otomatis", disabled: pending || refreshing, onClick: () => { close(); void refreshPrice(instrument.id); } }] : []),
+              ...(holding.opening ? [{ label: "Koreksi posisi awal", disabled: !portfolio.isActive || !instrument.isActive || refreshing, onClick: leave({ mode: "opening-correct", portfolioId: portfolio.id, instrumentId: instrument.id, opening: holding.opening }) }] : []),
+            ]}
+            fold={{ label: "Modal, harga, dan posisi awal", content: <>
               <InspectorFacts
                 items={[
                   {
@@ -140,22 +110,6 @@ export function openHoldingInspectorEntry(
                       ]
                     : []),
                   {
-                    label: "Laba/rugi belum terealisasi",
-                    value:
-                      pnlAbs !== null ? (
-                        <Amount
-                          value={`${pnlSign}${money(pnlAbs)}${
-                            holding.unrealizedPercent !== null
-                              ? ` (${pnlBig! > 0n ? "+" : ""}${holding.unrealizedPercent}%)`
-                              : ""
-                          }`}
-                          tone={pnlBig! < 0n ? "negative" : pnlBig! > 0n ? "positive" : ""}
-                        />
-                      ) : (
-                        "Belum ada harga"
-                      ),
-                  },
-                  {
                     label: "Laba/rugi terealisasi",
                     value: (
                       <Pnl
@@ -174,104 +128,8 @@ export function openHoldingInspectorEntry(
                   exponent={instrument.exponent}
                 />
               )}
-            </section>
-
-            {/* Kartu 3: Tindakan Transaksi & Harga */}
-            <section className="inspector-card inspector-card--actions">
-              <div className="inv-inspector-actions">
-                <button
-                  type="button"
-                  className="button-primary"
-                  disabled={!canTradeInstrument || refreshing}
-                  onClick={() => {
-                    close();
-                    setForm({
-                      mode: "trade",
-                      kind: "buy",
-                      portfolioId: portfolio.id,
-                      instrumentId: instrument.id,
-                    });
-                  }}
-                >
-                  Beli
-                </button>
-                <button
-                  type="button"
-                  className="finance-secondary"
-                  disabled={!canSellInstrument || refreshing}
-                  onClick={() => {
-                    close();
-                    setForm({
-                      mode: "trade",
-                      kind: "sell",
-                      portfolioId: portfolio.id,
-                      instrumentId: instrument.id,
-                    });
-                  }}
-                >
-                  Jual
-                </button>
-                <button
-                  type="button"
-                  className="finance-secondary"
-                  disabled={!instrument.isActive || refreshing}
-                  onClick={() => {
-                    close();
-                    setForm({ mode: "price", instrumentId: instrument.id });
-                  }}
-                >
-                  {holding.price ? "Ubah Harga / NAB" : "Tambah Harga"}
-                </button>
-                {holding.price?.sourceType === "manual" && instrument.isActive && (
-                  <button
-                    type="button"
-                    className="finance-secondary"
-                    disabled={refreshing}
-                    onClick={() => {
-                      close();
-                      setForm({ mode: "price-correct", instrumentId: instrument.id, price: holding.price! });
-                    }}
-                  >
-                    Koreksi NAB Manual
-                  </button>
-                )}
-                {snapshot.providerConfigured &&
-                  instrument.isActive &&
-                  Boolean(instrument.priceSymbol || instrument.symbol) && (
-                    <button
-                      type="button"
-                      className="finance-secondary"
-                      disabled={pending || refreshing}
-                      onClick={() => {
-                        close();
-                        void refreshPrice(instrument.id);
-                      }}
-                    >
-                      <ArrowClockwise size={14} aria-hidden="true" />
-                      <span>Harga Otomatis</span>
-                    </button>
-                  )}
-                {holding.opening && (
-                  <button
-                    type="button"
-                    className="finance-secondary"
-                    disabled={!portfolio.isActive || !instrument.isActive || refreshing}
-                    onClick={() => {
-                      close();
-                      setForm({
-                        mode: "opening-correct",
-                        portfolioId: portfolio.id,
-                        instrumentId: instrument.id,
-                        opening: holding.opening!,
-                      });
-                    }}
-                  >
-                    Koreksi Posisi Awal
-                  </button>
-                )}
-              </div>
-            </section>
-          </div>
+            </> }}
+          />
         ),
       },
       trigger ?? (document.activeElement as HTMLElement | null)

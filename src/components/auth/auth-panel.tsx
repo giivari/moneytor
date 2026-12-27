@@ -25,7 +25,7 @@ export async function registerPasskey(label: string) {
   return authRequest("register-finish", { response, purpose, label });
 }
 export function RecoveryCodes({ codes, done, quiet }: { codes: string[]; done: () => void; /** Di dalam Setelan, tombol gelapnya hanya Catat. */ quiet?: boolean }) {
-  return <section className="recovery-codes" aria-label="Kode pemulihan baru"><h2>Simpan kode pemulihan</h2><p>Kode hanya ditampilkan kali ini. Simpan secara privat di luar perangkat ini. Setiap kode hanya bisa dipakai sekali.</p><ul>{codes.map(code => <li key={code}><code>{code}</code></li>)}</ul><button className={quiet ? "finance-secondary" : "auth-primary"} onClick={done}>Sudah saya simpan</button></section>;
+  return <section className="recovery-codes" aria-label="Kode pemulihan baru"><h2>Simpan kode pemulihan</h2><p>Kode hanya ditampilkan kali ini. Simpan secara privat di luar perangkat ini. Setiap kode hanya bisa dipakai sekali.</p><ul>{codes.map(code => <li key={code}><code>{code}</code></li>)}</ul><button className={quiet ? "finance-secondary" : "button-primary"} onClick={done}>Sudah saya simpan</button></section>;
 }
 export function AuthPanel({ mode }: { mode: "unlock" | "recover" | "enroll" }) {
   const { pending: busy, begin, finish } = useMutationPending();
@@ -59,8 +59,8 @@ export function AuthPanel({ mode }: { mode: "unlock" | "recover" | "enroll" }) {
   if (codes.length) return <RecoveryCodes codes={codes} done={() => { if (!begin()) return; setNavigating(true); setCodes([]); window.location.assign("/"); }} />;
   return <><div className="auth-symbol"><LockKey size={28} /></div><h1>{mode === "unlock" ? "Keuanganmu terkunci" : mode === "recover" ? "Pulihkan akses" : "Siapkan passkey"}</h1><p>{mode === "unlock" ? "Buka moneytor dengan passkey milikmu." : mode === "recover" ? "Gunakan satu kode pemulihan, lalu daftarkan passkey pengganti dalam 10 menit. Setelah berhasil, passkey dan sesi lama akan dicabut." : "Gunakan kunci perangkat atau security key. Setelah berhasil, simpan kode pemulihan di tempat aman."}</p><form onSubmit={submit}>
     {mode !== "unlock" && <label>{mode === "recover" ? "Kode pemulihan" : "Nama perangkat (opsional)"}<input type={mode === "recover" ? "password" : "text"} value={value} onChange={event => setValue(event.target.value)} maxLength={mode === "recover" ? 80 : 80} required={mode === "recover"} autoComplete="off" spellCheck={false} /></label>}
-    <button className="auth-primary" disabled={busy} aria-busy={busy}><BusyLabel busy={busy} busyText={navigating ? "Membuka halaman..." : mode === "unlock" ? "Memverifikasi passkey…" : mode === "enroll" ? "Menyiapkan passkey…" : "Memulihkan akses…"}><><Fingerprint size={20} />{mode === "unlock" ? "Lanjutkan dengan passkey" : mode === "recover" ? "Gunakan kode pemulihan" : "Daftarkan passkey"}</></BusyLabel></button>
-  </form>{error && <p role="alert" className="auth-error">{error}</p>}<Link className="auth-secondary" href={mode === "unlock" ? "/recover" : "/unlock"}>{mode === "unlock" ? "Tidak dapat memakai passkey?" : "Kembali ke buka moneytor"}</Link></>;
+    <button className="button-primary" disabled={busy} aria-busy={busy}><BusyLabel busy={busy} busyText={navigating ? "Membuka halaman..." : mode === "unlock" ? "Memverifikasi passkey…" : mode === "enroll" ? "Menyiapkan passkey…" : "Memulihkan akses…"}><><Fingerprint size={20} />{mode === "unlock" ? "Lanjutkan dengan passkey" : mode === "recover" ? "Gunakan kode pemulihan" : "Daftarkan passkey"}</></BusyLabel></button>
+  </form>{error && <p role="alert" className="auth-error">{error}</p>}<Link className="text-link auth-other" href={mode === "unlock" ? "/recover" : "/unlock"}>{mode === "unlock" ? "Tidak dapat memakai passkey?" : "Kembali ke buka moneytor"}</Link></>;
 }
 
 /** Keep the established native POST/redirect bootstrap, with immediate pending acknowledgment. */
@@ -68,6 +68,6 @@ export function BootstrapForm() {
   const { pending, begin } = useMutationPending();
   return <form method="post" action="/api/auth/bootstrap" aria-busy={pending} onSubmit={(event) => { if (!begin()) event.preventDefault(); }}>
     <label>Secret penyiapan<input type="password" name="secret" autoComplete="off" required maxLength={128} /></label>
-    <button className="auth-primary" disabled={pending} aria-busy={pending}><BusyLabel busy={pending} busyText="Menyiapkan akses…">Lanjutkan penyiapan</BusyLabel></button>
+    <button className="button-primary" disabled={pending} aria-busy={pending}><BusyLabel busy={pending} busyText="Menyiapkan akses…">Lanjutkan penyiapan</BusyLabel></button>
   </form>;
 }

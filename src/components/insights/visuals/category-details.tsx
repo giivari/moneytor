@@ -58,9 +58,9 @@ export function InsightsCategoryDetails({
                     <tr key={row.key}>
                       <th scope="row">
                         <strong>{row.name}</strong>
-                        {row.archived && <em className="u-pill">Diarsipkan</em>}
+                        {row.archived && <em className="ui-chip" data-tone="neutral">Diarsipkan</em>}
                         {row.badge && (
-                          <em className="u-pill" data-tone={row.badge === "Pajak" ? "warning" : undefined}>
+                          <em className="ui-chip" data-tone={row.badge === "Pajak" ? "warning" : "neutral"}>
                             {row.badge}
                           </em>
                         )}
@@ -74,7 +74,7 @@ export function InsightsCategoryDetails({
                           </small>
                         )}
                       </th>
-                      <td className={isZero ? "insight-zero-muted" : ""}>
+                      <td data-label="Nominal" className={isZero ? "insight-zero-muted" : ""}>
                         <FinancialAmount as="span" value={formatMinor(row.spendingMinor, row.currency, row.exponent)} />
                       </td>
                       <td className="insight-zero-muted">{percentageLabel(row.shareBps)}</td>
@@ -165,7 +165,7 @@ export function InsightsCategoryDetails({
                         <tr key={parent.key}>
                           <th scope="row">
                             <strong>{parent.name}</strong>
-                            {parent.archived && <em className="u-pill">Diarsipkan</em>}
+                            {parent.archived && <em className="ui-chip" data-tone="neutral">Diarsipkan</em>}
                             <small className="u-cell-sub">
                               {parent.expenseCount}x pengeluaran
                               {(rawSpend < 0n || refCnt > 0n)

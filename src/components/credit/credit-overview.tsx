@@ -60,43 +60,43 @@ export function CreditOverview({ snapshot }: { snapshot: Snapshot }) {
           const receivables = receivablesSummary(assets, entry.currency);
           return (
             <section
-              className="credit-summary-strip"
+              className="figures"
               key={entry.currency}
               aria-label={`Ringkasan kredit ${entry.currency}`}
             >
-              <div className="credit-summary-cell">
-                <span className="credit-summary-label">Sisa seluruh utang ({entry.currency})</span>
-                <strong className="credit-summary-val pnl-negative">
+              <div>
+                <span>Sisa seluruh utang ({entry.currency})</span>
+                <strong className="pnl-negative">
                   {money(entry.liabilitiesMinor)}
                 </strong>
-                <small className="credit-summary-sub">
+                <small>
                   {totals.facilityCount} fasilitas · termasuk cicilan
                 </small>
               </div>
-              <div className="credit-summary-cell">
-                <span className="credit-summary-label">Tagihan s.d. {horizon}</span>
-                <strong className="credit-summary-val">{money(entry.creditDebtMinor)}</strong>
-                <small className="credit-summary-sub">
+              <div>
+                <span>Tagihan s.d. {horizon}</span>
+                <strong>{money(entry.creditDebtMinor)}</strong>
+                <small>
                   {nearest
                     ? `${shortDate(nearest.dueIso)} · ${nearest.names.join(", ")}`
                     : "Tidak ada tagihan 30 hari"}
                 </small>
               </div>
-              <div className="credit-summary-cell">
-                <span className="credit-summary-label">Sisa limit</span>
-                <strong className="credit-summary-val">{money(totals.availableLimitMinor)}</strong>
-                <small className="credit-summary-sub">
+              <div>
+                <span>Sisa limit</span>
+                <strong>{money(totals.availableLimitMinor)}</strong>
+                <small>
                   {totals.limitKnownCount
                     ? `Dari ${totals.limitKnownCount} fasilitas aktif`
                     : "Limit belum diatur"}
                 </small>
               </div>
-              <div className="credit-summary-cell">
-                <span className="credit-summary-label">Piutang terbuka</span>
-                <strong className="credit-summary-val pnl-positive">
+              <div>
+                <span>Piutang terbuka</span>
+                <strong className="pnl-positive">
                   {money(receivables.totalMinor)}
                 </strong>
-                <small className="credit-summary-sub">
+                <small>
                   {receivables.openCount
                     ? `${receivables.openCount} akun menunggu pelunasan`
                     : "Tidak ada piutang terbuka"}

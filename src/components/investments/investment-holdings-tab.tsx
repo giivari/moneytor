@@ -162,7 +162,7 @@ export function InvestmentHoldingsTab({
         <div className="inv-toolbar-actions">
           <button
             type="button"
-            className="finance-secondary inv-btn-sm"
+            className="finance-secondary"
             disabled={!hasPair || refreshing}
             onClick={() => onOpenForm({ mode: "opening" })}
           >
@@ -171,7 +171,7 @@ export function InvestmentHoldingsTab({
           </button>
           <button
             type="button"
-            className="finance-secondary inv-btn-sm"
+            className="finance-secondary"
             disabled={refreshing}
             onClick={() => onOpenForm({ mode: "instrument" })}
           >
@@ -230,7 +230,7 @@ export function InvestmentHoldingsTab({
                     >
                       <td className="inv-col-name">
                         <div className="inv-instrument-cell">
-                          <span className="inv-ticker-badge">{ticker}</span>
+                          <span className="ui-chip" data-tone="neutral">{ticker}</span>
                           <div className="inv-instrument-copy">
                             <strong className="inv-truncate">{instrument.displayName}</strong>
                             <span className="inv-sub-truncate">
@@ -266,7 +266,7 @@ export function InvestmentHoldingsTab({
                               {instrument.isActive && (
                                 <button
                                   type="button"
-                                  className="inv-price-edit-btn"
+                                  className="icon-button"
                                   aria-label={`Ubah NAB manual ${instrument.displayName}`}
                                   title="Ubah harga / NAB manual"
                                   disabled={refreshing}
@@ -284,7 +284,7 @@ export function InvestmentHoldingsTab({
                             </span>
                           </div>
                         ) : (
-                          <span className="inv-unpriced-tag">Set Harga</span>
+                          <span className="ui-chip" data-tone="warning">Set Harga</span>
                         )}
                       </td>
                       <td className="inv-col-market inv-text-right inv-tabular">
@@ -311,13 +311,7 @@ export function InvestmentHoldingsTab({
                             </strong>
                             {holding.unrealizedPercent !== null && (
                               <span
-                                className={`inv-pct-pill ${
-                                  pnlBig! < 0n
-                                    ? "inv-pct-pill--neg"
-                                    : pnlBig! > 0n
-                                    ? "inv-pct-pill--pos"
-                                    : ""
-                                }`}
+                                className="ui-chip" data-tone={pnlBig! < 0n ? "negative" : pnlBig! > 0n ? "positive" : "neutral"}
                               >
                                 {pnlBig! > 0n ? "+" : ""}
                                 {holding.unrealizedPercent}%
@@ -361,7 +355,7 @@ export function InvestmentHoldingsTab({
                   onClick={(e) => onOpenHoldingInspector(holding, e.currentTarget)}
                 >
                   <div className="inv-mobile-left">
-                    <span className="inv-ticker-badge">{ticker}</span>
+                    <span className="ui-chip" data-tone="neutral">{ticker}</span>
                     <div className="inv-instrument-copy">
                       <strong className="inv-truncate">{instrument.displayName}</strong>
                       <span className="inv-sub-truncate">
@@ -399,12 +393,12 @@ export function InvestmentHoldingsTab({
                           : ""}
                       </span>
                     ) : (
-                      <span className="inv-unpriced-tag">Ketuk set harga</span>
+                      <span className="ui-chip" data-tone="warning">Ketuk set harga</span>
                     )}
                     {holding.price && instrument.isActive && (
                       <button
                         type="button"
-                        className="text-link inv-inline-reset"
+                        className="text-link"
                         disabled={refreshing}
                         onClick={(e) => {
                           e.stopPropagation();

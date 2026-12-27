@@ -5,33 +5,13 @@ h1 {
 p { color: var(--muted); }
 .page { width: 100%; margin-inline: 0; }
 
-.period-pill,
-.count-pill {
-  border-color: var(--line);
-  color: var(--ink-soft);
-  box-shadow: var(--shadow-1);
-}
-
-.surface,
-.summary-strip {
+.surface {
   border-color: var(--line);
   box-shadow: var(--shadow-1);
 }
 
-.surface { padding: 25px 27px; }
-.account-row,
 .transaction-row,
 .asset-row { border-color: var(--line-soft); }
-.transaction-amount span { color: var(--muted); }
-.transaction-amount strong { color: var(--ink); }
-.transaction-amount strong.expense { color: var(--negative); }
-.transaction-amount strong.income { color: var(--positive); }
-
-.provider-mark {
-  border-color: var(--line);
-  background: var(--bg);
-  color: var(--ink-soft);
-}
 .transaction-icon.expense { background: var(--negative-light); color: var(--negative); }
 .transaction-icon.income { background: var(--positive-light); color: var(--positive); }
 .transaction-icon.transfer { background: var(--surface-sunken); color: var(--ink-soft); }
@@ -39,17 +19,9 @@ p { color: var(--muted); }
 .progress > span { background: var(--subtle); }
 
 .insight-panel { background: var(--surface); border-color: var(--line, var(--line)); }
-.insight-panel-legacy { background: var(--neutral-soft); border-color: var(--line); }
 .insight-panel h2 { color: var(--ink); }
-
-.summary-strip { border-radius: var(--radius-lg); overflow: hidden; }
-.summary-strip strong { color: var(--ink); }
-.filter-chip { min-height: 38px; color: var(--ink-soft); }
-.filter-chip.active { background: var(--surface-hover); border-color: var(--line-strong); color: var(--ink); }
 .asset-copy strong,
 .asset-amount { color: var(--ink); }
-.dot.liquid { background: var(--data-cyan); }
-.dot.investment { background: var(--data-violet); }
 .insight-panel .progress > span { background: var(--data-blue); }
 
 .detail-dialog {
@@ -59,13 +31,9 @@ p { color: var(--muted); }
 }
 .field > span { color: var(--ink-soft); }
 .field input,
-.field select,
-.amount-input { border-color: var(--control-border); }
-.segmented { background: var(--surface-sunken); }
-.segmented button.selected { color: var(--ink); }
-.advanced summary { color: var(--ink-soft); }
+.field select { border-color: var(--control-border); }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .surface { padding: 20px; }
 }
 

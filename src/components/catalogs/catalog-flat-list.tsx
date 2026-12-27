@@ -57,7 +57,7 @@ export function CatalogFlatList({
                 <div className="settings-catalog-actions compact-management-actions">
                   <button
                     type="button"
-                    className="finance-edit-button"
+                    className="row-action"
                     onClick={() => onStartRename(item)}
                     aria-label={`Ubah nama ${item.displayName}`}
                   >
@@ -66,7 +66,7 @@ export function CatalogFlatList({
                   {item.isActive ? (
                     <button
                       type="button"
-                      className="finance-danger"
+                      className="row-action" data-tone="danger"
                       onClick={() => {
                         onConfirm(item, "catalog-archive");
                         onStopEditing();
@@ -78,7 +78,7 @@ export function CatalogFlatList({
                     <>
                       <button
                         type="button"
-                        className="finance-secondary"
+                        className="row-action"
                         aria-busy={pending && pendingId === item.id}
                         onClick={() => onRestore(item.id)}
                       >
@@ -87,7 +87,7 @@ export function CatalogFlatList({
                       {item.canDelete && (
                         <button
                           type="button"
-                          className="finance-danger"
+                          className="row-action" data-tone="danger"
                           onClick={() => onConfirm(item, "catalog-delete")}
                         >
                           Hapus permanen

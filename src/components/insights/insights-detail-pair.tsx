@@ -30,7 +30,7 @@ export function InsightsDetailPair({ label, items }: { label: string; items: rea
   return <div className="insight-detail-pair" role="group" aria-label={label}>
     {items.map((item) => <section className="surface insight-panel insight-summary-card" key={item.key} aria-label={item.title}>
       <div className="insight-summary-content">{item.content ?? <><h2>{item.title}</h2><p className="insight-note">{item.summary}</p></>}</div>
-      <button type="button" className="insight-detail-trigger" id={`${id}-${item.key}`} ref={(element) => { triggers.current[item.key] = element; }}
+      <button type="button" className="text-link insight-detail-trigger" id={`${id}-${item.key}`} ref={(element) => { triggers.current[item.key] = element; }}
         aria-expanded={active === item.key} aria-controls={panelId} onClick={() => toggle(item.key)}>{item.action}</button>
     </section>)}
     <section className="surface insight-panel insight-detail-panel" id={panelId} ref={panel} hidden={!selected} role="region"

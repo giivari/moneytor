@@ -45,7 +45,7 @@
   html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"] { --folder-inset: var(--folder-width); }
   html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"] .folder-panel { display: flex; }
 }
-@media (min-width: 768px) {
+@media (min-width: 960px), (min-width: 768px) and (min-height: 501px) {
   .page .phone-only { display: none; }
   .app-shell[data-folder-drawer] .folder-panel { display: flex; box-shadow: var(--shadow-3); animation: folder-drawer var(--duration-fast) ease; }
 }
@@ -53,7 +53,7 @@
   from { opacity: 0; transform: translateX(-12px); }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .folder-menu { display: none; }
   .page .wide-only { display: none; }
   .folder-row { display: flex; align-items: center; min-width: 0; }

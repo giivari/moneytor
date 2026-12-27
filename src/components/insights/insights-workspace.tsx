@@ -242,8 +242,8 @@ export function InsightsWorkspace({
             <button
               key={preset.kind}
               type="button"
-              className="insight-pill"
-              data-active={draft.kind === preset.kind ? "true" : "false"}
+              className="filter-chip"
+              aria-pressed={draft.kind === preset.kind}
               onClick={() => commitDraft({ ...draft, kind: preset.kind })}
             >
               {preset.label}
@@ -251,8 +251,8 @@ export function InsightsWorkspace({
           ))}
           <button
             type="button"
-            className="insight-pill"
-            data-active={isCustom ? "true" : "false"}
+            className="filter-chip"
+            aria-pressed={isCustom}
             onClick={() => commitDraft({ ...draft, kind: "custom" })}
           >
             Kustom

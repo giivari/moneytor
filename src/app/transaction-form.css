@@ -1,12 +1,12 @@
 /* Form Catat, Koreksi, dan konfirmasi draft: satu layar, isi menggulir, tombol simpan selalu terlihat. */
 .finance-dialog.transaction-dialog { width: min(520px, calc(100vw - 28px)); padding: 0; overflow: hidden; }
 /* Tinggi tetap: memilih, mencari, ganti jenis, atau membuka opsi tidak menggeser kotaknya; isinya yang menggulir. */
-@media (min-width: 768px) { .finance-dialog.transaction-dialog { height: min(640px, calc(100dvh - 28px)); } }
+@media (min-width: 960px), (min-width: 768px) and (min-height: 501px) { .finance-dialog.transaction-dialog { height: min(640px, calc(100dvh - 28px)); } }
 @media (min-width: 1024px) { .finance-dialog.transaction-dialog { width: min(920px, calc(100vw - 28px)); } }
 .transaction-dialog[open] { display: flex; flex-direction: column; }
 .transaction-dialog > .dialog-heading { flex: none; padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5); }
 .transaction-dialog .dialog-heading h2 { margin: 0; font-size: var(--text-lg); }
-.transaction-dialog .dialog-heading .icon-button { border: 0; width: var(--control-md); height: var(--control-md); background: transparent; }
+.transaction-dialog .dialog-heading .icon-button { border: 0; width: var(--control-md); background: transparent; }
 .transaction-dialog .dialog-heading .icon-button:hover { background: var(--surface-hover); }
 .transaction-dialog .dialog-heading > .entry-about { order: 0; margin-right: auto; color: var(--muted); }
 .transaction-dialog > .finance-options-status { padding: 0 var(--space-5) var(--space-5); }
@@ -20,7 +20,7 @@
 .entry-body > .finance-hint { margin: 0 0 var(--space-3); }
 
 .entry-kinds { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-md); background-color: var(--neutral-soft); }
-.entry-kinds > * { flex: 1 1 auto; min-width: 0; padding: 0 var(--space-2); min-height: var(--control-lg); border: 0; border-radius: var(--radius-sm); background-color: transparent; color: var(--ink-soft); font-family: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; white-space: nowrap; cursor: pointer; }
+.entry-kinds > * { flex: 1 1 auto; min-width: 0; padding: 0 var(--space-2); min-height: var(--button-height); border: 0; border-radius: var(--radius-sm); background-color: transparent; color: var(--ink-soft); font-family: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; white-space: nowrap; cursor: pointer; }
 .entry-kinds > select { flex-basis: 78px; width: 78px; min-width: 78px; padding: 0 24px 0 var(--space-2); background-position: right 6px center; text-align-last: center; }
 .entry-kinds > :hover { background-color: var(--track); }
 .entry-kinds > :is([aria-pressed="true"], [data-selected="true"]) { background-color: var(--surface); color: var(--ink); font-weight: var(--weight-semibold); box-shadow: var(--shadow-1); }
@@ -62,13 +62,13 @@
 .entry-note { display: block; padding: var(--space-2) 14px; }
 
 .entry-date-field { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-3); min-width: 0; }
-.entry-date-field > input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 128px 0 100px; border: 0; outline: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); font-family: inherit; opacity: 0; cursor: pointer; }
+.entry-date-field > input { position: absolute; inset: 0; width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-family: inherit; opacity: 0; cursor: pointer; }
 .entry-date-field > input:focus { opacity: 1; }
 .entry-date-field > input:focus::-webkit-calendar-picker-indicator { display: none; }
 .entry-date-field:has(> input:focus) > .entry-value { visibility: hidden; }
 .entry-date > .entry-chip { position: relative; }
 
-.entry-chip { flex: none; min-height: var(--control-md); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-family: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); white-space: nowrap; cursor: pointer; }
+.entry-chip { flex: none; min-height: var(--button-height); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-family: inherit; font-size: var(--button-font); font-weight: var(--weight-medium); white-space: nowrap; cursor: pointer; }
 .entry-chip:hover { background: var(--surface-hover); }
 .entry-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .entry-body > :is(.credit-payment-scheme, .split-bill-box, .optional-form-section, .field) { margin-top: var(--space-3); }
@@ -166,14 +166,13 @@
 .entry-after { display: flex; justify-content: space-between; gap: var(--space-3); margin: 0 0 var(--space-2); color: var(--muted); font-size: var(--text-sm); }
 .entry-after > strong { flex: none; color: var(--ink); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .entry-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
-.finance-dialog .entry-actions > button { min-height: 40px; }
 .finance-dialog .entry-actions > .button-primary { min-width: 120px; }
 .entry-leave > p { margin: 0 0 var(--space-2); font-size: var(--text-md); }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .finance-dialog.transaction-dialog { position: fixed; inset: var(--visible-top, 0) 0 auto; width: 100%; max-width: none; height: var(--visible-height, 100dvh); max-height: none; margin: 0; border: 0; border-radius: 0; }
   .transaction-dialog > .dialog-heading { min-height: 48px; margin-bottom: 0; padding: 0 var(--space-1) 0 var(--space-4); border-bottom: 1px solid var(--line); }
-  .transaction-dialog .dialog-heading .icon-button { width: var(--touch-target); height: var(--touch-target); }
+  .transaction-dialog .dialog-heading .icon-button { width: var(--touch-target); }
   .entry-body { padding: 0 var(--space-4) var(--space-3); }
   .entry-kind-button { display: flex; align-items: center; gap: 6px; min-height: var(--touch-target); padding: 0; border: 0; background: transparent; color: var(--ink); font-family: inherit; font-size: var(--text-lg); cursor: pointer; }
   .entry-kind-button > strong { font-weight: var(--weight-semibold); }
@@ -206,6 +205,6 @@
   .category-similar > button { min-height: var(--touch-target); }
   .entry-foot { padding: var(--space-2) var(--space-4) max(var(--space-2), env(safe-area-inset-bottom)); }
   .entry-after { margin-bottom: 6px; font-size: var(--text-xs); }
-  .finance-dialog .entry-actions > button { flex: 1 1 0; min-height: var(--touch-target); padding-inline: var(--space-2); }
+  .finance-dialog .entry-actions > button { flex: 1 1 0; }
   .finance-dialog .entry-actions > .button-primary { flex-grow: 1.3; min-width: 0; }
 }

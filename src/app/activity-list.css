@@ -14,7 +14,7 @@
   font-size: var(--text-sm);
   line-height: var(--leading-tight);
 }
-.mutasi-table th { font-weight: inherit; text-align: left; }
+.mutasi-table th { text-align: left; }
 .mutasi-table > tbody + tbody { border-top: 1px solid var(--line); }
 .mutasi-table tr.mutasi-day > th,
 h2.mutasi-day {
@@ -48,7 +48,7 @@ h2.mutasi-day {
 .mutasi-table[data-by-day] .mutasi-col-time { width: 68px; }
 .mutasi-col-category { width: 22%; }
 .mutasi-col-route { width: 26%; }
-.mutasi-col-total { width: 156px; text-align: right; }
+.mutasi-col-total { width: 168px; text-align: right; }
 .mutasi-col-total > small { display: block; margin-top: 2px; overflow: hidden; font-size: var(--text-xs); text-overflow: ellipsis; }
 .mutasi-note { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .mutasi-note > .ui-chip { flex: none; }
@@ -74,7 +74,7 @@ h2.mutasi-day {
 @container mutasi (max-width: 760px) {
   .mutasi-col-category { width: 18%; }
   .mutasi-col-route { width: 22%; }
-  .mutasi-col-total { width: 142px; }
+  .mutasi-col-total { width: 152px; }
   .mutasi-table td { padding-inline: var(--space-2); }
 }
 
@@ -89,23 +89,15 @@ h2.mutasi-day {
 }
 .mutasi-pager > span { margin-inline-end: auto; }
 
-.mutasi-empty-state {
-  margin: 0;
-  padding: var(--space-6) var(--space-4);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  text-align: center;
-}
-
 /* Di dalam kartu, tanpa kolom kategori. */
 .ui-card > .mutasi-list { border: 0; border-radius: 0; box-shadow: none; }
 .mutasi-table[data-compact] .mutasi-col-route { width: 30%; }
 
-@media (min-width: 768px) {
+@media (min-width: 960px), (min-width: 768px) and (min-height: 501px) {
   .mutasi-list-mobile { display: none; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .mutasi-table-desktop { display: none; }
   .mutasi-list-mobile > ul { margin: 0; padding: 0; list-style: none; }
   h2.mutasi-day { display: flex; align-items: center; margin: 0; }
@@ -119,5 +111,4 @@ h2.mutasi-day {
   .mutasi-line > :last-child:not(:first-child) { flex: none; }
   .mutasi-line > strong:first-child { font-size: var(--text-md); font-weight: var(--weight-semibold); }
   .mutasi-line > small { color: var(--ink-soft); font-size: var(--text-xs); }
-  .mutasi-pager > .finance-secondary { min-height: var(--touch-target); }
 }

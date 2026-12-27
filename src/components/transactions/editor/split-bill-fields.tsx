@@ -33,17 +33,17 @@ export function SplitBillFields({
           Split Bill / Talangan Teman
         </span>
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-          <div className="split-mode-toggle" role="group" aria-label="Mode pembagian talangan">
+          <div className="segmented" role="group" aria-label="Mode pembagian talangan">
             <button
               type="button"
-              className={`split-mode-btn ${splitMode === "custom" ? "active" : ""}`}
+              aria-pressed={splitMode === "custom"}
               onClick={() => onSplitModeChange("custom")}
             >
               Per Orang
             </button>
             <button
               type="button"
-              className={`split-mode-btn ${splitMode === "equal" ? "active" : ""}`}
+              aria-pressed={splitMode === "equal"}
               onClick={() => {
                 onSplitModeChange("equal");
                 onSplitFriendsChange(applyEqualSplit(amount, splitFriends, exponent));
@@ -55,7 +55,6 @@ export function SplitBillFields({
           <button
             type="button"
             className="text-link"
-            style={{ fontSize: "var(--text-xs)" }}
             onClick={onCancelSplit}
           >
             Batalkan
@@ -94,7 +93,7 @@ export function SplitBillFields({
             {splitFriends.length > 1 && (
               <button
                 type="button"
-                className="split-friend-remove"
+                className="icon-button"
                 title="Hapus teman"
                 aria-label={`Hapus ${friend.name || `Teman ${idx + 1}`}`}
                 onClick={() => {
@@ -111,7 +110,7 @@ export function SplitBillFields({
 
       <button
         type="button"
-        className="split-add-friend-btn"
+        className="finance-secondary"
         onClick={() => {
           const newFriends = [
             ...splitFriends,
@@ -120,7 +119,7 @@ export function SplitBillFields({
           onSplitFriendsChange(splitMode === "equal" ? applyEqualSplit(amount, newFriends, exponent) : newFriends);
         }}
       >
-        <Plus size={14} /> + Tambah teman
+        <Plus size={14} /> Tambah teman
       </button>
 
       {splitBreakdown && (

@@ -238,11 +238,10 @@ export function InsightsComposition({
             </div>
           </div>
           {(categoryParents.length > 0 || natures.length > 0) && (
-            <div className="insight-seg-tabs insight-comp-tabs" role="group" aria-label="Pengelompokan komposisi belanja">
+            <div className="segmented insight-comp-tabs" role="group" aria-label="Pengelompokan komposisi belanja">
               <button
                 type="button"
-                className="insight-seg-tab"
-                data-active={activeCompMode === "top" ? "true" : "false"}
+                aria-pressed={activeCompMode === "top"}
                 onClick={() => setCompMode("top")}
               >
                 Top Kategori
@@ -250,8 +249,7 @@ export function InsightsComposition({
               {categoryParents.length > 0 && (
                 <button
                   type="button"
-                  className="insight-seg-tab"
-                  data-active={activeCompMode === "parent" ? "true" : "false"}
+                  aria-pressed={activeCompMode === "parent"}
                   onClick={() => setCompMode("parent")}
                 >
                   Induk
@@ -260,8 +258,7 @@ export function InsightsComposition({
               {natures.length > 0 && (
                 <button
                   type="button"
-                  className="insight-seg-tab"
-                  data-active={activeCompMode === "nature" ? "true" : "false"}
+                  aria-pressed={activeCompMode === "nature"}
                   onClick={() => setCompMode("nature")}
                 >
                   Sifat

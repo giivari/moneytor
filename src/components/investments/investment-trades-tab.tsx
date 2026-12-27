@@ -156,7 +156,7 @@ export function InvestmentTradesTab({
                   onClick={() => openTradeDetails(trade)}
                 >
                   <div className="inv-mobile-left">
-                    <span className="inv-ticker-badge">
+                    <span className="ui-chip" data-tone="neutral">
                       {trade.kind === "buy" ? "BELI" : "JUAL"}
                     </span>
                     <div className="inv-instrument-copy">

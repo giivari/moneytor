@@ -42,24 +42,17 @@
   white-space: nowrap;
 }
 
-.sync-empty,
-.sync-draft-list {
+.sync-empty, .sync-draft-list {
   margin: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
-.sync-empty {
-  padding: var(--space-4);
-  color: var(--ink-soft);
-  font-size: var(--text-md);
-}
-
-.sync-draft-list {
+ul.sync-draft-list {
   padding: 0;
   overflow: hidden;
-  box-shadow: var(--shadow-1);
   list-style: none;
 }
 
@@ -193,28 +186,10 @@
 .sync-row-actions > .finance-secondary,
 .sync-draft-skipped > .finance-secondary {
   min-width: var(--touch-target);
-  min-height: var(--touch-target);
-  padding: 0 var(--space-2);
-  font-size: var(--text-sm);
 }
 
 .sync-row-actions > .finance-secondary {
-  width: 74px;
-}
-
-.sync-draft-skip {
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--muted);
-  font-family: inherit;
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-
-.sync-draft-skip:hover:not(:disabled) {
-  background: var(--track);
-  color: var(--ink);
+  min-width: 84px;
 }
 
 .sync-draft-skipped {
@@ -232,7 +207,6 @@
 
 .sync-draft-skipped > .finance-secondary {
   flex: none;
-  padding: 0 var(--space-3);
 }
 
 /* Baru tercatat: masih di tempatnya selama 5 detik. */
@@ -270,12 +244,13 @@
 }
 
 /* Ponsel: satu tombol per baris; mengetuk baris membuka form, dan Lewati ada di dalamnya. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .sync-draft-skip {
     display: none;
   }
 
   .sync-draft-row {
+    row-gap: var(--space-1);
     padding-right: var(--space-6);
   }
 
@@ -322,12 +297,6 @@
   .sync-row-actions {
     order: 3;
     gap: var(--space-1);
-  }
-
-  .sync-draft-skip,
-  .sync-row-actions > .finance-secondary,
-  .sync-draft-skipped > .finance-secondary {
-    min-height: var(--control-md);
   }
 
   .sync-row-actions > .finance-secondary {
@@ -381,15 +350,10 @@
 
 .sync-paste-box textarea {
   width: 100%;
-  min-height: 140px;
-  padding: var(--space-3);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
   font-family: inherit;
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
   resize: vertical;
 }
 
@@ -669,9 +633,6 @@
 .balance-line > :is(.finance-secondary, .balance-again) {
   flex: none;
   width: 74px;
-  min-height: var(--touch-target);
-  padding: 0;
-  font-size: var(--text-sm);
 }
 
 .balance-again {
@@ -843,6 +804,7 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
 
 .balance-account .sync-draft-cut {
   overflow: visible;
+  overflow-wrap: anywhere;
   white-space: normal;
 }
 
@@ -969,7 +931,6 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
 
 .balance-foot > .finance-secondary {
   width: 100%;
-  min-height: var(--touch-target);
 }
 
 .sync-account-filter {
@@ -997,10 +958,7 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
   }
 
   .balance-head {
-    height: 34px;
-    border-bottom: 1px solid var(--line-soft);
-    color: var(--muted);
-    font-size: var(--text-xs);
+
   }
 
   .balance-head > :nth-child(n + 2) {
@@ -1029,7 +987,6 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
 
   .balance-line > :is(.finance-secondary, .balance-again) {
     width: 82px;
-    min-height: var(--control-lg);
   }
 
   .balance-status {
@@ -1048,7 +1005,7 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .sync-form-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);

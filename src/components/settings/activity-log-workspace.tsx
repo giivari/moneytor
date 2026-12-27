@@ -14,7 +14,6 @@ import {
   AUDIT_ACTOR_LABELS,
   AUDIT_DOMAINS,
   AUDIT_DOMAIN_LABELS,
-  AUDIT_DOMAIN_TONES,
   type AuditActor,
   type AuditDomain,
   type AuditLogCursor,
@@ -170,7 +169,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
 
       {page.stats && (
         <section className="surface audit-summary-card" data-tour="audit-summary" aria-label="Ringkasan log aktivitas">
-          <div className="summary-strip audit-summary-strip">
+          <div className="figures">
             <div>
               <span>Total tercatat</span>
               <strong>{page.stats.total}</strong>
@@ -202,7 +201,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
                 maxLength={120}
               />
             </div>
-            <button type="submit" className="audit-btn">
+            <button type="submit" className="finance-secondary">
               Cari
             </button>
           </form>
@@ -238,7 +237,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
 
             <button
               type="button"
-              className="audit-btn"
+              className="finance-secondary"
               onClick={() => resetToFirstPage(() => setDirection((prev) => (prev === "desc" ? "asc" : "desc")))}
               title="Ubah urutan kronologis log"
             >
@@ -248,7 +247,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
 
             <button
               type="button"
-              className="audit-btn"
+              className="finance-secondary"
               onClick={() => setRefreshTick((v) => v + 1)}
               disabled={loading}
               title="Muat ulang log"
@@ -259,7 +258,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
 
             <button
               type="button"
-              className="audit-btn"
+              className="finance-secondary"
               onClick={handleDownloadCsv}
               disabled={page.items.length === 0}
               title="Unduh halaman log saat ini ke CSV"
@@ -273,7 +272,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
         {error && (
           <div className="audit-error" role="alert">
             <span>{error}</span>
-            <button type="button" className="audit-btn" onClick={() => setRefreshTick((v) => v + 1)}>
+            <button type="button" className="finance-secondary" onClick={() => setRefreshTick((v) => v + 1)}>
               Coba lagi
             </button>
           </div>
@@ -303,7 +302,6 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
                 <tbody>
                   {page.items.map((entry: AuditLogEntry) => {
                     const metaEntries = Object.entries(entry.metadata ?? {});
-                    const tone = AUDIT_DOMAIN_TONES[entry.domain] ?? "blue";
                     const parts = formatAuditTimeParts(entry.createdAt);
                     return (
                       <tr key={entry.id}>
@@ -314,12 +312,12 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
                           </time>
                         </td>
                         <td className="audit-col-domain">
-                          <span className="audit-domain-badge" data-tone={tone}>
+                          <span className="ui-chip" data-tone="info">
                             {AUDIT_DOMAIN_LABELS[entry.domain] ?? entry.domain}
                           </span>
                         </td>
                         <td className="audit-col-actor">
-                          <span className="audit-actor-pill">
+                          <span className="ui-chip" data-tone="neutral">
                             {AUDIT_ACTOR_LABELS[entry.actor] ?? entry.actor}
                           </span>
                         </td>
@@ -364,16 +362,15 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
             <ol className="audit-mobile-list" aria-busy={loading} aria-label="Daftar log aktivitas">
               {page.items.map((entry: AuditLogEntry) => {
                 const metaEntries = Object.entries(entry.metadata ?? {});
-                const tone = AUDIT_DOMAIN_TONES[entry.domain] ?? "blue";
                 const parts = formatAuditTimeParts(entry.createdAt);
                 return (
                   <li key={entry.id} className="audit-entry">
                     <div className="audit-entry-head">
                       <div className="audit-entry-badges">
-                        <span className="audit-domain-badge" data-tone={tone}>
+                        <span className="ui-chip" data-tone="info">
                           {AUDIT_DOMAIN_LABELS[entry.domain] ?? entry.domain}
                         </span>
-                        <span className="audit-actor-pill">
+                        <span className="ui-chip" data-tone="neutral">
                           {AUDIT_ACTOR_LABELS[entry.actor] ?? entry.actor}
                         </span>
                         <code className="audit-action-code">{entry.action}</code>
@@ -417,7 +414,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
           <div className="audit-pager">
             <button
               type="button"
-              className="audit-btn"
+              className="finance-secondary"
               disabled={loading || trail.length <= 1}
               onClick={() => setTrail((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev))}
             >
@@ -426,7 +423,7 @@ export function ActivityLogWorkspace({ initial }: { initial: AuditLogPage }) {
             <span className="audit-pager-label">Halaman {trail.length}</span>
             <button
               type="button"
-              className="audit-btn"
+              className="finance-secondary"
               disabled={loading || !page.next}
               onClick={() => {
                 if (page.next) setTrail((prev) => [...prev, page.next]);

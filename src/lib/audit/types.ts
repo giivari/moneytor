@@ -32,21 +32,6 @@ export const AUDIT_DOMAIN_LABELS: Record<AuditDomain, string> = {
   security: "Keamanan",
 };
 
-export type AuditTone = "blue" | "teal" | "violet" | "amber" | "cyan" | "coral";
-
-export const AUDIT_DOMAIN_TONES: Record<AuditDomain, AuditTone> = {
-  transaction: "blue",
-  asset: "teal",
-  catalog: "cyan",
-  investment: "violet",
-  planning: "amber",
-  automation: "blue",
-  sync: "teal",
-  import: "cyan",
-  export: "violet",
-  security: "coral",
-};
-
 export const AUDIT_ACTOR_LABELS: Record<AuditActor, string> = {
   owner: "Pemilik",
   sync_webhook: "Webhook Gmail",

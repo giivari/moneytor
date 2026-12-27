@@ -89,7 +89,7 @@ export function ReportSecondarySections({
                 helper="Snapshot posisi saat ini · Transaksi investasi terpisah dari pengeluaran konsumsi."
               />
               {data.assets && (
-                <dl className="insight-asset-snapshot-grid">
+                <dl className="figures">
                   <div>
                     <dt>Total aset diketahui</dt>
                     <dd>{money(data.assets.totalMinor)}</dd>

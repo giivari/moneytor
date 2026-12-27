@@ -5,7 +5,7 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 ## 1. Prinsip Desain & Token
 - Keadaan sekarang: satu `tokens.css` (satu `:root`) dan SEMUA CSS di `src/` lolos stylelint (`.stylelintrc.json`, `ignoreFiles` hanya folder non-sumber; dijaga `tests/style-tokens.test.mjs`, termasuk larangan literal hex di `src/components/**/*.tsx`).
 - Skala tetap untuk font/radius/tinggi kontrol/ikon, 7 modul navigasi satu bahasa Indonesia (Beranda, Mutasi, Aset, Kredit & Talangan, Investasi, Rencana, Analitik), inspector samping/bottom sheet, dan mobile responsif.
-- Primitif bersama: `src/app/ui.css` + `src/components/ui.tsx` (`Card`, `Kpi`, `Chip`, `Amount`, `PageHeading`), `components/modal-dialog.tsx` (`ModalDialog`), `components/inspector.tsx`, `page-views.tsx`. Halaman baru memakainya dulu; CSS halaman hanya untuk tata letak khusus.
+- Primitif bersama: `src/app/ui.css` + `src/components/ui.tsx` (`Card`, `Chip`, `Amount`, `PageHeading`), `components/modal-dialog.tsx` (`ModalDialog`), `components/inspector.tsx`, `page-views.tsx`. Halaman baru memakainya dulu; CSS halaman hanya untuk tata letak khusus.
 - Jangan menambah hex, radius, ukuran font, ukuran ikon, `!important`, atau `:root` baru di luar token. Teks konten minimal 12px; kontras teks >= AA. Transparansi (scrim, bayangan, sorotan) memakai token (`--scrim`, `--shadow-1..3`) atau `transparent`, jangan hex beralpha yang dipetakan otomatis ke warna pekat.
 - **Warna:** dasar netral (ink `#1d2225`, bg `#fafafa`, line `#e1e4e6`, tombol primer `#23282b`; gelap `#e6e8ea`). `.app-shell` membawa `data-area`, yang mengisi `--accent`/`--accent-soft` dengan aksen modul: hanya untuk navigasi aktif, tab aktif, dan pilihan. Nominal memakai warna makna (`--positive`, `--negative`, `--warning`, `--info`); grafik memakai `--chart-series-*` dan `--data-*`. Tautan memakai `--link` dengan garis bawah tipis.
 - **Tombol** (`src/app/controls.css`, dimuat terakhir): utama `button-primary`, sekunder `finance-secondary`, berbahaya `finance-danger` (merah penuh hanya di dalam `finance-confirm`/`security-confirm`/konfirmasi `detail-dialog`). Nonaktif = abu datar dengan kursor biasa, jangan `opacity`. Tombol yang menyimpan memakai `<BusyLabel busy busyText>`, supaya lebarnya tetap dan tampil berbeda dari nonaktif.
@@ -45,9 +45,36 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **Hasil ditunjukkan di tempat kejadian:** baris yang berubah disorot 2 detik (`highlight`, `reportActivity` di `shared/ui/finance-feedback.tsx`; baris transaksi memakai `data-activity-id`). Pesan kecil di tengah bawah hanya bila hasilnya tidak terlihat: satu baris, paling banyak satu tombol, hilang setelah 5 detik; bila form masih terbuka tampil di kepala form. Pesan gagal tampil di tempat kesalahannya dan tidak hilang sendiri.
 - **Tur** hanya terbuka lewat tombol "?".
 
-## Aturan halaman ponsel (sampai 767 px)
+## Standar elemen
+Elemen dengan fungsi yang sama harus berbentuk, berukuran, berwarna, dan berperilaku sama di semua halaman. Ukurannya ada di `tokens.css`, bentuknya di `controls.css`; CSS halaman tidak boleh mengaturnya lagi. Dijaga `npm run test:layout` (aturannya di `scripts/ui-standard.mjs`) di 390, 768 sentuh, dan 1366 px, termasuk enam form.
+
+| | Laptop (mulai 768 px) | Tablet sentuh | Ponsel |
+|---|---|---|---|
+| Tombol | 34 px, di dalam baris 30 px, huruf 13 | 44 px, huruf 13 | 44 px, huruf 15; tombol utama selebar layar di bawah |
+| Isian dan pilihan | 34 px, huruf 14 | 44 px, huruf 14 | 44 px, huruf 16 |
+| Tabel | kepala 38 px abu-abu, huruf 13; baris minimal 48 px; nominal rata kanan | sama | tidak ada tabel atau deretan kotak angka; daftar baris minimal 52 px |
+
+- **Ponsel** berarti `(max-width: 767px), (max-width: 959px) and (max-height: 500px)`, jadi termasuk ponsel yang dimiringkan. Di JS pakai `PHONE_QUERY` (`shared/ui/phone-query.ts`). Jangan menulis batas ponsel lain.
+- **Tombol:** sudut 6 px, empat gaya: gelap `button-primary`, bergaris `finance-secondary`, tautan `text-link` (di baris `row-action`), bahaya `finance-danger`. Ikon saja: `icon-button`. Baris yang bukan `td` atau `li` diberi `data-row`.
+- **Label status dan jenis:** `ui-chip` dengan `data-tone`; 20 px, huruf 12, sudut 4. Hanya angka jumlah (`count-pill`) yang lonjong.
+- **Judul:** 14 px tebal di dalam kartu, 16 px tebal di luar kartu.
+- **Kumpulan angka:** `figures`; di ponsel otomatis menjadi daftar baris. Kolom tengah tabel diberi `data-label` supaya punya nama di ponsel.
+- **Satu pola masing-masing:** kartu `ui-card`, rincian `DetailPanel`, kosong `ui-empty` atau `finance-empty`, gagal `finance-error`, konfirmasi `ModalDialog` dengan `finance-confirm`.
+- **Yang memang berbeda:** nominal besar dan daftar baris di form Catat; isian teks panjang; baris yang seluruhnya tombol; tombol kepala aplikasi di ponsel (terlihat 30 px, area sentuh 44 px); baris tanggal di daftar transaksi 13 px.
+
+## Aturan halaman ponsel
 - **Satu layar satu tugas, satu tindakan utama.** Susun ulang untuk ponsel; jangan mengecilkan tampilan laptop.
 - **Pakai daftar baris, bukan kotak-kotak:** label di kiri, nilai di kanan, tinggi minimal 52 px. Isian tambahan baru tampil sebagai baris setelah terisi.
+- **Ponsel untuk pemakaian cepat, bukan laptop yang dikompres.** Hal utama terlihat tanpa menggulir.
+- **Tidak ditampilkan di ponsel**, tetapi tetap bisa dibuka lewat satu tautan "Buka versi lengkap" di bawah halaman. Diterapkan saat tiap halaman dirancang ulang; tidak ada fitur yang dihapus dari sistem.
+  - Sinkron: pengaturan sumber email. Transaksi: impor.
+  - Aset: bunga dan biaya.
+  - Kredit: tambah kartu, atur cicilan.
+  - Investasi: atur portofolio dan instrumen.
+  - Rencana: buat dan ubah rencana.
+  - Otomatisasi: buat dan ubah aturan.
+  - Analitik: selain belanja bulan ini, per kategori, dan perbandingan bulan lalu.
+  - Setelan: katalog, log aktivitas, ekspor. Keamanan dan sesi tetap tampil.
 - **Yang paling sering dipakai di depan**, sisanya satu ketukan (contoh: "Sering dipakai", "Opsi lain").
 - **Pilihan panjang membuka halaman sendiri**, tidak di dalam form. Pakai `FormSheet` (`shared/ui/form-sheet.tsx`): tombol Kembali, Esc, dan X hanya menutup lapisan teratas (`shared/ui/use-back-layer.ts`). Kotak cari di bawah, dekat jempol.
 - Menyimpan atau `refresh()` tepat setelah lapisan ditutup harus lewat `afterBackLayer`, supaya tidak dibatalkan router.

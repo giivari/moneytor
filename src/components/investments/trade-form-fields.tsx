@@ -111,7 +111,6 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
               type="button"
               key={k}
               aria-pressed={kind === k}
-              className={kind === k ? "selected" : ""}
               onClick={() => props.onKindChange(k)}
             >
               {k === "buy" ? "Beli" : "Jual"}
@@ -152,7 +151,6 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
             <button
               type="button"
               aria-pressed={settlement === "settled"}
-              className={settlement === "settled" ? "selected" : ""}
               onClick={() => props.onSettlementChange("settled")}
             >
               Langsung selesai
@@ -160,7 +158,6 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
             <button
               type="button"
               aria-pressed={settlement === "pending"}
-              className={settlement === "pending" ? "selected" : ""}
               onClick={() => props.onSettlementChange("pending")}
             >
               Menunggu konfirmasi (Pending)
@@ -176,7 +173,6 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
             <button
               type="button"
               aria-pressed={inputMode === "gross"}
-              className={inputMode === "gross" ? "selected" : ""}
               onClick={() => props.onInputModeChange("gross")}
             >
               Nominal ({currencyLabel})
@@ -184,7 +180,6 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
             <button
               type="button"
               aria-pressed={inputMode === "unit"}
-              className={inputMode === "unit" ? "selected" : ""}
               onClick={() => props.onInputModeChange("unit")}
             >
               Unit
@@ -201,7 +196,7 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
               {availableQty !== "0" && (
                 <button
                   type="button"
-                  className="text-link inv-inline-reset"
+                  className="text-link"
                   onClick={() => props.onQuantityChange(availableQty)}
                 >
                   Jual semua ({formatQuantity(availableQty)})
@@ -256,7 +251,7 @@ export function TradeFormFields(props: TradeFormFieldsProps) {
               {quantityOverridden && (
                 <button
                   type="button"
-                  className="text-link inv-inline-reset"
+                  className="text-link"
                   onClick={props.onResetQuantityOverride}
                 >
                   Hitung ulang dari Nominal ÷ NAB

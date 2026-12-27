@@ -1,13 +1,12 @@
 "use client";
 
-import { Archive, ArrowCounterClockwise, PencilSimple } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
 import type { PlanKind } from "@/lib/domain/planning";
 import { periodEndToLastDay } from "@/lib/planning/period";
 import type { PlanningItem } from "@/lib/planning/repository";
 import type { InspectorEntry } from "../shared/ui/inspector";
-import { InspectorFacts } from "../shared/ui/inspector-facts";
-import { Amount, Chip } from "../shared/ui/ui";
+import { DetailPanel } from "../shared/ui/detail-panel";
+import { Amount } from "../shared/ui/ui";
 import { fmtDay, kinds, purposeNames, safeDailyAllowance } from "./planning-shared";
 
 export interface PlanInspectorActions {
@@ -37,61 +36,23 @@ export function openPlanInspectorEntry(
     const dailySafe = safeDailyAllowance(item, today);
     const kindMeta = kinds.find((k) => k.kind === item.kind)!;
 
+    const ask = (action: "archive" | "settle" | "cancel" | "delete") => () => { close(); setConfirm({ item, action }); };
+    const edit = { label: "Ubah", onClick: () => { close(); setForm({ kind: item.kind, item }); } };
+
     emit(
       {
         id: `plan:${item.kind}:${item.id}`,
         title: "Rincian Rencana",
         subtitle: `${kindMeta.name} · ${item.labelName}`,
         body: (
-          <div className="inspector-cards">
-            {/* Kartu 1: Ringkasan Hero Rencana */}
-            <section className="inspector-card inspector-card--hero">
-              <div className="inspector-card-top">
-                <span className="inspector-ref-badge">{item.kind.toUpperCase()}</span>
-                <Chip tone={archived ? "neutral" : "info"}>{kindMeta.name}</Chip>
-              </div>
-              <div className="inspector-hero-metric">
-                <span className="inspector-hero-caption">
-                  {item.kind === "budget"
-                    ? "Plafon Anggaran Bulanan"
-                    : item.kind === "goal"
-                    ? "Target Tabungan"
-                    : item.kind === "reserve"
-                    ? "Dana Cadangan Terkunci"
-                    : "Nominal Kewajiban"}
-                </span>
-                <div className="inspector-hero-amount">
-                  <Amount value={money(amount)} level="summary" />
-                </div>
-              </div>
-              <p className="inspector-hero-title">{item.title}</p>
-              <div className="inspector-meta-grid">
-                <div>
-                  <span className="inspector-meta-label">Kelompok / Jenis</span>
-                  <strong className="inspector-meta-value">{item.labelName}</strong>
-                </div>
-                <div>
-                  <span className="inspector-meta-label">Status</span>
-                  <strong className="inspector-meta-value">
-                    {archived
-                      ? "Diarsipkan / Dilepaskan"
-                      : item.kind === "obligation"
-                      ? item.status === "open"
-                        ? "Terbuka"
-                        : item.status === "settled"
-                        ? "Selesai"
-                        : "Dibatalkan"
-                      : "Aktif"}
-                  </strong>
-                </div>
-              </div>
-            </section>
-
-            {/* Kartu 2: Bedah Realisasi & Alokasi */}
-            <section className="inspector-card inspector-card--breakdown">
-              <h3 className="inspector-card-heading">Bedah Realisasi &amp; Ketentuan</h3>
-              <InspectorFacts
-                items={[
+          <DetailPanel
+            caption={item.kind === "budget" ? "Plafon anggaran bulanan" : item.kind === "goal" ? "Target tabungan" : item.kind === "reserve" ? "Dana cadangan terkunci" : "Nominal kewajiban"}
+            amount={money(amount)}
+            facts={[
+              { label: "Nama", value: item.title },
+              { label: "Jenis", value: item.labelName },
+              { label: "Status", value: archived ? "Diarsipkan / dilepaskan" : item.kind !== "obligation" ? "Aktif" : item.status === "open" ? "Terbuka" : item.status === "settled" ? "Selesai" : "Dibatalkan" },
+              ...(dailySafe ? [{ label: "Batas aman per hari", value: dailySafe }] : []),
                   ...(item.kind === "budget"
                     ? [
                         {
@@ -161,149 +122,14 @@ export function openPlanInspectorEntry(
                       ]
                     : []),
                   ...(item.note ? [{ label: "Catatan", value: item.note }] : []),
-                ]}
-              />
-              {dailySafe && (
-                <div className="inspector-highlight-box">
-                  <span>Batas Aman Belanja Harian</span>
-                  <strong>{dailySafe} / hari</strong>
-                </div>
-              )}
-            </section>
-
-            {/* Kartu 3: Tindakan Rencana */}
-            <section className="inspector-card inspector-card--actions">
-              <div className="planning-inspector-actions">
-                {archived ? (
-                  <>
-                    <button
-                      type="button"
-                      className="button-primary"
-                      disabled={busy !== null}
-                      onClick={() => {
-                        close();
-                        void reactivate(item);
-                      }}
-                    >
-                      <ArrowCounterClockwise size={14} /> Pulihkan
-                    </button>
-                    <button
-                      type="button"
-                      className="finance-danger"
-                      onClick={() => {
-                        close();
-                        setConfirm({ item, action: "delete" });
-                      }}
-                    >
-                      Hapus Permanen
-                    </button>
-                  </>
-                ) : item.kind === "obligation" ? (
-                  item.status === "open" ? (
-                    <>
-                      <button
-                        type="button"
-                        className="button-primary"
-                        onClick={() => {
-                          close();
-                          setConfirm({ item, action: "settle" });
-                        }}
-                      >
-                        Tandai Selesai
-                      </button>
-                      <button
-                        type="button"
-                        className="finance-secondary"
-                        onClick={() => {
-                          close();
-                          setForm({ kind: item.kind, item });
-                        }}
-                      >
-                        <PencilSimple size={14} /> Ubah
-                      </button>
-                      <button
-                        type="button"
-                        className="finance-secondary"
-                        onClick={() => {
-                          close();
-                          setConfirm({ item, action: "cancel" });
-                        }}
-                      >
-                        Batalkan
-                      </button>
-                      <button
-                        type="button"
-                        className="finance-danger"
-                        onClick={() => {
-                          close();
-                          setConfirm({ item, action: "delete" });
-                        }}
-                      >
-                        Hapus
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="button-primary"
-                        disabled={busy !== null}
-                        onClick={() => {
-                          close();
-                          void reactivate(item);
-                        }}
-                      >
-                        <ArrowCounterClockwise size={14} /> Buka Kembali
-                      </button>
-                      <button
-                        type="button"
-                        className="finance-danger"
-                        onClick={() => {
-                          close();
-                          setConfirm({ item, action: "delete" });
-                        }}
-                      >
-                        Hapus
-                      </button>
-                    </>
-                  )
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="button-primary"
-                      onClick={() => {
-                        close();
-                        setForm({ kind: item.kind, item });
-                      }}
-                    >
-                      <PencilSimple size={14} /> Ubah Rencana
-                    </button>
-                    <button
-                      type="button"
-                      className="finance-secondary"
-                      onClick={() => {
-                        close();
-                        setConfirm({ item, action: "archive" });
-                      }}
-                    >
-                      <Archive size={14} /> {item.kind === "reserve" ? "Lepaskan Cadangan" : "Arsipkan"}
-                    </button>
-                    <button
-                      type="button"
-                      className="finance-danger"
-                      onClick={() => {
-                        close();
-                        setConfirm({ item, action: "delete" });
-                      }}
-                    >
-                      Hapus
-                    </button>
-                  </>
-                )}
-              </div>
-            </section>
-          </div>
+            ]}
+            {...(archived || (item.kind === "obligation" && item.status !== "open")
+              ? { primary: { label: archived ? "Pulihkan" : "Buka kembali", disabled: busy !== null, onClick: () => { close(); void reactivate(item); } } }
+              : item.kind === "obligation"
+                ? { primary: { label: "Tandai selesai", onClick: ask("settle") }, secondary: [edit, { label: "Batalkan", onClick: ask("cancel") }] }
+                : { primary: edit, secondary: [{ label: item.kind === "reserve" ? "Lepaskan cadangan" : "Arsipkan", onClick: ask("archive") }] })}
+            quiet={[{ label: "Hapus permanen", onClick: ask("delete") }]}
+          />
         ),
       },
       trigger

@@ -58,28 +58,28 @@ export function InvestmentManager(workspace: Workspace) {
           return (
             <div key={total.currency} className="inv-summary-wrap">
               <section
-                className="inv-summary-strip"
+                className="figures"
                 aria-label={`Ringkasan investasi ${total.currency}`}
               >
-                <div className="inv-summary-cell">
-                  <span className="inv-summary-label">Modal Pokok Investasi</span>
-                  <strong className="inv-summary-val">{money(total.costBasisMinor)}</strong>
-                  <small className="inv-summary-sub">Rata-rata tertimbang · {total.currency}</small>
+                <div>
+                  <span>Modal Pokok Investasi</span>
+                  <strong>{money(total.costBasisMinor)}</strong>
+                  <small>Rata-rata tertimbang · {total.currency}</small>
                 </div>
-                <div className="inv-summary-cell">
-                  <span className="inv-summary-label">Nilai Pasar Saat Ini</span>
-                  <strong className="inv-summary-val">{money(total.marketMinor)}</strong>
-                  <small className="inv-summary-sub">
+                <div>
+                  <span>Nilai Pasar Saat Ini</span>
+                  <strong>{money(total.marketMinor)}</strong>
+                  <small>
                     {snapshot.holdings.length} posisi aktif
                     {BigInt(total.pendingBuyMinor ?? "0") > 0n
                       ? ` · +${money(total.pendingBuyMinor)} dalam proses`
                       : ""}
                   </small>
                 </div>
-                <div className="inv-summary-cell">
-                  <span className="inv-summary-label">Unrealized Profit / Loss</span>
+                <div>
+                  <span>Unrealized Profit / Loss</span>
                   <strong
-                    className={`inv-summary-val ${
+                    className={`${
                       unrealizedBig !== null && unrealizedBig < 0n
                         ? "pnl-negative"
                         : unrealizedBig !== null && unrealizedBig > 0n
@@ -91,12 +91,12 @@ export function InvestmentManager(workspace: Workspace) {
                       ? "Belum ada harga"
                       : `${unrealizedBig! > 0n ? "+" : ""}${money(total.unrealizedMinor)}`}
                   </strong>
-                  <small className="inv-summary-sub">Selisih nilai pasar vs modal</small>
+                  <small>Selisih nilai pasar vs modal</small>
                 </div>
-                <div className="inv-summary-cell">
-                  <span className="inv-summary-label">Realized Profit / Loss</span>
+                <div>
+                  <span>Realized Profit / Loss</span>
                   <strong
-                    className={`inv-summary-val ${
+                    className={`${
                       realizedBig !== null && realizedBig < 0n
                         ? "pnl-negative"
                         : realizedBig !== null && realizedBig > 0n
@@ -108,7 +108,7 @@ export function InvestmentManager(workspace: Workspace) {
                       ? "—"
                       : `${realizedBig! > 0n ? "+" : ""}${money(total.realizedMinor)}`}
                   </strong>
-                  <small className="inv-summary-sub">Hasil penjualan tercatat</small>
+                  <small>Hasil penjualan tercatat</small>
                 </div>
               </section>
               {total.unpricedCount > 0 && (

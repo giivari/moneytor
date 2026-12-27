@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { standardProblems } from "../scripts/ui-standard.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (file) => fs.readFileSync(new URL(file, root), "utf8");
@@ -179,4 +180,25 @@ test("rail labels are never cut: one width on every size, at least 12px, no elli
   const item = /\n\.rail-item \{([^}]*)\}/.exec(nav)[1];
   assert.match(item, /font-size: var\(--text-xs\)/); assert.doesNotMatch(item, /overflow|ellipsis/);
   assert.match(nav, /\.rail-item \.nav-label \{ white-space: nowrap; \}/);
+});
+
+test("a button, field, label, table head, or title outside the standard is reported, on the phone and on the laptop", () => {
+  const item = (height, font, radius, extra = {}) => ({ name: "x", text: "Contoh", height, font, radius, weight: "600", upper: false, ...extra });
+  const page = (device, button, field, extra = {}) => ({ device, buttons: [button], fields: [field], chips: [item(20, 12, 4), item(18, 12, 9, { count: true })], heads: device === "phone" ? [] : [item(38, 13, 0)], tables: device === "phone" ? 0 : 1, titles: [item(20, 14, 0, { card: true }), item(24, 16, 0)], ...extra });
+  const phone = (extra) => page("phone", item(44, 15, 6), item(44, 16, 6), extra), touch = (extra) => page("touch", item(44, 13, 6), item(44, 14, 6), extra), mouse = (extra) => page("mouse", item(34, 13, 6), item(34, 14, 6), extra);
+  for (const good of [phone(), touch(), mouse(), mouse({ buttons: [item(30, 13, 6, { row: true })] })]) assert.deepEqual(standardProblems(good), []);
+  for (const make of [phone, touch, mouse]) for (const bad of [
+    { buttons: [item(38, 13, 6)] }, { buttons: [item(make().buttons[0].height, 12, 6)] }, { buttons: [item(make().buttons[0].height, make().buttons[0].font, 8)] },
+    { fields: [item(40, 14, 6)] }, { fields: [item(make().fields[0].height, 13, 6)] }, { chips: [item(24, 12, 4)] }, { chips: [item(20, 12, 10)] },
+    { heads: [item(38, 12, 0, { upper: true })] }, { titles: [item(20, 15, 0, { card: true })] },
+  ]) assert.equal(standardProblems(make(bad)).length, 1, JSON.stringify(bad));
+  assert.equal(standardProblems(phone({ tables: 1 })).length, 1);
+});
+
+test("the phone starts and ends at the same place in every stylesheet and in scripts", () => {
+  const phone = read("src/components/shared/ui/phone-query.ts").match(/PHONE_QUERY = "([^"]+)"/)[1];
+  for (const file of cssFiles("src/")) for (const [, query] of read(file).matchAll(/@media ([^{]+?)\s*\{/g)) {
+    if (/max-width: 767px/.test(query)) assert.equal(query, phone, file);
+    if (/min-width: 768px/.test(query)) assert.match(query, /min-width: 960px/, `${file}: ${query}`);
+  }
 });

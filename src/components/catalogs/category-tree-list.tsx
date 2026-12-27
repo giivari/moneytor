@@ -85,23 +85,22 @@ export function CategoryTreeList({
                   <div className="settings-catalog-parent-identity">
                     <strong>{root.displayName}</strong>
                     <div className="settings-catalog-meta-tags">
-                      <span className="u-pill">Induk</span>
+                      <span className="ui-chip" data-tone="neutral">Induk</span>
                       {root.isBuiltIn ? (
-                        <span className="catalog-locked-pill" title="Entri bawaan terkunci: nama, induk, dan system_key tidak bisa diubah">
+                        <span className="ui-chip" data-tone="neutral" title="Entri bawaan terkunci: nama, induk, dan system_key tidak bisa diubah">
                           <LockKey size={12} aria-hidden="true" /> Bawaan (Terkunci)
                         </span>
                       ) : (
-                        <span className="u-pill">{root.isActive ? "Kustom" : "Diarsipkan"}</span>
+                        <span className="ui-chip" data-tone="neutral">{root.isActive ? "Kustom" : "Diarsipkan"}</span>
                       )}
                       {root.systemKey && (
-                        <code className="catalog-key-pill" title="Kunci sistem bawaan">
+                        <code className="ui-chip" data-tone="neutral" title="Kunci sistem bawaan">
                           {root.systemKey}
                         </code>
                       )}
                       {root.appliesTo === "expense" && (
                         <span
-                          className="catalog-nature-pill"
-                          data-overridden={root.natureOverride ? "true" : undefined}
+                          className="ui-chip" data-tone={root.natureOverride ? "warning" : "info"}
                           title={root.natureOverride ? "Sifat diubah oleh pengguna" : "Sifat efektif"}
                         >
                           Sifat: {root.effectiveNature ? CATEGORY_NATURE_LABELS[root.effectiveNature] : "Tanpa sifat"}
@@ -114,7 +113,7 @@ export function CategoryTreeList({
                   <div className="settings-catalog-actions compact-management-actions">
                     <button
                       type="button"
-                      className="finance-edit-button"
+                      className="row-action"
                       onClick={() => onStartNewChild(root)}
                       aria-label={`Tambah anak kategori di bawah ${root.displayName}`}
                     >
@@ -123,7 +122,7 @@ export function CategoryTreeList({
                     {root.appliesTo === "expense" && (
                       <button
                         type="button"
-                        className="finance-edit-button"
+                        className="row-action"
                         onClick={() => onStartNatureChange(root)}
                         aria-label={`Ganti sifat kategori ${root.displayName}`}
                       >
@@ -133,7 +132,7 @@ export function CategoryTreeList({
                     {!root.isBuiltIn && editingId !== root.id && (
                       <button
                         type="button"
-                        className="finance-edit-button"
+                        className="row-action"
                         onClick={() => onStartRename(root)}
                         aria-label={`Ubah nama ${root.displayName}`}
                       >
@@ -143,7 +142,7 @@ export function CategoryTreeList({
                     {root.isActive ? (
                       <button
                         type="button"
-                        className="finance-danger"
+                        className="row-action" data-tone="danger"
                         onClick={() => {
                           onConfirm(root, "catalog-archive");
                           onStopEditing();
@@ -155,7 +154,7 @@ export function CategoryTreeList({
                       <>
                         <button
                           type="button"
-                          className="finance-secondary"
+                          className="row-action"
                           aria-busy={pending && pendingId === root.id}
                           onClick={() => onRestore(root.id)}
                         >
@@ -164,7 +163,7 @@ export function CategoryTreeList({
                         {root.canDelete && (
                           <button
                             type="button"
-                            className="finance-danger"
+                            className="row-action" data-tone="danger"
                             onClick={() => onConfirm(root, "catalog-delete")}
                           >
                             Hapus permanen
@@ -244,23 +243,22 @@ export function CategoryTreeList({
                         <div className="settings-catalog-parent-identity">
                           <strong>{child.displayName}</strong>
                           <div className="settings-catalog-meta-tags">
-                            <span className="u-pill">Anak</span>
+                            <span className="ui-chip" data-tone="neutral">Anak</span>
                             {child.isBuiltIn ? (
-                              <span className="catalog-locked-pill" title="Entri bawaan terkunci: nama, induk, dan system_key tidak bisa diubah">
+                              <span className="ui-chip" data-tone="neutral" title="Entri bawaan terkunci: nama, induk, dan system_key tidak bisa diubah">
                                 <LockKey size={12} aria-hidden="true" /> Bawaan (Terkunci)
                               </span>
                             ) : (
-                              <span className="u-pill">{child.isActive ? "Kustom" : "Diarsipkan"}</span>
+                              <span className="ui-chip" data-tone="neutral">{child.isActive ? "Kustom" : "Diarsipkan"}</span>
                             )}
                             {child.systemKey && (
-                              <code className="catalog-key-pill" title="Kunci sistem bawaan">
+                              <code className="ui-chip" data-tone="neutral" title="Kunci sistem bawaan">
                                 {child.systemKey}
                               </code>
                             )}
                             {child.appliesTo === "expense" && (
                               <span
-                                className="catalog-nature-pill"
-                                data-overridden={child.natureOverride ? "true" : undefined}
+                                className="ui-chip" data-tone={child.natureOverride ? "warning" : "info"}
                                 title={child.natureOverride ? "Sifat diubah oleh pengguna" : "Sifat efektif"}
                               >
                                 Sifat: {child.effectiveNature ? CATEGORY_NATURE_LABELS[child.effectiveNature] : "Tanpa sifat"}
@@ -273,7 +271,7 @@ export function CategoryTreeList({
                         <div className="settings-catalog-actions compact-management-actions">
                           <button
                             type="button"
-                            className="finance-edit-button"
+                            className="row-action"
                             onClick={() => onStartNewAlias(root, child)}
                             aria-label={`Tambah alias untuk ${child.displayName}`}
                           >
@@ -282,7 +280,7 @@ export function CategoryTreeList({
                           {child.appliesTo === "expense" && (
                             <button
                               type="button"
-                              className="finance-edit-button"
+                              className="row-action"
                               onClick={() => onStartNatureChange(child)}
                               aria-label={`Ganti sifat kategori ${child.displayName}`}
                             >
@@ -292,7 +290,7 @@ export function CategoryTreeList({
                           {!child.isBuiltIn && editingId !== child.id && (
                             <button
                               type="button"
-                              className="finance-edit-button"
+                              className="row-action"
                               onClick={() => onStartRename(child)}
                               aria-label={`Ubah nama ${child.displayName}`}
                             >
@@ -302,7 +300,7 @@ export function CategoryTreeList({
                           {child.isActive ? (
                             <button
                               type="button"
-                              className="finance-danger"
+                              className="row-action" data-tone="danger"
                               onClick={() => {
                                 onConfirm(child, "catalog-archive");
                                 onStopEditing();
@@ -314,7 +312,7 @@ export function CategoryTreeList({
                             <>
                               <button
                                 type="button"
-                                className="finance-secondary"
+                                className="row-action"
                                 aria-busy={pending && pendingId === child.id}
                                 onClick={() => onRestore(child.id)}
                               >
@@ -323,7 +321,7 @@ export function CategoryTreeList({
                               {child.canDelete && (
                                 <button
                                   type="button"
-                                  className="finance-danger"
+                                  className="row-action" data-tone="danger"
                                   onClick={() => onConfirm(child, "catalog-delete")}
                                 >
                                   Hapus permanen

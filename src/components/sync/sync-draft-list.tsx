@@ -258,7 +258,7 @@ export function SyncDraftList({
         <div className="sync-toolbar">
           <div className="sync-filter-group" role="group" aria-label="Filter penyedia draft">
             {[{ provider: "all" as const, label: "Semua", count: pendingDrafts.length }, ...providers.map((item) => ({ ...item, label: SYNC_PROVIDER_LABELS[item.provider] }))].map((item) => (
-              <button key={item.provider} type="button" className={`filter-chip${activeFilter === item.provider ? " active" : ""}`} aria-pressed={activeFilter === item.provider} onClick={() => setFilter(item.provider)}>
+              <button key={item.provider} type="button" className="filter-chip" aria-pressed={activeFilter === item.provider} onClick={() => setFilter(item.provider)}>
                 {item.label} ({item.count})
               </button>
             ))}

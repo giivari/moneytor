@@ -232,7 +232,7 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
               ))}
             </select>
           </label>
-          <dl className="insight-interval-values" aria-live="polite">
+          <dl className="figures" aria-live="polite">
             <div>
               <dt>Pemasukan</dt>
               <dd className={BigInt(active.incomeMinor) === 0n ? "insight-zero-muted" : "insight-positive"}>

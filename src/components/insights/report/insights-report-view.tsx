@@ -7,7 +7,7 @@ import type { InsightsSlideSelection } from "../insights-carousel";
 import { clampSpendingMinor } from "../insights-visuals";
 import { InsightsPrimary } from "../insights-primary";
 import { elapsedDaysInPeriod, InsightsFinancialSuite } from "../insights-cashflow";
-import { useInsightsViewport } from "../use-insights-viewport";
+import { useMobileViewport } from "../../shared/list/use-mobile-viewport";
 import { ReportMoney } from "./account-mutation-table";
 import { InsightsReconciliationBridge } from "./reconciliation-bridge";
 import { OverviewDetails } from "./overview-details";
@@ -28,7 +28,7 @@ export function InsightsReportView({
   monthSelection?: InsightsMonthSelection;
   slideSelection?: InsightsSlideSelection;
 }) {
-  const mobile = useInsightsViewport();
+  const mobile = useMobileViewport();
   const data = insightsCurrency(report, currency);
   const summary = data.summary;
   if (!summary) {
@@ -86,7 +86,7 @@ export function InsightsReportView({
       )}
 
       <section className="surface insight-panel insight-overview" aria-label="Ringkasan keuangan">
-        <div className="insight-main-metrics">
+        <div className="figures">
           {(
             [
               ["Pemasukan", "incomeMinor", "income", "positive"],
@@ -97,7 +97,7 @@ export function InsightsReportView({
             const comparison = data.comparison?.[compareKey];
             const displayVal = valueKey === "spendingMinor" ? clampedSummarySpending : summary[valueKey];
             return (
-              <div className="insight-main-metric" key={valueKey}>
+              <div key={valueKey}>
                 <span>{label}</span>
                 <strong>{money(displayVal, `insight-${tone}`, "summary")}</strong>
                 <small>
@@ -121,7 +121,7 @@ export function InsightsReportView({
               </div>
             );
           })}
-          <div className="insight-main-metric">
+          <div>
             <span>{savingsRateBps !== null ? "Rasio tabungan" : "Rata-rata harian"}</span>
             <strong
               className={
@@ -146,7 +146,7 @@ export function InsightsReportView({
           </div>
         </div>
         {data.assets && (
-          <dl className="insight-asset-snapshot-grid" aria-label="Ringkasan kekayaan bersih dan dana siap pakai">
+          <dl className="figures" aria-label="Ringkasan kekayaan bersih dan dana siap pakai">
             {hasNetWorth && (
               <div>
                 <dt>Kekayaan bersih</dt>
@@ -162,7 +162,7 @@ export function InsightsReportView({
 
         <div className="insight-overview-foot">
           {(report.period.partial || report.comparison.partialComparison) && (
-            <span className="insight-live-pill" role="note">
+            <span className="ui-chip" data-tone="positive" role="note">
               <i className="insight-status-dot" aria-hidden="true" />
               {report.period.partial ? "Periode berjalan" : "Pembanding parsial"}
             </span>

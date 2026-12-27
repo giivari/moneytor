@@ -28,6 +28,8 @@
     "declaration-property-value-allowed-list": {
       "font-size": [
         "/^var\\(--(text|type)-[a-z0-9-]+\\)$/",
+        "var(--button-font)",
+        "var(--field-font)",
         "inherit",
         "100%",
         "1em"
@@ -59,11 +61,15 @@
       "max-width": [
         "390px",
         "767px",
+        "959px",
         "1023px",
         "1279px"
       ],
+      "max-height": ["500px"],
+      "min-height": ["501px"],
       "min-width": [
         "768px",
+        "960px",
         "1024px",
         "1280px"
       ]

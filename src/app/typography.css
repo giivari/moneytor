@@ -24,18 +24,13 @@ small { font-size: var(--type-meta); font-weight: var(--weight-regular); }
 }
 
 /* Metadata remains readable on mobile; it does not acquire weight from a value. */
-.asset-copy span, .asset-copy small, .transaction-amount > span, .planning-row p, .automation-rule p, .compact-financial-row__context, .compact-financial-row__footer, .compact-financial-row__value > small, .compact-financial-row__value > span:not(.financial-value), .settings-nav-copy small, .settings-catalog-identity small, .credential-list small, .security-session small {
+.asset-copy span, .asset-copy small, .planning-row p, .automation-rule p, .compact-financial-row__context, .compact-financial-row__footer, .compact-financial-row__value > small, .compact-financial-row__value > span:not(.financial-value), .settings-catalog-identity small, .credential-list small, .security-session small {
   font-size: var(--type-metadata);
   font-weight: var(--weight-regular);
   line-height: 1.4;
 }
 
 /* Financial values use an explicit role wherever they are rendered. */
-.summary-strip strong {
-  font-size: var(--type-amount-secondary);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
 .investment-opening-state dd, .investment-preview dd, .detail-list dd {
   font-size: var(--type-amount-supporting);
   font-weight: var(--weight-medium);
@@ -52,7 +47,6 @@ small { font-size: var(--type-meta); font-weight: var(--weight-regular); }
   line-height: 1.15;
   font-weight: var(--weight-semibold);
 }
-.financial-value.financial-value--hero { font-size: var(--type-hero); font-weight: var(--weight-strong); line-height: 1.1; letter-spacing: -0.025em; }
 .financial-value.financial-value--summary { font-size: var(--type-amount-primary); font-weight: var(--weight-strong); letter-spacing: -0.02em; }
 .financial-value.financial-value--entity { font-size: var(--type-value-entity); }
 .financial-value.financial-value--row { font-size: var(--type-value-row); }
@@ -65,22 +59,22 @@ small { font-size: var(--type-meta); font-weight: var(--weight-regular); }
 .financial-amount-group { white-space: nowrap; }
 .investment-onboarding .investment-steps li { font-size: var(--type-copy); font-weight: var(--weight-regular); line-height: 1.4; }
 .investment-onboarding .investment-steps li > span { font-size: var(--type-meta); font-weight: var(--weight-medium); }
-dt, .summary-strip span {
+dt {
   font-size: var(--type-label);
   font-weight: var(--weight-regular);
   line-height: 1.4;
 }
-.detail-list dt, .insight-bottom, .planning-label-row, .settings-security-pending {
+.detail-list dt, .planning-label-row, .settings-security-pending {
   font-size: var(--type-meta);
   font-weight: var(--weight-regular);
 }
 
 /* Explanations are calm; contextual color still carries warnings and status. */
-.auth-card > p, .security-confirm p, .finance-empty p, .investment-onboarding > p, .planning-first-run p {
+.auth-card > p, .security-confirm p, .investment-onboarding > p, .planning-first-run p {
   font-size: var(--type-copy);
   font-weight: var(--weight-regular);
 }
-.section-header p, .section-heading p, .finance-hint, .finance-error, .finance-confirm p, .finance-empty-inline, .investment-warning, .investment-price-history p, .investment-preview, .investment-correction-entry p, .planning-position p, .planning-warning-copy, .planning-empty, .security-help, .security-group-heading p, .settings-catalog-empty, .security-intro p, .auth-error, .insight-summary p, .insight-panel p, .route-loading > p {
+.section-header p, .section-heading p, .finance-hint, .finance-confirm p, .investment-warning, .investment-price-history p, .investment-preview, .investment-correction-entry p, .planning-position p, .security-help, .security-group-heading p, .security-intro p, .insight-panel p, .route-loading > p {
   font-size: var(--type-helper);
   font-weight: var(--weight-regular);
   line-height: 1.5;
@@ -96,18 +90,12 @@ dt, .summary-strip span {
 
 /* Shared controls: consequence is expressed by color/copy, not heavier type. */
 button { font-weight: var(--weight-medium); }
-.button-primary, .auth-primary {
-  font-size: var(--type-copy);
-  font-weight: var(--weight-semibold);
-}
-.inline-field-action--compact .button-primary { font-size: var(--type-copy); font-weight: var(--weight-medium); }
-.finance-secondary, .finance-danger, .finance-warning, .finance-edit-button, .finance-text-button, .planning-warning, .planning-success, .security-button, .settings-catalog-add, .auth-secondary, .text-link, .form-row-add, .list-disclosure, .disclosure-toggle, .page .row-action, .optional-charges-editor button.row-action, details > summary, .inline-disclosure-retry, .filter-chip, .segmented button, .security-intro a {
+.disclosure-toggle, details > summary, .security-intro a {
   font-size: var(--type-helper);
   font-weight: var(--weight-medium);
 }
 details > summary > span, .investment-optional summary span { font-size: var(--type-meta); font-weight: var(--weight-regular); }
-.filter-chip.selected, .segmented button.selected { font-weight: var(--weight-semibold); }
-.period-pill, .count-pill, .automation-status, .security-count, .investment-steps li, .investment-steps li > span {
+.investment-steps li, .investment-steps li > span {
   font-size: var(--type-meta);
   font-weight: var(--weight-medium);
 }
@@ -121,12 +109,6 @@ details > summary > span, .investment-optional summary span { font-size: var(--t
   font-weight: var(--weight-medium);
 }
 .field small { font-size: var(--type-meta); font-weight: var(--weight-regular); }
-input:not([type="checkbox"]):not([type="radio"]), select, textarea {
-  font-size: var(--type-copy);
-  font-weight: var(--weight-regular);
-}
-.amount-input input { font-size: var(--type-position-value); font-weight: var(--weight-medium); }
-.amount-input span { font-size: var(--type-copy); font-weight: var(--weight-medium); }
 .recovery-codes code { font-size: var(--type-meta); }
 
-.list-sort-control, .list-sort-control select { font-size: var(--type-helper); font-weight: var(--weight-medium); }
+.list-sort-control { font-size: var(--type-helper); font-weight: var(--weight-medium); }

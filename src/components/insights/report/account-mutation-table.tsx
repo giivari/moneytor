@@ -2,7 +2,7 @@ import type { DimensionRow } from "@/lib/analytics/types";
 import { signedMoney } from "@/lib/analytics/presentation";
 import { formatMinor } from "@/lib/finance/format";
 import { FinancialAmount } from "../../shared/ui/financial-amount";
-import { useInsightsViewport } from "../use-insights-viewport";
+import { useMobileViewport } from "../../shared/list/use-mobile-viewport";
 
 export function ReportMoney({
   value,
@@ -59,7 +59,7 @@ export function ReportMetricRow({
 }
 
 export function AccountMutationTable({ rows }: { rows: DimensionRow[] }) {
-  const mobile = useInsightsViewport();
+  const mobile = useMobileViewport();
   if (!rows.length) return <p className="insight-note">Belum ada aktivitas tercatat pada periode ini.</p>;
 
   if (mobile) {
@@ -84,7 +84,7 @@ export function AccountMutationTable({ rows }: { rows: DimensionRow[] }) {
                 <tr key={row.key}>
                   <th scope="row">
                     <strong>{row.name}</strong>
-                    {row.archived && <em className="u-pill">Diarsipkan</em>}
+                    {row.archived && <em className="ui-chip" data-tone="neutral">Diarsipkan</em>}
                     <small className="u-cell-sub">
                       {hasActivity
                         ? [
@@ -151,7 +151,7 @@ export function AccountMutationTable({ rows }: { rows: DimensionRow[] }) {
               <tr key={row.key}>
                 <th scope="row">
                   <strong>{row.name}</strong>
-                  {row.archived && <em className="u-pill">Diarsipkan</em>}
+                  {row.archived && <em className="ui-chip" data-tone="neutral">Diarsipkan</em>}
                 </th>
                 <td className="insight-zero-muted">{row.activityCount}x</td>
                 <td className={inc === 0n ? "insight-zero-muted" : "insight-positive"}>

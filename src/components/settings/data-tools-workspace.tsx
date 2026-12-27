@@ -56,7 +56,7 @@ export function DataToolsWorkspace({
 
       <section className="surface import-section">
         <SectionHeading title="Laporan per modul" helper="Unduh sebagai PDF, Excel, atau CSV." />
-        <div className="summary-strip">
+        <div className="figures">
           <div>
             <span>Aset tercatat</span>
             <strong>{counts.assets}</strong>
@@ -79,7 +79,7 @@ export function DataToolsWorkspace({
           {EXPORT_DATASETS.map((item) => (
             <article className="export-dataset-card" key={item.kind}>
               <div className="export-dataset-body">
-                <span className="export-dataset-tag">{item.tag}</span>
+                <span className="ui-chip" data-tone="neutral">{item.tag}</span>
                 <strong className="export-dataset-title">{item.title}</strong>
                 <p className="finance-hint export-dataset-desc">{item.description}</p>
               </div>
@@ -88,7 +88,7 @@ export function DataToolsWorkspace({
                   href={`/api/exports/download?type=${item.kind}&format=pdf`}
                   download
                   onClick={download}
-                  className="export-format-button"
+                  className="finance-secondary"
                   data-format="pdf"
                 >
                   <FilePdf size={16} weight="duotone" aria-hidden="true" />
@@ -98,7 +98,7 @@ export function DataToolsWorkspace({
                   href={`/api/exports/download?type=${item.kind}&format=xlsx`}
                   download
                   onClick={download}
-                  className="export-format-button"
+                  className="finance-secondary"
                   data-format="xlsx"
                 >
                   <FileXls size={16} weight="duotone" aria-hidden="true" />
@@ -108,7 +108,7 @@ export function DataToolsWorkspace({
                   href={`/api/exports/download?type=${item.kind}&format=csv`}
                   download
                   onClick={download}
-                  className="export-format-button"
+                  className="finance-secondary"
                   data-format="csv"
                 >
                   <FileCsv size={16} weight="duotone" aria-hidden="true" />
@@ -134,7 +134,7 @@ export function DataToolsWorkspace({
               cadangan.
             </p>
           </div>
-          <a href="/api/exports/download?type=snapshot" download onClick={download} className="finance-secondary export-snapshot-button">
+          <a href="/api/exports/download?type=snapshot" download onClick={download} className="finance-secondary">
             <DownloadSimple size={16} weight="bold" /> Unduh Snapshot JSON
           </a>
         </div>

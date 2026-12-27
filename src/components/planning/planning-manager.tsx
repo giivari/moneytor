@@ -167,7 +167,7 @@ export function PlanningManager({
           action={
             <button
               type="button"
-              className="finance-secondary planning-add-btn"
+              className="finance-secondary"
               onClick={() => setForm({ kind })}
             >
               <Plus size={15} weight="bold" aria-hidden="true" />
@@ -286,58 +286,58 @@ export function PlanningManager({
         return (
           <div className="planning-position" key={entry.currency} data-warning={hasWarning}>
             <section
-              className="planning-summary-strip"
+              className="figures"
               aria-label={`Ringkasan rencana ${entry.currency}`}
             >
-              <div className="planning-summary-cell">
-                <span className="planning-summary-label">Dapat digunakan</span>
+              <div>
+                <span>Dapat digunakan</span>
                 <strong
-                  className={`planning-summary-val ${
+                  className={`${
                     BigInt(total.spendableMinor) < 0n ? "pnl-negative" : ""
                   }`}
                 >
                   {money(total.spendableMinor)}
                 </strong>
-                <small className="planning-summary-sub">
+                <small>
                   Saldo dipakai {money(entry.eligibleMinor)} − cadangan
                 </small>
               </div>
-              <div className="planning-summary-cell">
-                <span className="planning-summary-label">
+              <div>
+                <span>
                   Setelah kewajiban {horizon} hari
                 </span>
                 <strong
-                  className={`planning-summary-val ${
+                  className={`${
                     BigInt(total.availableMinor) < 0n ? "pnl-negative" : ""
                   }`}
                 >
                   {money(total.availableMinor)}
                 </strong>
-                <small className="planning-summary-sub">
+                <small>
                   {horizon === 30
                     ? "Sama dengan Dana siap pakai Beranda"
                     : "Termasuk tagihan kredit"}
                 </small>
               </div>
-              <div className="planning-summary-cell">
-                <span className="planning-summary-label">Cadangan aktif</span>
-                <strong className="planning-summary-val pnl-positive">
+              <div>
+                <span>Cadangan aktif</span>
+                <strong className="pnl-positive">
                   {money(total.reservedMinor)}
                 </strong>
-                <small className="planning-summary-sub">
+                <small>
                   Likuid {money(entry.liquidMinor)} · {entry.currency}
                 </small>
               </div>
-              <div className="planning-summary-cell">
-                <span className="planning-summary-label">Kewajiban belum tercakup</span>
+              <div>
+                <span>Kewajiban belum tercakup</span>
                 <strong
-                  className={`planning-summary-val ${
+                  className={`${
                     BigInt(total.uncoveredMinor) > 0n ? "pnl-negative" : ""
                   }`}
                 >
                   {money(total.uncoveredMinor)}
                 </strong>
-                <small className="planning-summary-sub">
+                <small>
                   Jatuh tempo {money(total.dueMinor)} · tercakup {money(total.coveredMinor)}
                 </small>
               </div>

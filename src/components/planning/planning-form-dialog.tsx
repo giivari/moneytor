@@ -141,6 +141,6 @@ export function ConfirmAction({ item, action, onClose }: { item: PlanningItem; a
     <p>{action === "delete" ? "Rencana ini dikeluarkan dari daftar aktif dan cadangannya dilepas. Riwayatnya tetap tersimpan dan dapat dipulihkan." : action === "archive" ? "Rencana tidak lagi memengaruhi ringkasan. Riwayat tetap ada dan dapat dipulihkan." : "Status Planning berubah, tetapi tidak ada transaksi atau saldo aset yang berubah. Cadangan terkait tetap disisihkan sampai dilepaskan."}</p>
     {error && <p className="finance-error" role="alert">{error}</p>}
     <div className="security-confirm-actions"><button autoFocus type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button>
-      <button type="button" className={action === "settle" ? "finance-secondary planning-success" : "planning-warning"} disabled={pending} aria-busy={pending} onClick={() => void confirm()}><BusyLabel busy={pending} busyText="Menyimpan...">{label}</BusyLabel></button></div>
+      <button type="button" className={"finance-secondary"} disabled={pending} aria-busy={pending} onClick={() => void confirm()}><BusyLabel busy={pending} busyText="Menyimpan...">{label}</BusyLabel></button></div>
   </dialog>;
 }

@@ -244,7 +244,7 @@ export function FeatureOnboarding() {
               </div>
               <button
                 type="button"
-                className="onboarding-close-btn"
+                className="icon-button"
                 onClick={close}
                 aria-label="Tutup panduan"
                 title="Tutup panduan (Esc)"
@@ -288,7 +288,7 @@ export function FeatureOnboarding() {
               <div className="onboarding-callout-actions">
                 <button
                   type="button"
-                  className="onboarding-skip-btn"
+                  className="text-link"
                   onClick={close}
                 >
                   Lewati
@@ -297,7 +297,7 @@ export function FeatureOnboarding() {
                   {stepIndex > 0 && (
                     <button
                       type="button"
-                      className="onboarding-prev-btn"
+                      className="finance-secondary"
                       onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
                     >
                       <ArrowLeft size={15} weight="bold" /> Sebelumnya
@@ -306,7 +306,7 @@ export function FeatureOnboarding() {
                   {!isLastStep ? (
                     <button
                       type="button"
-                      className="onboarding-next-btn"
+                      className="button-primary"
                       onClick={() => setStepIndex((i) => Math.min(totalSteps - 1, i + 1))}
                     >
                       Lanjut <ArrowRight size={15} weight="bold" />
@@ -314,7 +314,7 @@ export function FeatureOnboarding() {
                   ) : (
                     <button
                       type="button"
-                      className="onboarding-next-btn onboarding-done-btn"
+                      className="button-primary"
                       onClick={close}
                     >
                       <Check size={15} weight="bold" /> Mengerti
