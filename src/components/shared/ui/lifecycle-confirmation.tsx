@@ -17,15 +17,15 @@ export function LifecycleConfirmation({ operation, body, title, onClose }: {
     if (!begin()) return; setError("");
     try {
       await financeRequest(operation, body); refresh();
-      notify(deleting ? "Pilihan dihapus permanen." : "Pilihan diarsipkan."); onClose();
+      notify(deleting ? "Pilihan dihapus permanen." : "Pilihan dinonaktifkan."); onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Perubahan belum dapat disimpan."); }
     finally { finish(); }
   }
   return <dialog ref={dialog} className="security-confirm" aria-labelledby="catalog-confirm-title" aria-describedby="catalog-confirm-copy" onCancel={(event) => { if (pending) event.preventDefault(); }}>
     <h2 id="catalog-confirm-title">{title}</h2>
-    <p id="catalog-confirm-copy">{deleting ? "Penghapusan ini permanen dan hanya diizinkan bila pilihan belum pernah dipakai. Server akan memeriksa kembali referensinya." : "Pilihan tidak tersedia untuk catatan baru. Riwayat tetap utuh dan pilihan dapat dipulihkan nanti."}</p>
+    <p id="catalog-confirm-copy">{deleting ? "Penghapusan ini permanen dan hanya diizinkan bila pilihan belum pernah dipakai. Server akan memeriksa kembali referensinya." : "Pilihan ini tidak muncul lagi saat mencatat. Riwayatnya tetap utuh dan bisa diaktifkan lagi nanti."}</p>
     {error && <p className="finance-error" role="alert">{error}</p>}
     <div className="security-confirm-actions"><button autoFocus type="button" className="finance-secondary" disabled={pending} onClick={() => dialog.current?.close()}>Batal</button>
-      <button type="button" className="finance-danger" disabled={pending} aria-busy={pending} onClick={() => void confirm()}><BusyLabel busy={pending} busyText={deleting ? "Menghapus..." : "Mengarsipkan..."}>{deleting ? "Hapus permanen" : "Arsipkan"}</BusyLabel></button></div>
+      <button type="button" className="finance-danger" disabled={pending} aria-busy={pending} onClick={() => void confirm()}><BusyLabel busy={pending} busyText={deleting ? "Menghapus…" : "Menonaktifkan…"}>{deleting ? "Hapus permanen" : "Nonaktifkan"}</BusyLabel></button></div>
   </dialog>;
 }

@@ -3,7 +3,6 @@ import { requireOwnerSession } from "@/lib/auth/session";
 import { securityOverview } from "@/lib/auth/service";
 import { listCatalog } from "@/lib/repositories/catalogs";
 import { folderGroups, folders } from "@/components/shared/layout/navigation";
-import { PageHeader } from "@/components/shared/layout/page-header";
 import { SettingsCategories } from "@/components/settings/settings-categories";
 import { SettingsLinkStatus } from "@/components/settings/settings-link-status";
 import { PageReady } from "@/components/shared/layout/page-ready";
@@ -20,7 +19,7 @@ export default async function SettingsPage() {
     "/settings/security/recovery": `${security.recoveryRemaining} tersisa`,
   };
   return <div className="page settings-page"><PageReady />
-    <PageHeader title={<><span className="phone-only">Setelan</span><span className="wide-only">Kategori</span></>} />
+    <SettingsCategories items={categories} title={<><span className="phone-only">Setelan</span><span className="wide-only">Kategori</span></>}>
     <nav className="settings-list phone-only" aria-label="Semua setelan">
       {folderGroups(folders.settings!).map(({ title, views }) => <section key={title} className={views.every((item) => item.laptop) ? "wide-only" : undefined} aria-label={title}>
         <h2 className="folder-group-title">{title}</h2>
@@ -29,6 +28,6 @@ export default async function SettingsPage() {
         </Link>)}</div>
       </section>)}
     </nav>
-    <div className="wide-only"><SettingsCategories items={categories} /></div>
+    </SettingsCategories>
   </div>;
 }

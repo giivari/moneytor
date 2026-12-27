@@ -44,7 +44,7 @@ test("Setelan lists every choice in three groups, each named exactly like its pa
   assert.deepEqual(folderGroups(folders.transactions).map((group) => group.title), [undefined]);
   for (const { slug, title } of catalogSections) assert.equal(activeFolder(`/settings/catalogs/${slug}`).active.title, title);
   // Di ponsel hanya daftarnya yang dimuat; kontrol Kategori dibuat mulai 768px.
-  assert.match(read("src/components/settings/settings-categories.tsx"), /return opened \? <CatalogManager/);
+  assert.match(read("src/components/settings/settings-categories.tsx"), /home shown=\{opened\}/);
   const css = read("src/app/folder-panel.css");
   assert.match(css.slice(css.indexOf("@media (min-width: 960px), (min-width: 768px) and (min-height: 501px)")).split("\n}\n")[0], /\.main-content \.phone-only\.phone-only \{ display: none; \}/); assert.match(css.slice(css.indexOf("@media (max-width: 767px), (max-width: 959px) and (max-height: 500px)")).split("\n}\n")[0], /\.main-content \.wide-only\.wide-only \{ display: none; \}/);
 });
@@ -120,6 +120,6 @@ test("every page uses the one page header, which carries the row, the title, and
   for (const part of [/<FolderRow>\{controls \?\? filter\}<\/FolderRow>/, /<FolderMenuButton \/>/, /<h1>\{title\}<\/h1>/, /<QuickAdd quiet=\{quiet\} \/>/]) assert.match(header, part);
   assert.ok(header.indexOf("<FolderRow>") < header.indexOf('className="page-heading-summary"'), "ringkasan harus paling bawah");
   for (const file of ["components/automation/automation-builder", "components/shared/layout/route-loading", "components/shared/layout/page-views", "components/transactions/transactions-view", "components/sync/sync-workspace", "components/automation/automation-workspace",
-    "components/imports/import-workspace", "components/settings/data-tools-workspace", "app/settings/page", "components/settings/activity-log-workspace", "app/settings/catalogs/[catalog]/page", "app/settings/security/[section]/page"])
+    "components/imports/import-workspace", "components/settings/data-tools-workspace", "components/catalogs/catalog-manager", "components/settings/activity-log-workspace", "app/settings/security/[section]/page"])
     assert.match(read(`src/${file}.tsx`), /<PageHeader\s/, file);
 });

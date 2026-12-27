@@ -3,7 +3,6 @@ import { requireOwnerSession } from "@/lib/auth/session";
 import { listCatalog } from "@/lib/repositories/catalogs";
 import { catalogSection } from "@/lib/settings/catalog-sections";
 import { CatalogManager } from "@/components/catalog-manager";
-import { PageHeader } from "@/components/shared/layout/page-header";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +17,6 @@ export default async function CatalogDetailPage({ params }: { params: Promise<{ 
   if (!section) notFound();
   const items = await listCatalog(section.catalog, true);
   return <div className="page settings-page settings-detail-page"><PageReady />
-    <PageHeader title={section.title} />
-    <CatalogManager catalog={section.catalog} items={items} />
+    <CatalogManager catalog={section.catalog} items={items} title={section.title} />
   </div>;
 }

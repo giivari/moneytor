@@ -1,23 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { Plus } from "@phosphor-icons/react";
 import { CURATED_PAYMENT_NETWORKS, CURATED_PROVIDERS, resolveProviderMark } from "@/lib/domain/provider-marks";
 import { financeRequest } from "@/lib/finance/client";
 import type { Catalog, CatalogRecord } from "@/lib/finance/types";
 import { sortNamed } from "@/lib/list-order";
+import { PageHeader } from "../shared/layout/page-header";
+import { FilterChoice, PhoneFilter } from "../shared/list/phone-filter";
+import { ICON_MD } from "../shared/ui/icon-size";
+import { SwitchRow } from "../shared/ui/switch-row";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { LoadingIndicator } from "../shared/ui/loading-indicator";
 import { LifecycleConfirmation } from "../shared/ui/lifecycle-confirmation";
-import { CatalogCreateForm } from "./catalog-create-form";
+import { CatalogCreateForm, CatalogPresets } from "./catalog-create-form";
 import { CatalogFlatList } from "./catalog-flat-list";
 import { CategoryTreeList } from "./category-tree-list";
 
-export function CatalogManager({ catalog, items }: { catalog: Catalog; items: CatalogRecord[] }) {
+const SCOPES = [{ value: "all", label: "Semua" }, { value: "expense", label: "Pengeluaran" }, { value: "income", label: "Pemasukan" }] as const;
+type Scope = (typeof SCOPES)[number]["value"];
+
+/** Kepala halaman dan daftar satu katalog; menambah pilihan dimulai dari kepala halaman. */
+export function CatalogManager({ catalog, items, title, children, home = false, shown = true }: {
+  catalog: Catalog; items: CatalogRecord[]; title: ReactNode; /** Di antara kepala halaman dan daftarnya. */ children?: ReactNode;
+  /** Halaman /settings: di ponsel hanya daftar setelan yang tampil. */ home?: boolean; /** Daftarnya sudah boleh dibuat. */ shown?: boolean;
+}) {
   const { refresh, notify, refreshing } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
   const isCategory = catalog === "transactionCategories";
 
   const [archived, setArchived] = useState(false);
-  const [scopeFilter, setScopeFilter] = useState<"all" | "expense" | "income">("all");
+  const [scopeFilter, setScopeFilter] = useState<Scope>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isCreatingRoot, setIsCreatingRoot] = useState(false);
   const [rootScope, setRootScope] = useState<"income" | "expense">("expense");
@@ -98,29 +111,29 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
 
   const shownItems = isCategory && scopeFilter !== "all" ? visibleItems.filter((item) => item.appliesTo === scopeFilter) : visibleItems;
 
-  return (
+  const inactiveLabel = `Lihat yang dinonaktifkan (${items.filter((item) => !item.isActive).length})`;
+  const create = (body: Record<string, unknown>) => void run("catalog-create", body);
+  function showArchived(next: boolean) {
+    setArchived(next);
+    stopEditing();
+  }
+
+  const list = (
     <section className="settings-detail-surface" aria-label="Daftar pilihan">
       <fieldset className="finance-fieldset" disabled={pending || refreshing} aria-busy={pending || refreshing}>
-        <div className="settings-catalog-toolbar">
+        <div className="settings-catalog-toolbar wide-only">
           {isCategory && (
             <div className="segmented" role="group" aria-label="Pilih jenis kategori">
-              {([["all", "Semua"], ["expense", "Pengeluaran"], ["income", "Pemasukan"]] as const).map(([value, label]) => (
-                <button key={value} type="button" aria-pressed={scopeFilter === value} onClick={() => setScopeFilter(value)}>{label}</button>
-              ))}
+              {SCOPES.map(({ value, label }) => <button key={value} type="button" aria-pressed={scopeFilter === value} onClick={() => setScopeFilter(value)}>{label}</button>)}
             </div>
           )}
           <label className="finance-history-toggle">
-            <input
-              type="checkbox"
-              checked={archived}
-              onChange={(event) => {
-                setArchived(event.target.checked);
-                stopEditing();
-              }}
-            />{" "}
-            Lihat yang dinonaktifkan ({items.filter((item) => !item.isActive).length})
+            <input type="checkbox" checked={archived} onChange={(event) => showArchived(event.target.checked)} /> {inactiveLabel}
           </label>
         </div>
+
+        {isCreatingRoot && <CatalogCreateForm isCategory={isCategory} rootScope={rootScope} name={name} saving={pending && operationPending === "catalog-create"}
+          onNameChange={setName} onRootScopeChange={setRootScope} onCancel={stopEditing} onCreate={create} />}
 
         {isCategory ? (
           <CategoryTreeList
@@ -155,22 +168,7 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
           <p className="finance-hint">Pilihan yang sudah dipakai tidak dapat dihapus permanen. Aktifkan kembali untuk menggunakannya.</p>
         )}
 
-        <CatalogCreateForm
-          isCategory={isCategory}
-          isCreatingRoot={isCreatingRoot}
-          rootScope={rootScope}
-          scopeFilter={scopeFilter}
-          name={name}
-          pending={pending}
-          operationPending={operationPending}
-          visibleCount={visibleItems.length}
-          availablePresets={availablePresets}
-          onNameChange={setName}
-          onRootScopeChange={setRootScope}
-          onStartNewRoot={startNewRoot}
-          onStopEditing={stopEditing}
-          onCreate={(body) => void run("catalog-create", body)}
-        />
+        {availablePresets.length > 0 && <CatalogPresets presets={availablePresets} open={visibleItems.length === 0} onCreate={create} />}
       </fieldset>
 
       {error && (
@@ -189,4 +187,15 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
       )}
     </section>
   );
+
+  const filters = (isCategory && scopeFilter !== "all" ? 1 : 0) + (archived ? 1 : 0);
+  return <>
+    <PageHeader title={title} actions={[{ label: isCategory ? "Tambah kategori utama" : "Tambah pilihan", icon: <Plus size={ICON_MD} aria-hidden="true" />, laptop: home, disabled: pending || refreshing, onClick: () => startNewRoot(scopeFilter === "income" ? "income" : "expense") }]}
+      filter={!home && <PhoneFilter count={filters} onReset={() => { setScopeFilter("all"); showArchived(false); }}>
+        {isCategory && <FilterChoice label="Jenis" value={scopeFilter} options={SCOPES} onChange={setScopeFilter} />}
+        <SwitchRow label={inactiveLabel} checked={archived} onChange={showArchived} />
+      </PhoneFilter>} />
+    {children}
+    {home ? <div className="wide-only">{shown ? list : <LoadingIndicator>Memuat kategori…</LoadingIndicator>}</div> : list}
+  </>;
 }

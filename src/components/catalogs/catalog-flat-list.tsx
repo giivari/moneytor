@@ -13,7 +13,7 @@ export function CatalogFlatList({ visibleItems, showMarks, ...state }: { visible
     key={item.id}
     item={item}
     mark={showMarks ? <ProviderBrandMark mark={resolveProviderMark(item.displayName)} /> : <Mark><Tag size={ICON_SM} /></Mark>}
-    context={item.isBuiltIn ? "Bawaan" : item.isActive ? "Buatan sendiri" : "Dinonaktifkan"}
+    context={item.isBuiltIn ? "" : "Buatan sendiri"}
     lockable={!item.isBuiltIn}
     state={state}
   />)}</div>;

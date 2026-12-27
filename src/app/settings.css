@@ -29,10 +29,11 @@
 .settings-category-children { border-top: 1px solid var(--line-soft); }
 .settings-catalog-actions, .settings-catalog-editor-actions { display: flex; align-items: center; gap: var(--space-2) var(--space-4); }
 .settings-catalog-editor-actions { gap: var(--space-2); }
-.settings-catalog-editor, .settings-catalog-new { display: grid; gap: var(--space-3); max-width: 560px; padding: var(--space-3) var(--space-4) var(--space-4); }
+.settings-catalog-editor, .settings-catalog-new { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); }
 .settings-catalog-editor .field, .settings-catalog-new .field { margin: 0; }
 .settings-detail-surface :is(.settings-catalog-empty, .finance-hint, .finance-error) { margin: 0; padding: var(--space-3) var(--space-4); }
-.settings-detail-surface .finance-fieldset > .finance-secondary { margin: var(--space-3) var(--space-4) var(--space-4); }
+.settings-catalog-new { border-bottom: 1px solid var(--line-soft); }
+:is(.settings-catalog-editor, .settings-catalog-new) > * { width: 100%; max-width: 528px; }
 .settings-detail-surface .investment-optional { margin: 0 var(--space-4) var(--space-4); }
 
 .settings-security-detail { margin-top: 0; }

@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import type { CatalogRecord } from "@/lib/finance/types";
 import { CatalogManager } from "../catalog-manager";
-import { LoadingIndicator } from "../shared/ui/loading-indicator";
 import { PHONE_QUERY } from "../shared/ui/phone-query";
 
 function subscribeWide(notify: () => void) {
@@ -12,10 +11,10 @@ function subscribeWide(notify: () => void) {
   return () => media.removeEventListener("change", notify);
 }
 
-/** Kategori di /settings. Ratusan kontrolnya baru dibuat di layar yang menampilkannya, jadi ponsel hanya memuat daftar. Sesudah itu tetap terpasang supaya isian tidak hilang. */
-export function SettingsCategories({ items }: { items: CatalogRecord[] }) {
+/** Halaman /settings: di laptop Kategori, di ponsel daftar semua setelan (children). Ratusan kontrol kategori baru dibuat di layar yang menampilkannya, lalu tetap terpasang supaya isian tidak hilang. */
+export function SettingsCategories({ items, title, children }: { items: CatalogRecord[]; title: ReactNode; children: ReactNode }) {
   const shown = useSyncExternalStore(subscribeWide, () => !window.matchMedia(PHONE_QUERY).matches, () => false);
   const [opened, setOpened] = useState(false);
   if (shown && !opened) setOpened(true);
-  return opened ? <CatalogManager catalog="transactionCategories" items={items} /> : <LoadingIndicator>Memuat kategori…</LoadingIndicator>;
+  return <CatalogManager catalog="transactionCategories" items={items} title={title} home shown={opened}>{children}</CatalogManager>;
 }

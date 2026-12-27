@@ -164,7 +164,7 @@ test('Fase 6: katalog menampilkan pohon induk & anak, tambah anak & alias, nonak
  assert.match(manager,/parentId: item\.parentId \?\? item\.id/);
  assert.match(manager,/category-nature/);
  assert.match(manager,/catalog-archive/);
- assert.match(manager,/item\.isBuiltIn \? "Bawaan/); assert.match(manager,/const editable = !item\.isBuiltIn/);
+ assert.match(manager,/item\.isBuiltIn \? "" : "Buatan sendiri"/); assert.match(manager,/const editable = !item\.isBuiltIn/);
  assert.match(manager,/CATEGORY_NATURE_LABELS\[.*effectiveNature/);
  assert.doesNotMatch(manager,/natureOverride \?\? nature \?\? parent/);
  const catalogsRepo=fs.readFileSync(new URL('src/lib/repositories/catalogs.ts',root),'utf8');

@@ -19,7 +19,7 @@ export function CategoryTreeList({ visibleItems, scopeFilter }: { visibleItems: 
   function row(item: CatalogRecord, children: readonly CatalogRecord[], root?: CatalogRecord) {
     const shown = open.has(item.id), fold = children.length > 0;
     const context = [fold && `${children.length} subkategori`, item.appliesTo === "expense" && `${natureName(item)}${item.natureOverride ? " (diubah)" : ""}`, !item.isBuiltIn && "Buatan sendiri"].filter(Boolean).join(" · ");
-    const copy = <span className="list-copy"><strong className="list-cut" title={item.displayName}>{item.displayName}</strong><small className="list-cut" title={context}>{context || "Bawaan"}</small></span>;
+    const copy = <span className="list-copy"><strong className="list-cut" title={item.displayName}>{item.displayName}</strong>{context && <small className="list-cut" title={context}>{context}</small>}</span>;
     const Caret = fold && shown ? CaretDown : CaretRight;
     return <InspectorRow key={item.id} id={`category:${item.id}`} as="div" className="list-row settings-category-row" title={item.displayName} subtitle={root ? "Subkategori" : "Kategori"}
       detail={<CategoryDetails key={item.id} item={item} parent={root} childCount={children.length} />}>
