@@ -3,18 +3,19 @@
 import { useId, useState } from "react";
 import type { CatalogRecord } from "@/lib/finance/types";
 import { CategoryCreate } from "./category-create";
-import { CategoryIcon } from "./category-icons";
 import { FormSheet } from "./form-sheet";
 import { NO_CATEGORY, type CategoryChoices } from "./use-category-choices";
 
-/** Halaman kategori di ponsel: kategori utama dua kolom, ketuk untuk melihat isinya, dan kotak cari di dekat jempol. */
+const OFTEN = 5;
+
+/** Halaman kategori di ponsel: satu daftar. Kategori utama diketuk untuk melihat isinya; kotak cari di dekat jempol. */
 export function CategoryPage({ kind, value, choices, often, onPick, onCreated, onClose }: {
-  kind: "expense" | "income"; value: string; choices: CategoryChoices; /** Kosong bila sudah tampil di form. */ often: readonly CatalogRecord[];
+  kind: "expense" | "income"; value: string; choices: CategoryChoices; often: readonly CatalogRecord[];
   onPick: (id: string) => void; onCreated: () => void; onClose: () => void;
 }) {
   const id = useId();
-  const home = choices.homeOf(value);
-  const [inside, setInside] = useState(home?.children.length ? home.item.id : "");
+  const home = choices.homeOf(value)?.item.id;
+  const [inside, setInside] = useState("");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [creating, setCreating] = useState(false);
@@ -45,20 +46,21 @@ export function CategoryPage({ kind, value, choices, often, onPick, onCreated, o
           </> : branch ? <div className="category-page-list">
             {[branch.item, ...branch.children].map((item) => pickRow(item.id, item === branch.item ? choices.nameToPick(item) : item.displayName))}
           </div> : <>
-            {often.length > 0 && <div className="category-often"><span>Sering dipakai</span>
-              <div className="category-page-often">{often.map((item) => <button type="button" key={item.id} aria-pressed={item.id === value} onClick={() => onPick(item.id)}>{item.displayName}</button>)}</div></div>}
-            <div className="category-page-grid">
-              {choices.tree.map(({ item, children }) => (
-                <button type="button" key={item.id} className="category-tile" data-selected={home?.item.id === item.id || undefined} aria-label={children.length ? `${item.displayName}, ${children.length} subkategori` : item.displayName}
-                  onClick={() => (children.length ? setInside(item.id) : onPick(item.id))}>
-                  <CategoryIcon item={item} /><span>{item.displayName}</span>
-                </button>
-              ))}
-            </div>
+            {often.length > 0 && <section aria-labelledby={`${id}-often`}>
+              <h3 className="category-page-title" id={`${id}-often`}>Sering dipakai</h3>
+              {often.slice(0, OFTEN).map((item) => pickRow(item.id, item.displayName))}
+            </section>}
+            <section aria-labelledby={`${id}-all`}>
+              <h3 className="category-page-title" id={`${id}-all`}>Semua</h3>
+              {choices.tree.map(({ item, children }) => (children.length
+                ? <button type="button" key={item.id} className="category-page-row" data-more="true" data-selected={home === item.id || undefined} onClick={() => setInside(item.id)}>{item.displayName}</button>
+                : pickRow(item.id, item.displayName)))}
+              {pickRow(NO_CATEGORY, "Tanpa kategori")}
+              <button type="button" className="category-page-row" onClick={() => setCreating(true)}>+ Tambah kategori baru…</button>
+            </section>
           </>}
       </div>
       {!creating && <div className="category-page-foot">
-        {!typed && <div className="category-page-more">{pickRow(NO_CATEGORY, "Tanpa kategori")}<button type="button" className="category-page-row" onClick={() => setCreating(true)}>+ Tambah kategori baru…</button></div>}
         <input className="category-search" type="text" role="combobox" aria-label="Cari kategori" placeholder="Cari kategori" enterKeyHint="done" autoComplete="off" autoCorrect="off" spellCheck={false}
           aria-expanded={Boolean(typed)} aria-autocomplete="list" aria-controls={typed ? `${id}-list` : undefined} aria-activedescendant={typed ? `${id}-${current}` : undefined} value={query}
           onChange={(event) => { event.stopPropagation(); setQuery(event.target.value); setActive(0); }}

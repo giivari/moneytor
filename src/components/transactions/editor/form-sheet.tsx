@@ -18,8 +18,6 @@ export function FormSheet({ title, full = false, onUp, onClose, children }: {
     const node = dialog.current;
     if (!node) return;
     if (!node.open) node.showModal();
-    // showModal memindahkan fokus ke tombol pertama, jadi isian yang ditunggu difokuskan sesudahnya.
-    node.querySelector<HTMLElement>("[data-focus-first]")?.focus();
     return () => node.close();
   }, []);
   return (

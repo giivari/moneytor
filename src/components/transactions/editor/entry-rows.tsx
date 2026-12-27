@@ -45,23 +45,24 @@ export function AmountInput({ exponent, value, inputRef, onChange, ...rest }: {
 }
 
 /** Nominal yang diketik tidak ikut disamarkan mode privasi: nilainya ada di kotak isian, bukan di teks halaman. */
-export function AmountField({ label, currency, exponent, value, inputRef, onChange }: {
-  label: string; currency: string; exponent: number; value: string; inputRef: Ref<HTMLInputElement>; onChange: (value: string) => void;
+export function AmountField({ label, currency, exponent, value, message, inputRef, onChange }: {
+  label: string; /** Pesan saat belum diisi (ponsel). */ message?: string; currency: string; exponent: number; value: string; inputRef: Ref<HTMLInputElement>; onChange: (value: string) => void;
 }) {
   return (
-    <label className="entry-amount">
+    <label className="entry-amount" data-needed={Boolean(message) || undefined}>
       <span>{label}</span>
       <span className="entry-amount-line">
         <span aria-hidden="true">{currency === "IDR" ? "Rp" : currency}</span>
         <AmountInput required enterKeyHint="done" placeholder="0" exponent={exponent} value={value} inputRef={inputRef} onChange={onChange} />
       </span>
+      {message && <small className="entry-message" role="alert">{message}</small>}
     </label>
   );
 }
 
 /** Baris berisi select asli yang transparan di atas tampilannya, sehingga keyboard dan daftar bawaan ponsel tetap dipakai. */
-export function SelectRow({ label, value, required = true, disabled = false, needed = false, placeholder, shown, onChange, children }: {
-  label: string; value: string; required?: boolean; disabled?: boolean; /** Bagian draft yang belum terisi: ditandai kuning. */ needed?: boolean; placeholder: string; shown: ReactNode; onChange: (value: string) => void; children: ReactNode;
+export function SelectRow({ label, value, required = true, disabled = false, needed = false, message, placeholder, shown, onChange, children }: {
+  label: string; value: string; required?: boolean; disabled?: boolean; /** Bagian draft yang belum terisi: ditandai kuning. */ needed?: boolean; /** Pesan di dalam baris saat belum diisi (ponsel). */ message?: string; placeholder: string; shown: ReactNode; onChange: (value: string) => void; children: ReactNode;
 }) {
   return (
     <label className="entry-row" data-arrow="true" data-needed={needed || undefined}>
@@ -71,16 +72,17 @@ export function SelectRow({ label, value, required = true, disabled = false, nee
         <option value="" disabled hidden>{placeholder}</option>
         {children}
       </select>
+      {message && <small className="entry-message" role="alert">{message}</small>}
     </label>
   );
 }
 
-export function AccountRow({ label, account, options, emptyReason, needed, onChange }: {
-  label: string; needed?: boolean; account: FinanceAsset | undefined; options: FinanceAsset[]; emptyReason: string | null; onChange: (id: string) => void;
+export function AccountRow({ label, account, options, emptyReason, needed, message, onChange }: {
+  label: string; needed?: boolean; message?: string; account: FinanceAsset | undefined; options: FinanceAsset[]; emptyReason: string | null; onChange: (id: string) => void;
 }) {
   return (
     <>
-      <SelectRow label={label} value={account?.id ?? ""} placeholder="Pilih akun" needed={needed} onChange={onChange} shown={account && (
+      <SelectRow label={label} value={account?.id ?? ""} placeholder="Pilih akun" needed={needed} message={message} onChange={onChange} shown={account && (
         <>
           <ProviderBrandMark size="sm" mark={resolveProviderMark(account.providerName, account.displayName, account.normallySpendable ? "blue" : account.normallyLiquid ? "cyan" : "violet")} />
           <span className="entry-copy"><strong>{account.displayName}</strong><small>{formatAssetBalance(account)}</small></span>

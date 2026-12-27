@@ -27,14 +27,6 @@ export function frequentCategories(items: readonly CatalogRecord[], history: rea
   return [...counts].sort((a, b) => b[1] - a[1]).flatMap(([id]) => items.find((item) => item.id === id) ?? []).slice(0, FREQUENT);
 }
 
-const QUICK = 5;
-const QUICK_DEFAULTS = ["food", "transport", "shopping", "personal", "communication", "salary", "gifts_received", "business_income", "investment_income", "other_income"];
-/** Kotak di layar utama ponsel: yang paling sering dipakai, lalu kategori umum sampai lima. */
-export function quickCategories(items: readonly CatalogRecord[], history: readonly CategoryUse[]): CatalogRecord[] {
-  const usual = QUICK_DEFAULTS.flatMap((key) => items.find((item) => item.systemKey === key) ?? []);
-  return [...new Set([...frequentCategories(items, history).slice(0, QUICK), ...usual, ...categoryTree(items, history).map(({ item }) => item)])].slice(0, QUICK);
-}
-
 /** Jarak ketik (sisip, hapus, ganti, tukar dua huruf) ke awalan `word` yang paling dekat, supaya kata yang belum selesai diketik ikut ketemu. */
 function typoDistance(typed: string, word: string): number {
   const rows = [Array.from({ length: word.length + 1 }, (_, index) => index)];

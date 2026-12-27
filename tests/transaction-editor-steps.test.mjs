@@ -28,7 +28,7 @@ const { buildEditorDraft, safeOccurredAtIso } = await import("../src/lib/domain/
 const { inputToMinor } = await import("../src/lib/finance/format.ts");
 const { groupAmount, pastedAmount, ungroupAmount } = await import("../src/components/transactions/editor/amount-text.ts");
 const { dayBefore, describeEntryDate, onDay } = await import("../src/components/transactions/editor/entry-date.ts");
-const { categoryTree, frequentCategories, quickCategories, searchCategories, similarCategory } = await import("../src/components/transactions/editor/category-search.ts");
+const { categoryTree, frequentCategories, searchCategories, similarCategory } = await import("../src/components/transactions/editor/category-search.ts");
 const { CATEGORY_ALIASES } = await import("../src/lib/domain/category-aliases.ts");
 const { computeBalanceAfter } = await import("../src/components/transactions/editor/payload-builders.ts");
 
@@ -121,13 +121,12 @@ test("categories are grouped under their main one, and the most used come first,
   assert.deepEqual(categoryTree(pickerItems, ["bbm", "tol", "laundry"].map((id) => use(id))).map(({ item }) => item.id), ["transport", "pribadi", "makanan", "burung", "yatim"]);
 });
 
-test("the five quick boxes on a phone are the most used, filled up with common categories", () => {
-  const items = [...pickerItems, ...[["belanja", "Belanja", "shopping"], ["komunikasi", "Komunikasi", "communication"]].map(([id, displayName, systemKey]) => ({ id, displayName, systemKey, parentId: null, appliesTo: "expense", isActive: true }))];
-  const quick = (history, list = items) => quickCategories(list, history.map((id) => use(id))).map((item) => item.id);
-  assert.deepEqual(quick([]), ["makanan", "transport", "belanja", "pribadi", "komunikasi"]);
-  assert.deepEqual(quick(["bbm", "bbm", "makanan"]), ["bbm", "makanan", "transport", "belanja", "pribadi"]);
-  assert.equal(quick(items.map((item) => item.id)).length, 5);
-  assert.deepEqual(quick([], pickerItems.slice(9)), ["burung", "yatim"]);
+test("on a phone every required part has its own row message, and Simpan stops on them", () => {
+  const lacking = editor.slice(editor.indexOf("const lacking"), editor.indexOf("const missing"));
+  for (const key of ["amount", "category", "account", "destination", "refund", "date", "charges", "split"]) assert.match(lacking, new RegExp(`\\{ ${key}: "`), key);
+  assert.match(editor, /noValidate=\{phone\}/);
+  assert.ok(editor.indexOf("if (phone && !resume.current && !readyOnPhone()) return;") < editor.indexOf("if (!begin()) return; setError"));
+  assert.match(editor, /if \(phone \? !readyOnPhone\(\) : !formRef\.current\?\.reportValidity\(\)\) return;/);
 });
 
 test("category search: names, then other names, then old notes, and light typos", () => {

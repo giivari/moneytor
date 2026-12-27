@@ -1,39 +1,24 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { CalendarBlank, NotePencil, Wallet } from "@phosphor-icons/react";
-import { resolveProviderMark } from "@/lib/domain/provider-marks";
-import type { AnyActivityKind, FinanceAsset } from "@/lib/finance/types";
-import { ICON_SM } from "../../shared/ui/icon-size";
-import { ProviderBrandMark } from "../../shared/ui/provider-brand-mark";
-import { dayBefore, describeEntryDate, onDay } from "./entry-date";
+import { useRef, type ReactNode } from "react";
+import type { AnyActivityKind } from "@/lib/finance/types";
+import { dayBefore, onDay } from "./entry-date";
 import { FormSheet } from "./form-sheet";
 import { allowedKindsOf, KIND_LABELS } from "./kind-picker";
-import { formatAssetOptionLabel, localDate } from "./payload-builders";
+import { localDate } from "./payload-builders";
 
-export type PhoneSheet = "kind" | "more" | "date" | "note";
+/** Isian tambahan yang di ponsel punya halaman sendiri dan satu baris ringkasan di layar utama. */
+export type PhoneExtra = "credit" | "fee" | "charges" | "interest" | "split";
+export type PhoneSheet = "kind" | "more" | "date" | PhoneExtra;
 
-/** Akun, tanggal, dan catatan dalam satu baris. Akun memakai daftar bawaan ponsel; bila belum dipilih, tombolnya kuning. */
-export function EntryTools({ account, accounts, accountLabel, occurredAt, note, onAccount, onOpen }: {
-  account?: FinanceAsset; /** Tanpa daftar akun, tombolnya tidak ada (jenis lain punya barisnya sendiri). */ accounts?: readonly FinanceAsset[]; accountLabel: string; occurredAt: string; note: string;
-  onAccount: (id: string) => void; onOpen: (sheet: PhoneSheet) => void;
-}) {
-  const date = describeEntryDate(occurredAt, localDate());
+/** Baris yang membuka lapisan: label di kiri, nilai di kanan. */
+export function SheetRow({ label, value, message, onClick }: { label: string; value?: string | null; message?: string; onClick: () => void }) {
   return (
-    <div className="entry-tools">
-      {accounts && (
-        <label className="entry-tool" data-needed={!account || undefined}>
-          {account ? <ProviderBrandMark size="sm" mark={resolveProviderMark(account.providerName, account.displayName, account.normallySpendable ? "blue" : account.normallyLiquid ? "cyan" : "violet")} /> : <Wallet size={ICON_SM} aria-hidden="true" />}
-          <span>{account?.displayName ?? "Pilih akun"}</span>
-          <select className="entry-select" aria-label={accountLabel} required value={account?.id ?? ""} onChange={(event) => onAccount(event.target.value)}>
-            <option value="" disabled hidden>Pilih akun</option>
-            {accounts.map((item) => <option key={item.id} value={item.id}>{formatAssetOptionLabel(item)}</option>)}
-          </select>
-        </label>
-      )}
-      <button type="button" className="entry-tool" data-needed={!date || undefined} aria-label={`Tanggal: ${date ? `${date.title}, ${date.time}` : "belum diisi"}`} onClick={() => onOpen("date")}><CalendarBlank size={ICON_SM} aria-hidden="true" /><span>{date?.title ?? "Pilih tanggal"}</span></button>
-      <button type="button" className="entry-tool" aria-label={note.trim() ? `Catatan: ${note}` : "Tambah catatan"} onClick={() => onOpen("note")}><NotePencil size={ICON_SM} aria-hidden="true" /><span>{note.trim() || "Catatan"}</span></button>
-    </div>
+    <button type="button" className="entry-row" data-arrow="true" data-needed={Boolean(message) || undefined} aria-haspopup="dialog" onClick={onClick}>
+      <span className="entry-label">{label}</span>
+      <span className="entry-value">{value && <strong>{value}</strong>}</span>
+      {message && <small className="entry-message" role="alert">{message}</small>}
+    </button>
   );
 }
 
@@ -49,6 +34,22 @@ export function MoreSheet({ children, onClose }: { children: ReactNode; onClose:
   return <FormSheet title="Opsi lain" onClose={onClose}><div className="form-sheet-list">{children}</div></FormSheet>;
 }
 
+/** Halaman isian tambahan. "Selesai" menahan isian yang belum lengkap; Kembali dan X membiarkannya, lalu barisnya yang mengingatkan. */
+export function ExtraSheet({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+  const body = useRef<HTMLDivElement>(null);
+  return (
+    <FormSheet full title={title} onClose={onClose}>
+      <div className="form-sheet-body form-sheet-extra" ref={body}>{children}</div>
+      <div className="form-sheet-foot">
+        <button type="button" className="button-primary" onClick={() => {
+          const missing = body.current?.querySelector<HTMLInputElement | HTMLSelectElement>(":is(input, select):invalid");
+          if (missing) missing.reportValidity(); else onClose();
+        }}>Selesai</button>
+      </div>
+    </FormSheet>
+  );
+}
+
 export function DateSheet({ value, onChange, onClose }: { value: string; onChange: (value: string) => void; onClose: () => void }) {
   const today = localDate().slice(0, 10), yesterday = dayBefore(today), day = value.slice(0, 10);
   return (
@@ -59,17 +60,6 @@ export function DateSheet({ value, onChange, onClose }: { value: string; onChang
           <button type="button" aria-pressed={day === yesterday} onClick={() => onChange(onDay(yesterday, value || localDate()))}>Kemarin</button>
         </div>
         <label className="field"><span>Tanggal dan jam</span><input type="datetime-local" value={value} onChange={(event) => onChange(event.target.value)} /></label>
-        <button type="button" className="button-primary" onClick={onClose}>Selesai</button>
-      </div>
-    </FormSheet>
-  );
-}
-
-export function NoteSheet({ value, onChange, onClose }: { value: string; onChange: (value: string) => void; onClose: () => void }) {
-  return (
-    <FormSheet title="Catatan" onClose={onClose}>
-      <div className="form-sheet-body">
-        <label className="field"><span>Boleh kosong</span><input data-focus-first value={value} onChange={(event) => onChange(event.target.value)} maxLength={1000} autoComplete="off" enterKeyHint="done" /></label>
         <button type="button" className="button-primary" onClick={onClose}>Selesai</button>
       </div>
     </FormSheet>

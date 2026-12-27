@@ -1,13 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { SquaresFour } from "@phosphor-icons/react";
 import type { CatalogRecord } from "@/lib/finance/types";
-import { ICON_MD } from "../../shared/ui/icon-size";
 import { CategoryCreate } from "./category-create";
-import { CategoryIcon } from "./category-icons";
 import { CategoryPage } from "./category-page";
-import { frequentCategories, quickCategories } from "./category-search";
+import { frequentCategories } from "./category-search";
 import type { CategoryUse } from "./last-used";
 import { NO_CATEGORY, useCategoryChoices } from "./use-category-choices";
 import { useFormMode } from "./use-form-mode";
@@ -24,7 +21,7 @@ type Choice = { key: string; text: string; count?: number; hint?: string | null;
  * NO_CATEGORY bila sengaja tanpa kategori, atau "" bila belum dipilih (form tidak bisa disimpan).
  * Di ponsel selalu membuka halaman sendiri (`CategoryPage`); selain itu mengikuti `layout`.
  */
-export function CategoryCombobox({ kind, value, items, history, savedName, needed = false, layout = "below", onChange, onCreated, onPickedByKeyboard }: {
+export function CategoryCombobox({ kind, value, items, history, savedName, needed = false, message, layout = "below", onChange, onCreated, onPickedByKeyboard }: {
   kind: "expense" | "income";
   value: string;
   items: CatalogRecord[];
@@ -33,8 +30,10 @@ export function CategoryCombobox({ kind, value, items, history, savedName, neede
   /** Nama kategori tersimpan yang tidak lagi ada di daftar. */
   savedName?: string | null;
   needed?: boolean;
-  /** `below` di bawah barisnya, `over` menutupi form, `pane` selalu terbuka, `tiles` kotak pilihan cepat (ponsel). */
-  layout?: "below" | "over" | "pane" | "tiles";
+  /** Pesan di dalam baris saat belum diisi (ponsel). */
+  message?: string;
+  /** `below` di bawah barisnya, `over` menutupi form, `pane` selalu terbuka. */
+  layout?: "below" | "over" | "pane";
   onChange: (value: string) => void;
   onCreated: () => void;
   onPickedByKeyboard?: () => void;
@@ -232,11 +231,10 @@ export function CategoryCombobox({ kind, value, items, history, savedName, neede
   );
   if (pane) return <div className="entry-side" data-needed={needed || undefined}>{panel}</div>;
 
-  const quick = layout === "tiles" ? quickCategories(all, history) : [];
   return (
     <div className="entry-category" ref={root} data-open={open || undefined} data-layout={layout}
       onBlur={(event) => { if (open && !creating && !event.currentTarget.contains(event.relatedTarget)) hide(false); }}>
-      <div className="entry-row" data-arrow={layout === "tiles" ? undefined : "true"} data-needed={needed || undefined}>
+      <div className="entry-row" data-arrow="true" data-needed={needed || undefined}>
         <label className="entry-label" htmlFor={`${id}-input`}>Kategori</label>
         {/* Tetap <input> supaya "Pilih kategori dulu." ditahan form; inputMode none: mengetuknya tidak memunculkan keyboard ponsel. */}
         <input id={`${id}-input`} ref={trigger} className="entry-text entry-text--strong category-trigger" type="text" role="combobox" inputMode="none" required autoComplete="off" autoCorrect="off" spellCheck={false}
@@ -247,20 +245,10 @@ export function CategoryCombobox({ kind, value, items, history, savedName, neede
           onChange={() => undefined}
           onKeyDown={onKeyDown} />
         {parentName && <small className="entry-parent" id={`${id}-parent`}>{parentName}</small>}
+        {message && <small className="entry-message" role="alert">{message}</small>}
       </div>
-      {layout === "tiles" && <div className="category-tiles">
-        {quick.map((item) => (
-          // Fokus tetap di nominal, jadi keyboard angka tidak naik-turun saat memilih.
-          <button type="button" key={item.id} className="category-tile" aria-pressed={item.id === value} onMouseDown={(event) => event.preventDefault()} onClick={() => onChange(item.id)}>
-            <CategoryIcon item={homeOf(item.id)?.item ?? item} /><span>{item.displayName}</span>
-          </button>
-        ))}
-        <button type="button" className="category-tile" data-selected={(value && !quick.some((item) => item.id === value)) || undefined} aria-haspopup="dialog" onClick={() => show()}>
-          <SquaresFour size={ICON_MD} aria-hidden="true" /><span>Semua kategori</span>
-        </button>
-      </div>}
       {panel}
-      {paged && opened && <CategoryPage kind={kind} value={value} choices={choices} often={layout === "tiles" ? [] : often} onPick={(key) => { onChange(key); setOpened(false); }} onCreated={onCreated} onClose={() => setOpened(false)} />}
+      {paged && opened && <CategoryPage kind={kind} value={value} choices={choices} often={often} onPick={(key) => { onChange(key); setOpened(false); }} onCreated={onCreated} onClose={() => setOpened(false)} />}
     </div>
   );
 }
