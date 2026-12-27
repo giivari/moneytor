@@ -7,7 +7,7 @@ import { CategoryPage } from "./category-page";
 import { frequentCategories } from "./category-search";
 import type { CategoryUse } from "./last-used";
 import { NO_CATEGORY, useCategoryChoices } from "./use-category-choices";
-import { useFormMode } from "./use-form-mode";
+import { useFormMode } from "../../shared/ui/use-form-mode";
 
 export { NO_CATEGORY };
 const CREATE = "create";

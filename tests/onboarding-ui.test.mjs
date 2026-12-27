@@ -144,7 +144,7 @@ test("every onboarding step provides structured guidance points and valid select
   assert.match(read("src/components/shared/layout/app-shell.tsx"), /data-tour="nav-rail"/);
   assert.match(read("src/components/shared/layout/quick-add.tsx"), /data-tour="quick-add"/);
   assert.match(read("src/components/home/home-overview.tsx"), /data-tour="home-kpis"/);
-  assert.match(read("src/components/transactions/transactions-view.tsx"), /data-tour="transactions-sort"/);
+  assert.match(read("src/components/transactions/activity-filters.tsx"), /data-tour="transactions-sort"/);
   assert.match(read("src/components/credit/credit-overview.tsx"), /data-tour="credit-summary"/);
   assert.match(read("src/components/assets/assets-manager.tsx"), /data-tour="assets-add"/);
   assert.match(read("src/components/settings/activity-log-workspace.tsx"), /data-tour="audit-timeline"/);

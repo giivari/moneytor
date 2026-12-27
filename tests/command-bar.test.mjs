@@ -59,16 +59,16 @@ test("an unfinished import asks before it is lost, and only then", async () => {
 
 test("the bottom bar is gone and money totals never come from the loaded rows", () => {
   assert.equal(fs.existsSync(new URL("../src/components/shared/layout/excel-status-bar.tsx", import.meta.url)), false);
-  const view = read("src/components/transactions/transactions-view.tsx"), head = view.slice(view.indexOf("const summary ="), view.indexOf("const semuaPanel"));
+  const view = read("src/components/transactions/transactions-view.tsx"), head = view.slice(view.indexOf("const pageOnly ="), view.indexOf("const semuaPanel")), summary = read("src/components/transactions/activity-summary.tsx");
   assert.doesNotMatch(view, /filteredItems\s*\.(filter|reduce)/);
-  assert.match(head, /^const summary = pageOnly \?/);
+  assert.match(head, /const counted = pageOnly\s+\?/); assert.match(head, /counted \? .*: !search && <ActivitySummaryRow/);
   assert.match(head, /di halaman ini/); assert.match(head, /totals\.counts\[kindFilter\]/);
-  for (const field of ["inMinor", "outMinor", "feeMinor"]) assert.ok(head.includes(`overall.${field}`), field);
+  for (const field of ["inMinor", "outMinor", "feeMinor"]) assert.ok(summary.includes(`overall.${field}`), field);
   assert.match(read("src/components/assets/assets-manager.tsx"), /regularActive\.length\}<\/strong> akun/);
   // Label tidak boleh menyesatkan: rentang waktu, biaya yang sudah termasuk, dan arti selisih selalu tertulis.
-  for (const text of ["Belanja bulan ini", "Sepanjang waktu", "termasuk biaya tambahan", "bukan perubahan saldo"]) assert.ok(head.includes(text), text);
-  assert.match(head, /BigInt\(overall\.feeMinor\) > 0n && /);
-  assert.match(head, /several && overall && <>, hanya \{overall\.currency\}/);
-  assert.doesNotMatch(view, /Biaya admin/);
+  for (const text of ["Belanja bulan ini", "Sepanjang waktu", "termasuk biaya tambahan", "bukan perubahan saldo"]) assert.ok(summary.includes(text), text);
+  assert.match(summary, /BigInt\(overall\.feeMinor\) > 0n \? /);
+  assert.match(summary, /several && overall \? `, hanya \$\{overall\.currency\}`/);
+  assert.doesNotMatch(view + summary, /Biaya admin/);
   assert.match(read("src/components/planning/planning-manager.tsx"), /activePlans\}<\/strong> rencana aktif/);
 });

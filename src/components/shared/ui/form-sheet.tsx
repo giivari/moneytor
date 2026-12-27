@@ -2,8 +2,8 @@
 
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { CaretLeft, X } from "@phosphor-icons/react";
-import { ICON_MD } from "../../shared/ui/icon-size";
-import { useBackLayer } from "../../shared/ui/use-back-layer";
+import { ICON_MD } from "./icon-size";
+import { useBackLayer } from "./use-back-layer";
 import { useVisibleHeight } from "./use-visible-height";
 
 /** Lapisan ponsel di atas form: satu halaman penuh (`full`) atau lembar di bawah layar. Kembali, Esc, dan X hanya menutup lapisan ini. */

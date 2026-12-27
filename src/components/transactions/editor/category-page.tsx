@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import type { CatalogRecord } from "@/lib/finance/types";
 import { CategoryCreate } from "./category-create";
-import { FormSheet } from "./form-sheet";
+import { FormSheet } from "../../shared/ui/form-sheet";
 import { NO_CATEGORY, type CategoryChoices } from "./use-category-choices";
 
 const OFTEN = 5;

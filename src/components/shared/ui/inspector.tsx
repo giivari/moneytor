@@ -6,6 +6,8 @@ import { X } from "@phosphor-icons/react";
 import { offerFocusReturn } from "@/lib/finance/focus-return";
 import { ICON_MD } from "./icon-size";
 import { trackDialog } from "./notice-outlet";
+import { BackLayer } from "./use-back-layer";
+import { useFormMode } from "./use-form-mode";
 
 /**
  * One inspector for every entity. Server components pass the detail as already-rendered JSX, so no
@@ -92,8 +94,10 @@ export function InspectorPanel() {
   // Di layar sempit panel menutupi halaman, jadi pesan kecil tampil di kepalanya, bukan di atas tombolnya.
   const shown = entry !== null;
   useEffect(() => (shown && panelRef.current && window.matchMedia(overlayQuery).matches ? trackDialog(panelRef.current) : undefined), [shown]);
+  const phone = useFormMode() === "phone";
   if (!entry) return null;
   return <>
+    {phone && <BackLayer onBack={close} />}
     <div className="inspector-scrim" onClick={close} aria-hidden="true" />
     <aside ref={panelRef} className="inspector" role="dialog" aria-labelledby="inspector-title">
       <header className="inspector-header">

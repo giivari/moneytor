@@ -1,9 +1,12 @@
 "use client";
 
+import { Fragment } from "react";
 import { activityTitle } from "@/lib/finance/activity-title";
-import { formatMinor } from "@/lib/finance/format";
+import { dayKey, dayText, nearDay, timeText } from "@/lib/finance/day-label";
 import type { FinanceActivity } from "@/lib/finance/types";
-import { ACTIVITY_LABELS, feeMinor, totalMinor } from "./activity-meta";
+import { FinancialAmount } from "../shared/ui/financial-amount";
+import { Chip } from "../shared/ui/ui";
+import { ACTIVITY_KIND_TONES, ACTIVITY_LABELS, ACTIVITY_STATUS_LABELS, activityAmount, activityFeeText, activityRoute } from "./activity-meta";
 
 type ActivityTableProps = {
   items: FinanceActivity[];
@@ -13,17 +16,20 @@ type ActivityTableProps = {
   /** Teks saat tidak ada baris dan tidak sedang memuat. */
   emptyText?: string;
   timeMode?: "occurred" | "created";
+  /** Dikelompokkan per tanggal transaksi; hanya masuk akal bila urutannya menurut tanggal itu. */
+  byDay?: boolean;
   onPrevious: () => void;
   onNext: () => void;
   onOpenDetails: (item: FinanceActivity, trigger: HTMLElement) => void;
 };
 
-function formatCompactTimestamp(iso: string) {
-  return new Date(iso).toLocaleString("id-ID", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Jakarta",
-  });
+function groupByDay(items: readonly FinanceActivity[]): { day: string; items: FinanceActivity[] }[] {
+  const groups: { day: string; items: FinanceActivity[] }[] = [];
+  for (const item of items) {
+    const day = dayKey(item.occurredAt);
+    if (groups.at(-1)?.day === day) groups.at(-1)!.items.push(item); else groups.push({ day, items: [item] });
+  }
+  return groups;
 }
 
 export function ActivityTable({
@@ -33,235 +39,106 @@ export function ActivityTable({
   hasNext,
   emptyText = "Tidak ada transaksi pada filter ini.",
   timeMode = "occurred",
+  byDay = false,
   onPrevious,
   onNext,
   onOpenDetails,
 }: ActivityTableProps) {
+  const today = dayKey(new Date());
+  const groups = byDay ? groupByDay(items) : [{ day: "", items }];
+  const heading = (day: string) => nearDay(day, today) || dayText(day, today);
+  const full = (at: string) => `${dayText(dayKey(at), today, true)}, ${timeText(at)}`;
+  const shownAt = (item: FinanceActivity) => (timeMode === "created" ? item.createdAt ?? item.occurredAt : item.occurredAt);
+  /** Semua yang ditampilkan satu baris, sama untuk tabel dan daftar ponsel. */
+  const read = (item: FinanceActivity) => ({
+    title: activityTitle(item, ACTIVITY_LABELS[item.kind]),
+    kind: item.kind === "expense" ? null : ACTIVITY_LABELS[item.kind],
+    status: item.status === "voided" || item.status === "superseded" ? ACTIVITY_STATUS_LABELS[item.status] : null,
+    route: activityRoute(item),
+    amount: activityAmount(item),
+    fee: activityFeeText(item),
+    otherTime: timeMode === "created" ? `Waktu transaksi: ${full(item.occurredAt)}` : item.createdAt ? `Dicatat pada: ${full(item.createdAt)}` : undefined,
+  });
+  const empty = <p className="mutasi-empty-state">{loading ? "Memuat transaksi…" : emptyText}</p>;
+
   return (
-    <>
-      {/* Desktop Adaptive Table (Zero Horizontal Scroll, Single-Line Locked) */}
-      <div className="mutasi-table-wrapper mutasi-table-desktop" data-activity-list aria-busy={loading}>
-        <table className="mutasi-table">
-          <thead>
-            <tr>
-              <th className="mutasi-col-date">{timeMode === "created" ? "Waktu input" : "Tanggal"}</th>
-              <th className="mutasi-col-kind">Jenis</th>
-              <th className="mutasi-col-route">Akun Sumber → Tujuan</th>
-              <th className="mutasi-col-category mutasi-col-secondary">Kategori</th>
-              <th className="mutasi-col-note">Catatan / Keterangan</th>
-              <th className="mutasi-col-fee mutasi-col-secondary mutasi-text-right">Biaya Admin</th>
-              <th className="mutasi-col-total mutasi-text-right">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {!items.length ? (
+    <div className="mutasi-list">
+      <div className="mutasi-table-desktop" data-activity-list aria-busy={loading}>
+        {!items.length ? empty : (
+          <table className="mutasi-table" data-by-day={byDay || undefined}>
+            <colgroup>{["time", "note", "category", "route", "total"].map((name) => <col key={name} className={`mutasi-col-${name}`} />)}</colgroup>
+            <thead className="sr-only">
               <tr>
-                <td colSpan={7} className="mutasi-empty-state">
-                  {loading ? "Memuat transaksi…" : emptyText}
-                </td>
+                <th scope="col">{byDay ? "Jam" : timeMode === "created" ? "Waktu input" : "Waktu"}</th>
+                <th scope="col">Catatan</th>
+                <th scope="col">Kategori</th>
+                <th scope="col">Akun</th>
+                <th scope="col">Total</th>
               </tr>
-            ) : (
-              items.map((item) => {
-                const displayAt = timeMode === "created" ? (item.createdAt ?? item.occurredAt) : item.occurredAt;
-                const d = new Date(displayAt);
-                const dateStr = d.toLocaleDateString("id-ID", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                  timeZone: "Asia/Jakarta",
-                });
-                const timeStr = d.toLocaleTimeString("id-ID", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  timeZone: "Asia/Jakarta",
-                });
-                const timeTitle =
-                  timeMode === "created"
-                    ? `Waktu transaksi: ${formatCompactTimestamp(item.occurredAt)}`
-                    : item.createdAt
-                      ? `Dicatat pada: ${formatCompactTimestamp(item.createdAt)}`
-                      : undefined;
-                const feeBig = BigInt(feeMinor(item));
-                const isVoided = item.status === "voided";
-                const title = activityTitle(item, ACTIVITY_LABELS[item.kind]);
-                const routeText =
-                  item.sourceName && item.destinationName
-                    ? `${item.sourceName} → ${item.destinationName}`
-                    : item.sourceName || item.destinationName || "—";
-
-                return (
-                  <tr
-                    key={item.id}
-                    data-activity-id={item.id}
-                    data-voided={isVoided}
-                    onClick={(e) => onOpenDetails(item, e.currentTarget)}
-                    title="Klik untuk membuka rincian transaksi"
-                  >
-                    <td className="mutasi-col-date">
-                      <div className="mutasi-cell-inline" title={timeTitle}>
-                        <strong className="mutasi-date-main">{dateStr}</strong>
-                        <span className="mutasi-time-inline">{timeStr}</span>
-                      </div>
-                    </td>
-                    <td className="mutasi-col-kind">
-                      <span className={`mutasi-badge mutasi-badge--${item.kind}`}>
-                        {ACTIVITY_LABELS[item.kind]}
-                      </span>
-                    </td>
-                    <td className="mutasi-col-route">
-                      <div className="mutasi-truncate" title={routeText}>
-                        {item.sourceName || "—"}
-                        {item.destinationName && (
-                          <span className="mutasi-route-dest"> → {item.destinationName}</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="mutasi-col-category mutasi-col-secondary">
-                      <div className="mutasi-truncate">{item.categoryName || "—"}</div>
-                    </td>
-                    <td className="mutasi-col-note">
-                      <div className="mutasi-note-inline">
-                        {item.categoryName && title !== item.categoryName.trim() && (
-                          <span className="mutasi-inline-cat-pill">{item.categoryName}</span>
-                        )}
-                        <span className="mutasi-note-text">{title}</span>
-                        {item.status === "superseded" && (
-                          <span className="mutasi-badge-corrected">Dikoreksi</span>
-                        )}
-                        {isVoided && <span className="mutasi-badge-corrected">Void</span>}
-                      </div>
-                    </td>
-                    <td className="mutasi-col-fee mutasi-col-secondary mutasi-text-right mutasi-tabular">
-                      {feeBig > 0n ? (
-                        <span className="mutasi-fee">
-                          {formatMinor(feeBig.toString(), item.currency, item.exponent)}
+            </thead>
+            {groups.map((group, index) => (
+              <tbody key={group.day || index}>
+                {byDay && <tr className="mutasi-day"><th colSpan={5} scope="rowgroup">{heading(group.day)}</th></tr>}
+                {group.items.map((item) => {
+                  const { title, kind, status, route, amount, fee, otherTime } = read(item);
+                  return (
+                    <tr key={item.id} className="mutasi-row" data-activity-id={item.id} data-voided={item.status === "voided"}
+                      onClick={(event) => onOpenDetails(item, event.currentTarget.querySelector("button") ?? event.currentTarget)}>
+                      <td className="mutasi-col-time" title={otherTime}>{byDay ? timeText(item.occurredAt) : full(shownAt(item))}</td>
+                      <td className="mutasi-col-note">
+                        <span className="mutasi-note">
+                          <button type="button" className="mutasi-open" aria-haspopup="dialog" title={title}>{title}</button>
+                          {kind && item.kind !== "expense" && <Chip tone={ACTIVITY_KIND_TONES[item.kind]}>{kind}</Chip>}
+                          {status && <Chip tone="warning">{status}</Chip>}
                         </span>
-                      ) : (
-                        <span className="mutasi-dash">—</span>
-                      )}
-                    </td>
-                    <td className="mutasi-col-total mutasi-text-right mutasi-tabular">
-                      <div className="mutasi-total-cell">
-                        <span
-                          className={
-                            item.kind === "income"
-                              ? "mutasi-amount--in"
-                              : item.kind === "expense"
-                              ? "mutasi-amount--out"
-                              : "mutasi-amount--neutral"
-                          }
-                        >
-                          {item.kind === "income" ? "+" : item.kind === "expense" ? "−" : ""}
-                          {formatMinor(totalMinor(item), item.currency, item.exponent)}
-                        </span>
-                        {feeBig > 0n && (
-                          <span className="mutasi-inline-fee-dot" title="Termasuk biaya admin">
-                            +admin
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Mobile 2-Sided Compact List (Figma Make 095803.png pattern) */}
-      <div className="mutasi-list-mobile" data-activity-list aria-busy={loading} role="list" aria-label="Daftar transaksi">
-        {!items.length ? (
-          <div className="mutasi-empty-state">
-            {loading ? "Memuat transaksi…" : emptyText}
-          </div>
-        ) : (
-          items.map((item) => {
-            const displayAt = timeMode === "created" ? (item.createdAt ?? item.occurredAt) : item.occurredAt;
-            const d = new Date(displayAt);
-            const shortDate = d.toLocaleDateString("id-ID", {
-              day: "2-digit",
-              month: "short",
-              timeZone: "Asia/Jakarta",
-            });
-            const mobileDateLabel = timeMode === "created" ? `Input ${shortDate}` : shortDate;
-            const feeBig = BigInt(feeMinor(item));
-            const title = activityTitle(item, ACTIVITY_LABELS[item.kind]);
-            const routeText =
-              item.sourceName && item.destinationName
-                ? `${item.sourceName} → ${item.destinationName}`
-                : item.sourceName || item.destinationName || "—";
-
-            return (
-              <div
-                key={item.id}
-                role="listitem"
-                data-activity-id={item.id}
-                className="mutasi-mobile-item"
-                data-voided={item.status === "voided"}
-                onClick={(e) => onOpenDetails(item, e.currentTarget)}
-              >
-                <div className="mutasi-mobile-left">
-                  <div className="mutasi-mobile-title">
-                    {item.status !== "posted" && (
-                      <><span className="mutasi-badge-corrected">{item.status === "voided" ? "Void" : "Dikoreksi"}</span>{" "}</>
-                    )}
-                    {title}
-                  </div>
-                  <div className="mutasi-mobile-route">
-                    {mobileDateLabel} · {routeText}
-                    {item.categoryName && title !== item.categoryName.trim() ? ` · ${item.categoryName}` : ""}
-                  </div>
-                </div>
-                <div className="mutasi-mobile-right">
-                  <div
-                    className={`mutasi-tabular ${
-                      item.kind === "income"
-                        ? "mutasi-amount--in"
-                        : item.kind === "expense"
-                        ? "mutasi-amount--out"
-                        : "mutasi-amount--neutral"
-                    }`}
-                  >
-                    {item.kind === "income" ? "+" : item.kind === "expense" ? "−" : ""}
-                    {formatMinor(totalMinor(item), item.currency, item.exponent)}
-                  </div>
-                  {feeBig > 0n ? (
-                    <div className="mutasi-fee">
-                      Admin {formatMinor(feeBig.toString(), item.currency, item.exponent)}
-                    </div>
-                  ) : (
-                    <div className="mutasi-time-sub">{ACTIVITY_LABELS[item.kind]}</div>
-                  )}
-                </div>
-              </div>
-            );
-          })
+                      </td>
+                      <td className="mutasi-col-category" title={item.categoryName ?? undefined}>{item.categoryName || "—"}</td>
+                      <td className="mutasi-col-route" title={route}>{route}</td>
+                      <td className="mutasi-col-total">
+                        <FinancialAmount value={amount.text} className={amount.tone} />
+                        {fee && <small>termasuk {fee}</small>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ))}
+          </table>
         )}
       </div>
 
-      {/* Pagination */}
+      <div className="mutasi-list-mobile" data-activity-list aria-busy={loading}>
+        {!items.length ? empty : groups.map((group, index) => (
+          <Fragment key={group.day || index}>
+            {byDay && <h2 className="mutasi-day">{heading(group.day)}</h2>}
+            <ul aria-label={byDay ? `Transaksi ${heading(group.day)}` : "Daftar transaksi"}>
+              {group.items.map((item) => {
+                const { title, kind, status, route, amount, fee } = read(item);
+                const at = shownAt(item);
+                return (
+                  <li key={item.id} data-activity-id={item.id} data-voided={item.status === "voided"}>
+                    <button type="button" aria-haspopup="dialog" onClick={(event) => onOpenDetails(item, event.currentTarget)}>
+                      <span className="mutasi-line"><strong>{title}</strong><FinancialAmount value={amount.text} className={amount.tone} /></span>
+                      <span className="mutasi-line">
+                        <small>{[status, !byDay && `${timeMode === "created" ? "Input " : ""}${dayText(dayKey(at), today)}`, kind, item.categoryName?.trim() !== title && item.categoryName, route].filter(Boolean).join(" · ")}</small>
+                        {fee && <small>{fee}</small>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Fragment>
+        ))}
+      </div>
+
       {(pageNumber > 1 || hasNext) && (
         <div className="mutasi-pager">
-          <button
-            type="button"
-            className="mutasi-btn"
-            disabled={loading || pageNumber === 1}
-            onClick={onPrevious}
-          >
-            Sebelumnya
-          </button>
-          <span className="mutasi-pager-label">Halaman {pageNumber}</span>
-          <button
-            type="button"
-            className="mutasi-btn"
-            disabled={loading || !hasNext}
-            onClick={onNext}
-          >
-            Berikutnya
-          </button>
+          <span>Halaman {pageNumber}</span>
+          {pageNumber > 1 && <button type="button" className="finance-secondary" disabled={loading} onClick={onPrevious}>Sebelumnya</button>}
+          <button type="button" className="finance-secondary" disabled={loading || !hasNext} onClick={onNext}>Berikutnya</button>
         </div>
       )}
-    </>
+    </div>
   );
 }

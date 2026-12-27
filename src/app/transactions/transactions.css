@@ -1,4 +1,4 @@
-/* Buku Mutasi: Adaptive Desktop Table (zero horizontal scroll) & Mobile 2-Sided List */
+/* Transaksi: ringkasan, satu baris filter, lalu daftar per tanggal (tabel di laptop, daftar di ponsel). */
 .mutasi-workspace {
   display: flex;
   flex-direction: column;
@@ -17,126 +17,56 @@
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
   color: var(--ink);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 .mutasi-notice > span {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-/* Ringkasan di kepala halaman: bulan ini dan sepanjang waktu, dipisah garis. */
-.mutasi-summary { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); font-variant-numeric: tabular-nums; }
-.mutasi-summary p { margin: 0; }
-.mutasi-summary > section { display: grid; align-content: start; gap: var(--space-1); min-width: 0; }
-.mutasi-summary > section + section { padding-inline-start: var(--space-6); border-inline-start: 1px solid var(--line); }
-.mutasi-summary dl { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); margin: 0; }
-.mutasi-summary dl > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
-.mutasi-summary dd { margin: 0; font-weight: var(--weight-semibold); }
-.mutasi-summary dd,
-.mutasi-summary-value { font-size: var(--text-sm); }
-.mutasi-summary .mutasi-summary-note { font-size: var(--text-xs); font-weight: var(--weight-regular); }
+/* Ringkasan laptop: bulan ini, garis, sepanjang waktu. */
+.mutasi-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+.mutasi-summary > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-1); color: var(--ink-soft); font-size: inherit; }
+.mutasi-summary > p[hidden] { display: none; }
+.mutasi-summary > p:nth-child(2) { align-items: center; gap: 0 var(--space-3); padding-inline-start: var(--space-3); border-inline-start: 1px solid var(--line); }
+.mutasi-summary > p:nth-child(2) > span:first-child { color: var(--muted); }
+.mutasi-summary .financial-value { font-size: inherit; font-weight: var(--weight-semibold); }
+.mutasi-summary > p:first-child .financial-value { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+.mutasi-summary > .mutasi-about { flex: 1 0 100%; color: var(--ink-soft); }
+.mutasi-info { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); cursor: pointer; }
+.mutasi-info:hover { color: var(--ink); }
 
-/* Filter & Command Ribbon */
-.mutasi-ribbon {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: var(--control-lg);
-  padding: var(--space-2) var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  flex-wrap: wrap;
-}
-
-.mutasi-ribbon-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.mutasi-ribbon-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--muted);
-  font-weight: var(--weight-medium);
-}
-
-.mutasi-page-scope {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
+/* Satu baris filter dan urutan; pilihannya menyempit dulu sebelum turun baris. */
+.mutasi-ribbon { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .mutasi-select {
-  height: var(--control-md);
-  padding: 0 28px 0 var(--space-2);
-  background-position: right 8px center;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 200px;
+  height: var(--control-lg);
+  padding: 0 30px 0 var(--space-2);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
   background-color: var(--surface);
-  border: 1px solid var(--control-border);
+  background-position: right 9px center;
   color: var(--ink);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
   font-family: inherit;
-}
-
-.mutasi-select:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -1px;
-}
-
-.mutasi-void-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.mutasi-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  height: var(--control-md);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  color: var(--ink);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  cursor: pointer;
-  font-family: inherit;
-  white-space: nowrap;
 }
+.mutasi-select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -1px; }
+.mutasi-toggle { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-lg); padding-inline: var(--space-1); color: var(--ink-soft); font-size: var(--text-sm); cursor: pointer; }
+.mutasi-sort { display: flex; gap: var(--space-2); min-width: 0; margin-inline-start: auto; }
+.mutasi-sort > .mutasi-select { max-width: 180px; }
+.mutasi-sort > .finance-secondary { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-lg); padding-block: 0; white-space: nowrap; }
 
-.mutasi-btn:hover {
-  background: var(--surface-hover);
-}
-
-.mutasi-btn[data-active="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
-  font-weight: var(--weight-semibold);
-}
-
-/* Desktop Table: Locked Geometry, No Horizontal Scroll */
-.mutasi-table-wrapper {
-  width: 100%;
-  background: var(--surface);
+.mutasi-list {
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  overflow: hidden;
+  background: var(--surface);
   box-shadow: var(--shadow-1);
 }
-
+.mutasi-table-desktop { container: mutasi / inline-size; }
 .mutasi-table {
   width: 100%;
   table-layout: fixed;
@@ -144,307 +74,89 @@
   font-size: var(--text-sm);
   line-height: var(--leading-tight);
 }
-
-.mutasi-table th {
-  background: var(--surface-sunken);
-  border-bottom: 1px solid var(--line-strong);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  color: var(--muted);
-  text-transform: uppercase;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mutasi-table td {
-  height: 42px;
-  padding: var(--space-2) var(--space-3);
+.mutasi-table th { font-weight: inherit; text-align: left; }
+.mutasi-table > tbody + tbody { border-top: 1px solid var(--line); }
+.mutasi-table tr.mutasi-day > th,
+h2.mutasi-day {
+  height: 38px;
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--line-soft);
-  color: var(--ink);
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.mutasi-table td {
+  height: 46px;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
   vertical-align: middle;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
+.mutasi-table td:first-child { padding-inline-start: var(--space-4); }
+.mutasi-table td:last-child { padding-inline-end: var(--space-4); }
+.mutasi-row { cursor: pointer; transition: background-color var(--duration-fast) ease; }
+.mutasi-row + .mutasi-row { border-top: 1px solid var(--line-soft); }
+.mutasi-row:hover { background: var(--surface-hover); }
+.mutasi-row[data-voided="true"] :is(.mutasi-open, .financial-value),
+.mutasi-list-mobile li[data-voided="true"] :is(strong, .financial-value) { color: var(--muted); text-decoration: line-through; }
 
-.mutasi-table tbody tr {
+/* Baris pertama tabel adalah judul tanggal yang membentang, jadi lebar kolom ditentukan oleh <colgroup>. */
+.mutasi-col-time { width: 152px; font-variant-numeric: tabular-nums; }
+.mutasi-table[data-by-day] .mutasi-col-time { width: 68px; }
+.mutasi-col-category { width: 22%; }
+.mutasi-col-route { width: 26%; }
+.mutasi-col-total { width: 156px; text-align: right; }
+.mutasi-col-total > small { display: block; margin-top: 2px; overflow: hidden; font-size: var(--text-xs); text-overflow: ellipsis; }
+.mutasi-note { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.mutasi-note > .ui-chip { flex: none; }
+.mutasi-open {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--duration-fast) ease;
+}
+.mutasi-open:focus-visible { outline: 0; }
+.mutasi-row:has(.mutasi-open:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.mutasi-list .financial-value { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+
+@container mutasi (max-width: 760px) {
+  .mutasi-col-category { width: 18%; }
+  .mutasi-col-route { width: 22%; }
+  .mutasi-col-total { width: 142px; }
+  .mutasi-table td { padding-inline: var(--space-2); }
 }
 
-.mutasi-table tbody tr:hover {
-  background: var(--surface-hover);
-}
-
-.mutasi-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.mutasi-table tbody tr[data-voided="true"] {
-  opacity: 0.6;
-  text-decoration: line-through;
-  background: var(--surface-sunken);
-}
-
-/* Column Proportions on Wide Desktop (7 Columns) */
-.mutasi-col-date {
-  width: 138px;
-}
-
-.mutasi-col-kind {
-  width: 120px;
-}
-
-.mutasi-col-route {
-  width: 21%;
-}
-
-.mutasi-col-category {
-  width: 14%;
-}
-
-.mutasi-col-note {
-  width: auto;
-}
-
-.mutasi-col-fee {
-  width: 105px;
-}
-
-.mutasi-col-total {
-  width: 135px;
-}
-
-.mutasi-cell-inline {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.mutasi-date-main {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  color: var(--ink);
-}
-
-.mutasi-time-inline {
-  font-size: var(--text-xs);
-  color: var(--subtle);
-}
-
-.mutasi-truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: var(--weight-medium);
-}
-
-.mutasi-route-dest {
-  color: var(--muted);
-  font-weight: var(--weight-regular);
-}
-
-.mutasi-note-inline {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.mutasi-inline-cat-pill {
-  display: none;
-  flex-shrink: 0;
-  padding: 1px var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-}
-
-.mutasi-note-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mutasi-total-cell {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-1);
-}
-
-.mutasi-inline-fee-dot {
-  display: none;
-  padding: 1px 4px;
-  border-radius: var(--radius-sm);
-  background: var(--warning-light);
-  color: var(--warning);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-}
-
-/* When Inspector is Open OR Medium Desktop (< 1280px): Auto-Collapse to 5 Core Columns */
-.app-shell[data-inspector="open"] .mutasi-col-secondary {
-  display: none;
-}
-
-.app-shell[data-inspector="open"] .mutasi-inline-cat-pill,
-.app-shell[data-inspector="open"] .mutasi-inline-fee-dot {
-  display: inline-flex;
-}
-
-@media (max-width: 1279px) {
-  .mutasi-col-secondary {
-    display: none;
-  }
-
-  .mutasi-inline-cat-pill,
-  .mutasi-inline-fee-dot {
-    display: inline-flex;
-  }
-
-  .mutasi-col-date {
-    width: 120px;
-  }
-
-  .mutasi-col-kind {
-    width: 112px;
-  }
-
-  .mutasi-col-route {
-    width: 26%;
-  }
-
-  .mutasi-col-total {
-    width: 130px;
-  }
-}
-
-.mutasi-text-right,
-.mutasi-table th.mutasi-text-right {
-  text-align: right;
-}
-
-.mutasi-tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-.mutasi-time-sub {
-  font-size: var(--text-xs);
-  color: var(--subtle);
-}
-
-.mutasi-dash {
-  color: var(--subtle);
-}
-
-/* Badges */
-.mutasi-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-}
-
-.mutasi-badge--income,
-.mutasi-badge--repay,
-.mutasi-badge--refund {
-  background: var(--positive-light);
-  color: var(--positive);
-}
-
-.mutasi-badge--expense {
-  background: var(--negative-light);
-  color: var(--negative);
-}
-
-.mutasi-badge--borrow,
-.mutasi-badge--adjustment {
-  background: var(--warning-light);
-  color: var(--warning);
-}
-
-.mutasi-badge--transfer {
-  background: var(--info-light);
-  color: var(--info);
-}
-
-.mutasi-badge-corrected {
-  display: inline-flex;
-  flex-shrink: 0;
-  padding: 1px var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--warning-light);
-  color: var(--warning);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-}
-
-.mutasi-amount--in {
-  color: var(--positive);
-  font-weight: var(--weight-semibold);
-}
-
-.mutasi-amount--out {
-  color: var(--negative);
-  font-weight: var(--weight-semibold);
-}
-
-.mutasi-amount--neutral {
-  color: var(--ink);
-  font-weight: var(--weight-semibold);
-}
-
-.mutasi-fee {
-  color: var(--warning);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-}
-
-/* Inspector Action Buttons */
-.mutasi-inspector-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.mutasi-inspector-actions > button {
-  flex: 1 1 auto;
-}
-
-/* Pager & Secondary Tab Cards */
 .mutasi-pager {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-}
-
-.mutasi-pager-label {
-  font-size: var(--text-xs);
-  color: var(--subtle);
-}
-
-.mutasi-empty-state {
-  text-align: center;
-  padding: var(--space-6) var(--space-4);
-  color: var(--subtle);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
   font-size: var(--text-sm);
 }
+.mutasi-pager > span { margin-inline-end: auto; }
+
+.mutasi-empty-state {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.mutasi-scope { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); }
 
 .transactions-page .automation-page,
 .transactions-page .import-page {
@@ -454,131 +166,57 @@
   min-width: 0;
 }
 
-/* Responsive Mobile List vs Desktop Table */
 @media (min-width: 768px) {
-  .mutasi-list-mobile {
-    display: none;
-  }
+  .mutasi-list-mobile { display: none; }
 }
 
 @media (max-width: 767px) {
-  .mutasi-table-desktop {
-    display: none;
-  }
+  .mutasi-table-desktop { display: none; }
 
-  .mutasi-ribbon {
-    padding: var(--space-2);
-    gap: var(--space-1);
-  }
+  .mutasi-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; }
+  .mutasi-month { display: grid; gap: 2px; min-width: 0; min-height: var(--touch-target); padding: 0; border: 0; background: none; color: var(--ink-soft); font-family: inherit; font-size: var(--text-xs); text-align: start; cursor: pointer; }
+  .mutasi-month > span:last-child { display: flex; align-items: center; gap: var(--space-2); }
+  .mutasi-month .financial-value { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+  .mutasi-filter-button { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--touch-target); }
+  .mutasi-filter-button > .nav-count { position: static; }
 
-  .mutasi-ribbon-filters {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-1);
-  }
-
-  .mutasi-ribbon-label {
-    display: none;
-  }
-
-  .mutasi-select {
-    width: 100%;
-    height: var(--control-md);
-    font-size: var(--text-xs);
-  }
-
-  .mutasi-void-toggle {
-    grid-column: 1 / -1;
-    min-height: var(--control-md);
-    font-size: var(--text-xs);
-  }
-
-  .mutasi-ribbon-actions {
-    width: 100%;
-    justify-content: space-between;
-    gap: var(--space-1);
-  }
-
-  .mutasi-btn {
-    min-height: var(--control-md);
-    padding: 0 var(--space-2);
-    font-size: var(--text-xs);
-  }
-
-  .mutasi-list-mobile {
-    display: flex;
-    flex-direction: column;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    box-shadow: var(--shadow-1);
-  }
-
-  .mutasi-mobile-item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--line-soft);
-    cursor: pointer;
-  }
-
-  .mutasi-mobile-item:last-child {
-    border-bottom: 0;
-  }
-
-  .mutasi-mobile-item:active {
-    background: var(--surface-hover);
-  }
-
-  .mutasi-mobile-item[data-voided="true"] {
-    opacity: 0.6;
-    text-decoration: line-through;
-  }
-
-  .mutasi-mobile-left {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .mutasi-mobile-title {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-semibold);
-    color: var(--ink);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .mutasi-mobile-route {
-    font-size: var(--text-xs);
-    color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .mutasi-mobile-right {
-    display: grid;
-    justify-items: end;
-    gap: 2px;
-    text-align: right;
-    white-space: nowrap;
-  }
-
-  .mutasi-summary-counts {
-    display: none;
-  }
-  .mutasi-summary > section { flex: 1 1 100%; }
-  .mutasi-summary > section:first-child { grid-template-columns: auto 1fr; gap: var(--space-2); align-items: baseline; }
-  .mutasi-summary > section + section { padding: var(--space-2) 0 0; border-inline-start: 0; border-block-start: 1px solid var(--line); }
+  .mutasi-list-mobile > ul { margin: 0; padding: 0; list-style: none; }
+  h2.mutasi-day { display: flex; align-items: center; margin: 0; }
+  .mutasi-list-mobile > ul + .mutasi-day { border-top: 1px solid var(--line); }
+  .mutasi-list-mobile li + li { border-top: 1px solid var(--line-soft); }
+  .mutasi-list-mobile li > button { display: grid; align-content: center; gap: 2px; width: 100%; min-height: 58px; padding: var(--space-2) var(--space-4); border: 0; background: none; color: var(--ink); font-family: inherit; text-align: start; cursor: pointer; }
+  .mutasi-list-mobile li > button:active { background: var(--surface-hover); }
+  .mutasi-list-mobile li > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+  .mutasi-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+  .mutasi-line > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mutasi-line > :last-child:not(:first-child) { flex: none; }
+  .mutasi-line > strong:first-child { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+  .mutasi-line > small { color: var(--ink-soft); font-size: var(--text-xs); }
+  .mutasi-pager > .finance-secondary { min-height: var(--touch-target); }
 
   .transactions-page .automation-page,
-  .transactions-page .import-page {
-    gap: var(--space-2);
-  }
+  .transactions-page .import-page { gap: var(--space-2); }
 }
+
+/* Halaman Filter (ponsel) */
+.mutasi-filter-page { flex: 1 1 0; min-height: 0; padding: 0 var(--space-4) var(--space-4); overflow-y: auto; }
+.mutasi-filter-page > .mutasi-scope { padding-top: var(--space-3); }
+.mutasi-filter-page .entry-row.mutasi-switch { flex-wrap: nowrap; justify-content: space-between; color: var(--ink-soft); font-size: var(--text-md); cursor: pointer; }
+.mutasi-switch > input {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  appearance: none;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) ease;
+}
+.mutasi-switch > input::after { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); content: ""; transition: transform var(--duration-fast) ease; }
+.mutasi-switch > input:checked { background: var(--accent); }
+.mutasi-switch > input:checked::after { transform: translateX(18px); }
+.mutasi-filter-foot { display: grid; gap: var(--space-2); }
+.mutasi-filter-foot > .finance-secondary { min-height: var(--touch-target); }

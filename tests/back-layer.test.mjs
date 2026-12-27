@@ -38,7 +38,8 @@ globalThis.window = {
     get state() { return entries[at]; },
     pushState(state) { entries.length = ++at; entries.push(state); },
     replaceState(state) { entries[at] = state; },
-    back() { setTimeout(() => { at -= 1; events.dispatchEvent(new Event("popstate")); }, 0); },
+    go(steps) { setTimeout(() => { at += steps; events.dispatchEvent(new Event("popstate")); }, 0); },
+    back() { this.go(-1); },
   },
 };
 const { useBackLayer: backLayer, restoreBackLayer } = await import("../src/components/shared/ui/use-back-layer.ts");
@@ -125,6 +126,35 @@ for (const strict of [false, true]) {
     await wait();
     assert.equal(at, 1);
     reopened();
+    await wait();
+    assert.equal(at, 0);
+  });
+
+  test(`${name}: dua lapisan yang ditutup bersamaan membuang kedua entrinya`, async () => {
+    const page = mount(() => undefined, strict);
+    await wait();
+    const sheet = mount(() => undefined, strict);
+    await wait();
+    assert.equal(at, 2);
+    sheet();
+    page();
+    await wait();
+    assert.equal(at, 0);
+  });
+
+  test(`${name}: lapisan yang dibuka saat entri lama masih dibuang tidak langsung tertutup`, async () => {
+    const closed = [];
+    const first = mount(() => closed.push("pertama"), strict);
+    await wait();
+    first();
+    // Jeda singkat: `history.go()` sudah dipanggil, tetapi browser belum berpindah.
+    const go = window.history.go;
+    let second;
+    window.history.go = function late(steps) { go.call(this, steps); second = mount(() => closed.push("kedua"), strict); };
+    await wait();
+    window.history.go = go;
+    assert.deepEqual([closed, at], [[], 1]);
+    second();
     await wait();
     assert.equal(at, 0);
   });

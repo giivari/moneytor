@@ -222,3 +222,46 @@
   font-size: var(--text-xs);
   color: var(--muted);
 }
+
+/* Rincian transaksi dan akun: nominal, fakta, tindakan, lalu yang dilipat. */
+.inspector-body:has(> .detail-panel) { padding: var(--space-4); background: var(--surface); }
+.detail-panel { display: grid; gap: var(--space-4); }
+.detail-amount { display: grid; justify-items: start; gap: var(--space-1); }
+.detail-amount > span { color: var(--ink-soft); font-size: var(--text-sm); }
+.detail-amount > .financial-value.financial-amount { font-size: var(--text-2xl); font-weight: var(--weight-strong); }
+.detail-amount > a { font-size: var(--text-sm); }
+.detail-facts { display: grid; margin: 0; border-top: 1px solid var(--line-soft); }
+.detail-facts > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 44px; padding-block: var(--space-2); border-bottom: 1px solid var(--line-soft); font-size: var(--text-md); }
+.detail-facts dt { flex: none; color: var(--ink-soft); font-size: inherit; }
+.detail-facts dd { min-width: 0; margin: 0; color: var(--ink); font-size: inherit; font-weight: var(--weight-semibold); text-align: right; overflow-wrap: anywhere; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.detail-actions > button { flex: 1 1 0; min-height: 40px; white-space: nowrap; }
+.detail-panel .finance-confirm { margin: 0; }
+.detail-panel .finance-confirm button + button { margin: 0; }
+.detail-fold { border-block: 1px solid var(--line-soft); }
+.detail-fold > summary,
+.detail-more { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--ink); font-size: var(--text-md); cursor: pointer; list-style: none; }
+.detail-fold > summary { width: 100%; font-weight: var(--weight-regular); }
+.detail-fold > summary::before { display: none; }
+.detail-fold > summary > svg { transition: transform var(--duration-fast) ease; }
+.detail-fold[open] > summary > svg { transform: rotate(90deg); }
+.detail-fold > .inspector-note { margin-block: var(--space-2) var(--space-3); }
+.detail-quiet { justify-self: start; min-height: 28px; padding: 0; border: 0; background: none; font-family: inherit; font-size: var(--text-sm); cursor: pointer; }
+.detail-sheet { padding: var(--space-2) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom)); overflow-y: auto; }
+.detail-sheet > .inspector-note { margin-top: var(--space-3); font-size: var(--text-sm); }
+.detail-sheet > .detail-facts { border-top: 0; }
+
+@media (max-width: 767px) {
+  .inspector:has(.detail-panel) { inset: 0; max-height: none; border-radius: 0; }
+  .inspector-body:has(> .detail-panel) { display: flex; flex-direction: column; padding-bottom: 0; }
+  .inspector:has(.detail-panel) .inspector-header { align-items: center; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); }
+  .inspector:has(.detail-panel) .inspector-header > .icon-button { width: var(--touch-target); height: var(--touch-target); border-color: transparent; background: transparent; }
+  .detail-panel { display: flex; flex: 1 0 auto; flex-direction: column; gap: 0; }
+  .detail-facts { margin-top: var(--space-3); border-top: 0; }
+  .detail-facts > div,
+  .detail-more { min-height: 52px; }
+  .detail-more { width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--line-soft); background: none; color: var(--ink-soft); font-family: inherit; font-weight: var(--weight-regular); }
+  .detail-foot { position: sticky; bottom: 0; display: grid; gap: var(--space-2); margin: auto calc(-1 * var(--space-4)) 0; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--line); background: var(--surface); }
+  .detail-foot > .button-primary,
+  .detail-foot .detail-actions > button { width: 100%; min-height: var(--touch-target); }
+}

@@ -95,14 +95,25 @@ test("the word lives after # only, survives special characters, and a second sea
   } finally { delete globalThis.window; }
 });
 
+test("rows are grouped by day only when they are ordered by day, and money coming in is marked", () => {
+  const at = (days) => new Date(Date.now() - days * 86400000).toISOString();
+  const row = (id, kind, days, extra) => ({ id, kind, status: "posted", baseAmountMinor: "1000", currency: "IDR", exponent: 0, charges: [], note: `Catatan ${id}`, occurredAt: at(days), sourceName: "Bank", ...extra });
+  const items = [row("a", "expense", 0), row("b", "refund", 0), row("c", "transfer", 1, { destinationName: "Dompet", charges: [{ amountMinor: "50" }] }), row("d", "income", 400)];
+  const show = (byDay) => renderToStaticMarkup(React.createElement(ActivityTable, { items, byDay, loading: false, pageNumber: 1, hasNext: true, onPrevious() {}, onNext() {}, onOpenDetails() {} })).replaceAll("\u00a0", " ").replace(/<\/?(?:span|wbr)[^>]*>/g, "");
+  const grouped = show(true), flat = show(false);
+  for (const day of ["Hari ini", "Kemarin"]) { assert.equal(grouped.split(`>${day}<`).length - 1, 2, day); assert.ok(!flat.includes(`>${day}<`)); }
+  assert.equal(grouped.split(/>\+Rp1\.000</).length - 1, 4, "refund dan pemasukan"); assert.match(grouped, />−Rp1\.000</); assert.match(grouped, />Rp1\.050</);
+  assert.match(grouped, /termasuk admin Rp50/); assert.match(grouped, />Bank → Dompet</); assert.doesNotMatch(grouped, />Pengeluaran</); assert.match(grouped, /Halaman 1/);
+});
+
 test("voided and corrected rows show their status in the table and in the phone list", () => {
   const row = (id, status) => ({ id, kind: "expense", status, baseAmountMinor: "1000", currency: "IDR", exponent: 0, charges: [], note: id, occurredAt: "2026-10-09T00:00:00Z", sourceName: "Bank" });
   const html = renderToStaticMarkup(React.createElement(ActivityTable, { items: [row("a", "voided"), row("b", "superseded"), row("c", "posted")], loading: false, pageNumber: 1, hasNext: false, onPrevious() {}, onNext() {}, onOpenDetails() {} }));
-  for (const label of ["Void", "Dikoreksi"]) assert.equal(html.split(`>${label}<`).length - 1, 2, label);
+  for (const label of ["Dibatalkan", "Diubah"]) assert.equal(html.split(label).length - 1, 2, label);
 });
 
 test("controls that only cover the loaded page say so", () => {
-  const view = read("src/components/transactions/transactions-view.tsx");
-  for (const text of ["Akun di halaman ini", "Akun hanya disaring di halaman ini", "Urut: Nominal di halaman ini", "Ekspor halaman ini"]) assert.ok(view.includes(text), text);
+  const view = read("src/components/transactions/transactions-view.tsx") + read("src/components/transactions/activity-filters.tsx");
+  for (const text of ["Akun di halaman ini", "Akun hanya disaring di halaman ini", "Nominal di halaman ini", "Ekspor halaman ini"]) assert.ok(view.includes(text), text);
   assert.doesNotMatch(view, /Ekspor \.CSV/);
 });

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { invalidateFinanceOptions } from "./finance-form-hooks";
 import { NoticeCard, type NoticeContent } from "./notice";
 import { noticeHeading, useNoticeHeading } from "./notice-outlet";
-import { restoreBackLayer } from "./use-back-layer";
+import { afterBackLayer, restoreBackLayer, usesBackLayer } from "./use-back-layer";
 import { highlightActivity, highlightRows } from "./row-highlight";
 
 /** Transaksi yang baru dicatat, diubah, atau dibatalkan. */
@@ -105,7 +105,12 @@ export function FinanceFeedbackProvider({ children }: { children: ReactNode }) {
     });
   }, [show, say]);
   useEffect(() => { if (!refreshing) restoreBackLayer(); }, [refreshing]);
-  const refresh = useCallback(() => { invalidateFinanceOptions(); startTransition(() => router.refresh()); }, [router]);
+  const refresh = useCallback(() => {
+    invalidateFinanceOptions();
+    const run = () => startTransition(() => router.refresh());
+    // Penyegaran yang bersamaan dengan penutupan lapisan bisa dibatalkan router.
+    if (usesBackLayer()) afterBackLayer(run); else run();
+  }, [router]);
   // Stable identities: consumers re-render only when the feedback state itself changes.
   const value = useMemo(() => ({
     notify, reportActivity, highlight, editing, editActivity: setEditing, refresh, refreshing, navigating, routeSkeleton, loading,

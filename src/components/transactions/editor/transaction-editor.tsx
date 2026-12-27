@@ -49,8 +49,8 @@ import {
 import { DateSheet, ExtraSheet, KindSheet, MoreSheet, SheetRow, type PhoneExtra, type PhoneSheet } from "./phone-tools";
 import { SplitBillFields } from "./split-bill-fields";
 import { TransferFeeFields } from "./transfer-fee-fields";
-import { useFormMode } from "./use-form-mode";
-import { useVisibleHeight } from "./use-visible-height";
+import { useFormMode } from "../../shared/ui/use-form-mode";
+import { useVisibleHeight } from "../../shared/ui/use-visible-height";
 
 const EMPTY_SPLIT: SplitFriendRow[] = [{ id: "f-1", name: "", amount: "" }];
 const ADJUSTMENT_REASONS: Partial<Record<AdjustmentReason, string>> = {
@@ -88,7 +88,7 @@ export function TransactionEditor({
   /** Dibuka dari halaman ponsel lain (`FormSheet`): tombol Kembali menutup form ini dulu, bukan halaman di bawahnya. */
   layered?: boolean;
 }) {
-  const { refresh: refreshNow, reportActivity } = useFinanceFeedback();
+  const { refresh, reportActivity } = useFinanceFeedback();
   const dialog = useFinanceDialog(onClose);
   const replay = useRef<{ payload: string; key: string; reminderKey: string } | null>(null);
   // Kunci idempotensi tetap per payload untuk split bill (1 atau banyak teman) dalam satu transaksi atomik.
@@ -114,8 +114,6 @@ export function TransactionEditor({
   const hasBackLayer = layered && phone;
   /** Naik setiap kali Kembali ditekan tetapi form tetap terbuka: lapisannya dipasang lagi. */
   const [backs, setBacks] = useState(0);
-  // Penyegaran yang bersamaan dengan penutupan lapisan bisa dibatalkan router.
-  const refresh = () => { if (hasBackLayer) afterBackLayer(refreshNow); else refreshNow(); };
   const [sheet, setSheet] = useState<PhoneSheet | null>(null);
   // Ponsel: setelah Simpan ditekan, baris yang belum diisi berwarna kuning dan membawa pesannya sampai diisi.
   const [checked, setChecked] = useState(false);

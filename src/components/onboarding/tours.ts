@@ -76,10 +76,10 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         badge: "Filter Transaksi",
         title: "Saring Transaksi Berdasarkan Akun, Jenis & Status",
         description:
-          "Gunakan pita filter ini untuk menyaring transaksi secara cepat di desktop maupun ponsel.",
+          "Semua filter ada di satu baris di atas daftar; di ponsel, di balik tombol Filter.",
         points: [
-          "Pilih Akun tertentu atau Jenis transaksi (Pengeluaran, Pemasukan, Transfer, Bayar Kredit, Refund, Pinjam, Koreksi).",
-          "Centang 'Termasuk koreksi/void' bila ingin menelusuri transaksi lama yang pernah dikoreksi atau dibatalkan.",
+          "Pilih Akun tertentu atau Jenis transaksi (Pengeluaran, Pemasukan, Transfer, Bayar kredit, Refund, Pinjam, Koreksi).",
+          "Centang 'Tampilkan yang diubah dan dibatalkan' bila ingin menelusuri transaksi lama yang pernah dikoreksi atau dibatalkan.",
         ],
         targetSelector: "[data-tour='transactions-ribbon'], .mutasi-ribbon",
       },
@@ -93,13 +93,13 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Pilih 'Urut: Nominal di halaman ini' lalu tekan tombol Terbesar/Terkecil. Yang diurutkan hanya baris di halaman yang tampil.",
           "Klik Ekspor halaman ini untuk mengunduh baris yang tampil. Untuk semua transaksi, buka Setelan → Ekspor data.",
         ],
-        targetSelector: "[data-tour='transactions-sort'], .mutasi-ribbon-actions",
+        targetSelector: "[data-tour='transactions-sort'], .mutasi-filter-button",
       },
       {
         badge: "Inspektor & Ruang Kerja",
         title: "Klik Baris untuk Rincian, Koreksi, Refund & Tampilan Lain",
         description:
-          "Klik baris transaksi mana pun untuk membuka bedah akuntansi, melihat cap waktu 'Dicatat pada', mengoreksi nominal, atau membatalkan (Void).",
+          "Klik baris transaksi mana pun untuk membuka rinciannya, mengubahnya, mencatat refund, atau membatalkannya. Cap waktu 'Dicatat pada' ada di Rincian akuntansi.",
         points: [
           "Pindah ke Otomatisasi atau Impor lewat pilihan tampilan Transaksi. Draft email dan Cocokkan saldo ada di Sinkron.",
           "Ledger bersifat append-only: koreksi atau void selalu membuat catatan pembalik yang diaudit.",

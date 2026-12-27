@@ -2,11 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import {
-  ArrowsDownUp,
-  FileCsv,
-  Funnel,
-} from "@phosphor-icons/react";
+import { FileCsv, Funnel } from "@phosphor-icons/react";
 import type { ActivityTotals } from "@/lib/domain/activity-totals";
 import type { TransactionPreset } from "@/lib/domain/transaction-preset";
 import { formatMinor, minorToInput } from "@/lib/finance/format";
@@ -20,7 +16,11 @@ import { SettleReceivableDialog } from "../settle-receivable-dialog";
 import { TransactionEditor } from "../transaction-editor";
 import { forgetDetail, showSearch, useSearchLocation } from "../shared/list/use-search-location";
 import { useListSort } from "../shared/list/use-list-sort";
+import { afterBackLayer } from "../shared/ui/use-back-layer";
+import { ICON_SM } from "../shared/ui/icon-size";
+import { activeFilterCount, ActivityFilterSheet, ActivityRibbon, ALL_ACCOUNTS, type ActivityFilterState, type KindFilter, type SortBy } from "./activity-filters";
 import { ActivityInspector } from "./activity-inspector";
+import { ActivitySummaryBar, ActivitySummaryRow } from "./activity-summary";
 import { ACTIVITY_LABELS, feeMinor, totalMinor } from "./activity-meta";
 import { ActivityTable } from "./activity-table";
 
@@ -46,10 +46,11 @@ export function TransactionsView(props: {
     (item, update) => openDetails(item, null, update),
     true,
   );
-  const [kindFilter, setKindFilter] = useState<"all" | FinanceActivity["kind"]>("all");
-  const [accountFilter, setAccountFilter] = useState<string>("ALL");
+  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
+  const [accountFilter, setAccountFilter] = useState<string>(ALL_ACCOUNTS);
   const [showVoided, setShowVoided] = useState(false);
-  const [sortBy, setSortBy] = useState<"occurred" | "created" | "amount">("occurred");
+  const [sortBy, setSortBy] = useState<SortBy>("occurred");
+  const [filtering, setFiltering] = useState(false);
   const [detailMissing, setDetailMissing] = useState(false);
 
   const [editing, setEditing] = useState<FinanceActivity | null>(null);
@@ -74,7 +75,7 @@ export function TransactionsView(props: {
       if (a.sourceName) set.add(a.sourceName);
       if (a.destinationName) set.add(a.destinationName);
     });
-    if (accountFilter !== "ALL") set.add(accountFilter);
+    if (accountFilter !== ALL_ACCOUNTS) set.add(accountFilter);
     return Array.from(set).sort();
   }, [rawItems, accountFilter]);
 
@@ -84,13 +85,13 @@ export function TransactionsView(props: {
     setFilteredSearch(search);
     if (search) {
       setKindFilter("all");
-      setAccountFilter("ALL");
+      setAccountFilter(ALL_ACCOUNTS);
     }
   }
 
   const filteredItems = useMemo(() => {
     let list = rawItems;
-    if (accountFilter !== "ALL") {
+    if (accountFilter !== ALL_ACCOUNTS) {
       const q = accountFilter.toLowerCase();
       list = list.filter(
         (t) =>
@@ -163,17 +164,11 @@ export function TransactionsView(props: {
     emit: (entry: InspectorEntry, trigger?: HTMLElement | null) => void = open,
   ) {
     if (refreshing && emit === open) return;
-    const when = new Date(item.occurredAt).toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "Asia/Jakarta",
-    });
     emit(
       {
         id: `activity:${item.id}`,
-        title: "Rincian Transaksi",
-        subtitle: `${ACTIVITY_LABELS[item.kind]} · ${when}`,
+        title: "Rincian transaksi",
+        subtitle: ACTIVITY_LABELS[item.kind],
         body: (
           <ActivityInspector
             key={item.id}
@@ -212,139 +207,39 @@ export function TransactionsView(props: {
   useEffect(() => {
     if (!detailParam) return;
     if (entry?.id === `activity:${detailParam}`) shownDetail.current = detailParam;
-    else if (shownDetail.current === detailParam) forgetDetail();
+    // Di ponsel panel punya entri riwayat sendiri; alamatnya diganti setelah entri itu dibuang.
+    else if (shownDetail.current === detailParam) afterBackLayer(() => { if (new URLSearchParams(window.location.search).get("detail") === detailParam) forgetDetail(); });
   }, [entry, detailParam]);
 
-  const primary = filteredItems[0];
-  const pCurr = primary?.currency ?? "IDR";
-
   // Total uang hanya untuk seluruh catatan, dihitung server. Saat disaring, menjumlahkan baris yang dimuat akan tampak seperti total semuanya.
-  const pageOnly = accountFilter !== "ALL" || showVoided;
-  const overall = totals.currencies.find((entry) => entry.currency === pCurr) ?? totals.currencies[0];
-  const others = totals.total - (totals.counts.expense ?? 0) - (totals.counts.income ?? 0) - (totals.counts.transfer ?? 0);
-
-  const month = monthly.find((m) => m.currency === pCurr) ?? monthly[0];
-  const monthExpense = month ? formatMinor(BigInt(month.expenseMinor) < 0n ? "0" : month.expenseMinor, month.currency, month.exponent) : "Rp0";
-  // Beberapa mata uang tidak dijumlahkan: sebutkan yang dihitung.
-  const several = new Set([...totals.currencies, ...monthly].map((entry) => entry.currency)).size > 1;
-
-  const commandRibbon = (
-    <div className="mutasi-ribbon" data-tour="transactions-ribbon" role="region" aria-label="Filter dan urutan transaksi">
-      <div className="mutasi-ribbon-group mutasi-ribbon-filters">
-        <span className="mutasi-ribbon-label">
-          <Funnel size={14} aria-hidden="true" />
-          <span>Filter:</span>
-        </span>
-        <select
-          value={accountFilter}
-          onChange={(e) => setAccountFilter(e.target.value)}
-          className="mutasi-select"
-          aria-label="Filter akun, hanya untuk baris di halaman ini"
-          title="Hanya menyaring baris di halaman ini"
-        >
-          <option value="ALL">Akun di halaman ini</option>
-          {accountNames.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={kindFilter}
-          onChange={(e) => setKindFilter(e.target.value as "all" | FinanceActivity["kind"])}
-          className="mutasi-select"
-          aria-label="Filter berdasarkan jenis transaksi"
-        >
-          <option value="all">Semua Jenis</option>
-          <option value="expense">Pengeluaran</option>
-          <option value="income">Pemasukan</option>
-          <option value="transfer">Transfer / Top-Up</option>
-          <option value="repay">Bayar Kredit</option>
-          <option value="refund">Refund</option>
-          <option value="borrow">Pinjam</option>
-          <option value="adjustment">Koreksi</option>
-        </select>
-        <label className="mutasi-void-toggle">
-          <input
-            type="checkbox"
-            checked={showVoided}
-            onChange={(e) => setShowVoided(e.target.checked)}
-          />
-          <span>Termasuk koreksi/void</span>
-        </label>
-        {accountFilter !== "ALL" && <span className="mutasi-page-scope">Akun hanya disaring di halaman ini</span>}
-      </div>
-
-      <div className="mutasi-ribbon-group mutasi-ribbon-actions" data-tour="transactions-sort">
-        <button
-          type="button"
-          onClick={() => sort.setDirection(sort.direction === "desc" ? "asc" : "desc")}
-          className="mutasi-btn"
-          title={sortBy === "amount" ? "Ubah arah urutan nominal" : "Ubah arah urutan waktu"}
-        >
-          <ArrowsDownUp size={14} aria-hidden="true" />
-          <span>
-            {sortBy === "amount"
-              ? sort.direction === "desc"
-                ? "Terbesar"
-                : "Terkecil"
-              : sort.direction === "desc"
-                ? "Terbaru"
-                : "Terlama"}
-          </span>
-        </button>
-
-        <select
-          className="mutasi-select"
-          aria-label="Urutkan transaksi"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as "occurred" | "created" | "amount")}
-          title="Pilih dasar pengurutan transaksi"
-        >
-          <option value="occurred">Urut: Tanggal transaksi</option>
-          <option value="created">Urut: Waktu input</option>
-          <option value="amount">Urut: Nominal di halaman ini</option>
-        </select>
-      </div>
-    </div>
-  );
-
-  const money = (value: string | bigint) => (overall ? formatMinor(value.toString(), overall.currency, overall.exponent) : "");
-  const net = overall ? BigInt(overall.inMinor) - BigInt(overall.outMinor) : 0n;
-  const summary = pageOnly ? (
-    <span>{activityPage.loading ? "Memuat…" : <><strong>{filteredItems.length} baris</strong> di halaman ini</>}</span>
-  ) : search ? undefined : kindFilter !== "all" ? (
-    <span><strong>{totals.counts[kindFilter] ?? 0}</strong> {ACTIVITY_LABELS[kindFilter].toLowerCase()}</span>
-  ) : (
-    <div className="mutasi-summary" role="group" aria-label="Ringkasan transaksi">
-      <section aria-label="Belanja bulan ini">
-        <p>Belanja bulan ini{several && month && <>, hanya {month.currency}</>}</p>
-        <strong className="mutasi-summary-value">{monthExpense}</strong>
-      </section>
-      <section aria-label="Sepanjang waktu">
-        <p>
-          Sepanjang waktu{several && overall && <>, hanya {overall.currency}</>} · {totals.total} transaksi
-          <span className="mutasi-summary-counts">
-            : {totals.counts.expense ?? 0} pengeluaran, {totals.counts.income ?? 0} pemasukan, {totals.counts.transfer ?? 0} transfer{others > 0 && <>, {others} lainnya</>}
-          </span>
-        </p>
-        {overall && <dl>
-          <div><dt>Masuk</dt><dd className="pnl-positive">+{money(overall.inMinor)}</dd></div>
-          <div><dt>Keluar</dt><dd className="pnl-negative">−{money(overall.outMinor)}</dd>
-            {BigInt(overall.feeMinor) > 0n && <dd className="mutasi-summary-note">termasuk biaya tambahan {money(overall.feeMinor)}</dd>}</div>
-          <div><dt>Selisih</dt><dd className={net < 0n ? "pnl-negative" : "pnl-positive"}>{net < 0n ? "−" : "+"}{money(net < 0n ? -net : net)}</dd>
-            <dd className="mutasi-summary-note">pemasukan dikurangi pengeluaran, bukan perubahan saldo</dd></div>
-        </dl>}
-      </section>
-    </div>
-  );
+  const pageOnly = accountFilter !== ALL_ACCOUNTS || showVoided;
+  const filters: ActivityFilterState = {
+    kind: kindFilter, onKind: setKindFilter,
+    account: accountFilter, accountNames, onAccount: setAccountFilter,
+    showChanged: showVoided, onShowChanged: setShowVoided,
+    sortBy, onSortBy: setSortBy,
+    direction: sort.direction, onDirection: sort.setDirection,
+  };
+  const filterCount = activeFilterCount(filters);
+  const totalsProps = { totals, monthly, currency: filteredItems[0]?.currency ?? "IDR" };
+  const counted = pageOnly
+    ? activityPage.loading ? "Memuat…" : <><strong>{filteredItems.length} baris</strong> di halaman ini</>
+    : kindFilter !== "all" && !search ? <><strong>{totals.counts[kindFilter] ?? 0}</strong> {ACTIVITY_LABELS[kindFilter].toLowerCase()}</> : null;
+  const summary = <>
+    {counted ? <span className="wide-only">{counted}</span> : !search && <ActivitySummaryRow {...totalsProps} />}
+    <ActivitySummaryBar {...totalsProps}>
+      <button type="button" className="finance-secondary mutasi-filter-button" data-tour="transactions-ribbon" aria-haspopup="dialog" aria-label={filterCount ? `Filter, ${filterCount} aktif` : "Filter"} onClick={() => setFiltering(true)}>
+        <Funnel size={ICON_SM} aria-hidden="true" /><span>Filter</span>{filterCount > 0 && <span className="nav-count">{filterCount}</span>}
+      </button>
+    </ActivitySummaryBar>
+  </>;
 
   const semuaPanel = (
     <div className="mutasi-workspace" data-tour="transactions-table">
       {detailMissing && (
         <div className="mutasi-notice" role="alert">
           <span>Transaksi itu tidak ditemukan.</span>
-          <button type="button" className="mutasi-btn" onClick={() => setDetailMissing(false)}>Tutup</button>
+          <button type="button" className="finance-secondary" onClick={() => setDetailMissing(false)}>Tutup</button>
         </div>
       )}
       {search && (
@@ -353,14 +248,15 @@ export function TransactionsView(props: {
             Hasil untuk &ldquo;{search}&rdquo;
             {activityPage.total !== undefined && ` · ${activityPage.total} transaksi`}
           </span>
-          <button type="button" className="mutasi-btn" onClick={() => showSearch("", () => {})}>Hapus pencarian</button>
+          <button type="button" className="finance-secondary" onClick={() => showSearch("", () => {})}>Hapus pencarian</button>
         </div>
       )}
-      {commandRibbon}
+      <ActivityRibbon {...filters} />
+      {counted && <p className="mutasi-scope phone-only">{counted}</p>}
       {activityPage.error && (
         <div className="mutasi-notice" role="alert">
           <span>Transaksi belum dapat dimuat. {activityPage.error}</span>
-          <button type="button" className="mutasi-btn" onClick={activityPage.retry}>Coba lagi</button>
+          <button type="button" className="finance-secondary" onClick={activityPage.retry}>Coba lagi</button>
         </div>
       )}
       <ActivityTable
@@ -370,6 +266,7 @@ export function TransactionsView(props: {
         pageNumber={activityPage.pageNumber}
         hasNext={activityPage.hasNext}
         timeMode={orderBy}
+        byDay={sortBy === "occurred"}
         onPrevious={activityPage.previous}
         onNext={activityPage.next}
         onOpenDetails={(item, trigger) => openDetails(item, trigger)}
@@ -398,6 +295,7 @@ export function TransactionsView(props: {
     <div className="page transactions-page">
       <PageHeader title="Transaksi" summary={summary} actions={moreActions} />
       {semuaPanel}
+      {filtering && <ActivityFilterSheet {...filters} onClose={() => setFiltering(false)} />}
 
       {editing && (
         <TransactionEditor

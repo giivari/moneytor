@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import type { AnyActivityKind } from "@/lib/finance/types";
 import { dayBefore, onDay } from "./entry-date";
-import { FormSheet } from "./form-sheet";
+import { FormSheet } from "../../shared/ui/form-sheet";
 import { allowedKindsOf, KIND_LABELS } from "./kind-picker";
 import { localDate } from "./payload-builders";
 
