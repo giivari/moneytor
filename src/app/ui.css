@@ -247,3 +247,46 @@
     gap: var(--space-2);
   }
 }
+
+/* Hasil ditunjukkan di barisnya: disorot 2 detik. Transisinya 0 ms bila pengguna mengurangi gerakan. */
+[data-activity-id] { transition: background-color var(--duration-slow) ease; }
+[data-activity-list] [data-activity-id][data-fresh="true"] { background: var(--info-light); }
+
+/* Pesan kecil, hanya bila hasilnya tidak terlihat. Pembungkusnya tidak menahan klik. */
+.notice-dock { position: fixed; inset: auto 0 var(--space-4); z-index: var(--z-dialog); display: flex; justify-content: center; padding-inline: var(--space-4); pointer-events: none; }
+.notice { display: flex; align-items: center; gap: var(--space-2); min-width: 0; max-width: min(520px, 100%); min-height: var(--touch-target); padding-left: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-2); color: var(--ink); font-size: var(--text-md); pointer-events: auto; }
+.notice > svg { flex: none; color: var(--positive); }
+.notice[data-warning] > svg { color: var(--warning); }
+/* Namanya yang dipotong; nominal dan hasilnya selalu utuh. */
+.notice-copy { display: flex; flex: 0 1 auto; gap: var(--space-1); min-width: 0; white-space: nowrap; }
+.notice-title, .notice-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.notice-title { flex: 0 1 auto; }
+.notice-title:not(:last-child) { font-weight: var(--weight-semibold); }
+.notice-result { flex: none; }
+.notice-detail { flex: 0 100 auto; color: var(--muted); }
+.notice[data-warning] > .notice-copy { padding-block: var(--space-2); white-space: normal; }
+.notice > button { flex: none; min-height: var(--touch-target); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); font-family: inherit; font-size: var(--text-md); cursor: pointer; }
+.notice > button:hover { background: var(--surface-hover); }
+.notice > .notice-action { font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: 3px; }
+.notice > .notice-close { display: grid; width: var(--control-lg); padding: 0; place-items: center; color: var(--muted); }
+
+/* Form masih terbuka: pesannya di kepala form, di kiri tombol tutup. */
+:is(.dialog-heading, .planning-dialog-heading, .inspector-header) > .icon-button { order: 2; }
+.notice-slot { display: flex; flex: 1 1 0; order: 1; justify-content: flex-end; align-self: center; min-width: 0; }
+.notice-slot:empty { position: absolute; }
+.notice-slot > .notice { min-height: var(--control-md); border: 0; background: var(--positive-light); box-shadow: none; font-size: var(--text-sm); }
+.notice-slot > .notice[data-warning] { background: var(--warning-light); }
+.notice-slot > .notice > button { min-height: var(--control-md); font-size: var(--text-sm); }
+
+@media (max-width: 767px) {
+  .notice-dock { bottom: calc(var(--mobile-dock-height) + env(safe-area-inset-bottom) + var(--space-4)); padding-inline: var(--space-3); }
+  .notice:not([data-warning]) > svg { display: none; }
+  .notice > .notice-close { width: var(--touch-target); }
+  :is(.dialog-heading, .planning-dialog-heading, .inspector-header):has(> .notice-slot > .notice) { flex-wrap: wrap; }
+  :is(.dialog-heading, .planning-dialog-heading, .inspector-header):has(> .notice-slot > .notice) > :first-child { flex: 1 1 0; }
+  .notice-slot { flex-basis: 100%; order: 3; }
+  .notice-slot > .notice { width: 100%; max-width: none; }
+  .transaction-dialog .notice-slot:not(:empty) { margin: 0 var(--space-3) var(--space-2) 0; }
+  .notice-slot > .notice > .notice-copy { flex: 1 1 0; }
+  .notice-slot > .notice > button { min-height: var(--touch-target); }
+}

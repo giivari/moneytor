@@ -89,7 +89,7 @@ dt, .summary-strip span {
 .supporting-prose { max-inline-size: var(--supporting-prose-measure, 75ch); width: 100%; font-size: var(--type-helper); font-weight: var(--weight-regular); line-height: 1.5; }
 .supporting-prose--section { --supporting-prose-measure: none; }
 .finance-hint strong, .investment-correction-entry strong, .investment-warning strong, .planning-warning-copy strong, .finance-confirm strong, .security-help strong, .security-intro strong { font-weight: var(--weight-medium); }
-.inline-disclosure-loading, .inline-disclosure-error, .investment-correction-entry small, .security-notice, .list-reveal-remaining {
+.inline-disclosure-loading, .inline-disclosure-error, .investment-correction-entry small, .list-reveal-remaining {
   font-size: var(--type-meta);
   font-weight: var(--weight-regular);
 }

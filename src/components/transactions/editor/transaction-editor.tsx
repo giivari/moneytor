@@ -82,7 +82,7 @@ export function TransactionEditor({
   /** Runs after the posting. When it fails, only this step is repeated; the posting is not. */
   onSaved?: (saved: SavedEditorActivity) => Promise<void> | void;
 }) {
-  const { refresh, notify } = useFinanceFeedback();
+  const { refresh, reportActivity } = useFinanceFeedback();
   const dialog = useFinanceDialog(onClose);
   const replay = useRef<{ payload: string; key: string; reminderKey: string } | null>(null);
   // Kunci idempotensi tetap per payload untuk split bill (1 atau banyak teman) dalam satu transaksi atomik.
@@ -359,6 +359,12 @@ export function TransactionEditor({
     setLeaving(false);
     (focusBeforeLeaving.current?.isConnected ? focusBeforeLeaving.current : amountRef.current)?.focus();
   }
+  /** Menunjukkan hasilnya di barisnya atau lewat pesan kecil. Form dari draft tidak melapor: hasilnya tampil di baris draft itu. */
+  function report(id: string, amountMinor: string, options: { detail?: string; formOpen: boolean; editable?: boolean }) {
+    if (onSaved || !account) return;
+    const name = (kind === "expense" || kind === "income") && categories.find((item) => item.id === categoryId)?.displayName;
+    reportActivity({ id, title: name || KIND_LABELS[kind], amount: formatMinor(amountMinor, currency, exponent), result: initial ? "diubah" : "tercatat", detail: options.detail, editable: options.editable }, options);
+  }
   const canRepeat = !initial && !onSaved && !preset?.destinationId && !preset?.refundOfActivityId;
   function saveAndRepeat() {
     if (phone ? !readyOnPhone() : !formRef.current?.reportValidity()) return;
@@ -516,13 +522,10 @@ export function TransactionEditor({
             categoryId: categoryId || undefined,
           }, () => {
             refresh();
-            notify(
-              validFriends.length > 1
-                ? `Transaksi split bill berhasil dicatat untuk ${validFriends.length} teman.`
-                : splitResult.receivableCreated
-                  ? "Transaksi berhasil dicatat (Akun Piutang dibuat otomatis)."
-                  : "Transaksi berhasil dicatat (Porsi talangan dialihkan ke akun Piutang)."
-            );
+            // Tanpa bagian sendiri yang tercatat hanya talangannya, dan itu tidak dibuka lewat "Ubah".
+            report(splitResult.personalActivityId ?? splitResult.transferActivityId, rawPrincipalMinor, {
+              detail: `· talangan ${validFriends.length} teman`, formOpen: again, editable: splitResult.personalActivityId !== null,
+            });
             done(again);
           });
           return;
@@ -661,15 +664,11 @@ export function TransactionEditor({
         }
 
         refresh();
-        notify(
-          initial
-            ? "Transaksi berhasil dikoreksi."
-            : isCreditPurchase
-              ? tenorMonths > 1
-                ? `Cicilan 1/${tenorMonths} masuk tagihan ${targetCycle === "next" ? nextDueShort : currentDueShort} & ${tenorMonths - 1} cicilan berikutnya dijadwalkan.`
-                : `Transaksi masuk ke tagihan jatuh tempo ${targetCycle === "next" ? nextDueShort : currentDueShort}.`
-              : "Transaksi berhasil dicatat.",
-        );
+        if (savedResult?.id) report(savedResult.id, rawPrincipalMinor, {
+          detail: initial || !isCreditPurchase ? undefined
+            : `· ${tenorMonths > 1 ? `cicilan ${tenorMonths}x, mulai ` : ""}tagihan ${targetCycle === "next" ? nextDueShort : currentDueShort}`,
+          formOpen: again,
+        });
         done(again);
       });
     } catch (cause) { setError(draftId ? draftRecordError(cause, "Transaksi gagal disimpan.") : cause instanceof Error ? cause.message : "Transaksi gagal disimpan."); }
@@ -847,7 +846,7 @@ export function TransactionEditor({
   const canChangeKind = allowedKindsOf(preset?.allowedKinds).some((item) => item !== kind);
   const savedLine = balanceAfter
     ? <p className="entry-after"><span>Saldo {balanceAfter.name} sesudahnya</span><strong>{balanceAfter.amount}</strong></p>
-    : round > 0 && !touched && <p className="entry-after" role="status">Tersimpan. Isi transaksi berikutnya.</p>;
+    : null;
 
   const dateText = describeEntryDate(occurredAt, localDate());
 

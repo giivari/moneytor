@@ -24,7 +24,7 @@ function automationMutation(action: string, body: Record<string, unknown> = {}) 
 
 /** Beranda shows the first `limit` pending items; the rest stay one click away in Otomatisasi. */
 export function HomeAutomationConfirmations({ items, limit = Infinity }: { items: WorkspaceInstance[]; limit?: number }) {
-  const { refresh, notify, refreshing } = useFinanceFeedback();
+  const { refresh, notify, reportActivity, refreshing } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
@@ -35,15 +35,16 @@ export function HomeAutomationConfirmations({ items, limit = Infinity }: { items
 
   if (!items.length) return null;
 
-  async function run(action: string, id: string, body: Record<string, unknown> = {}) {
+  async function run(action: string, id: string, body: Record<string, unknown> = {}, posted?: { title: string; amount: string }) {
     if (refreshing || !begin()) return;
     setBusy(`${action}:${id}`);
     setError("");
     setErrorId(id);
     try {
-      await automationMutation(action, { id, ...body });
+      const result = await automationMutation(action, { id, ...body });
       setSkipping(null);
-      notify(action.endsWith("skip") ? "Aktivitas otomatisasi dilewati." : "Transaksi otomatisasi berhasil dikonfirmasi & dicatat.");
+      if (posted && result.id) reportActivity({ id: result.id, ...posted, result: "tercatat" });
+      else notify(posted ? "Transaksi otomatis tercatat." : "Transaksi otomatis dilewati.");
       refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Tindakan gagal.");
@@ -57,7 +58,7 @@ export function HomeAutomationConfirmations({ items, limit = Infinity }: { items
   function post(item: WorkspaceInstance) {
     try {
       const amountMinor = item.needsAmount ? inputToMinor(amounts[item.key] ?? "", item.exponent) : undefined;
-      void run(instanceCommand(item.storage, "post"), item.id, { amountMinor });
+      void run(instanceCommand(item.storage, "post"), item.id, { amountMinor }, { title: item.title, amount: formatMinor(amountMinor ?? item.amount ?? "0", item.currency, item.exponent) });
     } catch (cause) {
       setErrorId(item.id);
       setError(cause instanceof Error ? cause.message : "Isi nominal yang valid.");

@@ -40,12 +40,14 @@ export function MoneyBox({ currency, children }: { currency: string; children: R
 }
 
 /** Satu akun satu baris. Baris yang terbuka menjelaskan akibatnya; hanya dari sana selisih bisa dicatat. */
-export function BalanceRow({ asset, assets, categories, entry, open, draftCount, error, busy, disabled, onChange, onSubmit }: {
+export function BalanceRow({ asset, assets, categories, entry, open, matched, draftCount, error, busy, disabled, onChange, onSubmit }: {
   asset: FinanceAsset;
   assets: readonly FinanceAsset[];
   categories: readonly CatalogRecord[];
   entry: BalanceEntry;
   open: boolean;
+  /** Baru saja dicatat dan belum diisi lagi. */
+  matched: boolean;
   /** Draft email akun ini yang masih menunggu. */
   draftCount: number;
   error: string | undefined;
@@ -77,7 +79,7 @@ export function BalanceRow({ asset, assets, categories, entry, open, draftCount,
     : flow === "income" ? `Akan dicatat pemasukan ${amount} ke ${asset.displayName}.` : `Akan dicatat pengeluaran ${amount} dari ${asset.displayName}.`;
 
   return (
-    <li className="balance-item" data-open={expanded || undefined}>
+    <li id={`balance-${asset.id}`} className="balance-item" data-open={expanded || undefined}>
       <form aria-label={asset.displayName} aria-busy={busy} onSubmit={(event) => { event.preventDefault(); if (hasDifference) onSubmit(); }}>
         <fieldset className="balance-fields" disabled={busy}>
           <div className="balance-row">
@@ -87,11 +89,12 @@ export function BalanceRow({ asset, assets, categories, entry, open, draftCount,
               <MoneyBox currency={asset.currency}>
                 <AmountInput id={`balance-input-${asset.id}`} aria-label={`Saldo sebenarnya ${asset.displayName}`} placeholder="Saldo sebenarnya" exponent={asset.exponent} value={entry.amount} onChange={(value) => onChange({ amount: value })} />
               </MoneyBox>
-              <span className="balance-result" data-empty={!entry.amount.trim() || undefined}>
+              <span className="balance-result" data-empty={(!entry.amount.trim() && !matched) || undefined}>
                 <span className="balance-difference" aria-live="polite">
                   {plan && (hasDifference
                     ? <FinancialAmount value={formatSignedMinor(plan.differenceMinor, asset.currency, asset.exponent)} className={flow === "income" ? "pnl-positive" : "pnl-negative"} />
                     : <strong className="pnl-positive">Cocok</strong>)}
+                  {!plan && matched && <strong className="pnl-positive">Cocok</strong>}
                   {!plan && entry.amount.trim() && <span className="balance-invalid">Periksa angka</span>}
                 </span>
                 {hasDifference && (

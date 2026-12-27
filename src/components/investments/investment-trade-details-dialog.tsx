@@ -33,7 +33,7 @@ export function InvestmentConfirmation({ action, onClose }: { action: Confirmati
           ? "Transaksi investasi dibatalkan."
           : action.operation === "delete"
           ? "Data investasi dihapus permanen."
-          : "Data diarsipkan; dapat dipulihkan nanti.")
+          : "Data diarsipkan.")
       );
       onClose();
     }

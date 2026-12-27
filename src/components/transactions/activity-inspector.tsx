@@ -5,7 +5,7 @@ import { isReceivableAsset } from "@/lib/domain/credit";
 import { financeRequest } from "@/lib/finance/client";
 import { formatMinor } from "@/lib/finance/format";
 import type { FinanceActivity } from "@/lib/finance/types";
-import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { useMutationPending } from "../shared/ui/finance-feedback";
 import { useFinanceOptions } from "../shared/ui/finance-form-hooks";
 import { useInspector } from "../shared/ui/inspector";
 import { InspectorFacts } from "../shared/ui/inspector-facts";
@@ -28,13 +28,15 @@ export function ActivityInspector({
   onEdit,
   onRefund,
   onSettle,
+  onVoided,
 }: {
   item: FinanceActivity;
   onEdit: (item: FinanceActivity) => void;
   onRefund: (item: FinanceActivity) => void;
   onSettle: (receivableAssetId: string) => void;
+  /** Setelah dibatalkan: halaman memuat ulang datanya dan menunjukkan hasilnya. */
+  onVoided: (item: FinanceActivity) => void;
 }) {
-  const { refresh, notify } = useFinanceFeedback();
   const { options } = useFinanceOptions();
   const { close } = useInspector();
   const { pending, begin, finish } = useMutationPending();
@@ -49,8 +51,7 @@ export function ActivityInspector({
       replay.current ??= crypto.randomUUID();
       await financeRequest("void", { id: item.id, idempotencyKey: replay.current });
       close();
-      refresh();
-      notify("Transaksi berhasil dibatalkan.");
+      onVoided(item);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Pembatalan gagal.");
     } finally {

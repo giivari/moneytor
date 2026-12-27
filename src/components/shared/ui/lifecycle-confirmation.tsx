@@ -17,7 +17,7 @@ export function LifecycleConfirmation({ operation, body, title, onClose }: {
     if (!begin()) return; setError("");
     try {
       await financeRequest(operation, body); refresh();
-      notify(deleting ? "Pilihan dihapus permanen." : "Pilihan diarsipkan. Anda dapat memulihkannya nanti."); onClose();
+      notify(deleting ? "Pilihan dihapus permanen." : "Pilihan diarsipkan."); onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Perubahan belum dapat disimpan."); }
     finally { finish(); }
   }

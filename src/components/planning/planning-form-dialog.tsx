@@ -133,7 +133,7 @@ export function ConfirmAction({ item, action, onClose }: { item: PlanningItem; a
   async function confirm() {
     if (!begin()) return; setError("");
     try { await send({ action,kind: item.kind,id: item.id,version: item.version });
-      notify(action === "delete" ? "Rencana berhasil dihapus." : action === "archive" ? "Rencana diarsipkan dan dapat dipulihkan." : "Status kewajiban diperbarui."); refresh(); onClose(); }
+      notify(action === "delete" ? "Rencana dihapus." : action === "archive" ? "Rencana diarsipkan." : "Status kewajiban diperbarui."); refresh(); onClose(); }
     catch (cause) { setError(errorMessage(cause)); } finally { finish(); }
   }
   return <dialog ref={dialog} className="security-confirm" aria-labelledby="planning-confirm-title" onCancel={(event) => { if (pending) event.preventDefault(); }}>

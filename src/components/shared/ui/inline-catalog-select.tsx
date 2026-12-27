@@ -132,7 +132,7 @@ export function InlineCatalogSelect({
       setDraftName("");
       setCreating(false);
       setCreateParentId(undefined);
-      notify(`${created.displayName} berhasil ditambahkan.`);
+      notify(`${created.displayName} ditambahkan.`);
       refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Gagal menambahkan pilihan baru.");

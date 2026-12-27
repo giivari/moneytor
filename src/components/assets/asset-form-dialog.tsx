@@ -256,10 +256,11 @@ export function AssetForm({
       refresh();
       notify(
         syncWarning
-          ? `Aset disimpan, namun pantauan Gmail belum tersimpan: ${syncWarning}`
+          ? `Akun tersimpan, tetapi pantauan Gmail belum: ${syncWarning}`
           : initial
-            ? "Data berhasil diperbarui."
-            : "Aset berhasil ditambahkan.",
+            ? "Perubahan akun tersimpan."
+            : "Akun ditambahkan.",
+        { warning: Boolean(syncWarning) },
       );
       onClose();
     } catch (cause) {
@@ -276,7 +277,7 @@ export function AssetForm({
     try {
       await financeRequest("asset-archive", { id: initial.id });
       refresh();
-      notify("Akun berhasil diarsipkan.");
+      notify("Akun diarsipkan.");
       onClose();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Akun gagal diarsipkan.");

@@ -48,9 +48,6 @@
 .security-confirm-icon.danger { background: var(--negative-light); color: var(--negative); }
 .security-confirm p { margin: 10px 0 24px; color: var(--muted); line-height: 1.6; }
 .security-confirm-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
-.security-notice { position: fixed; top: 24px; right: 24px; z-index: 50; display: flex; align-items: center; gap: 10px; width: min(360px, calc(100vw - 32px)); padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-2); color: var(--ink); line-height: 1.45; }
-.security-notice svg { flex: none; color: var(--negative); }
-.security-notice[data-success="true"] svg { color: var(--positive); }
 .recovery-codes ul { padding: 0; list-style: none; display: grid; gap: 10px; }
 .recovery-codes code { overflow-wrap: anywhere; user-select: all; }
 .recovery-codes { margin-block: 20px; }
@@ -76,6 +73,4 @@
   .security-actions .security-button { max-width: 100%; }
   .security-confirm { padding: 22px; }
   .security-confirm-actions .security-button { flex: 1 1 auto; }
-  .security-notice { top: 12px; right: 12px; width: fit-content; max-width: min(280px, calc(100vw - 24px)); padding: 10px 12px; gap: 8px; }
-  .security-notice svg { width: 18px; height: 18px; }
 }

@@ -121,8 +121,8 @@ export function SettlePendingOrderDialog({
       refresh();
       notify(
         isSell
-          ? "Order jual berhasil diselesaikan dan dana cair masuk ke rekening tujuan."
-          : "Order beli berhasil diselesaikan dan masuk ke kepemilikan."
+          ? "Order jual selesai, dananya sudah masuk."
+          : "Order beli selesai."
       );
       onClose();
     } catch (cause) {

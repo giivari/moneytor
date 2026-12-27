@@ -55,7 +55,7 @@ export function AutomationWorkspace({ schedules, income, general }: { schedules:
   const [error, setError] = useState("");
   const [errorId,setErrorId]=useState("");
   const [busy, setBusy] = useState("");
-  const { refresh, notify, refreshing } = useFinanceFeedback();
+  const { refresh, notify, reportActivity, refreshing } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
   const compact = useMobileViewport();
   const attentionSort = useListSort("automation.attention");
@@ -73,16 +73,20 @@ export function AutomationWorkspace({ schedules, income, general }: { schedules:
   const reveal = view === "history" ? historyReveal : upcomingReveal;
   const visible = view === "attention" ? attention : view === "upcoming" ? upcoming.slice(0, upcomingReveal.visibleCount) : history;
   const visibleRules = sortTemporal(rules.filter((item) => matches(item) && (archived ? item.status === "archived" : item.status !== "archived") && (!status || item.status === status)), ruleSort.direction, item => item.createdAt, item => item.key);
-  async function run(action: string, id: string, body: Record<string, unknown> = {}) {
+  async function run(action: string, id: string, body: Record<string, unknown> = {}, posted?: { title: string; amount: string }) {
     if (refreshing || !begin()) return;
     setBusy(`${action}:${id}`); setError("");setErrorId(id);
-    try { await automationMutation(action, { id, ...body }); setConfirm(null); notify("Perubahan otomatisasi disimpan."); refresh(); }
+    try {
+      const result = await automationMutation(action, { id, ...body });
+      setConfirm(null); refresh();
+      if (posted && result.id) reportActivity({ id: result.id, ...posted, result: "tercatat" }); else notify("Perubahan disimpan.");
+    }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Tindakan gagal."); refresh(); }
     finally { finish(); setBusy(""); }
   }
   function post(item: WorkspaceInstance) {
     try { const amountMinor = item.needsAmount ? inputToMinor(amounts[item.key] ?? "", item.exponent) : undefined;
-      void run(instanceCommand(item.storage, "post"), item.id, { amountMinor });
+      void run(instanceCommand(item.storage, "post"), item.id, { amountMinor }, { title: item.title, amount: formatMinor(amountMinor ?? item.amount ?? "0", item.currency, item.exponent) });
     } catch (cause) { setErrorId(item.id);setError(cause instanceof Error ? cause.message : "Isi nominal yang valid."); }
   }
   const renderAmount=(item:WorkspaceInstance)=>item.canPost && item.needsAmount ? <label className="field"><span className="sr-only">Nominal ({item.currency})</span><input placeholder={`Nominal (${item.currency})`} disabled={pending || refreshing} inputMode="decimal" aria-invalid={errorId===item.id&&!!error} aria-describedby={errorId===item.id&&error?`${item.id}-amount-error`:undefined} value={amounts[item.key] ?? ""} onChange={(event) => setAmounts({ ...amounts, [item.key]: event.target.value })} /></label> : undefined;

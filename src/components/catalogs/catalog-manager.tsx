@@ -53,12 +53,12 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
       refresh();
       notify(
         operation === "catalog-restore"
-          ? "Pilihan dipulihkan. Tersedia di daftar aktif."
+          ? "Pilihan dipulihkan."
           : operation === "catalog-archive"
-            ? "Pilihan berhasil dinonaktifkan."
+            ? "Pilihan dinonaktifkan."
             : operation === "catalog-rename"
-              ? "Nama berhasil diperbarui."
-              : "Pilihan berhasil ditambahkan."
+              ? "Nama diperbarui."
+              : "Pilihan ditambahkan."
       );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Perubahan gagal disimpan.");
@@ -80,7 +80,7 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
       });
       stopEditing();
       refresh();
-      notify(`Sifat kategori ${item.displayName} berhasil diperbarui.`);
+      notify(`Sifat ${item.displayName} diperbarui.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Gagal memperbarui sifat kategori.");
     } finally {

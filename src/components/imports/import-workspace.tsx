@@ -268,7 +268,7 @@ export function ImportWorkspace({ assets, categories, initialBatches }: Props) {
         .then((historyRes) => setBatches(historyRes.batches))
         .catch(() => undefined);
       refresh();
-      notify(`${response.result.importedCount} transaksi berhasil diimpor (${response.result.skippedCount} dilewati).`);
+      notify(`${response.result.importedCount} transaksi diimpor, ${response.result.skippedCount} dilewati.`);
       setPreview(null);
       setFileState(null);
     } catch (cause) {

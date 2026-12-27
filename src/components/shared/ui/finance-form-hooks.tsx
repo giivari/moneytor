@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadFinanceOptions, type FinanceOptions } from "@/lib/finance/client";
 import { connectFinanceDialog } from "@/lib/finance/dialog-lifecycle";
+import { trackDialog } from "./notice-outlet";
 
 let cachedOptions: FinanceOptions | null = null;
 let inflightOptionsPromise: Promise<FinanceOptions> | null = null;
@@ -46,6 +47,7 @@ export function useFinanceDialog(onClose: () => void) {
     if (!dialog.current) return;
     return connectFinanceDialog(dialog.current, onClose);
   }, [onClose]);
+  useEffect(() => (dialog.current ? trackDialog(dialog.current) : undefined), []);
   return dialog;
 }
 

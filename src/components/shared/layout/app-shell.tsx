@@ -4,7 +4,7 @@ import { useLinkStatus } from "next/link";
 import { AppLink as Link } from "./app-link";
 import { DraftCount, DraftCountProvider } from "./draft-count";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import { ArrowsClockwise, CalendarCheck, ChartBar, CreditCard, DotsThree, GearSix, House, Rows, TrendUp, Wallet, type IconProps } from "@phosphor-icons/react";
 import { BrandIdentity } from "./brand-identity";
 import { FeatureOnboarding } from "../../feature-onboarding";
@@ -14,6 +14,7 @@ import { PrivacyAmountToggle } from "./privacy-toggle";
 import { PrivacyCover } from "./route-loading";
 import { ThemeToggle } from "./theme-toggle";
 import { QuickAdd, QuickAddShortcut } from "@/components/shared/layout/quick-add";
+import { ActivityEditor } from "@/components/transaction-editor";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import { useFinanceFeedback } from "../ui/finance-feedback";
 import { InspectorPanel, InspectorProvider, useInspector } from "../ui/inspector";
@@ -81,7 +82,8 @@ function subscribeNarrow(notify: () => void) {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const { refreshing, navigating, loading } = useFinanceFeedback();
+  const { refreshing, navigating, loading, editing, editActivity } = useFinanceFeedback();
+  const closeEditor = useCallback(() => editActivity(null), [editActivity]);
   const { entry } = useInspector();
   const pathname = usePathname();
   const current = activeArea(pathname), hasFolder = activeFolder(pathname) !== null;
@@ -114,6 +116,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
     <InspectorPanel />
     <QuickAddShortcut />
+    {editing && <ActivityEditor key={editing} activityId={editing} onClose={closeEditor} />}
 
     <nav className="app-dock" data-tour="nav-dock" aria-label="Navigasi seluler">
       {dock.slice(0, 2)}

@@ -7,10 +7,10 @@ import { ListSortControl } from "../shared/list/list-sort-control";
 import { useEffect, useRef, useState } from "react";
 import { formatDateId } from "@/lib/format/date";
 import { AppLink as Link } from "@/components/shared/layout/app-link";
-import { ArrowClockwise, CheckCircle, Devices, Key, Lifebuoy, Plus, SignOut, Trash, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, Devices, Key, Lifebuoy, Plus, SignOut, Trash } from "@phosphor-icons/react";
 import { authRequest, registerPasskey, RecoveryCodes } from "./auth-panel";
 import { BusyLabel } from "../shared/ui/busy-label";
-import { useMutationPending } from "../shared/ui/finance-feedback";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 
 type Overview = { credentials: { id: string; label: string; createdAt: string; lastUsedAt: string | null }[]; recoveryRemaining: number };
 type ConfirmAction = {
@@ -21,7 +21,6 @@ type ConfirmAction = {
   confirmLabel: string;
   tone: "warning" | "danger";
 };
-type Notice = { text: string; tone: "success" | "error" };
 
 export function SecurityPanel({ initial, section }: { initial: Overview; section: "passkeys" | "recovery" | "sessions" }) {
   const [overview, setOverview] = useState(initial);
@@ -30,17 +29,12 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
   const [codes, setCodes] = useState<string[]>([]);
   const { pending: busy, begin, finish } = useMutationPending();
   const [pendingOperation, setPendingOperation] = useState("");
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const { notify } = useFinanceFeedback();
+  const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const invokingButtonRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), 5000);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
 
   useEffect(() => {
     if (!confirmation || !dialogRef.current) return;
@@ -50,7 +44,7 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
 
   function ask(action: ConfirmAction, button: HTMLButtonElement) {
     invokingButtonRef.current = button;
-    setNotice(null);
+    setError("");
     setConfirmation(action);
   }
 
@@ -62,7 +56,7 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
   async function action(operation: string, body: object = {}) {
     if (!begin()) return;
     setPendingOperation(operation);
-    setNotice(null);
+    setError("");
     let leaving = false;
     try {
       const result = operation === "add" ? await registerPasskey(label) : await authRequest(operation, body);
@@ -73,11 +67,11 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
       try { setOverview(await authRequest("overview")); }
       catch { leaving = true; window.location.assign("/unlock"); return; }
       dialogRef.current?.close();
-      setNotice({ text: operation === "revoke-sessions" ? "Sesi lain telah dikeluarkan."
-        : operation === "recovery-codes" ? "Kode baru dibuat. Simpan sebelum menutup halaman."
-        : operation === "revoke" ? "Passkey telah dicabut." : "Passkey berhasil ditambahkan.", tone: "success" });
+      notify(operation === "revoke-sessions" ? "Sesi lain telah dikeluarkan."
+        : operation === "recovery-codes" ? "Kode baru dibuat. Simpan sekarang."
+        : operation === "revoke" ? "Passkey telah dicabut." : "Passkey ditambahkan.");
     } catch {
-      setNotice({ text: "Belum berhasil. Buka ulang dengan passkey, lalu coba lagi.", tone: "error" });
+      setError("Belum berhasil. Buka ulang dengan passkey, lalu coba lagi.");
     } finally { if (!leaving) finish(); }
   }
 
@@ -96,6 +90,7 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
         </li>)}</ul>
         <p className="security-help">Passkey terakhir dilindungi. Tambahkan cadangan sebelum mencabutnya.</p>
         <form className="security-add-form" aria-busy={busy} onSubmit={event => { event.preventDefault(); void action("add"); }}><label>Nama passkey baru<input disabled={busy} value={label} onChange={event => setLabel(event.target.value)} maxLength={80} placeholder="Contoh: perangkat cadangan" /></label><button className="finance-secondary" disabled={busy} aria-busy={busy && pendingOperation === "add"}><BusyLabel busy={busy && pendingOperation === "add"} busyText={pendingLabel}><><Plus size={18} aria-hidden="true" />Tambah passkey</></BusyLabel></button></form>
+        {error && !confirmation && <p className="auth-error" role="alert">{error}</p>}
       </div>}
 
       {section === "recovery" && <div className="security-group security-recovery" aria-labelledby="recovery-title">
@@ -117,12 +112,7 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
     </section>
 
     <dialog ref={dialogRef} className="security-confirm" aria-busy={busy} aria-labelledby="security-confirm-title" aria-describedby="security-confirm-description" onCancel={(event) => { if (busy) event.preventDefault(); }} onClose={() => { setConfirmation(null); invokingButtonRef.current?.focus(); }}>
-      {confirmation && <><span className={`security-confirm-icon ${confirmation.tone}`} aria-hidden="true">{confirmation.tone === "danger" ? <Trash size={22} /> : <Lifebuoy size={22} />}</span><h2 id="security-confirm-title">{confirmation.title}</h2><p id="security-confirm-description">{confirmation.description}</p>{notice?.tone === "error" && <p className="auth-error" role="alert">{notice.text}</p>}<div className="security-confirm-actions"><button ref={cancelRef} type="button" className="security-button" disabled={busy} onClick={closeConfirmation}>Batal</button><button type="button" className={`security-button security-button-${confirmation.tone}`} disabled={busy} aria-busy={busy} onClick={() => void action(confirmation.operation, confirmation.body)}><BusyLabel busy={busy} busyText={pendingLabel}>{confirmation.confirmLabel}</BusyLabel></button></div></>}
+      {confirmation && <><span className={`security-confirm-icon ${confirmation.tone}`} aria-hidden="true">{confirmation.tone === "danger" ? <Trash size={22} /> : <Lifebuoy size={22} />}</span><h2 id="security-confirm-title">{confirmation.title}</h2><p id="security-confirm-description">{confirmation.description}</p>{error && <p className="auth-error" role="alert">{error}</p>}<div className="security-confirm-actions"><button ref={cancelRef} type="button" className="security-button" disabled={busy} onClick={closeConfirmation}>Batal</button><button type="button" className={`security-button security-button-${confirmation.tone}`} disabled={busy} aria-busy={busy} onClick={() => void action(confirmation.operation, confirmation.body)}><BusyLabel busy={busy} busyText={pendingLabel}>{confirmation.confirmLabel}</BusyLabel></button></div></>}
     </dialog>
-
-    {notice && <div className="security-notice" data-success={notice.tone === "success"} role={notice.tone === "success" ? "status" : "alert"}>
-      {notice.tone === "success" ? <CheckCircle size={20} weight="fill" aria-hidden="true" /> : <WarningCircle size={20} weight="fill" aria-hidden="true" />}
-      <span>{notice.text}</span>
-    </div>}
   </>;
 }

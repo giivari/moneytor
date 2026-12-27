@@ -74,7 +74,7 @@ export function AdminFeeSection({ items, assets, mutation, onSyncUpdate }: {
   mutation: ReturnType<typeof useMutationPending>;
   onSyncUpdate?: Dispatch<SetStateAction<SyncWorkspaceData>>;
 }) {
-  const { notify, refresh, refreshing } = useFinanceFeedback();
+  const { highlight, refresh, refreshing } = useFinanceFeedback();
   const { pending } = mutation;
   const [adminDates, setAdminDates] = useState<Record<string, string>>({});
   const [adminAmounts, setAdminAmounts] = useState<Record<string, string>>({});
@@ -85,6 +85,8 @@ export function AdminFeeSection({ items, assets, mutation, onSyncUpdate }: {
   const closeConfirmation = useCallback(() => { setConfirming(null); setAdminError(""); }, []);
   const replays = useRef<Record<string, { sig: string; key: string }>>({});
   const [defaultAdminDate] = useState(todayJakartaInput);
+  // Biaya untuk bulan lain tidak mengubah status "bulan ini", jadi hasilnya disebut sendiri di barisnya.
+  const [recordedMonths, setRecordedMonths] = useState<Record<string, string>>({});
 
   async function handleRecordBankAdmin(item: SyncBankAdminFeeItem, confirmation?: string) {
     if (refreshing || !mutation.begin()) return;
@@ -120,8 +122,10 @@ export function AdminFeeSection({ items, assets, mutation, onSyncUpdate }: {
         const fresh = await requestJson<SyncWorkspaceData>("/api/sync", { cache: "no-store" });
         onSyncUpdate(fresh);
       }
-      notify(`Biaya admin ${item.assetName} berhasil dicatat.`);
+      const month = occurredOn.slice(0, 7);
+      setRecordedMonths((previous) => ({ ...previous, [item.assetId]: month === defaultAdminDate.slice(0, 7) ? "" : calendar(`${month}-01`, { month: "long", year: "numeric" }) }));
       refresh();
+      highlight([`admin-fee-${item.assetId}`, `balance-${item.assetId}`], `Biaya admin ${item.assetName} tercatat.`);
     } catch (cause) {
       const details = cause instanceof RequestError && cause.status === 409 ? (cause.body as { confirmation?: SyncAdminFeeConfirmation }).confirmation : undefined;
       if (details) {
@@ -150,13 +154,14 @@ export function AdminFeeSection({ items, assets, mutation, onSyncUpdate }: {
             // Bulan lain tetap bisa dicatat; server memeriksa bulan dari tanggal yang dipilih.
             const alreadyRecorded = item.recordedOn !== null && dateVal.slice(0, 7) === item.recordedOn.slice(0, 7);
             return (
-              <li className="balance-item" key={item.assetId}>
+              <li id={`admin-fee-${item.assetId}`} className="balance-item" key={item.assetId}>
                 <div className="balance-admin-row">
                   <AccountName name={item.assetName} asset={assets.find((asset) => asset.id === item.assetId)} />
                   <span className="balance-status">
                     <Chip tone={item.recordedThisMonth ? "positive" : "warning"}>
                       {item.recordedThisMonth ? `Tercatat${item.recordedOccurredAt ? ` ${draftDay(item.recordedOccurredAt)}` : ""}` : "Belum dicatat"}
                     </Chip>
+                    {recordedMonths[item.assetId] && <span className="balance-schedule">{recordedMonths[item.assetId]} tercatat</span>}
                     {item.schedule && <span className="balance-schedule">Jadwal otomatis aktif{item.schedule.nextOn ? `, berikutnya ${fullDate(item.schedule.nextOn)}` : ""}</span>}
                   </span>
                   <span className="balance-line">

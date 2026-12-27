@@ -84,7 +84,7 @@ export function CreateCreditFacilityDialog({ onClose }: { onClose: () => void })
       await financeRequest("asset-create", { ...facility, openingEffectiveAt: createReplay.current.at, idempotencyKey: createReplay.current.key });
 
       refresh();
-      notify("Fasilitas Kredit / PayLater berhasil ditambahkan.");
+      notify("Fasilitas kredit ditambahkan.");
       onClose();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Gagal menyimpan fasilitas kredit.");

@@ -140,7 +140,7 @@ export function InvestmentForm({ workspace, state, onClose }: { workspace: Works
       const payload = JSON.stringify({ operation, body });
       if (replay.current?.payload !== payload) replay.current = { payload, key: crypto.randomUUID() };
       await request(operation, { ...body, idempotencyKey: replay.current.key });
-      refresh(); notify(["price", "price-correct"].includes(state.mode) ? "Harga pasar berhasil disimpan." : isPendingBuy ? "Order beli tertunda berhasil dicatat. Saldo kas langsung terpotong." : isPendingSell ? "Order jual tertunda berhasil dicatat. Unit dikunci sampai pencairan selesai." : state.mode === "trade" ? "Transaksi investasi berhasil disimpan." : "Data investasi berhasil disimpan."); onClose();
+      refresh(); notify(["price", "price-correct"].includes(state.mode) ? "Harga pasar disimpan." : isPendingBuy ? "Order beli tercatat, saldo kas terpotong." : isPendingSell ? "Order jual tercatat, unitnya dikunci." : state.mode === "trade" ? "Transaksi investasi disimpan." : "Data investasi disimpan."); onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Perubahan gagal disimpan."); }
     finally { finish(); }
   }

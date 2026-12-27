@@ -425,6 +425,16 @@ export async function searchActivities(words: SearchWord[], includeHistory: bool
   return { rows, total: count.rows[0]!.total };
 }
 
+/** Versi terakhir sebuah transaksi: koreksi membuat catatan baru, jadi id lama diikuti sampai penggantinya yang terbaru. */
+export async function readLatestActivity(id: string): Promise<FinanceActivity | null> {
+  await requireOwnerSession();
+  const latest = await database().query<{ id: string }>(`WITH RECURSIVE versions AS (
+      SELECT id,1 AS version FROM financial_activities WHERE id=$1::uuid
+      UNION ALL SELECT f.id,versions.version+1 FROM versions JOIN financial_activities f ON f.replaces_activity_id=versions.id)
+    SELECT id FROM versions ORDER BY version DESC LIMIT 1`, [id]);
+  return latest.rows[0] ? (await listActivities(true, 1, {}, { id: latest.rows[0].id }))[0] ?? null : null;
+}
+
 /** Tanpa `limit` semua baris dibaca. Halaman yang hanya butuh sebagian wajib menyebut batasnya sendiri. */
 export async function listActivities(includeHistory = false, limit: number | null = null, options: ActivityReadOrder = {}, filter: ActivityFilter = {}): Promise<FinanceActivity[]> {
   await requireOwnerSession();

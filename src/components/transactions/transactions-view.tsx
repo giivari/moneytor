@@ -24,6 +24,8 @@ import { ActivityInspector } from "./activity-inspector";
 import { ACTIVITY_LABELS, feeMinor, totalMinor } from "./activity-meta";
 import { ActivityTable } from "./activity-table";
 
+const VOIDED_ROW_MS = 2500;
+
 export function TransactionsView(props: {
   activities: FinanceActivity[];
   /** Transaksi pada ?detail=; `item` null bila sudah tidak aktif atau tidak ada. */
@@ -33,7 +35,7 @@ export function TransactionsView(props: {
   totals: ActivityTotals;
 }) {
   const { activities, detail = null, monthly, totals } = props;
-  const { refreshing, notify } = useFinanceFeedback();
+  const { refresh, refreshing, notify, reportActivity } = useFinanceFeedback();
   const { entry, open, close } = useInspector();
   const search = useSearchLocation();
   const detailParam = useSearchParams().get("detail");
@@ -54,6 +56,13 @@ export function TransactionsView(props: {
   const [refundPreset, setRefundPreset] = useState<TransactionPreset | null>(null);
   const [settlingReceivableId, setSettlingReceivableId] = useState<string | null>(null);
   const sort = useListSort("transactions");
+  // Baris yang baru dibatalkan tetap di tempatnya selama disorot, lalu hilang.
+  const [voided, setVoided] = useState<{ item: FinanceActivity; index: number } | null>(null);
+  useEffect(() => {
+    if (!voided) return;
+    const timer = setTimeout(() => setVoided(null), VOIDED_ROW_MS);
+    return () => clearTimeout(timer);
+  }, [voided]);
 
   const orderBy = sortBy === "created" ? "created" : "occurred";
   const activityPage = useActivityPage(activities, kindFilter, showVoided, sort.direction, orderBy, search);
@@ -96,8 +105,19 @@ export function TransactionsView(props: {
         return amtA > amtB ? sign : amtA < amtB ? -sign : 0;
       });
     }
+    if (voided) {
+      list = list.filter((entry) => entry.id !== voided.item.id);
+      list = [...list.slice(0, voided.index), voided.item, ...list.slice(voided.index)];
+    }
     return list;
-  }, [rawItems, accountFilter, sortBy, sort.direction]);
+  }, [rawItems, accountFilter, sortBy, sort.direction, voided]);
+
+  function showVoidedRow(item: FinanceActivity) {
+    const index = latest.current.items.findIndex((entry) => entry.id === item.id);
+    if (index >= 0) setVoided({ item: { ...item, status: "voided" }, index });
+    refresh();
+    reportActivity({ id: item.id, title: item.categoryName ?? ACTIVITY_LABELS[item.kind], amount: formatMinor(item.baseAmountMinor, item.currency, item.exponent), result: "dibatalkan", editable: false });
+  }
 
   function downloadCsv() {
     const headers =
@@ -124,7 +144,7 @@ export function TransactionsView(props: {
     a.download = `moneytor_buku_mutasi_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    notify(`${filteredItems.length} transaksi di halaman ini diunduh.`);
+    notify(`${filteredItems.length} transaksi diunduh.`);
   }
 
   function openRefund(item: FinanceActivity) {
@@ -161,6 +181,7 @@ export function TransactionsView(props: {
             onEdit={setEditing}
             onRefund={openRefund}
             onSettle={setSettlingReceivableId}
+            onVoided={showVoidedRow}
           />
         ),
       },
@@ -171,8 +192,8 @@ export function TransactionsView(props: {
   // Alamat dan panel rincian saling mengikuti: ?detail= membuka panel, Kembali menutupnya, dan menutup panel menghapus ?detail=.
   const openedDetail = useRef<string | null>(null);
   const shownDetail = useRef<string | null>(null);
-  const latest = useRef({ entry, close, open, openDetails });
-  useEffect(() => { latest.current = { entry, close, open, openDetails }; });
+  const latest = useRef({ entry, close, open, openDetails, items: filteredItems });
+  useEffect(() => { latest.current = { entry, close, open, openDetails, items: filteredItems }; });
   useEffect(() => {
     const current = latest.current;
     if (!detailParam) {

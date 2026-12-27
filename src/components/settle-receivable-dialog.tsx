@@ -33,7 +33,7 @@ export function SettleReceivableDialog({ receivableAssetId, assets, onClose }: {
 }
 
 function SettleForm({ receivable, assets, onClose }: { receivable: FinanceAsset; assets: FinanceAsset[]; onClose: () => void }) {
-  const { refresh, notify } = useFinanceFeedback();
+  const { refresh, reportActivity } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
   const replay = useRef<{ payload: string; key: string; at: string } | null>(null);
   const destinations = assets.filter((item) => item.isActive && item.id !== receivable.id && item.currency === receivable.currency
@@ -63,9 +63,9 @@ function SettleForm({ receivable, assets, onClose }: { receivable: FinanceAsset;
         settlementMode: mode, note: note.trim() };
       const payload = JSON.stringify(body);
       if (replay.current?.payload !== payload) replay.current = { payload, key: crypto.randomUUID(), at: new Date().toISOString() };
-      await financeRequest("settle-receivable", { ...body, occurredAt: replay.current.at, idempotencyKey: replay.current.key });
+      const { transferActivityId } = await financeRequest<{ transferActivityId: string }>("settle-receivable", { ...body, occurredAt: replay.current.at, idempotencyKey: replay.current.key });
       refresh();
-      notify(`Pelunasan ${receivable.displayName} berhasil dicatat.`);
+      reportActivity({ id: transferActivityId, title: `Pelunasan ${receivable.displayName}`, amount: money(receivedMinor), result: "tercatat", editable: false });
       onClose();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Pelunasan gagal disimpan.");

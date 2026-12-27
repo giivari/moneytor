@@ -70,7 +70,7 @@ export function AutomationActivityDetails({ item, status, onClose }: { item: Wor
     if(!detail || !begin())return;setError('');
     try {
       await requestJson('/api/automation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'activity-review',storage:item.storage,id:item.id,revision:detail.context.revision,decision}),cache:'no-store'});
-      notify(decision==='declined_allocation'?'Keputusan tidak mencatat tambahan disimpan.':'Aktivitas ditandai sudah ditinjau.');refresh();dialog.current?.close();
+      notify(decision==='declined_allocation'?'Keputusan disimpan.':'Ditandai sudah ditinjau.');refresh();dialog.current?.close();
     }catch(cause){setError(cause instanceof Error?cause.message:'Tinjauan belum tersimpan. Muat ulang rincian sebelum mencoba lagi.');setDeclining(false);}
     finally{finish();}
   }

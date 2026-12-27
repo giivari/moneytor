@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { X } from "@phosphor-icons/react";
 import { offerFocusReturn } from "@/lib/finance/focus-return";
 import { ICON_MD } from "./icon-size";
+import { trackDialog } from "./notice-outlet";
 
 /**
  * One inspector for every entity. Server components pass the detail as already-rendered JSX, so no
@@ -88,6 +89,9 @@ export function InspectorPanel() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [entry, close]);
+  // Di layar sempit panel menutupi halaman, jadi pesan kecil tampil di kepalanya, bukan di atas tombolnya.
+  const shown = entry !== null;
+  useEffect(() => (shown && panelRef.current && window.matchMedia(overlayQuery).matches ? trackDialog(panelRef.current) : undefined), [shown]);
   if (!entry) return null;
   return <>
     <div className="inspector-scrim" onClick={close} aria-hidden="true" />
@@ -111,8 +115,8 @@ const RowContext = createContext<RowState>({ show: () => {}, selected: false });
  * A row that opens the inspector. The row's title is a real button (keyboard, screen readers); a
  * pointer click anywhere else on the row also opens it unless the owner was selecting text to copy.
  */
-export function InspectorRow({ id, title, subtitle, detail, className = "", as = "li", children }: {
-  id: string; title: string; subtitle?: string; detail: ReactNode; className?: string; as?: "li" | "div"; children: ReactNode;
+export function InspectorRow({ id, activityId, title, subtitle, detail, className = "", as = "li", children }: {
+  id: string; /** Baris transaksi: disorot setelah transaksinya dicatat atau diubah. */ activityId?: string; title: string; subtitle?: string; detail: ReactNode; className?: string; as?: "li" | "div"; children: ReactNode;
 }) {
   const { entry, open, update, release } = useInspector();
   const selected = entry?.id === id;
@@ -121,7 +125,7 @@ export function InspectorRow({ id, title, subtitle, detail, className = "", as =
   useEffect(() => { if (selected) update({ id, title, subtitle, body: detail }); }, [selected, update, id, title, subtitle, detail]);
   useEffect(() => () => release(id), [release, id]);
   const Element = as;
-  return <Element className={`inspector-row ${className}`} data-selected={selected} onClick={(event) => {
+  return <Element className={`inspector-row ${className}`} data-selected={selected} data-activity-id={activityId} onClick={(event) => {
     const target = event.target as HTMLElement;
     if (target.closest("a,button,input,select,textarea,summary")) return;
     if (window.getSelection()?.toString()) return;

@@ -192,10 +192,10 @@ export function SyncDraftList({
         await reloadWorkspace();
         notify(
           res.status === "merged"
-            ? "Email diproses & digabungkan otomatis ke draft yang cocok."
+            ? "Email digabungkan ke draft yang cocok."
             : res.status === "duplicate"
-              ? "Email tersebut sudah ada di antrean/riwayat."
-              : "Email berhasil diparsing masuk ke antrean draft.",
+              ? "Email ini sudah pernah masuk."
+              : "Email masuk ke daftar draft.",
         );
         refresh();
       }

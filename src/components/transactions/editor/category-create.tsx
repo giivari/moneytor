@@ -34,7 +34,7 @@ export function CategoryCreate({ kind, choices, startName, onCancel, onPick, onC
       });
       choices.addCreated({ ...item, appliesTo: kind, parentId: item.parentId ?? (parentId || null) });
       onCreated();
-      notify(`${item.displayName} berhasil ditambahkan.`);
+      notify(`${item.displayName} ditambahkan.`);
       onPick(item.id);
       afterBackLayer(refresh);
     } catch (cause) {

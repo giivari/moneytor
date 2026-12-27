@@ -20,7 +20,7 @@ export function PayCreditBillDialog({
   onClose: () => void;
 }) {
   const dialog = useFinanceDialog(onClose);
-  const { refresh, notify } = useFinanceFeedback();
+  const { refresh, reportActivity } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
   const replay = useRef<{ payload: string; key: string } | null>(null);
   const eligibleSources = regularAssets.filter(
@@ -58,9 +58,9 @@ export function PayCreditBillDialog({
       if (replay.current?.payload !== payload) {
         replay.current = { payload, key: crypto.randomUUID() };
       }
-      await financeRequest("post", { draft, idempotencyKey: replay.current.key });
+      const { id } = await financeRequest<{ id: string }>("post", { draft, idempotencyKey: replay.current.key });
       refresh();
-      notify(`Tagihan ${creditAsset.displayName} berhasil dibayar.`);
+      reportActivity({ id, title: `Tagihan ${creditAsset.displayName}`, amount: formatMinor(draft.amountMinor, creditAsset.currency, creditAsset.exponent), result: "dibayar" });
       onClose();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Pembayaran tagihan gagal disimpan.");

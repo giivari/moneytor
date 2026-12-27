@@ -40,7 +40,7 @@ export function AssetOpeningCorrection({ asset, onClose }: { asset: FinanceAsset
       const payload = JSON.stringify(body);
       if (retry.current?.payload !== payload) retry.current = { payload, key: crypto.randomUUID() };
       await financeRequest("asset-opening-correct", { ...body, idempotencyKey: retry.current.key });
-      refresh(); notify("Saldo awal berhasil dikoreksi."); onClose();
+      refresh(); notify("Saldo awal dikoreksi."); onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Koreksi belum dapat disimpan."); }
     finally { finish(); }
   }

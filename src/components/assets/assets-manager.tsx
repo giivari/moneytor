@@ -75,7 +75,7 @@ export function AssetsManager({
     try {
       await financeRequest("asset-restore", { id });
       refresh();
-      notify("Aset berhasil dipulihkan.");
+      notify("Akun dipulihkan.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Aset belum dapat dipulihkan.");
     } finally {

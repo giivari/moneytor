@@ -61,6 +61,16 @@ Semua route: respons `Cache-Control: no-store`; tanpa sesi pemilik -> `401 {"err
 Query: `history=true|false` (sertakan void/superseded), `direction=desc|asc` (default `desc`), `orderBy=occurred|created` (default `occurred`; mengurutkan berdasar `occurred_at` vs `created_at` input sistem), `kind=income|expense|transfer|borrow|repay|refund|adjustment` (opsional), `after=<JSON {"at": timestamp, "id": uuid}>` (kursor, maks 200 karakter).
 Respons: `{ items: FinanceActivity[] (maks 50), next: { at: string, id: string } | null }`. Parameter salah -> `400 {"error":"Urutan transaksi tidak valid"}`; gagal baca -> `500`.
 
+### GET `/api/finance/activities/[id]`
+
+Satu transaksi dalam versi terakhirnya, hanya membaca. Koreksi membuat catatan baru, jadi id lama diikuti lewat `replaces_activity_id` sampai penggantinya yang terbaru; `item.id` bisa berbeda dari id yang diminta.
+Respons: `{ item: FinanceActivity }`; `item.status` `posted` atau `voided` (dibatalkan). Id bukan UUID -> `400 {"error":"Transaksi tidak valid"}`; tidak ada -> `404 {"error":"Transaksi ini tidak ditemukan."}`; gagal baca -> `500`.
+
+```json
+{ "item": { "id": "8c1f0c52-6d0e-4c1a-9a57-2f3f5f0b7a11", "replacesActivityId": "1d0f6a3e-0f0b-4c39-8a55-0f6a3e1d7b22", "kind": "expense", "status": "posted", "baseAmountMinor": "18000", "currency": "IDR", "exponent": 0, "note": null, "sourceName": "Dompet Contoh", "categoryName": "Kopi & jajan", "occurredAt": "2026-01-05T03:00:00.000Z", "charges": [] } }
+```
+(Isi `item` disingkat; bentuknya sama dengan `items` di `GET /activities`.)
+
 ### POST `/api/finance/search`
 
 Mencari di semua transaksi. Memakai POST supaya kata pencarian ada di isi permintaan, bukan di URL yang bisa tercatat di log.

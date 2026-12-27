@@ -35,6 +35,7 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **Akun tidak dipilihkan:** formulir yang mencatat uang mulai dengan akun kosong bila akunnya belum pasti (draft T1).
 - **Draft email:** satu draft hanya boleh menjadi satu transaksi. Form dari draft wajib memakai `draftId`, sehingga kuncinya sama dengan tombol Catat, termasuk split bill. Bila penandaan gagal, form hanya mengulang penandaannya. "Lewati" baru dikirim setelah 5 detik (`sync/skip-queue.ts`). Tombol Catat hanya ada bila akun dan kategori lengkap.
 - **Cocokkan saldo:** isian, pesan, dan kunci anti-ganda disimpan per akun di `sync/wallet-recap-panel.tsx`; hanya satu baris terbuka. Tombol baris hanya ada bila ada selisih: "Buka" lalu "Catat". Kotak nominal di luar form Catat memakai `AmountInput` dari `src/components/entry-fields.tsx`.
+- **Hasil ditunjukkan di tempat kejadian:** baris yang berubah disorot 2 detik (`highlight`, `reportActivity` di `shared/ui/finance-feedback.tsx`; baris transaksi memakai `data-activity-id`). Pesan kecil di tengah bawah hanya bila hasilnya tidak terlihat: satu baris, paling banyak satu tombol, hilang setelah 5 detik; bila form masih terbuka tampil di kepala form. Pesan gagal tampil di tempat kesalahannya dan tidak hilang sendiri.
 - **Tur** hanya terbuka lewat tombol "?".
 
 ## Aturan halaman ponsel (sampai 767 px)

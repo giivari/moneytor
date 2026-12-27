@@ -26,7 +26,7 @@ function RecentActivity({ recent }: { recent: FinanceActivity[] }) {
   return <Card className="home-recent" title="Transaksi terakhir" action={<Link href="/transactions" className="text-link">Lihat semua <ArrowRight size={ICON_SM} aria-hidden="true" /></Link>}>
     {!recent.length ? <p className="ui-muted ui-card-body">Belum ada transaksi tercatat.</p> : <>
       <div className="home-recent-head" aria-hidden="true"><span>Tanggal</span><span>Jenis</span><span>Keterangan</span><span>Total</span></div>
-      <ul className="home-recent-list">{recent.slice(0, 6).map((item) => {
+      <ul className="home-recent-list" data-activity-list>{recent.slice(0, 6).map((item) => {
         const { total, sign, kind, accounts } = activityParts(item);
         const amount = `${sign}${formatMinor(total, item.currency, item.exponent)}`;
         const Icon = item.kind === "income" ? ArrowDownLeft : item.kind === "expense" ? ArrowUpRight : item.kind === "refund" ? ArrowCounterClockwise : item.kind === "adjustment" ? Scales : ArrowsLeftRight;
@@ -35,7 +35,7 @@ function RecentActivity({ recent }: { recent: FinanceActivity[] }) {
         const title = activityTitle(item, kind);
         // Kategori yang sudah menjadi judul tidak diulang di baris konteks.
         const context = [accounts, item.recurringRuleName ? "Otomatisasi" : title === item.categoryName?.trim() ? null : item.categoryName, fee].filter(Boolean).join(" · ");
-        return <InspectorRow key={item.id} id={`activity:${item.id}`} title={title} subtitle={`${kind} · ${shortDate(item.occurredAt)}`} detail={<ActivityDetail item={item} />} className="home-recent-row">
+        return <InspectorRow key={item.id} activityId={item.id} id={`activity:${item.id}`} title={title} subtitle={`${kind} · ${shortDate(item.occurredAt)}`} detail={<ActivityDetail item={item} />} className="home-recent-row">
           <span className="home-recent-date">{shortDate(item.occurredAt)}</span>
           <span className={`ui-kind ui-kind--${toneKind}`} data-kind={item.kind}><Icon size={ICON_SM} aria-hidden="true" /><span>{kind}</span></span>
           <div className="home-recent-copy"><InspectorRowButton><strong>{title}</strong></InspectorRowButton><small>{context}</small></div>

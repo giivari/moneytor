@@ -37,6 +37,13 @@ test('Presentation reads on disposable PostgreSQL',{skip:!/^moneytor_composable_
    await finance.voidActivity(replacement,randomUUID());const active=await finance.listActivities(false,100),all=await finance.listActivities(true,100);
    assert.ok(!active.some(r=>[original,replacement].includes(r.id)));assert.equal(all.find(r=>r.id===original).status,'superseded');assert.equal(all.find(r=>r.id===replacement).replacesActivityId,original);
   });
+  await t.test('an old id opens the latest version of the same transaction',async()=>{
+   const change=(id,amountMinor)=>finance.replaceActivity(id,{kind:'income',amountMinor,destinationAssetId:source,occurredAt:'2026-10-09T02:00:00.000Z'},randomUUID());
+   const first=await post(),second=await change(first,'20000'),third=await change(second,'30000');
+   for(const id of [first,second,third]){const latest=await finance.readLatestActivity(id);assert.equal(latest.id,third);assert.equal(latest.status,'posted');assert.equal(latest.baseAmountMinor,'30000');}
+   await finance.voidActivity(third,randomUUID());const cancelled=await finance.readLatestActivity(first);assert.equal(cancelled.id,third);assert.equal(cancelled.status,'voided');
+   assert.equal(await finance.readLatestActivity(randomUUID()),null);
+  });
   const eventRule=await income.saveIncomeEventRule({title:'Event',percentageBps:1000,outputKind:'expense',charges:[]});
   const category=await general.saveAutomationCategory('Organization');
   const generic=await general.saveGeneralRule({title:'Generic',automationCategoryId:category,trigger:{namespace:'transaction_posted',activityKind:'income'},conditionMode:'ALL',conditions:[],execution:'confirm_before_execute',actions:[{kind:'expense',source:{strategy:'trigger_destination_asset'},amount:{strategy:'percentage_of_trigger',percentageBps:1000},charges:[]}]});

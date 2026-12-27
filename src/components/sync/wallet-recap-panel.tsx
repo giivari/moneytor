@@ -19,7 +19,7 @@ export function WalletRecapPanel({ assets, categories, bankAdminFees = [], draft
   drafts?: readonly SyncDraftRecord[];
   onSyncUpdate?: Dispatch<SetStateAction<SyncWorkspaceData>>;
 }) {
-  const { notify, refresh, refreshing } = useFinanceFeedback();
+  const { highlight, refresh, refreshing } = useFinanceFeedback();
   const mutation = useMutationPending();
   // Isian, pesan, dan kunci anti-ganda milik masing-masing akun.
   const [entries, setEntries] = useState<Record<string, BalanceEntry>>({});
@@ -27,6 +27,8 @@ export function WalletRecapPanel({ assets, categories, bankAdminFees = [], draft
   const replays = useRef<Record<string, { sig: string; key: string }>>({});
   const [openId, setOpenId] = useState("");
   const openedAt = useRef(0);
+  // Akun yang baru saja dicocokkan: barisnya menunjukkan "Cocok" sampai saldonya diisi lagi.
+  const [matched, setMatched] = useState<ReadonlySet<string>>(new Set());
   const [busyId, setBusyId] = useState("");
 
   const eligibleAssets = useMemo(() => {
@@ -48,6 +50,7 @@ export function WalletRecapPanel({ assets, categories, bankAdminFees = [], draft
   function change(id: string, patch: Partial<BalanceEntry>) {
     setEntries((previous) => ({ ...previous, [id]: { ...(previous[id] ?? EMPTY_ENTRY), ...patch } }));
     setError(id, "");
+    setMatched((previous) => { if (!previous.has(id)) return previous; const next = new Set(previous); next.delete(id); return next; });
     if (openId !== id) setOpenId(id);
   }
 
@@ -89,8 +92,9 @@ export function WalletRecapPanel({ assets, categories, bankAdminFees = [], draft
         delete next[asset.id];
         return next;
       });
-      notify(result.balanced ? `Saldo ${asset.displayName} sudah cocok.` : `Selisih ${asset.displayName} berhasil dicatat.`);
+      setMatched((previous) => new Set(previous).add(asset.id));
       refresh();
+      highlight([`balance-${asset.id}`], result.balanced ? `Saldo ${asset.displayName} sudah cocok.` : `Selisih ${asset.displayName} tercatat. Saldonya sekarang cocok.`);
       requestAnimationFrame(() => document.getElementById(`balance-input-${asset.id}`)?.focus({ preventScroll: true }));
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Selisih gagal dicatat. Coba lagi.";
@@ -114,7 +118,7 @@ export function WalletRecapPanel({ assets, categories, bankAdminFees = [], draft
           <ul aria-label="Akun yang bisa dicocokkan">
             {eligibleAssets.map((asset) => (
               <BalanceRow key={asset.id} asset={asset} assets={assets} categories={categories} entry={entries[asset.id] ?? EMPTY_ENTRY} open={openId === asset.id}
-                draftCount={waiting.get(asset.id) ?? 0} error={errors[asset.id]} busy={mutation.pending && busyId === asset.id} disabled={mutation.pending || refreshing}
+                matched={matched.has(asset.id)} draftCount={waiting.get(asset.id) ?? 0} error={errors[asset.id]} busy={mutation.pending && busyId === asset.id} disabled={mutation.pending || refreshing}
                 onChange={(patch) => change(asset.id, patch)} onSubmit={() => void submit(asset)} />
             ))}
           </ul>

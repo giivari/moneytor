@@ -40,7 +40,7 @@ export function ActivityTable({
   return (
     <>
       {/* Desktop Adaptive Table (Zero Horizontal Scroll, Single-Line Locked) */}
-      <div className="mutasi-table-wrapper mutasi-table-desktop">
+      <div className="mutasi-table-wrapper mutasi-table-desktop" data-activity-list aria-busy={loading}>
         <table className="mutasi-table">
           <thead>
             <tr>
@@ -92,6 +92,7 @@ export function ActivityTable({
                 return (
                   <tr
                     key={item.id}
+                    data-activity-id={item.id}
                     data-voided={isVoided}
                     onClick={(e) => onOpenDetails(item, e.currentTarget)}
                     title="Klik untuk membuka rincian transaksi"
@@ -169,7 +170,7 @@ export function ActivityTable({
       </div>
 
       {/* Mobile 2-Sided Compact List (Figma Make 095803.png pattern) */}
-      <div className="mutasi-list-mobile" role="list" aria-label="Daftar transaksi">
+      <div className="mutasi-list-mobile" data-activity-list aria-busy={loading} role="list" aria-label="Daftar transaksi">
         {!items.length ? (
           <div className="mutasi-empty-state">
             {loading ? "Memuat transaksi…" : emptyText}
@@ -195,6 +196,7 @@ export function ActivityTable({
               <div
                 key={item.id}
                 role="listitem"
+                data-activity-id={item.id}
                 className="mutasi-mobile-item"
                 data-voided={item.status === "voided"}
                 onClick={(e) => onOpenDetails(item, e.currentTarget)}
