@@ -134,12 +134,10 @@ export function AssetsManager({
   const receivables = active.filter((item) => isReceivableAsset(item) && !isSettledReceivable(item));
   const settled = assets.filter(isSettledReceivable);
   const groups: AccountGroup[] = [
-    ...(regularActive.length ? [
-      { id: "kas", title: "Kas, Bank Operasional & E-Wallet", items: kasBankAccounts },
-      { id: "tabungan", title: "Tabungan Bunga Tinggi & Deposito", items: tabunganDepositoAccounts },
-      { id: "emoney", title: "Kartu Prabayar E-Money", items: emoneyAccounts },
-    ] : []),
-    ...(receivables.length || settled.length ? [{ id: "piutang", title: "Piutang", note: "di luar total tercatat", items: receivables, settled }] : []),
+    { id: "kas", title: "Bank & dompet", items: kasBankAccounts },
+    { id: "tabungan", title: "Tabungan & deposito", items: tabunganDepositoAccounts },
+    { id: "emoney", title: "Kartu e-money", items: emoneyAccounts },
+    { id: "piutang", title: "Piutang", note: "di luar total tercatat", items: receivables, settled },
   ];
 
   // Tab 1: Daftar akun dan saldonya
@@ -159,7 +157,7 @@ export function AssetsManager({
           </button>
         </section>
       )}
-      <AccountGroups groups={groups} currency={pCurr} exponent={pExp}
+      <AccountGroups groups={groups}
         onOpen={(asset, trigger) => (asset.isActive ? open(accountEntry(asset), trigger) : setViewingAsset(asset))} onTopUp={setToppingUp} onSettle={setSettlingReceivable} />
     </div>
   );

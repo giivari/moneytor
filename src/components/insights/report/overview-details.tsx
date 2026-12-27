@@ -232,8 +232,8 @@ export function OverviewDetails({
                 {rowCell("Pelunasan pokok utang (repay)", summary.debtRepaidMinor ?? "0", "Bayar pokok kewajiban · Bunga masuk biaya")}
                 {(BigInt(summary.adjustmentInMinor ?? "0") > 0n || BigInt(summary.adjustmentOutMinor ?? "0") > 0n) && (
                   <>
-                    {rowCell("Penyesuaian saldo masuk", summary.adjustmentInMinor ?? "0", "Rekonsiliasi tambah")}
-                    {rowCell("Penyesuaian saldo keluar", summary.adjustmentOutMinor ?? "0", "Rekonsiliasi kurang / utang awal")}
+                    {rowCell("Penyesuaian masuk", summary.adjustmentInMinor ?? "0", "Rekonsiliasi tambah")}
+                    {rowCell("Penyesuaian keluar", summary.adjustmentOutMinor ?? "0", "Rekonsiliasi kurang / utang awal")}
                   </>
                 )}
               </tbody>

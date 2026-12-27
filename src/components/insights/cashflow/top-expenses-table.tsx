@@ -1,6 +1,7 @@
 "use client";
 
 import type { AnalyticsExpenseItem } from "@/lib/analytics/types";
+import { activityNote } from "@/lib/finance/activity-title";
 import { AppLink } from "../../shared/layout/app-link";
 import { FinancialAmount } from "../../shared/ui/financial-amount";
 import { clampSpendingMinor } from "../insights-visuals";
@@ -32,7 +33,7 @@ function renderExpenseTable(
               <tr key={item.id}>
                 <th scope="row">
                   <span className="insight-rank-num">{startIndex + idx}.</span>
-                  <strong>{item.note?.trim() || item.categoryName || "Pengeluaran"}</strong>
+                  <strong>{activityNote(item.note) || item.categoryName || "Pengeluaran"}</strong>
                   {item.isCreditSource && (
                     <em className="u-pill insight-credit-chip" data-tone="credit">
                       Kredit

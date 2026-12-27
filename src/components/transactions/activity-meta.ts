@@ -13,7 +13,7 @@ export const ACTIVITY_LABELS: Record<FinanceActivity["kind"], string> = {
   borrow: "Pinjam",
   repay: "Bayar kredit",
   refund: "Refund",
-  adjustment: "Koreksi",
+  adjustment: "Penyesuaian",
 };
 
 /** Pengeluaran tidak berlabel di daftar: itu jenis yang paling umum. */
@@ -38,10 +38,11 @@ export function feeMinor(item: FinanceActivity) {
   return activityChargeTotalMinor(item).toString();
 }
 
-/** Nominal total seperti tampil di daftar dan rincian: masuk hijau "+", keluar merah "−", perpindahan antar akun netral. */
+/** Nominal total seperti tampil di daftar dan rincian: masuk hijau "+", keluar merah "−", penyesuaian bertanda tetapi netral, perpindahan antar akun netral. */
 export function activityAmount(item: FinanceActivity): { text: string; tone: string } {
   const text = formatMinor(totalMinor(item), item.currency, item.exponent);
   if (item.kind === "income" || item.kind === "refund") return { text: `+${text}`, tone: "pnl-positive" };
+  if (item.kind === "adjustment") return { text: `${item.destinationAssetId ? "+" : "−"}${text}`, tone: "" };
   return item.kind === "expense" ? { text: `−${text}`, tone: "pnl-negative" } : { text, tone: "" };
 }
 

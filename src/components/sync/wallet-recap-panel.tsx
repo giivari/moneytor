@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { CaretRight } from "@phosphor-icons/react";
 import type { TransactionPreset } from "@/lib/domain/transaction-preset";
+import { BALANCE_NOTE } from "@/lib/finance/activity-title";
 import { requestJson } from "@/lib/finance/client";
 import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
 import type { FinanceAsset } from "@/lib/finance/types";
@@ -80,7 +81,7 @@ export function WalletRecapPanel({ assets, bankAdminFees = [], drafts = [], onSy
       const result = await requestJson<{ balanced: boolean; activityId?: string }>("/api/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "wallet-recap", assetId: asset.id, physicalMinor, mode: "adjustment", idempotencyKey: adjustmentKeys.get(asset.id)?.key }),
+        body: JSON.stringify({ action: "wallet-recap", assetId: asset.id, physicalMinor, mode: "adjustment", note: BALANCE_NOTE, idempotencyKey: adjustmentKeys.get(asset.id)?.key }),
         cache: "no-store",
       });
       adjustmentKeys.delete(asset.id);

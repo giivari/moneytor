@@ -1,6 +1,7 @@
 import { AppLink as Link } from "../layout/app-link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import type { FinanceActivity, FinanceAsset } from "@/lib/finance/types";
+import { activityNote } from "@/lib/finance/activity-title";
 import { formatMinor, shortRefCode } from "@/lib/finance/format";
 import { activityGrossTotalMinor, isFlowActivityKind } from "@/lib/domain/activity-totals";
 import { computeCreditBills, isReceivableAsset } from "@/lib/domain/credit";
@@ -21,7 +22,7 @@ const activityKindLabels: Record<FinanceActivity["kind"], string> = {
   borrow: "Pinjam",
   repay: "Lunas",
   refund: "Refund",
-  adjustment: "Koreksi",
+  adjustment: "Penyesuaian",
 };
 
 const activityKindTone: Record<FinanceActivity["kind"], "positive" | "negative" | "info" | "warning" | "neutral"> = {
@@ -37,7 +38,7 @@ const activityKindTone: Record<FinanceActivity["kind"], "positive" | "negative" 
 export function activityParts(item: FinanceActivity) {
   const isFlow = isFlowActivityKind(item.kind);
   const total = isFlow ? BigInt(item.baseAmountMinor) : activityGrossTotalMinor(item);
-  const sign = item.kind === "expense" ? "−" : item.kind === "income" ? "+" : "";
+  const sign = item.kind === "expense" ? "−" : item.kind === "income" || (item.kind === "adjustment" && item.destinationAssetId) ? "+" : item.kind === "adjustment" ? "−" : "";
   const kind = activityKindLabels[item.kind];
   const accounts = item.sourceName && item.destinationName
     ? `${item.sourceName} → ${item.destinationName}`
@@ -72,7 +73,7 @@ export function ActivityDetail({ item }: { item: FinanceActivity }) {
             <Amount value={`${sign}${money(total)}`} level="summary" tone={amountTone} />
           </div>
         </div>
-        {(item.note?.trim() || item.recurringRuleName?.trim()) && <p className="inspector-hero-title">{item.note?.trim() || item.recurringRuleName?.trim()}</p>}
+        {(item.note?.trim() || item.recurringRuleName?.trim()) && <p className="inspector-hero-title">{activityNote(item.note) || item.recurringRuleName?.trim()}</p>}
         <div className="inspector-meta-grid">
           <div>
             <span className="inspector-meta-label">Tanggal &amp; Waktu</span>

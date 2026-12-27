@@ -58,7 +58,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         badge: "Aksi Cepat",
         title: "Tombol '+ Catat' Selalu Tersedia",
         description:
-          "Klik tombol Catat kapan saja untuk mencatat Pemasukan, Pengeluaran, Transfer, Pinjam, Bayar Kredit, Refund, atau Koreksi saldo.",
+          "Klik tombol Catat kapan saja untuk mencatat Pemasukan, Pengeluaran, Transfer, Pinjam, Bayar Kredit, Refund, atau Penyesuaian.",
         points: [
           "Mendukung Split Bill / talangan teman otomatis ke akun Piutang.",
           "Waktu transaksi bisa dipilih lewat kalender atau diketik manual secara langsung.",
@@ -78,7 +78,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         description:
           "Semua filter ada di satu baris di atas daftar; di ponsel, di balik tombol Filter.",
         points: [
-          "Pilih Akun tertentu atau Jenis transaksi (Pengeluaran, Pemasukan, Transfer, Bayar kredit, Refund, Pinjam, Koreksi).",
+          "Pilih Akun tertentu atau Jenis transaksi (Pengeluaran, Pemasukan, Transfer, Bayar kredit, Refund, Pinjam, Penyesuaian).",
           "Centang 'Tampilkan yang diubah dan dibatalkan' bila ingin menelusuri transaksi lama yang pernah dikoreksi atau dibatalkan.",
         ],
         targetSelector: "[data-tour='transactions-ribbon'], .mutasi-ribbon",

@@ -38,7 +38,7 @@
 .assets-group-title > small { margin-inline-start: var(--space-2); color: var(--ink-soft); font-size: var(--text-xs); font-weight: var(--weight-regular); white-space: nowrap; }
 .assets-group .financial-value.financial-amount { flex: none; font-size: var(--text-md); font-weight: var(--weight-semibold); text-align: end; }
 .assets-group > ul { margin: 0; padding: 0; list-style: none; }
-.assets-group-empty { margin: 0; padding: var(--space-4); border-top: 1px solid var(--line-soft); color: var(--muted); font-size: var(--text-sm); }
+.assets-group-totals { display: grid; flex: none; gap: 2px; justify-items: end; }
 
 .assets-settled { display: flex; align-items: center; gap: var(--space-3); min-height: 46px; padding: 0 var(--space-4); font-size: var(--text-md); }
 .assets-group > * + .assets-settled { border-top: 1px solid var(--line-soft); }

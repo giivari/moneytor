@@ -51,6 +51,13 @@ function AccountRow({ asset, onOpen, onTopUp, onSettle }: RowProps & { asset: Fi
   );
 }
 
+/** Jumlah per mata uang, urut dari akun pertamanya; mata uang berbeda tidak pernah dijumlahkan. */
+function groupTotals(items: readonly FinanceAsset[]): string[] {
+  const totals = new Map<string, { minor: bigint; exponent: number }>();
+  for (const { currency, exponent, balanceMinor } of items) totals.set(currency, { exponent, minor: (totals.get(currency)?.minor ?? 0n) + BigInt(balanceMinor) });
+  return [...totals].map(([currency, { minor, exponent }]) => formatMinor(minor, currency, exponent));
+}
+
 /** Piutang bersaldo nol: tidak tampil di daftar, tetapi rincian dan riwayatnya tetap bisa dibuka. */
 function SettledAccounts({ title, items, ...row }: RowProps & { /** Judul kelompok bila hanya ini isinya. */ title?: string; items: readonly FinanceAsset[] }) {
   const [shown, setShown] = useState(false);
@@ -63,23 +70,22 @@ function SettledAccounts({ title, items, ...row }: RowProps & { /** Judul kelomp
   </>;
 }
 
-/** Kelompok akun yang bisa dilipat. Kolom biaya, tombol, dan saldo sejajar di semua kelompok. */
-export function AccountGroups({ groups, currency, exponent, ...row }: RowProps & { groups: readonly AccountGroup[]; currency: string; exponent: number }) {
+/** Kelompok akun yang bisa dilipat. Kolom biaya, tombol, dan saldo sejajar di semua kelompok; kelompok tanpa akun tidak tampil. */
+export function AccountGroups({ groups, ...row }: RowProps & { groups: readonly AccountGroup[] }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   return groups.map((group) => {
     const settled = group.settled?.length ? group.settled : null;
     if (settled && !group.items.length) return <section className="assets-group" key={group.id} aria-label={group.title}><SettledAccounts title={group.title} items={settled} {...row} /></section>;
+    if (!group.items.length) return null;
     const closed = Boolean(collapsed[group.id]), Caret = closed ? CaretRight : CaretDown;
     return (
       <section className="assets-group" key={group.id}>
         <button type="button" className="assets-group-header" aria-expanded={!closed} onClick={() => setCollapsed({ ...collapsed, [group.id]: !closed })}>
           <Caret size={ICON_SM} aria-hidden="true" />
           <span className="assets-group-title">{group.title}{group.note && <small>{group.note}</small>}</span>
-          <FinancialAmount value={formatMinor(group.items.reduce((sum, item) => sum + BigInt(item.balanceMinor), 0n), currency, exponent)} />
+          <span className="assets-group-totals">{groupTotals(group.items).map((total) => <FinancialAmount key={total} value={total} />)}</span>
         </button>
-        {!closed && (group.items.length
-          ? <ul>{group.items.map((asset) => <AccountRow key={asset.id} asset={asset} {...row} />)}</ul>
-          : <p className="assets-group-empty">Belum ada akun pada kelompok ini.</p>)}
+        {!closed && <ul>{group.items.map((asset) => <AccountRow key={asset.id} asset={asset} {...row} />)}</ul>}
         {!closed && settled && <SettledAccounts items={settled} {...row} />}
       </section>
     );

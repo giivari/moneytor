@@ -11,7 +11,7 @@ export const KIND_LABELS: Record<AnyActivityKind, string> = {
   borrow: "Pinjam uang",
   repay: "Bayar utang",
   refund: "Refund",
-  adjustment: "Penyesuaian saldo",
+  adjustment: "Penyesuaian",
 };
 
 /** Semua jenis yang boleh dipilih, dari yang paling umum. */

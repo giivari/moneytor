@@ -78,7 +78,7 @@ function AddedTransactions({ asset, entry, disabled, onEdit, phone = false }: Pi
           const title = item ? activityTitle(item, KIND_LABELS[item.kind]) : item === undefined ? "Memuat transaksi…" : "Rinciannya belum dapat dimuat";
           const amount = !item ? null : effect === null || effect === undefined
             ? <span className="balance-other">di akun lain</span>
-            : <FinancialAmount value={formatSignedMinor(effect, item.currency, item.exponent)} className={canceled ? "balance-other" : effect < 0n ? "pnl-negative" : "pnl-positive"} />;
+            : <FinancialAmount value={formatSignedMinor(effect, item.currency, item.exponent)} className={canceled ? "balance-other" : item.kind === "adjustment" ? "" : effect < 0n ? "pnl-negative" : "pnl-positive"} />;
           const kind = item && (canceled ? "Dibatalkan" : KIND_LABELS[item.kind]);
           return (
             <li key={id} data-activity-id={item?.id ?? id}>

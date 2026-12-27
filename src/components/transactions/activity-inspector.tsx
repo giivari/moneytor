@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { isReceivableAsset } from "@/lib/domain/credit";
 import { financeRequest } from "@/lib/finance/client";
 import { dayKey, dayText, nearDay, timeText } from "@/lib/finance/day-label";
+import { activityNote } from "@/lib/finance/activity-title";
 import { formatMinor } from "@/lib/finance/format";
 import type { FinanceActivity } from "@/lib/finance/types";
 import { BusyLabel } from "../shared/ui/busy-label";
@@ -31,7 +32,7 @@ function AccountingDetails({ item }: { item: FinanceActivity }) {
           { label: "Nomor", value: shortRefCode(item.id) },
           { label: "Status", value: item.status === "posted" ? "Aktif" : item.status === "voided" ? "Dibatalkan" : "Diganti oleh koreksi" },
           ...(createdText ? [{ label: "Dicatat pada", value: createdText }] : []),
-          ...(item.adjustmentReason ? [{ label: "Alasan koreksi", value: item.adjustmentReason === "opening_debt" ? "Saldo awal utang" : "Rekonsiliasi saldo" }] : []),
+          ...(item.adjustmentReason ? [{ label: "Alasan penyesuaian", value: item.adjustmentReason === "opening_debt" ? "Saldo awal utang" : "Rekonsiliasi saldo" }] : []),
           ...(item.refundOfActivityId ? [{ label: "Refund atas", value: item.refundOfActivityId }] : []),
           ...(item.recurringRuleName ? [{ label: "Asal", value: `Otomatisasi: ${item.recurringRuleName}` }] : []),
           ...(item.eventSourceIncomeId || item.automationSourceActivityId
@@ -97,7 +98,7 @@ export function ActivityInspector({
     ? options?.assets.find((asset) => asset.id === item.destinationAssetId && asset.isActive && isReceivableAsset(asset) && BigInt(asset.balanceMinor) > 0n)
     : undefined;
   const amount = activityAmount(item);
-  const note = item.note?.trim() || item.recurringRuleName?.trim();
+  const note = activityNote(item.note) || item.recurringRuleName?.trim();
   const today = dayKey(new Date()), day = dayKey(item.occurredAt);
   const leave = (next: () => void) => () => { close(); next(); };
 

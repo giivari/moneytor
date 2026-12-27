@@ -21,6 +21,7 @@ import {
 import { accountTypeText } from "@/lib/domain/receivables";
 import { installmentContracts } from "@/lib/domain/credit-overview";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
+import { activityNote } from "@/lib/finance/activity-title";
 import { requestJson } from "@/lib/finance/client";
 import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
 import type { AssetClass, AssetDetailInfo, FinanceAsset } from "@/lib/finance/types";
@@ -68,8 +69,8 @@ function recentActivityKindLabel(
       };
     case "adjustment":
       return {
-        fallbackTitle: "Koreksi saldo",
-        kindLabel: "Koreksi",
+        fallbackTitle: "Penyesuaian",
+        kindLabel: "Penyesuaian",
       };
     case "income":
       return {
@@ -550,7 +551,7 @@ export function AssetDetailDialog({
                       act.counterpartyName,
                       act.categoryName,
                     );
-                    const title = act.note?.trim() || fallbackTitle;
+                    const title = activityNote(act.note) || fallbackTitle;
                     const signedVal =
                       act.direction === "in"
                         ? `+${money(act.amountMinor)}`
@@ -563,7 +564,7 @@ export function AssetDetailDialog({
                             {kindLabel} · {shortDate}
                           </small>
                         </th>
-                        <td className={act.direction === "in" ? "pnl-positive" : "pnl-negative"}>
+                        <td className={kindLabel === "Penyesuaian" ? "" : act.direction === "in" ? "pnl-positive" : "pnl-negative"}>
                           <FinancialAmount as="span" value={signedVal} />
                         </td>
                       </tr>

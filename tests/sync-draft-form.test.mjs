@@ -25,6 +25,8 @@ registerHooks({
 });
 
 const { draftAccountIssue, draftAccountOptions, draftCategory, draftRecordError, initialDraftState } = await import("../src/lib/sync/draft-form.ts");
+const { ACTIVITY_LABELS, activityAmount } = await import("../src/components/transactions/activity-meta.ts");
+const { activityTitle } = await import("../src/lib/finance/activity-title.ts");
 const { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin } = await import("../src/components/transactions/editor/account-selection.ts");
 const { lastUsedAccounts, lastUsedFrom, NOTHING_USED, withLatest } = await import("../src/components/transactions/editor/last-used.ts");
 
@@ -83,6 +85,17 @@ test("tanpa akun yang cocok, alasannya disebutkan beserta mata uangnya", () => {
     assert.match(draftAccountIssue(initialDraftState(draft(kind), euro), euro, "EUR"), /Belum ada akun aktif bermata uang EUR/);
   }
   assert.match(draftAccountIssue(initialDraftState(draft("transfer"), [usd]), [usd], "USD"), /butuh dua akun aktif bermata uang USD/);
+});
+
+test("Penyesuaian: bertanda menurut arah saldo, warnanya netral, dan catatan bawaan lama hanya diganti di tampilan", () => {
+  const item = { kind: "adjustment", baseAmountMinor: "17000", currency: "IDR", exponent: 0, charges: [], note: "Rekap sisa dompet (kelebihan fisik)", recurringRuleName: null, categoryName: null };
+  const up = activityAmount({ ...item, destinationAssetId: "bca", sourceAssetId: null }), down = activityAmount({ ...item, sourceAssetId: "bca", destinationAssetId: null });
+  assert.match(up.text, /^\+Rp\s?17\.000$/); assert.match(down.text, /^−Rp\s?17\.000$/);
+  assert.deepEqual([up.tone, down.tone], ["", ""]);
+  assert.equal(ACTIVITY_LABELS.adjustment, "Penyesuaian");
+  assert.equal(activityTitle(item, "Penyesuaian"), "Pencocokan saldo");
+  assert.equal(activityTitle({ ...item, note: "Rekap sisa dompet (pengeluaran harian tunai)" }, ""), "Pencocokan saldo");
+  assert.equal(activityTitle({ ...item, note: "Rekap sisa dompet kantor" }, ""), "Rekap sisa dompet kantor");
 });
 
 const editor = (input) => resolveEditorAccounts({ assets: all, adjustmentReason: "reconciliation", accountId: "", destinationId: "", ...input });

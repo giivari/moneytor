@@ -385,7 +385,7 @@ test('Fase 5: byCategoryParent and byNature, separate refund & clamped negative 
  assert.match(out,/Rp2\.000\.000/);
  assert.match(out,/Pelunasan pokok utang \(repay\)/);
  assert.match(out,/Rp500\.000/);
- assert.match(out,/Penyesuaian saldo masuk/);
+ assert.match(out,/Penyesuaian masuk/);
 
  const outIntervals=desktopHtml(r,{'Grafik pemasukan dan kategori':'intervals'});
  assert.match(outIntervals,/1 Okt 2026 – 4 Okt 2026/);
