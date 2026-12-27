@@ -68,7 +68,7 @@ test("semantic and text colors meet WCAG AA contrast (>= 4.5:1) in light and dar
   const dark = parseTokens(darkBlock);
   for (const [mode, palette] of [["light", light], ["dark", dark]]) {
     for (const bgKey of ["surface", "bg", "shell-bg"]) {
-      for (const fgKey of ["ink", "ink-soft", "muted", "subtle", "positive", "negative", "warning", "info", "primary"]) {
+      for (const fgKey of ["ink", "muted", "dim", "positive", "negative", "warning", "info", "primary"]) {
         const ratio = contrastRatio(palette[fgKey], palette[bgKey]);
         assert.ok(ratio >= 4.5, `${mode} --${fgKey} (${palette[fgKey]}) on --${bgKey} (${palette[bgKey]}) = ${ratio.toFixed(2)}`);
       }
@@ -77,6 +77,8 @@ test("semantic and text colors meet WCAG AA contrast (>= 4.5:1) in light and dar
       const ratio = contrastRatio(palette[tone], palette[`${tone}-light`]);
       assert.ok(ratio >= 4.5, `${mode} --${tone} (${palette[tone]}) on --${tone}-light (${palette[`${tone}-light`]}) = ${ratio.toFixed(2)}`);
     }
+    // Garis isian dan ikon di latar lembutnya: minimal 3:1.
+    for (const bg of ["surface", "bg"]) assert.ok(contrastRatio(palette["control-border"], palette[bg]) >= 3, `${mode} --control-border on --${bg}`);
     const onPrimaryRatio = contrastRatio(palette["on-primary"], palette["primary"]);
     assert.ok(onPrimaryRatio >= 4.5, `${mode} --on-primary on --primary = ${onPrimaryRatio.toFixed(2)}`);
   }
@@ -184,21 +186,25 @@ test("rail labels are never cut: one width on every size, at least 12px, no elli
 
 test("a button, field, label, table head, or title outside the standard is reported, on the phone and on the laptop", () => {
   const item = (height, font, radius, extra = {}) => ({ name: "x", text: "Contoh", height, font, radius, weight: "600", upper: false, ...extra });
-  const page = (device, button, field, extra = {}) => ({ device, buttons: [button], fields: [field], chips: [item(20, 12, 4), item(18, 12, 9, { count: true })], heads: device === "phone" ? [] : [item(38, 13, 0)], tables: device === "phone" ? 0 : 1, titles: [item(20, 14, 0, { card: true }), item(24, 16, 0)], ...extra });
-  const phone = (extra) => page("phone", item(44, 15, 6), item(44, 16, 6), extra), touch = (extra) => page("touch", item(44, 13, 6), item(44, 14, 6), extra), mouse = (extra) => page("mouse", item(34, 13, 6), item(34, 14, 6), extra);
-  for (const good of [phone(), touch(), mouse(), mouse({ buttons: [item(30, 13, 6, { row: true })] })]) assert.deepEqual(standardProblems(good), []);
+  const kpi = (others, extra = {}) => item(48, 14, 0, { main: 24, others, labels: [12, 12], border: "", fill: "", ...extra });
+  const page = (device, button, field, extra = {}) => ({ device, buttons: [button], fields: [field], chips: [item(20, 12, 4), item(18, 12, 9, { count: true })], heads: device === "phone" ? [] : [item(38, 13, 0)], tables: device === "phone" ? 0 : 1, titles: [item(20, 14, 0, { card: true }), item(24, 16, 0)], rows: [item(device === "phone" ? 56 : 48, 14, 0)], bands: [item(device === "phone" ? 32 : 36, 13, 0)], kpis: [kpi(device === "phone" ? [16] : [16, 16, 16])], cut: [], money: [], ...extra });
+  const phone = (extra) => page("phone", item(36, 14, 6), item(44, 16, 6), extra), touch = (extra) => page("touch", item(36, 13, 6), item(44, 14, 6), extra), mouse = (extra) => page("mouse", item(34, 13, 6), item(34, 14, 6), extra);
+  for (const good of [phone(), touch(), mouse(), mouse({ buttons: [item(30, 13, 6, { row: true })] }), phone({ buttons: [item(30, 14, 6, { row: true }), item(44, 14, 6, { foot: true })] })]) assert.deepEqual(standardProblems(good), []);
   for (const make of [phone, touch, mouse]) for (const bad of [
     { buttons: [item(38, 13, 6)] }, { buttons: [item(make().buttons[0].height, 12, 6)] }, { buttons: [item(make().buttons[0].height, make().buttons[0].font, 8)] },
     { fields: [item(40, 14, 6)] }, { fields: [item(make().fields[0].height, 13, 6)] }, { chips: [item(24, 12, 4)] }, { chips: [item(20, 12, 10)] },
     { heads: [item(38, 12, 0, { upper: true })] }, { titles: [item(20, 15, 0, { card: true })] },
+    { rows: [item(64, 14, 0)] }, { bands: [item(40, 13, 0)] }, { money: [item(20, 14, 0)] },
+    { kpis: [kpi([16], { main: 20 })] }, { kpis: [kpi([14])] }, { kpis: [kpi([16, 16, 16, 16])] }, { kpis: [kpi([16], { labels: [13] })] }, { kpis: [kpi([16], { border: "rgb(0, 0, 0)" })] },
   ]) assert.equal(standardProblems(make(bad)).length, 1, JSON.stringify(bad));
+  assert.equal(standardProblems(mouse({ cut: [item(20, 14, 0)] })).length, 1); assert.equal(standardProblems(phone({ cut: [item(20, 14, 0)] })).length, 0);
   assert.equal(standardProblems(phone({ tables: 1 })).length, 1);
 });
 
 test("the phone starts and ends at the same place in every stylesheet and in scripts", () => {
   const phone = read("src/components/shared/ui/phone-query.ts").match(/PHONE_QUERY = "([^"]+)"/)[1];
   for (const file of cssFiles("src/")) for (const [, query] of read(file).matchAll(/@media ([^{]+?)\s*\{/g)) {
-    if (/max-width: 767px/.test(query)) assert.equal(query, phone, file);
+    if (/max-width: 767px/.test(query)) assert.equal(query.replace("(pointer: coarse), ", ""), phone, file); // area sentuh berlaku juga di tablet
     if (/min-width: 768px/.test(query)) assert.match(query, /min-width: 960px/, `${file}: ${query}`);
   }
 });

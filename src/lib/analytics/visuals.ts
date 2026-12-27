@@ -284,7 +284,3 @@ export function compositionShares(rows: DimensionRow[], charges?: ChargeReport[]
     }),
   };
 }
-
-export function carouselPosition(left: number, positions: number[]) {
-  return positions.reduce((best, position, index) => Math.abs(left - position) < Math.abs(left - positions[best]) ? index : best, 0);
-}

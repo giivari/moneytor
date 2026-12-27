@@ -12,80 +12,59 @@
   gap: var(--space-3);
 }
 
-.assets-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
-.assets-summary > p { display: flex; align-items: baseline; gap: var(--space-1); color: var(--ink-soft); font-size: var(--text-sm); }
-.assets-summary .financial-value.financial-amount { font-size: inherit; font-weight: var(--weight-semibold); }
-.assets-summary > p:first-child > .financial-value.financial-amount { font-size: var(--text-lg); }
-
-.assets-group { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); }
-.assets-group-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 46px;
-  padding: var(--space-2) var(--space-4);
-  border: 0;
-  background: var(--surface-sunken);
-  color: var(--ink);
-  font-family: inherit;
-  text-align: start;
-  cursor: pointer;
-}
+.assets-group { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.assets-group-header { width: 100%; min-height: var(--day-height); height: auto; border: 0; font-family: inherit; text-align: start; cursor: pointer; }
 .assets-group-header:hover { background: var(--surface-hover); }
-.assets-group-header > svg { flex: none; color: var(--ink-soft); }
-.assets-group-title { flex: 1; min-width: 0; font-size: var(--text-md); font-weight: var(--weight-semibold); }
-.assets-group-title > small { margin-inline-start: var(--space-2); color: var(--ink-soft); font-size: var(--text-xs); font-weight: var(--weight-regular); white-space: nowrap; }
-.assets-group .financial-value.financial-amount { flex: none; font-size: var(--text-md); font-weight: var(--weight-semibold); text-align: end; }
-.assets-group > ul { margin: 0; padding: 0; list-style: none; }
-.assets-group-totals { display: grid; flex: none; gap: 2px; justify-items: end; }
+.assets-group-header > svg { flex: none; }
+.assets-group-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assets-group-title > small { margin-inline-start: var(--space-2); font-size: var(--text-xs); font-weight: var(--weight-regular); }
+.assets-group-totals { display: grid; flex: none; justify-items: end; }
+.assets-group-totals .financial-value.financial-amount { color: var(--ink); font-size: var(--text-md); font-weight: var(--weight-semibold); }
 
-.assets-settled { display: flex; align-items: center; gap: var(--space-3); min-height: 46px; padding: 0 var(--space-4); font-size: var(--text-md); }
+.assets-settled { display: flex; align-items: center; gap: var(--space-3); min-height: var(--row-height); padding: 0 var(--space-4); font-size: var(--text-md); }
 .assets-group > * + .assets-settled { border-top: 1px solid var(--line-soft); }
 .assets-settled > span { font-weight: var(--weight-semibold); }
-.assets-settled > .text-link { border: 0; background: none; font-family: inherit; cursor: pointer; }
 
 /* Lebar kolom tetap, supaya tombol tidak menggeser biaya atau saldo di baris mana pun. */
-.assets-row {
-  position: relative;
-  display: grid;
-  grid-template-areas: "mark name terms action balance";
-  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 190px) 136px 120px;
-  align-items: center;
-  gap: 0 var(--space-3);
-  min-height: 58px;
-  padding: var(--space-2) var(--space-4);
-  border-top: 1px solid var(--line-soft);
-}
+.assets-row { grid-template-columns: auto minmax(0, 1fr) minmax(0, 264px) 144px 136px; }
 .assets-row:hover { background: var(--surface-hover); }
-.assets-row[data-selected="true"] { background: var(--neutral-soft); }
+.assets-row[data-selected="true"] { background: var(--accent-soft); }
 .assets-row:has(.assets-name > button:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-.assets-row > .financial-value.financial-amount { grid-area: balance; }
-.assets-name { grid-area: name; min-width: 0; font-size: var(--text-xs); }
-.assets-name > button { max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font-family: inherit; font-size: var(--text-md); font-weight: var(--weight-semibold); text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.assets-row > .financial-value.financial-amount { grid-column: 5; text-align: end; }
+.assets-name { display: grid; min-width: 0; }
+.assets-name > button { min-width: 0; padding: 0; overflow: hidden; border: 0; background: none; color: var(--ink); font-family: inherit; font-size: var(--text-md); font-weight: var(--weight-semibold); line-height: var(--line-md); text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .assets-name > button::after { position: absolute; inset: 0; content: ""; }
 .assets-name > button:focus-visible { outline: 0; }
-.assets-name > span { margin-inline-start: var(--space-1); color: var(--ink-soft); font-size: var(--text-sm); white-space: nowrap; }
-.assets-name > small { display: block; margin-top: 2px; overflow: hidden; color: var(--ink-soft); font-size: inherit; text-overflow: ellipsis; white-space: nowrap; }
-.assets-terms { display: grid; grid-area: terms; gap: 2px; margin: 0; color: var(--ink-soft); font-size: var(--text-sm); text-align: end; }
-.assets-row-action { z-index: 1; grid-area: action; justify-self: end; min-height: var(--control-lg); padding-block: 0; white-space: nowrap; }
+.assets-name > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assets-terms { display: grid; grid-column: 3; margin: 0; overflow: hidden; color: var(--muted); font-size: var(--text-xs); line-height: var(--line-sm); text-align: end; white-space: nowrap; }
+.assets-row-action { z-index: 1; grid-column: 4; justify-self: end; }
 
-/* Sempit (tablet, atau panel rincian terbuka): biaya pindah ke bawah nama. */
+/* Sempit (tablet, atau panel rincian terbuka): biaya ada di rincian. */
 @container page (max-width: 780px) {
-  .assets-row { grid-template-areas: "mark name action balance" "mark terms action balance"; grid-template-columns: 48px minmax(0, 1fr) auto 120px; }
-  .assets-terms { margin-top: 2px; font-size: var(--text-xs); text-align: start; }
+  .assets-row { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .assets-row > .assets-terms { display: none; }
+  .assets-row-action { grid-column: 3; }
+  .assets-row > .financial-value.financial-amount { grid-column: 4; }
+}
+
+/* Ponsel: pita kelompok 32px, area sentuhnya 44px memakai jarak di atas pita. */
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
+  .assets-workspace { gap: var(--space-4); }
+  .assets-group { overflow: visible; }
+  .assets-group-header { position: relative; }
+  .assets-group-header::after { position: absolute; inset: -12px 0 0; content: ""; }
 }
 
 /* Tab 2: Bunga, Admin & Rekonsiliasi Table & Cards */
 
-.assets-account-sub { color: var(--muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.assets-account-sub { color: var(--muted); font-size: var(--text-xs); line-height: var(--line-sm); }
+.assets-reconcile-table strong.list-cut { display: block; }
 
 .assets-reconcile-table-wrap {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-1);
 }
 
 .assets-reconcile-table {
@@ -143,20 +122,6 @@
   display: none;
 }
 
-@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
-  .assets-summary { gap: var(--space-1) var(--space-6); }
-  .assets-summary > p { display: grid; gap: 2px; }
-  .assets-summary > p > span { font-size: var(--text-xs); }
-  .assets-summary > p > .financial-value.financial-amount,
-  .assets-summary > p:first-child > .financial-value.financial-amount { font-size: var(--text-lg); }
-  .assets-group-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .assets-group-title > small { white-space: inherit; }
-  .assets-row { grid-template-areas: "mark name balance"; grid-template-columns: 48px minmax(0, 1fr) auto; min-height: 54px; padding-block: 0; }
-  .assets-settled { min-height: 52px; }
-  .assets-name > button { width: 100%; min-height: 53px; padding-block: var(--space-1); }
-
-}
-
 /* Enam kolomnya baru muat mulai 1024px. */
 @media (max-width: 1023px) {
   .assets-reconcile-table-wrap {
@@ -169,13 +134,12 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     overflow: hidden;
-    box-shadow: var(--shadow-1);
   }
 
   .assets-reconcile-mobile-item {
     display: grid;
     gap: var(--space-2);
-    padding: var(--space-3);
+    padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--line-soft);
   }
 

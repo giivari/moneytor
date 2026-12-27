@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { CaretDown, DotsThree } from "@phosphor-icons/react";
+import { DotsThree } from "@phosphor-icons/react";
 import { ICON_MD } from "./icon-size";
 
-/** Tombol dengan menu tindakan. Tanpa `text`, tombolnya "⋯". Isi menu memakai role="menuitem". */
-export function DropdownMenu({ label, text, icon, heading, busy = false, error, className = "", children }: {
-  label: string; text?: string; icon?: ReactNode; heading?: string; busy?: boolean; error?: string | null; className?: string; children: (close: () => void) => ReactNode;
+/** Tombol "⋯" dengan menu tindakan. Isi menu memakai role="menuitem". */
+export function DropdownMenu({ label, busy = false, error, children }: {
+  label: string; busy?: boolean; error?: string | null; children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null), buttonRef = useRef<HTMLButtonElement>(null);
@@ -27,13 +27,12 @@ export function DropdownMenu({ label, text, icon, heading, busy = false, error, 
     const index = items.findIndex((item) => item === document.activeElement), last = items.length - 1;
     items[event.key === "Home" ? 0 : event.key === "End" ? last : event.key === "ArrowDown" ? (index + 1) % items.length : (index + last) % items.length]?.focus();
   }
-  return <div ref={containerRef} className={`export-dropdown${text ? "" : " command-more"}${className ? ` ${className}` : ""}`} data-open={open} aria-busy={busy}>
-    <button ref={buttonRef} type="button" className={text ? "finance-secondary" : "icon-button"} aria-haspopup="menu" aria-expanded={open} aria-label={label} title={text ? undefined : label} onClick={() => setOpen(!open)}>
-      {text ? <>{icon}<span>{text}</span><CaretDown size={12} weight="bold" className="export-trigger-caret" aria-hidden="true" /></> : <DotsThree size={ICON_MD} weight="bold" aria-hidden="true" />}
+  return <div ref={containerRef} className="export-dropdown command-more" data-open={open} aria-busy={busy}>
+    <button ref={buttonRef} type="button" className="icon-button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen(!open)}>
+      <DotsThree size={ICON_MD} weight="bold" aria-hidden="true" />
     </button>
     {error && !open && <p className="export-error finance-error" role="alert">{error}</p>}
-    {open && <div className="export-dropdown-menu" role="menu" aria-label={heading ?? label} onKeyDown={onKey}>
-      {heading && <strong className="dropdown-heading" aria-hidden="true">{heading}</strong>}
+    {open && <div className="export-dropdown-menu" role="menu" aria-label={label} onKeyDown={onKey}>
       {children(() => setOpen(false))}
     </div>}
   </div>;

@@ -126,7 +126,7 @@ export function CreditFacilityCard({
                   const usedPct = limit > 0n ? plotPercent(unpaid, limit) : 0;
                   return (
                     <tr key={fac.id}>
-                      <th scope="row">
+                      <th scope="row" title={fac.name}>
                         <strong>{fac.name}</strong>
                         {!fac.isActive && <em className="ui-chip" data-tone="neutral">Diarsipkan</em>}
                         <small className="u-cell-sub">
@@ -190,7 +190,7 @@ export function CreditFacilityCard({
                     liquidMinor !== null && liquidMinor > 0n && unpaid > 0n ? (unpaid * 10000n) / liquidMinor : null;
                   return (
                     <tr key={fac.id}>
-                      <th scope="row">
+                      <th scope="row" title={fac.name}>
                         <strong>{fac.name}</strong>
                         {!fac.isActive && <em className="ui-chip" data-tone="neutral">Diarsipkan</em>}
                         <small className="u-cell-sub">

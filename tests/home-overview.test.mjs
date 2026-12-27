@@ -80,7 +80,7 @@ test('ordinary Home lifecycle reads once, without preferences or additional reco
 });
 
 test('the header answers how much can be used and how this month went, from the snapshot and report', () => {
- const output=html(fixture(),analyticsFixture()), laptop=output.match(/home-figures wide-only[\s\S]*?<\/ul>/)[0], phone=output.match(/home-figures-phone[\s\S]*?<\/button>/)[0];
+ const output=html(fixture(),analyticsFixture()), laptop=output.match(/kpis wide-only[\s\S]*?<\/ul>/)[0], phone=output.match(/kpis phone-only[\s\S]*?<\/button>/)[0];
  assert.deepEqual([...laptop.matchAll(/<dt>([^<]+)<\/dt>/g)].map(m=>m[1]),['Dana siap pakai','Belanja bulan ini','Pemasukan bulan ini','Kekayaan bersih']);
  for (const value of ['-1732500','1232500','1000000','23778769']) assert.ok(laptop.includes(money(value)),value);
  assert.match(laptop,/1 posisi tanpa harga belum termasuk/); assert.match(laptop,/kewajiban melebihi saldo yang bebas/);
@@ -152,7 +152,7 @@ test('archived accounts and genuine empty states are described accurately', () =
  assert.doesNotMatch(html(snapshot),/Mulai dari aset pertama/); // investment-only owner
  snapshot.investment={hasHoldings:false,totals:[]}; snapshot.currencies=[];
  assert.match(html(snapshot),/Mulai dari aset pertama/);
- assert.doesNotMatch(html(snapshot),/Rp0|home-recent|home-figures/);
+ assert.doesNotMatch(html(snapshot),/Rp0|home-recent|class=\"kpis/);
 });
 
 test('investments take one row in Akun, only when there are any, and missing prices are never estimated', () => {
@@ -168,7 +168,7 @@ test('currencies remain separate, deterministic and use their exact exponent', (
  assert.ok(output.indexOf('Ringkasan IDR')<output.indexOf('Ringkasan USD')); assert.match(output,/Dana siap pakai · USD/);
  assert.ok(output.includes('USD 1.234,56'));
  assert.ok(output.includes(money('23778769')));
- assert.equal((output.match(/aria-label="Ringkasan /g)||[]).length,2);
+ assert.equal((output.match(/kpis wide-only" role="group" aria-label="Ringkasan /g)||[]).length,2);
 });
 
 test('large negative money keeps exact group tokens, without focusable scroll controls', () => {
@@ -177,7 +177,7 @@ test('large negative money keeps exact group tokens, without focusable scroll co
  snapshot.assets[0].balanceMinor=big; snapshot.investment.totals[0].unrealizedMinor=big;
  const output=html(snapshot), amount=money(big);
  assert.ok(output.includes(amount));
- const figures=output.match(/home-figures wide-only[\s\S]*?<\/dl>/)[0];
+ const figures=output.match(/kpis wide-only[\s\S]*?<\/dl>/)[0];
  assert.match(figures,/data-wide="true"/);
  assert.doesNotMatch(figures,/tabindex|<input|role="spinbutton"/);
  assert.match(section(output,'home-accounts'),/data-wide="true"/);
@@ -188,12 +188,12 @@ test('responsive contracts: container-driven columns, whole-row buttons on the p
  const ui=source('src/app/ui.css');
  assert.match(ui,/\.page \{ container: page \/ inline-size; \}/);
  for (const sheet of [ui,css]) assert.doesNotMatch(sheet,/overflow-x:\s*(auto|scroll|hidden)|user-select/);
- assert.match(css,/@container page \(min-width: 1000px\) \{\s*\.home-grid \{ grid-template-columns: minmax\(0, 3fr\) minmax\(0, 2fr\); align-items: stretch/);
+ assert.match(css,/@container page \(min-width: 1000px\) \{\s*\.home-grid \{ grid-template-columns: minmax\(0, 3fr\) minmax\(0, 2fr\); align-items: start/);
  assert.match(css,/ul:not\(\[data-all\]\) > li:nth-child\(n \+ 4\) \{ display: none/);
  assert.match(source('src/app/typography.css'),/financial-value\.financial-amount[^}]*overflow: visible; overflow-wrap: normal/);
- assert.match(source('src/app/shell-nav.css'),/\.main-content \{ padding: var\(--space-4\) var\(--space-4\) var\(--dock-clearance\)/);
+ assert.match(source('src/app/shell-nav.css'),/\.main-content \{ padding: 0 var\(--space-4\) var\(--dock-clearance\)/);
  const output=html(fixture(),analyticsFixture()); // Arus kas and Akun are one row each on the phone
- assert.match(output,/home-side wide-only/); assert.match(output,/home-links phone-only"[^>]*>(?:<a [\s\S]*?<\/a>){2}<\/nav>/);
+ assert.match(output,/home-side wide-only/); assert.match(output,/home-links phone-only"[^>]*>[\s\S]*?<\/div><\/div>(?:<a [\s\S]*?<\/a>){2}<\/nav>/);
 });
 
 test('retired authenticated GET/POST never loads storage, financial readers or reconciliation', async () => {

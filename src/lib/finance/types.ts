@@ -46,7 +46,7 @@ export type FinanceActivity = {
   id: string; kind: AnyActivityKind; baseAmountMinor: string; currency: string; exponent: number;
   sourceAssetId: string | null; sourceName: string | null;
   destinationAssetId: string | null; destinationName: string | null;
-  categoryId: string | null; categoryName: string | null;
+  categoryId: string | null; /** Kategori utamanya; sama dengan categoryId bila itu sendiri kategori utama. */ categoryRootId?: string | null; categoryName: string | null;
   occurredAt: string; createdAt?: string; note: string | null; status: "posted" | "voided" | "superseded";
   replacesActivityId: string | null;
   refundOfActivityId?: string | null;

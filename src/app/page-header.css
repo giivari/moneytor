@@ -2,12 +2,13 @@
  * Satu kepala untuk semua halaman (PageHeader). Dari 768px: ☰, judul, dan aksi membentang di atas submenu dan isi, dan tetap
  * di atas saat digulir. Lebarnya selebar .main-content, bukan .page, jadi letaknya tidak bergantung pada submenu atau batas
  * lebar isi (npm run test:layout). `display: contents` membuat baris ini menempel sepanjang halaman.
- * Di ponsel: baris yang sama ikut tergulir, pilihan tampilan di bawahnya, dan Catat ada di dock.
+ * Di ponsel: baris yang sama 48px dan menempel di atas; kanannya cari, sembunyikan nominal, dan "⋯". Pilihan tampilan di
+ * bawahnya ikut tergulir, dan Catat ada di dock.
  */
 @property --main-width { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .page { --main-width: 100cqi; } /* dihitung di sini: di dalam .page, cqi mengacu ke .page sendiri */
 .page-header {
-  --head-gap: calc(var(--space-3) - var(--page-gap, 0px)); /* halaman yang memakai `gap` menaruhnya di --page-gap */
+  --head-gap: calc(var(--space-4) - var(--page-gap, 0px)); /* halaman yang memakai `gap` menaruhnya di --page-gap */
   display: contents;
 }
 .command-bar {
@@ -41,7 +42,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.page-title-skeleton { width: 160px; height: var(--space-5); }
+.page-title-skeleton { width: 160px; height: var(--space-4); }
 .page-heading-actions {
   display: flex;
   flex: none;
@@ -119,20 +120,35 @@
   display: none;
 }
 
+/* "⋯": menu di laptop, lembar di ponsel. */
+.page-menu-item { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 44px; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-md); background: none; color: var(--ink); font-family: inherit; font-size: var(--text-md); font-weight: var(--weight-regular); text-align: start; text-decoration: none; cursor: pointer; }
+.page-menu-item:is(:hover, :focus-visible) { background: var(--surface-hover); }
+.page-menu-item > svg { flex: none; color: var(--muted); }
+.page-menu-item > span { flex: 1; min-width: 0; }
+.page-menu-item > span > :is(strong, small) { display: block; }
+.page-menu-item > span > strong { font-weight: var(--weight-medium); }
+.page-menu-item small { color: var(--muted); font-size: var(--text-xs); line-height: var(--line-sm); }
+
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
-  .page-header {
-    display: block;
-    margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-3);
-    padding-inline: var(--space-4);
-    border-bottom: 1px solid var(--line);
+  .command-bar {
+    top: 0;
+    z-index: var(--z-header);
+    gap: 0;
+    margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--page-gap, 0px));
+    padding-inline: var(--space-4) var(--space-2);
     background: var(--surface);
   }
-  .command-bar { position: static; flex-wrap: wrap; gap: 0 var(--space-2); width: 100%; height: auto; min-height: 52px; margin: 0; }
   .command-bar::before { content: none; }
-  .command-bar h1 { font-size: var(--text-lg); }
-  .page-heading-actions { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); }
-  .page-heading-actions > [data-tour="quick-add"] { display: none; }
-  .page-header > .folder-row { height: var(--touch-target); }
-  .page-heading-summary { margin: 0; padding-block: var(--space-1) var(--space-2); line-height: var(--leading-tight); }
-  .page-tab { padding: 0 var(--space-2); font-size: var(--text-xs); }
+  .command-bar h1, .page-title-skeleton { flex: 1; }
+  .phone-tools { position: relative; display: flex; flex: none; }
+  .tool-button { display: grid; place-items: center; width: var(--touch-target); height: var(--touch-target); padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--ink); cursor: pointer; }
+  .tool-button:active { background: var(--surface-hover); }
+  .phone-tools-error { position: absolute; top: 100%; right: 0; width: min(320px, 80vw); }
+  .page-header > .folder-row { box-sizing: content-box; height: var(--touch-target); margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--page-gap, 0px)); padding-inline: var(--space-4); border-bottom: 1px solid var(--line-soft); }
+  .full-version-bar { display: flex; align-items: center; height: var(--touch-target); margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--page-gap, 0px)); padding: 0 var(--space-4); background: var(--info-light); }
+  .page-heading-summary { margin: var(--space-2) 0 calc(var(--space-2) - var(--page-gap, 0px)); }
+  .full-version { display: flex; justify-content: center; padding: var(--space-6) var(--space-4) var(--space-2); }
+  .page-menu { padding: var(--space-2) var(--space-2) max(var(--space-2), env(safe-area-inset-bottom)); overflow-y: auto; }
+  .page-menu > hr { height: 1px; margin: var(--space-2); border: 0; background: var(--line-soft); }
+  .page-menu-item { min-height: 48px; padding-inline: var(--space-2); }
 }

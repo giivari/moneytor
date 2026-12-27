@@ -1,16 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { CaretRight, CheckCircle } from "@phosphor-icons/react";
+import { ArrowsClockwise, CalendarCheck, CaretRight, CheckCircle, CreditCard, HandCoins, Lightning, WarningCircle, type Icon } from "@phosphor-icons/react";
 import type { HomeTask } from "@/lib/domain/home-tasks";
 import { PayBillButton, SettleReceivableButton } from "../pay-bill-button";
 import { AppLink } from "../shared/layout/app-link";
+import { Mark } from "../shared/ui/category-mark";
 import { FinancialAmount } from "../shared/ui/financial-amount";
 import { ICON_MD, ICON_SM } from "../shared/ui/icon-size";
 import { Card, Chip } from "../shared/ui/ui";
 
 /** Di ponsel paling banyak sebanyak ini sebelum "Lihat semua" (home.css). */
 const PHONE_COUNT = 3;
+/** Menurut awal id-nya. */
+const ICONS: Record<string, Icon> = { bill: CreditCard, uncovered: CalendarCheck, automation: Lightning, drafts: ArrowsClockwise, receivable: HandCoins };
+
+function TaskMark({ id }: { id: string }) {
+  const Shape = ICONS[id.split(":")[0]] ?? WarningCircle;
+  return <Mark><Shape size={ICON_SM} /></Mark>;
+}
 
 function TaskAction({ action }: { action: HomeTask["action"] }) {
   if (action.type === "bill") return <PayBillButton {...action} />;
@@ -25,12 +33,13 @@ export function HomeTasks({ tasks }: { tasks: readonly HomeTask[] }) {
   return (
     <Card className="home-tasks" title="Perlu dikerjakan" action={more || undefined}>
       {!tasks.length ? <p className="home-tasks-empty"><CheckCircle size={ICON_MD} aria-hidden="true" />Tidak ada yang perlu dikerjakan</p> : (
-        <ul data-all={all || undefined}>{tasks.map((task) => (
-          <li key={task.id}>
+        <ul className="list-rows" data-all={all || undefined}>{tasks.map((task) => (
+          <li key={task.id} className="list-row">
+            <TaskMark id={task.id} />
             <div className="home-task-copy">
-              <strong>{task.title}</strong>
-              {task.due && <Chip tone={task.due.tone}>{task.due.text}</Chip>}
-              <span>{task.detail}</span>
+              <strong className="list-cut" title={task.title}>{task.title}</strong>
+              {task.due && <Chip tone={task.due.tone}><WarningCircle size={12} weight="fill" aria-hidden="true" />{task.due.text}</Chip>}
+              <small className="list-cut" title={task.detail}>{task.detail}</small>
             </div>
             {task.amount && <FinancialAmount value={task.amount} />}
             <TaskAction action={task.action} />

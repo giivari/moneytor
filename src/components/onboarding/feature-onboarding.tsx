@@ -11,6 +11,7 @@ import {
   Sparkle,
   X,
 } from "@phosphor-icons/react";
+import { OPEN_HELP_EVENT } from "../shared/layout/shell-events";
 import { computeCalloutPosition, computeSpotlightRect, type SpotlightRect } from "./geometry";
 import { findVisibleTarget } from "./target";
 import { resolveFeatureTour } from "./tours";
@@ -146,6 +147,12 @@ export function FeatureOnboarding() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, tour, stepIndex, close]);
 
+  useEffect(() => {
+    const onOpen = () => { setStepIndex(0); setOpen(true); };
+    window.addEventListener(OPEN_HELP_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_HELP_EVENT, onOpen);
+  }, []);
+
   if (!tour) return null;
 
   const totalSteps = tour.steps.length;
@@ -180,12 +187,12 @@ export function FeatureOnboarding() {
     <>
       <button
         type="button"
-        className="onboarding-help-trigger"
+        className="icon-button onboarding-help-trigger"
         onClick={replayCurrentTour}
         aria-label={`Panduan fitur ${tour.featureName}`}
         title={`Panduan fitur: ${tour.featureName}`}
       >
-        <Question size={19} weight="bold" aria-hidden="true" />
+        <Question size={20} aria-hidden="true" />
       </button>
 
       {open && currentStep && (

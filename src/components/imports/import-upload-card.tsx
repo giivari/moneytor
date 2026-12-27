@@ -31,7 +31,7 @@ export function ImportUploadCard({
 }: ImportUploadCardProps) {
   return (
     <section className="surface import-section">
-      <SectionHeading title="1. Pilih file CSV atau Excel (.xlsx)" />
+      <SectionHeading title="1. Pilih berkas" />
       <div className={preview && preview.sheets.length > 1 ? "import-file-grid import-file-grid--split" : "import-file-grid"}>
         <label className="field import-file-field">
           <span>File sumber (.xlsx atau .csv)</span>
@@ -61,7 +61,7 @@ export function ImportUploadCard({
         )}
       </div>
       <p className="finance-hint import-section-hint">
-        Format buku kerja referensi (sheet <code>Transactions</code>) dikenali secara otomatis. Tidak ada perubahan ke database sebelum Anda menekan tombol <strong>Simpan &amp; Impor Transaksi</strong>.
+        Sheet <code>Transactions</code> dikenali otomatis. Tidak ada yang dicatat sebelum Anda menekan <strong>Impor transaksi</strong>.
       </p>
     </section>
   );

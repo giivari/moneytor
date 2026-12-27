@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
+import { ICON_MD } from "../ui/icon-size";
 import { PRIVACY_CHANGE_EVENT, PRIVACY_STORAGE_KEY, readPrivacyHidden, startReadyFallback, syncPrivacy } from "./privacy-mask";
 
 function subscribePrivacy(callback: () => void) {
@@ -13,7 +14,7 @@ function subscribePrivacy(callback: () => void) {
   };
 }
 
-export function PrivacyAmountToggle() {
+export function PrivacyAmountToggle({ className = "icon-button" }: { className?: string }) {
   const hidden = useSyncExternalStore(subscribePrivacy, readPrivacyHidden, () => false);
 
   // syncPrivacy membaca localStorage sendiri: saat hydration `hidden` masih false, dan memakainya akan membuka penutup.
@@ -41,13 +42,13 @@ export function PrivacyAmountToggle() {
   return (
     <button
       type="button"
-      className="onboarding-help-trigger privacy-toggle-trigger"
+      className={`${className} privacy-toggle-trigger`}
       onClick={togglePrivacy}
       aria-pressed={hidden}
       aria-label={hidden ? "Tampilkan nominal uang" : "Sembunyikan nominal uang"}
       title={hidden ? "Tampilkan nominal uang" : "Sembunyikan nominal uang"}
     >
-      {hidden ? <EyeSlash size={18} weight="bold" aria-hidden="true" /> : <Eye size={18} weight="bold" aria-hidden="true" />}
+      {hidden ? <EyeSlash size={ICON_MD} aria-hidden="true" /> : <Eye size={ICON_MD} aria-hidden="true" />}
     </button>
   );
 }

@@ -5,15 +5,14 @@ import {registerHooks} from 'node:module';
 import ts from 'typescript';
 
 registerHooks({resolve(specifier,context,next){
- if(specifier==='react'&&(/\/(insights-carousel|insights-visuals|insights-disclosure|insights-detail-pair|use-mobile-viewport)\.tsx?$/.test(context.parentURL??'')||/\/insights\/visuals\/[^/]+\.tsx?$/.test(context.parentURL??'')))return {shortCircuit:true,url:'data:text/javascript,export const useState=(...args)=>globalThis.visualHarness.state(...args);export const useLayoutEffect=(...args)=>globalThis.visualHarness.effect(...args);export const useRef=(...args)=>globalThis.visualHarness.ref(...args);export const useId=()=>globalThis.visualHarness.id();export const useSyncExternalStore=()=>globalThis.visualHarness.mobile;'};
+ if(specifier==='react'&&(/\/(insights-visuals|insights-disclosure|insights-detail-pair|use-mobile-viewport)\.tsx?$/.test(context.parentURL??'')||/\/insights\/visuals\/[^/]+\.tsx?$/.test(context.parentURL??'')))return {shortCircuit:true,url:'data:text/javascript,export const useState=(...args)=>globalThis.visualHarness.state(...args);export const useLayoutEffect=(...args)=>globalThis.visualHarness.effect(...args);export const useRef=(...args)=>globalThis.visualHarness.ref(...args);export const useId=()=>globalThis.visualHarness.id();export const useSyncExternalStore=()=>globalThis.visualHarness.mobile;'};
  if(specifier.startsWith('@/')){const base=new URL('../src/'+specifier.slice(2),import.meta.url);return next(base.href+(fs.existsSync(new URL(base.href+'.tsx'))?'.tsx':'.ts'),context);}
  if(context.parentURL?.includes('/src/')&&specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier)){const base=new URL(specifier,context.parentURL);return next(base.href+(fs.existsSync(new URL(base.href+'.tsx'))?'.tsx':'.ts'),context);}
  return next(specifier,context);
 },load(url,context,next){if(url.endsWith('.tsx'))return {shortCircuit:true,format:'module',source:ts.transpileModule(fs.readFileSync(new URL(url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText};return next(url,context);}});
-const {visualTrend,initialVisualInterval,visualIntervalState,visualIntervalAxis,spendingShares,carouselPosition}=await import('../src/lib/analytics/visuals.ts');
+const {visualTrend,initialVisualInterval,visualIntervalState,visualIntervalAxis,spendingShares}=await import('../src/lib/analytics/visuals.ts');
 const {reportingPeriod}=await import('../src/lib/analytics/periods.ts');
 const {compactAxisMoney,niceAxisScale}=await import('../src/lib/analytics/presentation.ts');
-const {InsightsCarousel}=await import('../src/components/insights/insights-carousel.tsx');
 const {InsightsVisualTrend}=await import('../src/components/insights/insights-visuals.tsx');
 const {InsightsDisclosure}=await import('../src/components/insights/insights-disclosure.tsx');
 const {InsightsDetailPair}=await import('../src/components/insights/insights-detail-pair.tsx');
@@ -29,7 +28,6 @@ function harness(component,args,mobile=true){
  return {driver,render(next=current){globalThis.visualHarness=driver;current=next;cursor=0;return component(...current);},commit(){while(effects.length)effects.shift()();},cleanup(){slots.forEach(s=>s?.cleanup?.());}};
 }
 const nodes=(root,predicate)=>{const found=[];function visit(n){if(!n||typeof n!=='object')return;if(predicate(n))found.push(n);[n.props?.children].flat(Infinity).forEach(visit);}visit(root);return found;};
-const picker=tree=>nodes(tree,n=>n.type==='select')[0];
 const active=tree=>nodes(tree,n=>n.props?.['aria-pressed']===true)[0];
 
 test('Jakarta weekly buckets clip partial Monday–Sunday weeks without changing exact totals',()=>{
@@ -64,54 +62,23 @@ test('initial interval and calendar state use report-generated Jakarta time, not
 test('category and origin shares use spending only; zeros, one category and mixed currencies are explicit',()=>{
  const shares=spendingShares([row('manual',{incomeMinor:'99999999',spendingMinor:'100'}),row('automation',{spendingMinor:'30'}),row('allocation_adjustment',{spendingMinor:'10'})]);assert.equal(shares.totalMinor,'140');assert.equal(shares.rows[0].shareBps,'7142');assert.equal(spendingShares([row('uncategorized',{spendingMinor:'900'})]).rows[0].shareBps,'10000');assert.equal(spendingShares([]).totalMinor,'0');assert.equal(spendingShares([row('income',{incomeMinor:'700'})]).rows[0].shareBps,null);assert.throws(()=>spendingShares([row('a'),row('b',{currency:'USD'})]),/mata uang/);
 });
-test('compact chart is bounded and keyboard/dropdown interval selection remains stable on rerender',()=>{
+test('compact chart is bounded and pointer and keyboard interval selection remains stable on rerender',()=>{
  const r=report();r.daily=[row('2026-10-05',{spendingMinor:'140000',netMinor:'-140000',activityCount:'1'})];let month='2026-10';const selection={get month(){return month;},select(value){month=value;}};
  const h=harness(InsightsVisualTrend,[{report:r,currency:'IDR',exponent:0,selection}]);let tree=h.render();assert.match(active(tree).props['aria-label'],/Rp140\.000/);assert.equal(nodes(tree,n=>n.props?.className?.includes('insight-chart-scroll')).length,0);assert.equal(nodes(tree,n=>n.props?.className==='insight-chart-plot').length,1);
- picker(tree).props.onChange({target:{value:'2026-10-19'}});tree=h.render();assert.equal(picker(tree).props.value,'2026-10-19');tree=h.render();assert.equal(picker(tree).props.value,'2026-10-19');
- let prevented=false;const first=nodes(tree,n=>n.props?.role==='button')[0];first.props.onKeyDown({key:'Enter',preventDefault(){prevented=true;}});assert.equal(prevented,true);tree=h.render();assert.equal(picker(tree).props.value,'2026-10-01');
+ nodes(tree,n=>n.key==='2026-10-19')[0].props.onClick();tree=h.render();assert.equal(active(tree).key,'2026-10-19');tree=h.render();assert.equal(active(tree).key,'2026-10-19');
+ let prevented=false;const first=nodes(tree,n=>n.props?.role==='button')[0];first.props.onKeyDown({key:'Enter',preventDefault(){prevented=true;}});assert.equal(prevented,true);tree=h.render();assert.equal(active(tree).key,'2026-10-01');
  let stopped=false,focused=false;first.props.onKeyDown({key:'ArrowRight',preventDefault(){},stopPropagation(){stopped=true;},currentTarget:{parentElement:{querySelectorAll(){return [null,{focus(options){assert.equal(options.preventScroll,true);focused=true;}}];}}}});
- tree=h.render();assert.equal(stopped,true);assert.equal(focused,true);assert.equal(picker(tree).props.value,'2026-10-05');h.cleanup();
+ tree=h.render();assert.equal(stopped,true);assert.equal(focused,true);assert.equal(active(tree).key,'2026-10-05');h.cleanup();
 });
 test('compact chart currency/range change selects valid intervals and contains no fake bars',()=>{
  const r=report(),h=harness(InsightsVisualTrend,[{report:r,currency:'IDR',exponent:0}]);let tree=h.render();assert.equal(nodes(tree,n=>n.type==='rect'&&['insight-income-bar','insight-spending-bar'].includes(n.props.className)&&n.props.height!==0).length,0);
- const previous=report({kind:'previous_month'});tree=h.render([{report:previous,currency:'USD',exponent:2}]);assert.equal(picker(tree).props.value,'2026-09-28');h.cleanup();
+ const previous=report({kind:'previous_month'});tree=h.render([{report:previous,currency:'USD',exponent:2}]);assert.equal(active(tree).key,'2026-09-28');h.cleanup();
 });
 
-function carouselHarness(index=0,width=320,mobile=true){
- const selection={index,select(value){selection.index=value;}};
- const h=harness(InsightsCarousel,[{children:['trend','composition','origin'],selection}],mobile);
- let left=0;const writes=[];
- const viewport={clientWidth:width,scrollWidth:width*3,offsetLeft:20,style:{},children:[520,410,280].map((offsetHeight,i)=>({offsetLeft:20+i*width,offsetHeight})),get scrollLeft(){return left;},set scrollLeft(value){left=value;writes.push(value);},set scrollTop(_){throw Error('No vertical scroll');}};
- const render=()=>{const tree=h.render();nodes(tree,n=>n.props?.className==='insight-carousel-track')[0].props.ref.current=viewport;return tree;};
- return {h,selection,viewport,writes,render};
-}
-test('carousel Previous/Next buttons clamp boundaries and retain explicit selected state',()=>{
- const c=carouselHarness();let tree=c.render();c.h.commit();assert.equal(control(tree,'Analisis sebelumnya').props['aria-disabled'],true);control(tree,'Analisis sebelumnya').props.onClick();assert.equal(c.selection.index,0);
- control(tree,'Analisis berikutnya').props.onClick();tree=c.render();c.h.commit();assert.equal(c.selection.index,1);assert.equal(c.viewport.scrollLeft,320);assert.equal(nodes(tree,n=>n.type==='section'&&n.props?.['aria-current']==='true')[0].props['aria-label'],'2 dari 3');
- control(tree,'Analisis berikutnya').props.onClick();tree=c.render();c.h.commit();assert.equal(control(tree,'Analisis berikutnya').props['aria-disabled'],true);control(tree,'Analisis berikutnya').props.onClick();assert.equal(c.selection.index,2);c.h.cleanup();
-});
-const control=(tree,label)=>nodes(tree,n=>n.type==='button'&&n.props['aria-label']===label)[0];
-test('carousel keyboard acts only on track; chart/dropdown arrows cannot advance it',()=>{
- const c=carouselHarness(),tree=c.render(),track=nodes(tree,n=>n.props?.className==='insight-carousel-track')[0];c.h.commit();let prevented=0;
- track.props.onKeyDown({key:'ArrowRight',target:'child',currentTarget:'track',preventDefault(){prevented++;}});assert.equal(c.selection.index,0);assert.equal(prevented,0);
- track.props.onKeyDown({key:'ArrowRight',target:'track',currentTarget:'track',preventDefault(){prevented++;}});assert.equal(c.selection.index,1);assert.equal(prevented,1);c.h.cleanup();
-});
-test('native carousel swipe updates indicator without forcing scroll or stealing vertical focus',()=>{
- const c=carouselHarness();let tree=c.render();c.h.commit();c.writes.length=0;c.viewport.scrollLeft=325;c.writes.length=0;
- nodes(tree,n=>n.props?.className==='insight-carousel-track')[0].props.onScroll({currentTarget:c.viewport});tree=c.render();c.h.commit();assert.equal(c.selection.index,1);assert.equal(c.writes.length,0);c.render();c.h.commit();assert.equal(c.writes.length,0);assert.equal(carouselPosition(610,[0,300,600]),2);c.h.cleanup();
-});
-test('carousel restores selected slide after loading and stays a grid without scroll on desktop',()=>{
- const c=carouselHarness(2);c.render();c.h.commit();assert.equal(c.viewport.scrollLeft,640);assert.equal(c.viewport.style.height,'288px');c.h.cleanup();
- const desktop=carouselHarness(2,1280,false);desktop.viewport.scrollWidth=1280;const tree=desktop.render();desktop.h.commit();assert.equal(desktop.writes.length,0);assert.equal(desktop.viewport.style.height,'');assert.ok(nodes(tree,n=>n.type==='section').every(n=>n.props.inert===false));desktop.h.cleanup();
-});
-test('responsive carousel CSS uses full-width snap columns and local bounds, preserving dock and wrapping',()=>{
- const css=fs.readFileSync(new URL('../src/app/insights/insights.css',import.meta.url),'utf8');assert.match(css,/@media \(max-width: 767px\), \(max-width: 959px\) and \(max-height: 500px\)/);assert.match(css,/grid-auto-columns: 100%/);assert.match(css,/scroll-snap-type: x mandatory/);assert.match(css,/insight-slide:last-child \{ grid-column: auto; margin: 0/);assert.match(css,/overflow-wrap: anywhere/);assert.doesNotMatch(css,/flex: 0 0 90%|margin-right: 10%|body|\.bottom-dock|\.app-header|\.main-content/);
- const code=fs.readFileSync(new URL('../src/components/insights/insights-carousel.tsx',import.meta.url),'utf8');assert.doesNotMatch(code,/setInterval|scrollIntoView|scrollTop|fetch\(|smooth/);assert.match(code,/event.target !== event.currentTarget/);
-});
 test('annual mobile chart has four exact quarterly groups, readable labels and full monthly data',()=>{
  const r=report({kind:'current_year'});r.monthly=Array.from({length:12},(_,i)=>row(`2026-${String(i+1).padStart(2,'0')}`,{incomeMinor:String(BigInt(i)*9007199254740993n),spendingMinor:String(i*11000),netMinor:String(BigInt(i)*9007199254740993n-BigInt(i*11000)),activityCount:'1'}));
  const bins=visualTrend(r,'IDR',4);assert.equal(bins.intervals.length,4);assert.deepEqual(bins.intervals.map(b=>visualIntervalAxis(b,false)),[1,2,3,4].map(i=>({label:`TW${i}`,year:'2026'})));assert.deepEqual(totals(bins.intervals),totals(r.monthly));assert.equal(bins.fullIntervals.length,12);
- const h=harness(InsightsVisualTrend,[{report:r,currency:'IDR',exponent:0}]);let tree=h.render();assert.equal(nodes(tree,n=>n.props?.role==='button').length,4);assert.equal(picker(tree).props.value,'2026-10');h.driver.mobile=false;tree=h.render();assert.equal(nodes(tree,n=>n.props?.role==='button').length,12);h.cleanup();
+ const h=harness(InsightsVisualTrend,[{report:r,currency:'IDR',exponent:0}]);let tree=h.render();assert.equal(nodes(tree,n=>n.props?.role==='button').length,4);assert.equal(active(tree).key,'2026-10');h.driver.mobile=false;tree=h.render();assert.equal(nodes(tree,n=>n.props?.role==='button').length,12);h.cleanup();
 });
 test('axis labels retain actual years and do not call a cross-quarter range a quarter',()=>{
  assert.deepEqual(visualIntervalAxis({startDay:'2026-11-01',endDayExclusive:'2027-02-01'},false),{label:'Nov–Jan',year:'2026–2027'});
@@ -119,22 +86,6 @@ test('axis labels retain actual years and do not call a cross-quarter range a qu
  assert.deepEqual(visualIntervalAxis({startDay:'2026-01-15',endDayExclusive:'2026-04-01'},false),{label:'Jan–Mar',year:'2026'});
  assert.deepEqual(visualIntervalAxis({startDay:'2026-07-01',endDayExclusive:'2026-10-01'},false),{label:'TW3',year:'2026'});
  assert.deepEqual(visualIntervalAxis({startDay:'2026-10-05',endDayExclusive:'2026-10-12'},true),{label:'5 Okt',year:'2026'});
-});
-test('360/390/430 width models keep full-width positions, pagination, heights and inactive focus targets synchronized',()=>{
- for(const width of [360,390,430]){
-  const c=carouselHarness(0,width);let tree=c.render();c.h.commit();control(tree,'Analisis 3 dari 3').props.onClick();tree=c.render();c.h.commit();assert.equal(c.viewport.scrollLeft,width*2);assert.equal(c.viewport.style.height,'288px');assert.equal(control(tree,'Analisis 3 dari 3').props['aria-current'],'true');assert.deepEqual(nodes(tree,n=>n.type==='section').map(n=>n.props.inert),[true,true,false]);
-  c.writes.length=0;c.render();c.h.commit();assert.equal(c.writes.length,0);c.h.cleanup();
- }
-});
-test('resize observes width and active content, restores selected position without a measurement loop',()=>{
- let callback,observed=[],disconnected=0;const previous=globalThis.ResizeObserver;
- globalThis.ResizeObserver=class{constructor(cb){callback=cb;}observe(element){observed.push(element);}disconnect(){disconnected++;}};
- try{
-  const c=carouselHarness(1,390);c.render();c.h.commit();assert.equal(observed.length,2);c.writes.length=0;callback();assert.equal(c.writes.length,0);
-  c.viewport.clientWidth=430;c.viewport.scrollWidth=1290;c.viewport.children.forEach((s,i)=>s.offsetLeft=20+i*430);callback();assert.equal(c.viewport.scrollLeft,430);
-  c.viewport.children[1].offsetHeight=610;c.writes.length=0;callback();assert.equal(c.viewport.style.height,'618px');assert.equal(c.writes.length,0);
-  c.h.driver.mobile=false;c.render();c.h.commit();assert.equal(c.viewport.style.height,'');c.h.cleanup();assert.ok(disconnected>=2);
- }finally{globalThis.ResizeObserver=previous;}
 });
 test('secondary disclosure is closed and deferred on fresh mount, then retains explicit independent state',()=>{
  const h=harness(InsightsDisclosure,[{title:'Biaya',summary:'Rp0',children:'Detailed table'}]);let tree=h.render();assert.equal(tree.props.open,false);assert.equal(nodes(tree,n=>n.props?.className==='insight-disclosure-content').length,0);
@@ -162,7 +113,7 @@ test('paired summary details toggle, replace within group and remain siblings of
  try{
   const c=pairHarness();let tree=c.render();c.h.commit();const id=detailPanel(tree).props.id;assert.equal(detailPanel(tree).props.hidden,true);assert.equal(nodes(tree,n=>n.props?.className==='insight-detail-content').length,0);
   trigger(tree,'left').props.onClick();tree=c.render();c.h.commit();assert.equal(detailPanel(tree).props.hidden,false);assert.equal(trigger(tree,'left').props['aria-expanded'],true);assert.equal(trigger(tree,'right').props['aria-expanded'],false);assert.equal(detailPanel(tree).props['aria-labelledby'],trigger(tree,'left').props.id);assert.equal(trigger(tree,'left').props['aria-controls'],id);
-  assert.equal(nodes(tree,n=>n.props?.className==='insight-detail-content')[0].props.children,'DETAIL LEFT');assert.ok(nodes(tree,n=>n.props?.className==='surface insight-panel insight-summary-card').every(n=>nodes(n,child=>child.props?.className==='insight-detail-content').length===0));
+  assert.equal(nodes(tree,n=>n.props?.className==='insight-detail-content')[0].props.children,'DETAIL LEFT');assert.ok(nodes(tree,n=>n.props?.className?.startsWith('surface insight-panel insight-summary-card')).every(n=>nodes(n,child=>child.props?.className==='insight-detail-content').length===0));
   trigger(tree,'right').props.onClick();tree=c.render();c.h.commit();assert.equal(detailPanel(tree).props.id,id);assert.equal(nodes(tree,n=>n.props?.className==='insight-detail-content').length,1);assert.equal(nodes(tree,n=>n.props?.className==='insight-detail-content')[0].props.children,'DETAIL RIGHT');assert.equal(detailPanel(tree).props['aria-labelledby'],trigger(tree,'right').props.id);
   trigger(tree,'right').props.onClick();tree=c.render();c.h.commit();assert.equal(detailPanel(tree).props.hidden,true);assert.equal(c.reveals.length,0);c.h.cleanup();
  }finally{globalThis.document=priorDoc;globalThis.window=priorWindow;}
@@ -190,7 +141,7 @@ test('offscreen detail heading is revealed once on opening, with no scrolling on
  }finally{globalThis.document=priorDoc;globalThis.window=priorWindow;}
 });
 test('desktop CSS aligns natural summary rows with a full-width sibling panel based on actual content width',()=>{
- const css=fs.readFileSync(new URL('../src/app/insights/insights.css',import.meta.url),'utf8');assert.match(css,/insight-report \{ container-type: inline-size/);assert.match(css,/@container \(min-width: 900px\)/);assert.match(css,/insight-detail-pair \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);assert.match(css,/insight-detail-panel \{ grid-column: 1 \/ -1/);assert.match(css,/insight-detail-trigger \{[^\n]*margin-top: auto/);assert.doesNotMatch(css,/insight-summary-card[^\n]*(?:min-height|height):/);
+ const css=fs.readFileSync(new URL('../src/app/insights/insights.css',import.meta.url),'utf8');assert.match(css,/insight-report \{ container-type: inline-size/);assert.match(css,/@container \(min-width: 900px\)/);assert.match(css,/insight-detail-pair \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);assert.match(css,/insight-detail-panel \{ grid-column: 1 \/ -1/);assert.doesNotMatch(css,/insight-summary-card[^\n]*(?:min-height|height):/);
 });
 
 test('niceAxisScale computes clean bigint ticks with headroom and compactAxisMoney omits trailing ,0',()=>{

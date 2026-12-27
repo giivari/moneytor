@@ -25,11 +25,13 @@ export function InsightsFinancialSuite({
   currency,
   exponent,
   granularity = "auto",
+  view,
 }: {
   report: AnalyticsReport;
   currency: string;
   exponent: number;
   granularity?: AnalyticsGranularity;
+  /** Tampilan Analitik; kosong berarti semuanya. */ view?: string;
 }) {
   const mobile = useMobileViewport();
   const chartId = useId();
@@ -37,7 +39,8 @@ export function InsightsFinancialSuite({
 
   const data = insightsCurrency(report, currency);
   const summary = data.summary;
-  if (!summary) return null;
+  if (!summary || view === "ringkasan") return null;
+  const cash = !view || view === "arus-kas", details = !view || view === "rincian";
 
   const money = (val: string | bigint) => formatMinor(val, currency, exponent);
 
@@ -118,11 +121,11 @@ export function InsightsFinancialSuite({
 
   return (
     <div className="insight-suite">
-      {!mobile && (
+      {cash && (
         <section className="surface insight-panel insight-deep-dive" aria-label="Analisis arus kas, pola, dan rasio">
           <div className="insight-deep-header">
             <div>
-              <h2>Arus Kas &amp; Pola Keuangan</h2>
+              <h2>Arus kas dan pola keuangan</h2>
               <p className="insight-note">Pergerakan saldo kas kumulatif, distribusi hari belanja, dan rasio ketahanan dana.</p>
             </div>
             <div className="segmented" role="tablist" aria-label="Modul analisis keuangan">
@@ -132,7 +135,7 @@ export function InsightsFinancialSuite({
                 aria-selected={activeTab === "cashflow"}
                 onClick={() => setActiveTab("cashflow")}
               >
-                Arus Kas Kumulatif
+                Arus kas
               </button>
               <button
                 type="button"
@@ -140,7 +143,7 @@ export function InsightsFinancialSuite({
                 aria-selected={activeTab === "patterns"}
                 onClick={() => setActiveTab("patterns")}
               >
-                Pola Hari &amp; Pemasukan
+                Pola hari
               </button>
               <button
                 type="button"
@@ -148,7 +151,7 @@ export function InsightsFinancialSuite({
                 aria-selected={activeTab === "ratios"}
                 onClick={() => setActiveTab("ratios")}
               >
-                Rasio &amp; Burn Rate
+                Rasio
               </button>
             </div>
           </div>
@@ -195,7 +198,7 @@ export function InsightsFinancialSuite({
       )}
 
       <div className="insight-mid-grid">
-        {hasCreditCard && (
+        {cash && hasCreditCard && (
           <CreditFacilityCard
             cb={cb}
             opSpending={metrics.displayOpSpending}
@@ -207,16 +210,10 @@ export function InsightsFinancialSuite({
           />
         )}
 
-        {hasBillsCard && <BillsObligationsCard cb={cb} money={money} />}
+        {cash && hasBillsCard && <BillsObligationsCard cb={cb} money={money} />}
 
-        <TopExpensesTable expenseItems={data.expenseItems} mobile={mobile} money={money} />
+        {details && <TopExpensesTable expenseItems={data.expenseItems} mobile={mobile} money={money} />}
       </div>
-
-      {mobile && (
-        <p className="insight-mobile-gatekeep" role="note">
-          Tampilan mobile diringkas agar tetap rapi. Buka di layar desktop untuk melihat rincian pola belanja harian, rasio burn rate &amp; runway, serta perbandingan sumber pemasukan.
-        </p>
-      )}
     </div>
   );
 }

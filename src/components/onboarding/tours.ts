@@ -91,9 +91,9 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         points: [
           "Pilih 'Urut: Tanggal transaksi' untuk urutan kalender transaksi, atau 'Urut: Waktu input' untuk melihat inputan terbaru ke sistem.",
           "Pilih 'Urut: Nominal di halaman ini' lalu tekan tombol Terbesar/Terkecil. Yang diurutkan hanya baris di halaman yang tampil.",
-          "Klik Ekspor halaman ini untuk mengunduh baris yang tampil. Untuk semua transaksi, buka Setelan → Ekspor data.",
+          "Ekspor halaman ini di menu ⋯ mengunduh baris yang tampil. Untuk semua transaksi, buka Setelan → Ekspor data.",
         ],
-        targetSelector: "[data-tour='transactions-sort'], .mutasi-filter-button",
+        targetSelector: "[data-tour='transactions-sort'], .filter-button",
       },
       {
         badge: "Inspektor & Ruang Kerja",
@@ -188,18 +188,18 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Tagihan terdekat hanya menghitung porsi tagihan yang jatuh tempo dalam siklus berjalan (dipakai dalam rumus Dana siap pakai).",
           "Piutang terbuka melacak dana talangan (mis. dari Split Bill) yang belum dilunasi teman.",
         ],
-        targetSelector: "[data-tour='credit-summary'], .credit-currencies, .credit-page .command-bar",
+        targetSelector: "[data-tour='credit-summary'], .credit-page .command-bar",
       },
       {
         badge: "Tambah & Bayar Tagihan",
         title: "Daftarkan Kartu Kredit / PayLater & Catat Pelunasan",
         description:
-          "Klik 'Tambah Kredit / PayLater' untuk mencatat kartu baru beserta batas limit, tanggal cetak tagihan (cutoff), dan tanggal jatuh tempo.",
+          "Pilih 'Tambah Kredit / PayLater' (di ponsel ada di menu ⋯) untuk mencatat kartu baru beserta batas limit, tanggal cetak tagihan (cutoff), dan tanggal jatuh tempo.",
         points: [
-          "Setiap kartu memiliki aksi 'Bayar tagihan' yang otomatis memakai akun kas sumber yang sesuai mata uangnya.",
+          "Setiap kartu yang ditagih punya tombol 'Bayar' yang otomatis memakai akun kas sumber yang sesuai mata uangnya.",
           "Tampilan Cicilan dan Piutang memuat rincian cicilan per bulan dan tombol Terima Pelunasan piutang.",
         ],
-        targetSelector: ".credit-page .page-heading-actions, [data-tour='folder-nav']",
+        targetSelector: ".credit-page .page-heading-actions, .credit-page .phone-tools",
       },
     ],
   },
@@ -212,13 +212,13 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         badge: "Langkah Awal",
         title: "Tambahkan Rekening Bank, E-Wallet, atau Kas Tunai",
         description:
-          "Klik tombol 'Tambah akun' untuk mendaftarkan setiap kantong uang milik Anda beserta saldo awalnya.",
+          "Pilih 'Tambah akun' (di ponsel ada di menu ⋯) untuk mendaftarkan setiap kantong uang milik Anda beserta saldo awalnya.",
         points: [
           "Centang 'Dana likuid' & 'Dapat digunakan' untuk akun yang benar-benar siap dipakai belanja harian.",
           "Isi 4 digit akhiran rekening (aman/terpotong) agar Draft email bisa mencocokkan akun sumber secara otomatis.",
         ],
         tip: "Saldo rekening tidak pernah diedit sembarangan — semua perubahan berasal dari transaksi agar pembukuan tetap akurat.",
-        targetSelector: "[data-tour='assets-add'], .finance-assets-page .page-heading-actions",
+        targetSelector: ".finance-assets-page .page-heading-actions, .finance-assets-page .phone-tools",
       },
       {
         badge: "Evaluasi & Koreksi",
@@ -227,9 +227,9 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Klik baris rekening mana pun untuk membuka detail alur kasnya, mengubah informasi akun, mengoreksi saldo awal, atau mengunduh laporan Aset.",
         points: [
           "Tampilan Bunga & biaya membantu mencatat estimasi bunga tabungan serta biaya administrasi bulanan.",
-          "Gunakan menu Ekspor Aset untuk mengunduh posisi rekening ke PDF, Excel (.xlsx), atau CSV.",
+          "Ekspor aset ada di menu ⋯ untuk mengunduh posisi rekening ke PDF, Excel (.xlsx), atau CSV.",
         ],
-        targetSelector: "[data-tour='folder-nav'], .finance-assets-page .export-menu-trigger",
+        targetSelector: "[data-tour='folder-nav'], .finance-assets-page .phone-tools",
       },
     ],
   },
@@ -248,7 +248,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Pembelian dari order yang belum settlement dapat dicatat lewat Order Pending lalu di-settle saat unit/harga final terbit.",
           "Perbarui Harga Pasar secara manual atau lewat sinkronisasi cron harga agar nilai pasar & unrealized P/L akurat.",
         ],
-        targetSelector: ".investment-kpis, .investment-onboarding, .investment-holdings, .investment-page .command-bar",
+        targetSelector: ".investment-onboarding, [data-tour='investment-summary'], .investment-page .command-bar",
       },
       {
         badge: "Transaksi & Laporan",
@@ -258,7 +258,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         points: [
           "Order Jual Pending otomatis mengunci unit tersedia agar tidak terjadi oversell sebelum pencairan selesai.",
         ],
-        targetSelector: ".investment-page .page-heading-actions",
+        targetSelector: ".investment-page .page-heading-actions, .investment-page .phone-tools",
       },
     ],
   },
@@ -300,7 +300,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         points: [
           "Pilih mode otomatis penuh saat jatuh tempo atau mode konfirmasi manual jika nominal tagihan sering berubah.",
         ],
-        targetSelector: ".main-content section:first-of-type, .command-bar",
+        targetSelector: "[data-tour='automation-summary'], .command-bar",
       },
       {
         badge: "Aturan Alokasi",
@@ -310,7 +310,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         points: [
           "Seluruh eksekusi otomatisasi menuliskan sumber aturan pada catatan transaksi dan menyimpan review trail bila perlu penyesuaian.",
         ],
-        targetSelector: ".automation-rules-section, .main-content",
+        targetSelector: ".automation-rules, .main-content",
       },
     ],
   },
@@ -323,11 +323,11 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         badge: "Cakrawala & Dana Siap Pakai",
         title: "Simulasi Kewajiban 7 / 30 / 90 Hari",
         description:
-          "Pilih rentang 7, 30, atau 90 hari untuk mengukur seberapa aman sisa kas yang bisa dibelanjakan setelah memperhitungkan cadangan dan tagihan jatuh tempo.",
+          "Angka ringkasan menunjukkan sisa kas yang bisa dibelanjakan setelah cadangan dan tagihan. Pilihan 7, 30, atau 90 hari ada di atas daftar; di ponsel, di versi lengkap.",
         points: [
           "Definisi Dana siap pakai di Rencana identik dengan yang tampil di Beranda.",
         ],
-        targetSelector: ".planning-horizon, .planning-position-grid, .planning-first-run, .planning-page .command-bar",
+        targetSelector: "[data-tour='planning-summary'], .planning-page .command-bar",
       },
       {
         badge: "4 Pilar Rencana",
@@ -335,9 +335,9 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         description:
           "Kelola batas anggaran belanja bulanan, dana cadangan darurat virtual, target menabung, serta daftar tagihan mendatang pada empat pilar rencana.",
         points: [
-          "Gunakan menu Ekspor Rencana untuk mengunduh status anggaran, target, cadangan, dan kewajiban ke PDF, Excel, atau CSV.",
+          "Ekspor rencana ada di menu ⋯ untuk mengunduh status anggaran, target, cadangan, dan kewajiban ke PDF, Excel, atau CSV.",
         ],
-        targetSelector: "[data-tour='folder-nav'], .planning-sections, .planning-page .export-menu-trigger",
+        targetSelector: "[data-tour='folder-nav'], .planning-sections",
       },
     ],
   },
@@ -350,18 +350,18 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         badge: "Filter Periode & Granularitas",
         title: "Pilih Rentang Waktu, Mata Uang & Resolusi Grafik",
         description:
-          "Toolbar analitik memperbarui laporan secara otomatis tanpa perlu menekan tombol terapkan.",
+          "Laporan mengikuti pilihan periode tanpa perlu menekan tombol. Di ponsel, pilihannya ada di versi lengkap.",
         points: [
-          "Pilih preset cepat (1 Minggu s.d. 5 Tahun), rentang tanggal kustom, atau tren bulanan.",
+          "Pilih Bulan ini, Bulan lalu, 3 bulan, 1 tahun, atau rentang lain termasuk tanggal sendiri.",
           "Ubah kelompok waktu (Per Hari / Minggu / Bulan / Tahun) serta mata uang analisis bila memiliki lebih dari satu mata uang.",
         ],
-        targetSelector: ".insight-toolbar, .insight-workspace",
+        targetSelector: ".insight-toolbar, [data-tour='insight-summary'], .insight-workspace",
       },
       {
         badge: "Submenu Analitik",
         title: "Ringkasan, Arus kas, dan Rincian",
         description:
-          "Gunakan tiga pilihan di submenu Analitik untuk memantau metrik kesehatan finansial, grafik arus kas penuh, dan komposisi donat belanja per kategori maupun rekening.",
+          "Gunakan tiga pilihan di submenu Analitik untuk memantau metrik kesehatan finansial, grafik arus kas penuh, dan komposisi belanja per kategori maupun rekening.",
         points: [
           "Refund otomatis mengurangi belanja bersih kategori asal, sementara transfer antar-rekening tetap terpisah dari pengeluaran.",
           "Seluruh nominal mendukung mode privasi (ikon mata di header).",
@@ -406,18 +406,18 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
         badge: "Ekspor Per Modul",
         title: "Unduh PDF e-Statement, Excel (.xlsx), atau CSV",
         description:
-          "Setiap kartu menyediakan unduhan langsung per modul (Transaksi, Aset, Investasi, dan Rencana) dalam 3 format.",
+          "Setiap baris menyediakan unduhan langsung per modul (Transaksi, Aset, Investasi, dan Rencana) dalam 3 format.",
         points: [
           "Seluruh angka uang terformat aman dan sel CSV terlindung dari formula injection.",
         ],
-        targetSelector: ".export-datasets-grid",
+        targetSelector: ".export-list",
       },
       {
         badge: "Snapshot JSON",
         title: "Unduh Snapshot JSON",
         description:
-          "Kartu di bagian bawah mengunduh transaksi, akun, investasi, dan rencana Anda. Aturan otomatisasi, sumber email, dan jadwal cicilan belum ikut.",
-        targetSelector: ".import-section:nth-of-type(2), .data-tools-page",
+          "Bagian bawah mengunduh transaksi, akun, investasi, dan rencana Anda. Aturan otomatisasi, sumber email, dan jadwal cicilan belum ikut.",
+        targetSelector: ".export-list:last-of-type, .data-tools-page",
       },
     ],
   },
@@ -463,19 +463,19 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
     steps: [
       {
         badge: "Ringkasan Audit",
-        title: "Pantau Total Aktivitas & Modul Aktif 24 Jam Terakhir",
+        title: "Pantau Jumlah Aktivitas dan 24 Jam Terakhir",
         description:
           "Ringkasan atas menunjukkan jumlah seluruh kejadian yang tercatat, aktivitas 24 jam terakhir, dan banyaknya modul yang aktif.",
         points: [
           "Tabel audit bersifat append-only di database: riwayat yang sudah terekam tidak bisa diubah ataupun dihapus.",
         ],
-        targetSelector: "[data-tour='audit-summary'], .audit-summary-card, .audit-workspace",
+        targetSelector: "[data-tour='audit-summary'], .audit-workspace",
       },
       {
         badge: "Cari, Filter & Ekspor",
         title: "Saring per Modul, Aktor (Pemilik / Webhook / Cron) & Urutan",
         description:
-          "Gunakan toolbar ini untuk mencari ID entitas, kata kunci ringkasan, menyaring modul atau aktor pemicu, dan mengunduh CSV.",
+          "Gunakan toolbar ini untuk mencari ID entitas, kata kunci ringkasan, dan menyaring modul atau pelaku. Ekspor CSV dan Segarkan ada di menu ⋯.",
         points: [
           "Filter Aktor membedakan aksi manual Anda (Pemilik), tarikan otomatis Gmail (Webhook Gmail), dan pembaruan harga pasar terjadwal (Cron Terjadwal).",
         ],
@@ -483,13 +483,13 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
       },
       {
         badge: "Jejak & Metadata Aman",
-        title: "Klik 'Rincian metadata' pada Tiap Baris Log",
+        title: "Klik Baris Log untuk Rinciannya",
         description:
-          "Setiap entri menampilkan cap waktu WIB hingga detik, lencana modul, nama aksi, ID referensi, serta metadata teknis yang sudah disanitasi.",
+          "Baris log berisi waktu, modul, ringkasan, dan pelaku. Panel rinciannya memuat kode aksi, ID, dan metadata teknis.",
         points: [
           "Rahasia seperti token, sesi, kode pemulihan, dan isi teks email mentah selalu disaring otomatis agar tidak pernah masuk ke log.",
         ],
-        targetSelector: "[data-tour='audit-timeline'], .audit-panel",
+        targetSelector: "[data-tour='audit-timeline'], .audit-workspace",
       },
     ],
   },

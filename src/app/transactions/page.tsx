@@ -2,7 +2,8 @@ import { TransactionsView } from "@/components/transactions-view";
 import "./transactions.css";
 import { redirect } from "next/navigation";
 import { listActivities, readLatestActivity } from "@/lib/finance/service";
-import { activityTotals, monthlyExpenses } from "@/lib/finance/summary";
+import { readAnalytics } from "@/lib/analytics/service";
+import { activityTotals } from "@/lib/finance/summary";
 import { reconcilePageNavigation } from "@/lib/automation/reconcile";
 import { PageReady } from "@/components/shared/layout/page-ready";
 
@@ -14,9 +15,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const requested = (await searchParams).detail;
   const detailId = typeof requested === "string" ? requested : null;
   await reconcilePageNavigation();
-  const [activities, monthly, totals, detail] = await Promise.all([
+  const [activities, report, totals, detail] = await Promise.all([
     listActivities(false, 51),
-    monthlyExpenses(),
+    readAnalytics({ period: { kind: "current_month" }, includeContext: false }).catch(() => null),
     activityTotals(),
     detailId && UUID.test(detailId) ? readLatestActivity(detailId) : null,
   ]);
@@ -28,7 +29,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       <TransactionsView
         activities={activities}
         detail={detailId ? { id: detailId, item: detail } : null}
-        monthly={monthly}
+        report={report}
         totals={totals}
       />
     </>

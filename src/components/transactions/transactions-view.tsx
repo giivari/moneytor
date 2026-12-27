@@ -2,20 +2,21 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { FileCsv, Funnel } from "@phosphor-icons/react";
+import { FileCsv } from "@phosphor-icons/react";
+import type { AnalyticsReport } from "@/lib/analytics/types";
 import type { ActivityTotals } from "@/lib/domain/activity-totals";
 import type { FinanceActivity } from "@/lib/finance/types";
 import { useActivityPage } from "../activity-page";
 import { useFinanceFeedback } from "../shared/ui/finance-feedback";
 import { useInspector, useInspectorSync } from "../shared/ui/inspector";
-import { PageHeader } from "../shared/layout/page-header";
-import { DropdownMenu } from "../shared/ui/dropdown-menu";
+import { PageHeader, type PageAction } from "../shared/layout/page-header";
+import { FilterButton } from "../shared/ui/filter-button";
 import { forgetDetail, showSearch, useSearchLocation } from "../shared/list/use-search-location";
 import { useListSort } from "../shared/list/use-list-sort";
 import { afterBackLayer } from "../shared/ui/use-back-layer";
-import { ICON_SM } from "../shared/ui/icon-size";
+import { ICON_MD } from "../shared/ui/icon-size";
 import { activeFilterCount, ActivityFilterSheet, ActivityRibbon, ALL_ACCOUNTS, type ActivityFilterState, type KindFilter, type SortBy } from "./activity-filters";
-import { ActivitySummaryBar, ActivitySummaryRow } from "./activity-summary";
+import { ActivityKpis } from "./activity-summary";
 import { ACTIVITY_LABELS, feeMinor, totalMinor } from "./activity-meta";
 import { ActivityTable } from "./activity-table";
 import { useActivityDetails } from "./use-activity-details";
@@ -26,11 +27,12 @@ export function TransactionsView(props: {
   activities: FinanceActivity[];
   /** Transaksi pada ?detail=; `item` versi terakhirnya, atau null bila tidak ada. */
   detail?: { id: string; item: FinanceActivity | null } | null;
-  monthly: { currency: string; exponent: number; expenseMinor: string }[];
+  /** Bulan berjalan; null bila laporannya gagal dibaca. */
+  report: AnalyticsReport | null;
   /** Count and money totals over every posted activity, independent of the rows loaded in the list. */
   totals: ActivityTotals;
 }) {
-  const { activities, detail = null, monthly, totals } = props;
+  const { activities, detail = null, report, totals } = props;
   const { notify } = useFinanceFeedback();
   const { entry, open, close } = useInspector();
   const search = useSearchLocation();
@@ -174,19 +176,9 @@ export function TransactionsView(props: {
     sortBy, onSortBy: setSortBy,
     direction: sort.direction, onDirection: sort.setDirection,
   };
-  const filterCount = activeFilterCount(filters);
-  const totalsProps = { totals, monthly, currency: filteredItems[0]?.currency ?? "IDR" };
   const counted = pageOnly
     ? activityPage.loading ? "Memuat…" : <><strong>{filteredItems.length} baris</strong> di halaman ini</>
     : kindFilter !== "all" && !search ? <><strong>{totals.counts[kindFilter] ?? 0}</strong> {ACTIVITY_LABELS[kindFilter].toLowerCase()}</> : null;
-  const summary = <>
-    {counted ? <span className="wide-only">{counted}</span> : !search && <ActivitySummaryRow {...totalsProps} />}
-    <ActivitySummaryBar {...totalsProps}>
-      <button type="button" className="finance-secondary mutasi-filter-button" data-tour="transactions-ribbon" aria-haspopup="dialog" aria-label={filterCount ? `Filter, ${filterCount} aktif` : "Filter"} onClick={() => setFiltering(true)}>
-        <Funnel size={ICON_SM} aria-hidden="true" /><span>Filter</span>{filterCount > 0 && <span className="nav-count">{filterCount}</span>}
-      </button>
-    </ActivitySummaryBar>
-  </>;
 
   const semuaPanel = (
     <div className="mutasi-workspace" data-tour="transactions-table">
@@ -206,7 +198,7 @@ export function TransactionsView(props: {
         </div>
       )}
       <ActivityRibbon {...filters} />
-      {counted && <p className="mutasi-scope phone-only">{counted}</p>}
+      {counted && <p className="mutasi-scope">{counted}</p>}
       {activityPage.error && (
         <div className="mutasi-notice" role="alert">
           <span>Transaksi belum dapat dimuat. {activityPage.error}</span>
@@ -228,26 +220,15 @@ export function TransactionsView(props: {
     </div>
   );
 
-  const moreActions = (
-    <DropdownMenu label="Aksi lain">
-      {(close) => (
-        <button type="button" className="export-dropdown-item" role="menuitem" onClick={() => { close(); downloadCsv(); }}>
-          <span className="export-dropdown-badge" data-format="csv">
-            <FileCsv size={16} weight="duotone" aria-hidden="true" />
-            <span>CSV</span>
-          </span>
-          <span className="export-dropdown-copy">
-            <strong>Ekspor halaman ini</strong>
-            <small>Hanya baris yang tampil di halaman ini. Untuk semua transaksi, buka Setelan, Ekspor data.</small>
-          </span>
-        </button>
-      )}
-    </DropdownMenu>
-  );
+  const actions: PageAction[] = [{
+    label: "Ekspor halaman ini", icon: <FileCsv size={ICON_MD} aria-hidden="true" />, more: true, onClick: downloadCsv,
+    detail: "CSV, hanya baris yang tampil di halaman ini. Untuk semua transaksi, buka Setelan, Ekspor data.",
+  }];
 
   return (
     <div className="page transactions-page">
-      <PageHeader title="Transaksi" summary={summary} actions={moreActions} />
+      <PageHeader title="Transaksi" actions={actions} summary={!search && <ActivityKpis report={report} totals={totals} currency={filteredItems[0]?.currency ?? "IDR"} />}
+        filter={<FilterButton count={activeFilterCount(filters)} tour="transactions-ribbon" onClick={() => setFiltering(true)} />} />
       {semuaPanel}
       {filtering && <ActivityFilterSheet {...filters} onClose={() => setFiltering(false)} />}
 

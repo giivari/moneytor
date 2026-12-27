@@ -28,7 +28,7 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **Dock ponsel:** Beranda, Transaksi, Catat, Sinkron, Lainnya (`dockPrimary`). Modul lain otomatis masuk Lainnya.
 - **Rail** selebar `--rail-width` (76 px) mulai 768 px. Label 12 px tanpa elipsis; jika nama baru lebih panjang dari "Transaksi", lebarkan rail, jangan mengecilkan huruf.
 - **Jumlah draft** hanya tampil di Sinkron (rail, panel, dock). Dibaca di `layout.tsx` hanya bila ada sesi pemilik, lalu dialirkan lewat `DraftCount`. Di atas 99 tertulis "99+", sedangkan pembaca layar mendapat jumlah aslinya. Angkanya segar setelah `refresh()` atau halaman dimuat ulang.
-- **Bar atas:** pencarian di tengah jendela mulai 1024 px. Di ponsel tombolnya terlihat 30 px dengan area sentuh 44 px.
+- **Bar atas:** pencarian di tengah jendela mulai 1024 px. Ponsel tidak punya bar atas: judul, cari, sembunyikan nominal, dan "⋯" ada di satu baris 48 px kepala halaman (`PhoneTools`).
 - **Pencarian (T8):** kotak di bar atas dan daftar Transaksi memakai `POST /api/finance/search`. Kata pencarian hanya boleh ada di isi permintaan dan di `/transactions#cari=...`; jangan memindahkannya ke `?`, karena URL masuk log server. Baca dan ubah lewat `shared/list/use-search-location.ts`.
 - **Rincian lewat alamat:** `/transactions?detail=<id>` membuka panel, dan menutup panel menghapus `?detail=`.
 - **"di halaman ini":** filter akun, urutan nominal, dan ekspor di Transaksi hanya berlaku pada baris yang dimuat sampai T3 dan T4 selesai. Jangan hapus keterangannya sebelum itu.
@@ -36,44 +36,56 @@ Berlaku untuk pekerjaan frontend (`src/components/**`, `src/app/**/*.css`, `**/p
 - **Draft email:** satu draft hanya boleh menjadi satu transaksi. Form dari draft wajib memakai `draftId`, sehingga kuncinya sama dengan tombol Catat, termasuk split bill. Bila penandaan gagal, form hanya mengulang penandaannya. "Lewati" baru dikirim setelah 5 detik (`sync/skip-queue.ts`). Tombol Catat hanya ada bila akun dan kategori lengkap; setelahnya baris menjadi "Tercatat" dengan "Ubah" selama 5 detik, lalu pindah ke riwayat. Di ponsel barisnya hanya punya satu tombol; Lewati ada di dalam form (`onSkip`).
 - **Id transaksi berubah setelah koreksi.** Untuk membuka transaksi dari id tersimpan (misalnya `confirmedActivityId`), pakai `readLatestActivity` atau `?detail=`, yang mengikuti `replaces_activity_id` sampai versi terakhir.
 - **Cocokkan saldo:** isian, pesan, dan kunci anti-ganda disimpan per akun; baris dengan selisih terbuka sendiri. Selisih tidak pernah langsung menjadi pemasukan atau pengeluaran: "Tambah transaksi" membuka form Catat dengan akun dan sisa terisi (`TransactionPreset.flow` menentukan sisi akunnya pada transfer dan pinjaman), dan "Catat sisanya sebagai penyesuaian" memakai mode `adjustment`. Sisa selalu dihitung dari `balanceMinor` server, bukan dari pengurangan di layar. Isian dan daftar "baru ditambahkan" hidup di memori (`balance-session.ts`, satu jam) supaya tetap ada setelah membuka draft; "Buka draft" memakai `/transactions/sync?account=<id>`. Di ponsel tiap akun dan Biaya admin punya halaman sendiri (`FormSheet`); form Catat di atasnya memakai prop `layered`. Kotak nominal di luar form Catat memakai `AmountInput` dari `src/components/entry-fields.tsx`.
-- **Beranda** hanya menjawab tiga hal: uang yang bisa dipakai (`home-figures.tsx`), yang perlu dikerjakan (`lib/domain/home-tasks.ts`: satu baris dan satu tindakan per hal, urut dari yang paling mendesak), dan bagaimana bulan ini. "Transaksi terakhir" memakai `ActivityTable` dan `useActivityDetails` dari Transaksi lewat `components/recent-activities.tsx`; jangan membuat baris transaksi lain. Di ponsel tiap hal seluruh barisnya adalah tombol.
+- **Beranda** hanya menjawab tiga hal: uang yang bisa dipakai (`Kpis`), yang perlu dikerjakan (`lib/domain/home-tasks.ts`: satu baris dan satu tindakan per hal, urut dari yang paling mendesak), dan bagaimana bulan ini. "Transaksi terakhir" memakai `ActivityTable` dan `useActivityDetails` dari Transaksi lewat `components/recent-activities.tsx`; jangan membuat baris transaksi lain. Di ponsel tiap hal seluruh barisnya adalah tombol.
 - **Daftar Transaksi:** dikelompokkan per tanggal hanya bila diurutkan menurut tanggal transaksi. Label dan tanda nominal ada di `activity-meta.ts`: refund "+" hijau, transfer dan bayar kredit netral, pengeluaran tanpa label. Ringkasan selalu menyebut "bulan ini" atau "sepanjang waktu".
 - **Daftar Aset** (`assets/account-groups.tsx`): lebar kolom biaya, tombol, dan saldo tetap, supaya sejajar di semua kelompok. Jumlah kelompok dipisah per mata uang, dan kelompok tanpa akun tidak tampil. Piutang punya kelompok sendiri karena tidak masuk total tercatat. Ponsel: hanya logo, nama, dan saldo.
 - **Penyesuaian:** satu label ini di semua halaman, bertanda "+" atau "−" menurut arah saldo, warnanya tetap netral. Catatan bawaan lama "Rekap sisa dompet (…)" diganti lewat `activityNote` di tampilan saja; form ubah tetap memakai catatan aslinya.
 - **Piutang** (`lib/domain/receivables.ts`): yang bersaldo nol disembunyikan dari semua daftar, tetapi akunnya tidak pernah diarsipkan; split bill mencari akun piutang aktif menurut nama. Di kelompok berjudul Piutang tampil nama orangnya saja, dan jenis akunnya selalu ditulis "Piutang".
 - **Panel rincian** transaksi dan akun memakai `DetailPanel` (`shared/ui/detail-panel.tsx`): nominal, fakta utama, tindakan, lalu rincian yang dilipat. Di laptop tindakan utamanya tombol biasa karena Catat sudah gelap; di ponsel gelap di kaki panel, dan tindakan lain ada di "Opsi lain". Kembali di ponsel menutup panel.
 - **Hasil ditunjukkan di tempat kejadian:** baris yang berubah disorot 2 detik (`highlight`, `reportActivity` di `shared/ui/finance-feedback.tsx`; baris transaksi memakai `data-activity-id`). Pesan kecil di tengah bawah hanya bila hasilnya tidak terlihat: satu baris, paling banyak satu tombol, hilang setelah 5 detik; bila form masih terbuka tampil di kepala form. Pesan gagal tampil di tempat kesalahannya dan tidak hilang sendiri.
-- **Tur** hanya terbuka lewat tombol "?".
+- **Analitik:** "Ringkasan" berisi grafik pemasukan dan belanja (enam bulan terakhir bila periodenya satu bulan), belanja per kategori utama, dan perubahan kekayaan; arus kas dan tabel ada di tampilannya sendiri. Angkanya sama dengan Beranda.
+- **Log aktivitas:** pita per tanggal WIB; waktu, modul, kalimat biasa (`lib/audit/plain-summary.ts`), dan pelaku. Kode aksi, ID, metadata, dan kalimat asli hanya di panel rincian. Kalimat log baru ditambahkan di `plain-summary.ts`; yang tidak dikenal tampil apa adanya.
+- **Tur** hanya terbuka lewat tombol "?", atau "Bantuan" di "⋯" ponsel.
 
 ## Standar elemen
-Elemen dengan fungsi yang sama harus berbentuk, berukuran, berwarna, dan berperilaku sama di semua halaman. Ukurannya ada di `tokens.css`, bentuknya di `controls.css`; CSS halaman tidak boleh mengaturnya lagi. Dijaga `npm run test:layout` (aturannya di `scripts/ui-standard.mjs`) di 390, 768 sentuh, dan 1366 px, termasuk enam form.
+Elemen dengan fungsi yang sama harus berbentuk, berukuran, berwarna, dan berperilaku sama di semua halaman. Ukurannya ada di `tokens.css`, bentuknya di `controls.css`; CSS halaman hanya menata letak. Dijaga `npm run test:layout` (aturannya di `scripts/ui-standard.mjs`), `tests/style-tokens.test.mjs`, dan `tests/ui-standard.test.mjs`.
 
 | | Laptop (mulai 768 px) | Tablet sentuh | Ponsel |
 |---|---|---|---|
-| Tombol | 34 px, di dalam baris 30 px, huruf 13 | 44 px, huruf 13 | 44 px, huruf 15; tombol utama selebar layar di bawah |
+| Tombol | 34 px, di dalam baris 30 px, huruf 13 | 36 px, area sentuh 44 px | 36 px, di dalam baris 30 px, huruf 14, area sentuh 44 px; hanya tombol utama di kaki layar yang 44 px |
 | Isian dan pilihan | 34 px, huruf 14 | 44 px, huruf 14 | 44 px, huruf 16 |
-| Tabel | kepala 38 px abu-abu, huruf 13; baris minimal 48 px; nominal rata kanan | sama | tidak ada tabel atau deretan kotak angka; daftar baris minimal 52 px |
+| Baris daftar dan tabel | 48 px, ikon 28 | sama | 56 px, ikon 32; garis pemisah mulai 60 px |
+| Pita tanggal atau kelompok | 36 px, huruf 13 tebal | sama | 32 px |
+| Kepala tabel | 38 px, huruf 13 | sama | tidak ada tabel, kecuali di versi lengkap |
+| Angka ringkasan | utama 24, pendukung 16, label 12 | sama | sama, tetapi hanya satu pendukung |
 
 - **Ponsel** berarti `(max-width: 767px), (max-width: 959px) and (max-height: 500px)`, jadi termasuk ponsel yang dimiringkan. Di JS pakai `PHONE_QUERY` (`shared/ui/phone-query.ts`). Jangan menulis batas ponsel lain.
+- **Baris** (`list-row`, kepala kolom `list-head`, pita `list-band`): satu tinggi untuk semua daftar. Di ponsel baris pertama nama dan nominal, baris kedua keterangan (`list-copy`, `list-line`). Teks yang tidak muat memakai `list-cut` ("…") dengan `title`, dan lengkapnya ada di rincian. Nominal dan tombol tidak pernah dipotong. Bawaannya ditulis dalam `:where()`, jadi halaman cukup menulis kolomnya.
+- **Jarak** hanya 4, 8, 12, 16, dan 24 px (`--space-1|2|3|4|6`): 8 di dalam kelompok, 16 antar kelompok, 24 antar bagian; tepi layar ponsel 16. Daftar di ponsel membentang dari tepi ke tepi tanpa kotak. Jangan ada kotak di dalam kotak.
+- **Angka ringkasan** selalu `Kpis` (`shared/ui/kpis.tsx`), di kepala halaman, tanpa kotak: satu angka utama dan paling banyak tiga pendukung. Penjelasan (`about`) ada di satu tombol info; perbandingan periode boleh menjadi satu teks pendek (`note`) yang menyebut pembandingnya (`changeText`). Di ponsel tampil dua angka, sisanya terbuka lewat ketukan. Warnanya netral kecuali memang berarti.
 - **Tombol:** sudut 6 px, empat gaya: gelap `button-primary`, bergaris `finance-secondary`, tautan `text-link` (di baris `row-action`), bahaya `finance-danger`. Ikon saja: `icon-button`. Baris yang bukan `td` atau `li` diberi `data-row`.
+- **Area sentuh** 44 px dibuat dengan `::after` di `controls.css`, bukan dengan membesarkan tombol, dan tidak boleh menutupi tombol lain, termasuk tombol di dalam baris yang juga bisa diketuk.
+- **Teks tiga tingkat:** `--ink`, `--muted`, `--dim`. Jangan memakai `opacity` untuk teks. Kontras teks minimal 4,5:1, ikon dan garis isian minimal 3:1, terang dan gelap.
+- **Warna punya arti:** merah pengeluaran dan bahaya, hijau pemasukan, kuning perlu perhatian, biru informasi. Selalu disertai ikon, tanda, atau kata.
+- **Kategori** (`shared/ui/category-mark.tsx`): tiap kategori utama punya satu ikon dan satu warna lembut yang tetap, dan subkategori ikut kategori utamanya (`categoryRootId`). Beberapa kategori berwarna sama, jadi ikonnya berbeda dan namanya selalu tertulis, termasuk di grafik.
 - **Label status dan jenis:** `ui-chip` dengan `data-tone`; 20 px, huruf 12, sudut 4. Hanya angka jumlah (`count-pill`) yang lonjong.
 - **Judul:** 14 px tebal di dalam kartu, 16 px tebal di luar kartu.
-- **Kumpulan angka:** `figures`; di ponsel otomatis menjadi daftar baris. Kolom tengah tabel diberi `data-label` supaya punya nama di ponsel.
+- **Kumpulan angka di badan halaman:** `figures`; di ponsel otomatis menjadi daftar baris. Kolom tengah tabel diberi `data-label` supaya punya nama di ponsel.
 - **Satu pola masing-masing:** kartu `ui-card`, rincian `DetailPanel`, kosong `ui-empty` atau `finance-empty`, gagal `finance-error`, konfirmasi `ModalDialog` dengan `finance-confirm`.
-- **Yang memang berbeda:** nominal besar dan daftar baris di form Catat; isian teks panjang; baris yang seluruhnya tombol; tombol kepala aplikasi di ponsel (terlihat 30 px, area sentuh 44 px); baris tanggal di daftar transaksi 13 px.
+- **Yang memang berbeda:** nominal besar dan daftar baris di form Catat; isian teks panjang; baris yang memuat isian atau pesan gagal; tombol ikon di kepala ponsel.
 
 ## Aturan halaman ponsel
 - **Satu layar satu tugas, satu tindakan utama.** Susun ulang untuk ponsel; jangan mengecilkan tampilan laptop.
-- **Pakai daftar baris, bukan kotak-kotak:** label di kiri, nilai di kanan, tinggi minimal 52 px. Isian tambahan baru tampil sebagai baris setelah terisi.
+- **Pakai daftar baris, bukan kotak-kotak:** label di kiri, nilai di kanan, tinggi 56 px. Isian tambahan baru tampil sebagai baris setelah terisi.
 - **Ponsel untuk pemakaian cepat, bukan laptop yang dikompres.** Hal utama terlihat tanpa menggulir.
-- **Tidak ditampilkan di ponsel**, tetapi tetap bisa dibuka lewat satu tautan "Buka versi lengkap" di bawah halaman. Diterapkan saat tiap halaman dirancang ulang; tidak ada fitur yang dihapus dari sistem.
-  - Sinkron: pengaturan sumber email. Transaksi: impor.
+- **Versi ringkas dan versi lengkap** (`shared/layout/full-version.tsx`). Ponsel menampilkan versi ringkas. "Buka versi lengkap" di bawah halaman memunculkan sisanya (kelas `full-only`, atau `full: true` pada tampilan di `folders` dan pada tindakan di "⋯") di semua halaman, sampai "Kembali ke versi ringkas" ditekan atau tab ditutup. Tampilan yang hanya ada di versi lengkap ikut membukanya bila dibuka dari alamatnya. `compact-only` hanya untuk versi ringkas. Tidak ada fitur yang dihapus dari sistem. Yang hanya ada di versi lengkap:
+  - Sinkron: sumber email. Transaksi: impor.
   - Aset: bunga dan biaya.
-  - Kredit: tambah kartu, atur cicilan.
+  - Kredit: atur cicilan.
   - Investasi: atur portofolio dan instrumen.
   - Rencana: buat dan ubah rencana.
   - Otomatisasi: buat dan ubah aturan.
-  - Analitik: selain belanja bulan ini, per kategori, dan perbandingan bulan lalu.
+  - Analitik: selain angka ringkasan dan belanja per kategori bulan ini.
   - Setelan: katalog, log aktivitas, ekspor. Keamanan dan sesi tetap tampil.
 - **Yang paling sering dipakai di depan**, sisanya satu ketukan (contoh: "Sering dipakai", "Opsi lain").
 - **Pilihan panjang membuka halaman sendiri**, tidak di dalam form. Pakai `FormSheet` (`shared/ui/form-sheet.tsx`): tombol Kembali, Esc, dan X hanya menutup lapisan teratas (`shared/ui/use-back-layer.ts`). Kotak cari di bawah, dekat jempol.
@@ -90,10 +102,10 @@ Daftar tampilan ada di `folders` pada `shared/layout/navigation.ts`; komponennya
 
 ## Kepala halaman (Tahap 2b-2 dan 2b-3a)
 Semua halaman, termasuk penyusun otomatisasi dan kerangka muat, memakai `PageHeader` (`shared/layout/page-header.tsx`, gaya di `page-header.css`). Jangan membuat kepala halaman lain.
-- **Urutannya tetap:** ☰ dan judul di kiri, Catat di kanan, dalam satu baris yang membentang di atas submenu dan isi; lalu ringkasan. Letaknya sama di semua halaman, dengan submenu terbuka maupun tertutup. Aksi halaman berada di kiri Catat, dengan "⋯" paling akhir (`DropdownMenu`; ekspor memakai `<ExportMenuButton more>`). Mulai 768 px baris judul menempel di atas saat halaman digulir. Di ponsel Catat ada di dock.
+- **Urutannya tetap:** ☰ dan judul di kiri, Catat di kanan, dalam satu baris yang membentang di atas submenu dan isi; lalu ringkasan. Letaknya sama di semua halaman, dengan submenu terbuka maupun tertutup. Aksi halaman (`actions`) berada di kiri Catat; yang jarang dipakai (`more`) dan ekspor (`exports`) ada di "⋯" (`page-menu.tsx`). Di ponsel semuanya ada di "⋯", bersama tema dan panduan, dan "Filter" (`filter`) ada di kanan baris tampilan. Mulai 768 px baris judul menempel di atas saat halaman digulir. Di ponsel Catat ada di dock.
 - **Lebarnya selebar `.main-content`** (`--main-width`), bukan selebar isi, jadi letaknya tidak bergantung pada submenu atau batas lebar isi. Submenu dan isi berada di sel grid yang sama; isi menyisihkan `--folder-inset`. Halaman yang memakai `gap` menaruh nilainya di `--page-gap`. `scrollbar-gutter: stable` mencegah geseran antara halaman panjang dan pendek.
 - **Tanpa eyebrow** dan tanpa deskripsi yang mengulang judul. Keterangan yang memuat informasi ditulis sebagai teks biasa.
-- **`npm run test:layout`** mengukur semua tampilan di 7 lebar, submenu terbuka, tertutup, dan laci, terang dan gelap, dengan Chrome yang terpasang dan database contoh lokal `moneytor_ui_audit`. Jalankan setelah `npm run build` dan sebelum setiap push. `-- --shots=<folder>` menyimpan tangkapan 1536 dan 390 px.
+- **`npm run test:layout`** mengukur semua tampilan di 9 ukuran layar, submenu terbuka, tertutup, dan laci, terang dan gelap, ponsel ringkas dan lengkap: letak, ukuran standar, area sentuh, kontras, dan teks terpotong, dengan Chrome yang terpasang dan database contoh lokal `moneytor_ui_audit`. Jalankan setelah `npm run build` dan sebelum setiap push. `-- --all` menampilkan semua masalah, `--only=<alamat>` membatasi halaman, `--shots=<folder>` menyimpan tangkapan 1536 dan 390 px (`--dark` untuk gelap).
 - **Satu tombol gelap per layar.** Itu Catat, jadi aksi di badan halaman memakai `finance-secondary`. Hanya layar yang sedang mengisi form penuh (penyusun otomatisasi, Impor setelah file dipilih) memakai `quiet`, sehingga Catat menjadi sekunder. Dialog dan panel detail adalah lapisan sendiri dan boleh punya tombol utamanya. Dijaga `tests/command-bar.test.mjs`.
 - **Pintasan `N`** (`quick-add-shortcut.ts`) berlaku di semua halaman, kecuali saat mengetik atau saat dialog, menu, atau panel detail terbuka. Lapisan baru harus memakai `<dialog>`, `role="dialog"`, `role="menu"`, atau `role="listbox"` supaya dikenali.
 - **Total di Transaksi** ada di ringkasan kepala halaman, dengan "Belanja bulan ini" terpisah dari "Sepanjang waktu", dan selalu berasal dari server (`activityTotals`). Saat mencari atau menyaring, hanya jumlah baris yang tampil; jangan menjumlahkan baris yang dimuat. Bila ada beberapa mata uang, sebutkan yang dihitung.

@@ -7,6 +7,7 @@ import { CategoryPage } from "./category-page";
 import { frequentCategories } from "./category-search";
 import type { CategoryUse } from "./last-used";
 import { NO_CATEGORY, useCategoryChoices } from "./use-category-choices";
+import { CategoryMark } from "../../shared/ui/category-mark";
 import { useFormMode } from "../../shared/ui/use-form-mode";
 
 export { NO_CATEGORY };
@@ -14,7 +15,7 @@ const CREATE = "create";
 
 /** Bagian daftar. Kolom `main` dan `sub` berdampingan. */
 type Zone = "often" | "main" | "sub" | "foot" | "found";
-type Choice = { key: string; text: string; count?: number; hint?: string | null; usedFor?: string | null };
+type Choice = { key: string; text: string; /** Kategori utamanya, untuk ikon. */ rootId?: string; count?: number; hint?: string | null; usedFor?: string | null };
 
 /**
  * Pemilih kategori: jelajahi kategori utama lalu isinya, atau ketik untuk mencari. `value` adalah id kategori,
@@ -63,11 +64,11 @@ export function CategoryCombobox({ kind, value, items, history, savedName, neede
   const found = typed ? choices.search(typed) : [];
   const zones: Record<Zone, Choice[]> = {
     often: typed ? [] : often.map((item) => ({ key: item.id, text: item.displayName })),
-    main: typed ? [] : tree.map(({ item, children }) => ({ key: item.id, text: item.displayName, count: children.length })),
+    main: typed ? [] : tree.map(({ item, children }) => ({ key: item.id, rootId: item.id, text: item.displayName, count: children.length })),
     sub: typed || !branch ? [] : [branch.item, ...branch.children].map((item) => ({ key: item.id, text: item === branch.item ? choices.nameToPick(item) : item.displayName })),
     foot: typed ? [] : [none, create],
     found: typed ? [
-      ...found.map(({ item, parentName: under, usedFor }) => ({ key: item.id, text: choices.nameToPick(item), hint: under ?? "Kategori utama", usedFor })),
+      ...found.map(({ item, parentName: under, usedFor }) => ({ key: item.id, rootId: homeOf(item.id)?.item.id ?? item.id, text: choices.nameToPick(item), hint: under ?? "Kategori utama", usedFor })),
       ...("tanpa kategori".includes(typed.toLowerCase()) ? [none] : []),
       create,
     ] : [],
@@ -194,7 +195,8 @@ export function CategoryCombobox({ kind, value, items, history, savedName, neede
         <li key={choice.key} id={`${id}-${name}-${position}`} role="option" className="entry-option"
           aria-selected={choice.count ? choice.key === branch?.item.id : choice.key === value} aria-label={choice.count ? `${choice.text}, ${choice.count} subkategori` : undefined}
           data-active={(zone === name && index === position) || undefined} onClick={() => choose(name, choice)}>
-          <span>{choice.text}{choice.usedFor && <small className="category-used">{`pernah dipakai untuk ${choice.usedFor}`}</small>}</span>
+          {choice.rootId && <CategoryMark rootId={choice.rootId} />}
+          <span title={choice.text}>{choice.text}{choice.usedFor && <small className="category-used">{`pernah dipakai untuk ${choice.usedFor}`}</small>}</span>
           {choice.count ? <small className="category-count">{choice.count}</small> : choice.hint && <small>{choice.hint}</small>}
         </li>
       ))}

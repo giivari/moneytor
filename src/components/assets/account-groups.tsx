@@ -33,16 +33,18 @@ function AccountRow({ asset, onOpen, onTopUp, onSettle }: RowProps & { asset: Fi
   const { entry } = useInspector();
   const lines = termLines(asset);
   const receivable = isReceivableAsset(asset);
-  const context = [asset.providerName, receivable ? null : asset.assetTypeName, asset.isActive ? null : "Diarsipkan"].filter(Boolean).join(" · ");
+  const name = receivable ? receivablePerson(asset) : asset.displayName, suffix = asset.safeSuffix && `•••• ${asset.safeSuffix}`;
+  const context = [asset.providerName, receivable ? "Piutang" : asset.assetTypeName, asset.isActive ? null : "Diarsipkan"].filter(Boolean).join(" · ");
+  const brief = [receivable ? "Piutang" : asset.assetTypeName, suffix, lines[0]?.split(" · ")[0], asset.isActive ? null : "Diarsipkan"].filter(Boolean).join(" · ");
   const action = isEmoneyAccount(asset) ? { label: "Top-Up", run: onTopUp } : canSettle(asset) ? { label: "Terima pelunasan", run: onSettle } : null;
   return (
-    <li className="assets-row" data-selected={entry?.id === `asset:${asset.id}`}>
+    <li className="list-row assets-row" data-selected={entry?.id === `asset:${asset.id}`}>
       <ProviderBrandMark mark={receivable ? receivableMark(asset) : resolveProviderMark(asset.providerName, asset.displayName, asset.normallySpendable ? "blue" : asset.normallyLiquid ? "cyan" : "violet")} />
       <div className="assets-name">
         {/* Tombolnya membentang ke seluruh baris (CSS). */}
-        <button type="button" aria-haspopup="dialog" onClick={(event) => onOpen(asset, event.currentTarget)}>{receivable ? receivablePerson(asset) : asset.displayName}</button>
-        {asset.safeSuffix && <span className="wide-only">•••• {asset.safeSuffix}</span>}
-        {context && <small className="wide-only">{context}</small>}
+        <button type="button" aria-haspopup="dialog" title={name} onClick={(event) => onOpen(asset, event.currentTarget)}>{name}</button>
+        <small className="wide-only" title={context}>{[suffix, context].filter(Boolean).join(" · ")}</small>
+        <small className="phone-only">{brief}</small>
       </div>
       {lines.length > 0 && <p className="assets-terms wide-only">{lines.map((line) => <span key={line}>{line}</span>)}</p>}
       {action && <button type="button" className="finance-secondary assets-row-action wide-only" aria-label={`${action.label} ${asset.displayName}`} onClick={() => action.run(asset)}>{action.label}</button>}
@@ -66,7 +68,7 @@ function SettledAccounts({ title, items, ...row }: RowProps & { /** Judul kelomp
       {title && <span>{title}</span>}
       <button type="button" className="text-link" aria-expanded={shown} onClick={() => setShown(!shown)}>Sudah lunas ({items.length})</button>
     </div>
-    {shown && <ul>{items.map((asset) => <AccountRow key={asset.id} asset={asset} {...row} />)}</ul>}
+    {shown && <ul className="list-rows">{items.map((asset) => <AccountRow key={asset.id} asset={asset} {...row} />)}</ul>}
   </>;
 }
 
@@ -80,12 +82,12 @@ export function AccountGroups({ groups, ...row }: RowProps & { groups: readonly 
     const closed = Boolean(collapsed[group.id]), Caret = closed ? CaretRight : CaretDown;
     return (
       <section className="assets-group" key={group.id}>
-        <button type="button" className="assets-group-header" aria-expanded={!closed} onClick={() => setCollapsed({ ...collapsed, [group.id]: !closed })}>
+        <button type="button" className="list-band assets-group-header" aria-expanded={!closed} onClick={() => setCollapsed({ ...collapsed, [group.id]: !closed })}>
           <Caret size={ICON_SM} aria-hidden="true" />
           <span className="assets-group-title">{group.title}{group.note && <small>{group.note}</small>}</span>
           <span className="assets-group-totals">{groupTotals(group.items).map((total) => <FinancialAmount key={total} value={total} />)}</span>
         </button>
-        {!closed && <ul>{group.items.map((asset) => <AccountRow key={asset.id} asset={asset} {...row} />)}</ul>}
+        {!closed && <ul className="list-rows">{group.items.map((asset) => <AccountRow key={asset.id} asset={asset} {...row} />)}</ul>}
         {!closed && settled && <SettledAccounts items={settled} {...row} />}
       </section>
     );

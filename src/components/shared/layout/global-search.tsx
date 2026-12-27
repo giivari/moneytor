@@ -13,7 +13,8 @@ import { isSettledReceivable } from "@/lib/domain/receivables";
 import type { FinanceAsset } from "@/lib/finance/types";
 import { activityHref, showSearch } from "../list/use-search-location";
 import { confirmLeave } from "../ui/use-leave-guard";
-import { ICON_MD, ICON_SM } from "../ui/icon-size";
+import { ICON_SM } from "../ui/icon-size";
+import { OPEN_SEARCH_EVENT } from "./shell-events";
 import { useActivitySearch } from "./use-activity-search";
 
 export function GlobalSearch() {
@@ -75,6 +76,15 @@ export function GlobalSearch() {
     }, 50);
   }
 
+  // Tombol carinya di ponsel ada di kepala halaman (page-menu.tsx).
+  const openLatest = useRef(openMobileSearch);
+  useEffect(() => { openLatest.current = openMobileSearch; });
+  useEffect(() => {
+    const onOpen = () => openLatest.current();
+    window.addEventListener(OPEN_SEARCH_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SEARCH_EVENT, onOpen);
+  }, []);
+
   const q = query.trim().toLowerCase();
   const matchedRegularAssets = q
     ? assets.filter(
@@ -127,16 +137,6 @@ export function GlobalSearch() {
 
   return (
     <div className="header-search-wrap" ref={containerRef}>
-      <button
-        type="button"
-        className="icon-button mobile-search-btn"
-        onClick={openMobileSearch}
-        aria-label="Cari transaksi atau akun"
-        title="Cari"
-      >
-        <MagnifyingGlass size={ICON_MD} weight="bold" />
-      </button>
-
       <div className={`header-search-bar-wrap ${mobileOpen ? "mobile-open" : ""}`}>
         <div className="header-search">
           <MagnifyingGlass size={ICON_SM} aria-hidden="true" />

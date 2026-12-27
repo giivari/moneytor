@@ -45,18 +45,15 @@ const BRAND_ASSET_MAP: Record<string, string> = {
 
 export function ProviderBrandMark({
   mark,
-  size = "md",
 }: {
   mark: ResolvedBrandMark;
-  size?: "sm" | "md";
 }) {
   const src = mark.matchedKey ? BRAND_ASSET_MAP[mark.matchedKey] : undefined;
-  const sizeClass = size === "sm" ? " finance-asset-mark--sm" : "";
 
   if (src) {
     return (
       <span
-        className={`finance-asset-mark finance-asset-mark--brand${sizeClass}`}
+        className="finance-asset-mark finance-asset-mark--brand"
         aria-hidden="true"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -72,7 +69,7 @@ export function ProviderBrandMark({
   }
 
   return (
-    <span className={`finance-asset-mark${sizeClass}`} data-tone={mark.tone} aria-hidden="true">
+    <span className="finance-asset-mark" data-tone={mark.tone} aria-hidden="true">
       {mark.monogram}
     </span>
   );

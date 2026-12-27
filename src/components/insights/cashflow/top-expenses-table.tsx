@@ -15,7 +15,7 @@ function renderExpenseTable(
 ) {
   return (
     <div className="u-table-wrap">
-      <table className="u-table" aria-label={ariaLabel}>
+      <table className="u-table u-table--pair" aria-label={ariaLabel}>
         <thead>
           <tr>
             <th scope="col">Transaksi</th>
@@ -29,18 +29,19 @@ function renderExpenseTable(
               day: "numeric",
               month: "short",
             });
+            const name = activityNote(item.note) || item.categoryName || "Pengeluaran", context = `${item.categoryName ?? "Tanpa kategori"} · ${item.sourceName} · ${shortDate}`;
             return (
               <tr key={item.id}>
-                <th scope="row">
+                <th scope="row" title={`${name}\n${context}`}>
                   <span className="insight-rank-num">{startIndex + idx}.</span>
-                  <strong>{activityNote(item.note) || item.categoryName || "Pengeluaran"}</strong>
+                  <strong>{name}</strong>
                   {item.isCreditSource && (
                     <em className="ui-chip" data-tone="info">
                       Kredit
                     </em>
                   )}
                   <small className="u-cell-sub">
-                    {item.categoryName ?? "Tanpa kategori"} · {item.sourceName} · {shortDate}
+                    {context}
                   </small>
                 </th>
                 <td className="insight-negative">

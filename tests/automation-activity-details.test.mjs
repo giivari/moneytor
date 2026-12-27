@@ -25,7 +25,6 @@ registerHooks({
  }
 });
 const {AutomationActivityDetails,AutomationActivityDetailsContent,AutomationActivityTimeline}=await import('../src/components/automation/automation-activity-details.tsx');
-const {FinancialTable}=await import('../src/components/shared/list/financial-data-table.tsx');
 const item={key:'private-key',id:'private-instance',storage:'general',title:'Alokasi pendapatan',status:'review_required',latestResultStatus:'posted',
  triggerSource:'transaction_posted',categoryId:null,at:'2026-10-08T15:34:00Z',amount:'100000',currency:'IDR',exponent:0,
  context:'Transaksi Pemasukan',sourceAmount:'1000000',sourceCurrency:'IDR',sourceExponent:0,sourceKind:'income',sourceAt:'2026-10-08T15:34:00Z',
@@ -58,22 +57,9 @@ test('detail popup is a labelled native dialog with a close control, not an inli
  assert.doesNotMatch(output,/<details|<summary|Konfirmasi &amp; catat|Lewati/);
 });
 
-test('clicking activity context opens details, while nested decisions, input labels and links remain independent',()=>{
- const activated=[];
- const tree=FinancialTable({label:'Aktivitas',records:[item],identity:value=>value.key,columns:[],rowAction:{onActivate:value=>activated.push(value.id)}});
- const row=tree.props.children.props.children[2].props.children[0];
- const target=ancestors=>({closest:selector=>ancestors.find(tag=>selector.split(',').map(part=>part.trim()).includes(tag))??null});
- row.props.onClick({target:target(['small','td','tr'])});
- assert.deepEqual(activated,[item.id]);
- for(const ancestors of [['span','button'],['input','label'],['span','label'],['a'],['summary'],['select'],['textarea']]) row.props.onClick({target:target(ancestors)});
- assert.deepEqual(activated,[item.id]);
-});
-
-test('a pending refresh prevents row detail activation',()=>{
- const tree=FinancialTable({label:'Aktivitas',records:[item],identity:value=>value.key,columns:[],rowAction:{disabled:true,onActivate:()=>assert.fail('Must not activate')}});
- const row=tree.props.children.props.children[2].props.children[0];
- row.props.onClick({target:{closest:()=>null}});
- assert.equal(row.props['data-actionable'],false);
+test('a row opens its details from anywhere except its own controls',()=>{
+ const inspector=fs.readFileSync(new URL('../src/components/shared/ui/inspector.tsx',import.meta.url),'utf8');
+ assert.match(inspector,/target\.closest\("a,button,input,select,textarea,summary"\)\) return;/);
 });
 
 test('acknowledged source void keeps cancellation, original amount and unresolved excess readable',()=>{

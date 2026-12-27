@@ -143,19 +143,19 @@ test("every onboarding step provides structured guidance points and valid select
   const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
   assert.match(read("src/components/shared/layout/app-shell.tsx"), /data-tour="nav-rail"/);
   assert.match(read("src/components/shared/layout/quick-add.tsx"), /data-tour="quick-add"/);
-  assert.match(read("src/components/home/home-figures.tsx"), /data-tour="home-kpis"/);
+  assert.match(read("src/components/home/home-overview.tsx"), /tour="home-kpis"/);
   assert.match(read("src/components/transactions/activity-filters.tsx"), /data-tour="transactions-sort"/);
-  assert.match(read("src/components/credit/credit-overview.tsx"), /data-tour="credit-summary"/);
-  assert.match(read("src/components/assets/assets-manager.tsx"), /data-tour="assets-add"/);
+  assert.match(read("src/components/credit/credit-overview.tsx"), /tour="credit-summary"/);
   assert.match(read("src/components/settings/activity-log-workspace.tsx"), /data-tour="audit-timeline"/);
 
   const html = renderToStaticMarkup(React.createElement(FeatureOnboarding));
   assert.match(html, /Panduan fitur Draft Email/);
 });
 
-test("tours open only from the ? button", () => {
+test("tours open only from the ? button or the page menu", () => {
   const source = fs.readFileSync(new URL("../src/components/onboarding/feature-onboarding.tsx", import.meta.url), "utf8");
-  assert.equal((source.match(/setOpen\(true\)/g) ?? []).length, 1);
+  assert.equal((source.match(/setOpen\(true\)/g) ?? []).length, 2);
+  assert.match(source, /const onOpen = \(\) => \{ setStepIndex\(0\); setOpen\(true\); \};/); // menu "⋯" di ponsel
   assert.match(source, /function replayCurrentTour\(\) \{\s*setStepIndex\(0\);\s*setOpen\(true\);/);
   assert.doesNotMatch(source, /localStorage|Tampilkan ulang/);
 });

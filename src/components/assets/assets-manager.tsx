@@ -21,10 +21,10 @@ import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
 import { TransactionEditor } from "../transaction-editor";
 import { SettleReceivableDialog } from "../settle-receivable-dialog";
-import { FinancialAmount } from "../shared/ui/financial-amount";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
-import { ExportMenuButton } from "../shared/ui/export-menu-button";
+import { ICON_MD } from "../shared/ui/icon-size";
+import { Kpis } from "../shared/ui/kpis";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { SectionHeading } from "../shared/ui/section-heading";
@@ -50,6 +50,7 @@ export function AssetsManager({
     amountMinor: string;
     unpricedCount: number;
     liquidMinor?: string;
+    /** Dana siap pakai, sama dengan di Beranda. */ readyMinor?: string;
     eligibleMinor?: string;
     liabilitiesMinor?: string;
   }[];
@@ -211,8 +212,8 @@ export function AssetsManager({
               return (
                 <tr key={asset.id}>
                   <td>
-                    <strong>{asset.displayName}</strong>
-                    <div className="assets-account-sub">
+                    <strong className="list-cut" title={asset.displayName}>{asset.displayName}</strong>
+                    <div className="assets-account-sub list-cut" title={[asset.providerName, asset.assetTypeName].filter(Boolean).join(" · ")}>
                       {[asset.providerName, asset.assetTypeName].filter(Boolean).join(" · ")}
                     </div>
                   </td>
@@ -295,32 +296,18 @@ export function AssetsManager({
     </div>
   );
 
+  const money = (minor: string | bigint) => formatMinor(minor, pCurr, pExp);
   const heading: PageHeaderProps = {
     title: "Aset",
-    summary: (
-      <div className="assets-summary">
-        <p>
-          <span>Total tercatat<span className="phone-only">, {regularActive.length} akun</span></span>
-          <FinancialAmount value={formatMinor(totalBalanceBig.toString(), pCurr, pExp)} />
-        </p>
-        {primaryTotal?.liquidMinor && (
-          <p>
-            <span>Dana likuid</span>
-            <FinancialAmount value={formatMinor(primaryTotal.liquidMinor, pCurr, pExp)} />
-          </p>
-        )}
-        <p className="wide-only"><span><strong>{regularActive.length}</strong> akun</span></p>
-      </div>
-    ),
-    actions: (
-      <>
-        <button className="finance-secondary" data-tour="assets-add" type="button" onClick={openNewAsset}>
-          <Plus size={16} weight="bold" aria-hidden="true" />
-          <span>Tambah akun</span>
-        </button>
-        <ExportMenuButton dataset="assets" label="Ekspor Aset" more />
-      </>
-    ),
+    summary: <Kpis sets={[{
+      id: pCurr, name: "Ringkasan aset", suffix: totals.length > 1 ? ` · ${pCurr}` : "", figures: [
+        { label: "Total tercatat", value: money(totalBalanceBig), tone: totalBalanceBig < 0n ? "negative" : undefined, note: `${regularActive.length} akun`, about: "Saldo semua akun yang aktif. Kredit, piutang, dan investasi punya halamannya sendiri." },
+        ...(primaryTotal?.readyMinor ? [{ label: "Dana siap pakai", value: money(primaryTotal.readyMinor), tone: BigInt(primaryTotal.readyMinor) < 0n ? "negative" as const : undefined, about: "Saldo yang bisa dipakai, setelah dikurangi cadangan dan kewajiban. Sama dengan di Beranda." }] : []),
+        ...(primaryTotal?.liquidMinor ? [{ label: "Dana likuid", value: money(primaryTotal.liquidMinor), about: "Saldo akun yang bertanda mudah dicairkan." }] : []),
+      ],
+    }]} />,
+    actions: [{ label: "Tambah akun", icon: <Plus size={ICON_MD} aria-hidden="true" />, onClick: openNewAsset, tour: "assets-add" }],
+    exports: { dataset: "assets", label: "Ekspor Aset" },
   };
 
   return (

@@ -21,44 +21,12 @@ registerHooks({
   return next(url,context);
  }
 });
-const {CompactFinancialRow} = await import('../src/components/shared/list/compact-financial-row.tsx');
-const {MoneyMovementRow} = await import('../src/components/shared/list/money-movement-row.tsx');
 const {ListFilterControl} = await import('../src/components/shared/list/list-filter-control.tsx');
 const {ListToolbar} = await import('../src/components/shared/list/list-toolbar.tsx');
 const {ListSortControl} = await import('../src/components/shared/list/list-sort-control.tsx');
 const {AutomationConfirmButton} = await import('../src/components/automation-confirm-button.tsx');
 const html = (component,props) => readableMoneyMarkup(renderToStaticMarkup(React.createElement(component,props)));
 
-test('record anatomy keeps one signed value beside identity, with supporting context afterwards',()=>{
- const output=html(MoneyMovementRow,{kind:'expense',title:'Makan',context:'BNI',amount:'−Rp100.000',date:'9 Okt'});
- assert.match(output,/compact-financial-row--record/);
- assert.ok(output.indexOf('>Makan<')<output.indexOf('−Rp100.000'));
- assert.ok(output.indexOf('−Rp100.000')<output.indexOf('BNI'));
- assert.equal(output.split('−Rp100.000').length-1,1);
- assert.doesNotMatch(output,/<table|<td|<button/);
-});
-test('mobile movement metadata uses account and Automation label without expanding full provenance',()=>{
- const output=html(MoneyMovementRow,{kind:'income',title:'Gaji',context:'Gaji · BNI',compactContext:'BNI',provenance:'Alokasi pendapatan panjang',amount:'+Rp1.100.000',date:'9 Okt'});
- assert.match(output,/BNI · Otomatisasi · 9 Okt/);
- assert.doesNotMatch(output,/Alokasi pendapatan panjang|Gaji · BNI/);
-});
-test('large negative values remain intact and request the wide money slot',()=>{
- const amount='−Rp999.999.999.999.999.999.999';
- const output=html(MoneyMovementRow,{kind:'expense',title:'Pengeluaran panjang',amount,date:'9 Okt'});
- assert.match(output,/data-wide-value="true"/); assert.ok(output.includes(amount));
- assert.doesNotMatch(output,/<wbr/);
-});
-test('confirmation decision flow still places details after input/value and decisions',()=>{
- for(const runtime of [false,true]) {
-  const output=html(CompactFinancialRow,{desktopLayout:'confirmation',identity:'Aturan',context:'9 Okt',value:'Rp110.000',
-   amountControl:runtime?React.createElement('label',null,'Nominal (IDR)',React.createElement('input',{name:'amount'})):undefined,
-   controls:React.createElement('button',null,'Konfirmasi & catat'),secondaryActions:React.createElement('button',null,'Lewati'),details:React.createElement('details',null,React.createElement('summary',null,'Rincian aktivitas'))});
-  assert.ok(output.indexOf(runtime?'Nominal (IDR)':'Akan dicatat')<output.indexOf('Konfirmasi &amp; catat'));
-  assert.ok(output.indexOf('Konfirmasi &amp; catat')<output.indexOf('Lewati'));
-  assert.ok(output.indexOf('Lewati')<output.indexOf('Rincian aktivitas'));
-  assert.equal((output.match(/<input/g)||[]).length,runtime?1:0);
- }
-});
 test('mobile filter renders one labeled native control, with all existing choices reachable',()=>{
  const output=html(ListFilterControl,{value:'expense',onChange:()=>{},label:'Jenis',options:[{value:'all',label:'Semua'},{value:'expense',label:'Pengeluaran'},{value:'income',label:'Pemasukan'},{value:'transfer',label:'Transfer'}]});
  assert.equal((output.match(/<select/g)||[]).length,1); assert.doesNotMatch(output,/<button/);
@@ -66,16 +34,6 @@ test('mobile filter renders one labeled native control, with all existing choice
  assert.match(output,/<label[^>]*for=/);
 });
 
-test('allocation review uses the same decision anatomy with a contextual amount label',()=>{
- const output=html(CompactFinancialRow,{desktopLayout:'confirmation',identity:'Alokasi pendapatan',context:'8 Okt · Pemasukan · 10%',
-  amountLabel:'Tambahan',value:'Rp30.000',footer:'Perlu penyesuaian',controls:React.createElement('button',null,'Catat tambahan')});
- assert.ok(output.indexOf('8 Okt')<output.indexOf('Perlu penyesuaian'));
- assert.ok(output.indexOf('Perlu penyesuaian')<output.indexOf('Tambahan'));
- assert.ok(output.indexOf('Tambahan')<output.indexOf('Rp30.000'));
- assert.ok(output.indexOf('Rp30.000')<output.indexOf('Catat tambahan'));
- assert.equal((output.match(/Rp30\.000/g)||[]).length,1);
- assert.doesNotMatch(output,/Akan dicatat|<input/);
-});
 test('toolbar keeps current sort visible and exposes active secondary options in closed summary',()=>{
  const output=html(ListToolbar,{label:'Filter transaksi',activeOptions:'Koreksi ditampilkan',options:React.createElement('label',null,React.createElement('input',{type:'checkbox',defaultChecked:true}),'Koreksi'),children:React.createElement(ListSortControl,{direction:'asc',setDirection:()=>{}})});
  assert.ok(output.indexOf('<select')<output.indexOf('Opsi tampilan'));
@@ -108,4 +66,10 @@ test('mobile confirmation has concise text, descriptive accessible name and nati
 test('confirmation keeps supplied loading and retry feedback',()=>{
  assert.match(html(AutomationConfirmButton,{children:React.createElement('span',{role:'status'},'Mencatat…')}),/role="status"[^>]*>Mencatat…/);
  assert.match(html(AutomationConfirmButton,{children:'Coba lagi'}),/>Coba lagi<\/button>/);
+});
+
+test('a waiting confirmation asks for its amount first, then confirms, then skips',()=>{
+ const source=fs.readFileSync(new URL('../src/components/automation/automation-workspace.tsx',import.meta.url),'utf8');
+ assert.match(source,/<div className="automation-row-actions">\{asks && renderAmount\(item\)\}\{primary\}\{secondary\}<\/div>/);
+ assert.match(source,/className="automation-row-trigger list-cut" title=\{item\.title\}/);
 });

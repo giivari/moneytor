@@ -518,13 +518,13 @@ test("the provider filter lists only providers that have drafts and marks the ac
 test("an empty list is one sentence and keeps the history", () => {
   const out = showDrafts(draftOf({ status: "dismissed" }), draftOf({ id: "d2", status: "confirmed" }));
   assert.match(out, /<p class="sync-empty">Semua draft sudah diproses<\/p>/);
-  assert.match(out, />Dilewati</); assert.match(out, />Tercatat</); assert.doesNotMatch(out, /filter-chip|sync-draft-list/);
+  assert.match(out, / · Dilewati · /); assert.match(out, / · Tercatat · /); assert.doesNotMatch(out, /filter-chip|sync-draft-list/);
 });
 
 test("only a recorded draft in the history opens its transaction", () => {
   const out = showDrafts(draftOf({ status: "dismissed", merchantName: "Toko Lewat" }), draftOf({ id: "d2", status: "confirmed", merchantName: "Toko Catat", confirmedActivityId: "a-lama" }));
   assert.match(out, /href="\/transactions\?detail=a-lama"[^>]*>Toko Catat<\/a>/);
-  assert.match(out, /<strong class="sync-draft-cut">Toko Lewat<\/strong>/);
+  assert.match(out, /<strong[^>]*>Toko Lewat<\/strong>/);
 });
 
 test("Lewati is sent only after five seconds; undo and leaving the page cancel it", (t) => {

@@ -88,7 +88,7 @@ export function AccountRow({ label, account, options, emptyReason, needed, messa
     <>
       <SelectRow label={label} value={account?.id ?? ""} placeholder="Pilih akun" needed={needed} message={message} onChange={onChange} shown={account && (
         <>
-          <ProviderBrandMark size="sm" mark={resolveProviderMark(account.providerName, account.displayName, account.normallySpendable ? "blue" : account.normallyLiquid ? "cyan" : "violet")} />
+          <ProviderBrandMark mark={resolveProviderMark(account.providerName, account.displayName, account.normallySpendable ? "blue" : account.normallyLiquid ? "cyan" : "violet")} />
           <span className="entry-copy"><strong>{account.displayName}</strong><small>{formatAssetBalance(account)}</small></span>
         </>
       )}>

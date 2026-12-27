@@ -1,81 +1,36 @@
-"use client";
-
-import { useState, type ReactNode } from "react";
-import { CaretRight, Info } from "@phosphor-icons/react";
 import type { ActivityTotals } from "@/lib/domain/activity-totals";
+import type { AnalyticsReport } from "@/lib/analytics/types";
+import { changeText, comparedWith } from "@/lib/analytics/presentation";
 import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
-import { FinancialAmount } from "../shared/ui/financial-amount";
-import { FormSheet } from "../shared/ui/form-sheet";
-import { ICON_SM } from "../shared/ui/icon-size";
+import { Kpis, type Kpi, type KpiSet } from "../shared/ui/kpis";
 
-type MonthExpense = { currency: string; exponent: number; expenseMinor: string };
-
-function readSummary(totals: ActivityTotals, monthly: readonly MonthExpense[], currency: string) {
-  const month = monthly.find((item) => item.currency === currency) ?? monthly[0];
-  const overall = totals.currencies.find((item) => item.currency === currency) ?? totals.currencies[0];
+/** Bulan ini dari laporan Analitik yang sama dengan Beranda; hitungan sepanjang waktu ada di penjelasannya. */
+export function activityKpis(report: AnalyticsReport | null, totals: ActivityTotals, currency: string): KpiSet[] {
+  const month = report?.summary.find((item) => item.currency === currency) ?? report?.summary[0];
+  const overall = totals.currencies.find((item) => item.currency === (month?.currency ?? currency)) ?? totals.currencies[0];
   // Beberapa mata uang tidak dijumlahkan: sebutkan yang dihitung.
-  const several = new Set([...totals.currencies, ...monthly].map((item) => item.currency)).size > 1;
-  const { expense = 0, income = 0, transfer = 0 } = totals.counts;
-  const others = totals.total - expense - income - transfer;
-  const signed = (minor: bigint) => (overall ? formatSignedMinor(minor, overall.currency, overall.exponent) : "");
-  const net = overall ? BigInt(overall.inMinor) - BigInt(overall.outMinor) : 0n;
-  return {
-    month: month ? formatMinor(BigInt(month.expenseMinor) < 0n ? "0" : month.expenseMinor, month.currency, month.exponent) : "Rp0",
-    monthOnly: several && month ? `, hanya ${month.currency}` : "",
-    overallOnly: several && overall ? `, hanya ${overall.currency}` : "",
-    flows: overall ? [
-      { label: "Masuk", value: signed(BigInt(overall.inMinor)), tone: "pnl-positive" },
-      { label: "Keluar", value: signed(-BigInt(overall.outMinor)), tone: "pnl-negative" },
-      { label: "Selisih", value: signed(net), tone: net < 0n ? "pnl-negative" : "pnl-positive" },
-    ] : [],
-    about: [
-      `Sepanjang waktu ada ${totals.total} transaksi: ${expense} pengeluaran, ${income} pemasukan, ${transfer} transfer${others > 0 ? `, ${others} lainnya` : ""}.`,
-      overall && BigInt(overall.feeMinor) > 0n ? `Keluar sudah termasuk biaya tambahan ${formatMinor(overall.feeMinor, overall.currency, overall.exponent)}.` : "",
-      overall ? "Selisih adalah pemasukan dikurangi pengeluaran, bukan perubahan saldo." : "",
-    ].filter(Boolean).join(" "),
-  };
-}
-type SummaryProps = { totals: ActivityTotals; monthly: readonly MonthExpense[]; currency: string };
-
-/** Laptop: satu baris, bulan ini lalu sepanjang waktu; penjelasannya di balik ikon info. */
-export function ActivitySummaryRow(props: SummaryProps) {
-  const { month, monthOnly, overallOnly, flows, about } = readSummary(props.totals, props.monthly, props.currency);
-  const [explained, setExplained] = useState(false);
-  return (
-    <div className="mutasi-summary wide-only" role="group" aria-label="Ringkasan transaksi">
-      <p>Belanja bulan ini{monthOnly} <FinancialAmount value={month} /></p>
-      <p>
-        <span>Sepanjang waktu{overallOnly}</span>
-        {flows.map((flow) => <span key={flow.label}>{flow.label} <FinancialAmount value={flow.value} /></span>)}
-        <button type="button" className="info-button" aria-label="Penjelasan ringkasan" aria-expanded={explained} aria-controls="mutasi-about" onClick={() => setExplained(!explained)}><Info size={ICON_SM} aria-hidden="true" /></button>
-      </p>
-      <p id="mutasi-about" className="mutasi-about" hidden={!explained}>{about}</p>
-    </div>
-  );
+  const several = new Set([...totals.currencies, ...report?.summary ?? []].map((item) => item.currency)).size > 1;
+  const { expense = 0, income = 0, transfer = 0 } = totals.counts, others = totals.total - expense - income - transfer;
+  const all: Kpi[] = overall ? [
+    { label: "Masuk sepanjang waktu", value: formatMinor(overall.inMinor, overall.currency, overall.exponent) },
+    { label: "Keluar sepanjang waktu", value: formatMinor(overall.outMinor, overall.currency, overall.exponent) },
+    { label: "Selisih sepanjang waktu", value: formatSignedMinor(BigInt(overall.inMinor) - BigInt(overall.outMinor), overall.currency, overall.exponent) },
+  ] : [];
+  const about = [
+    `Sepanjang waktu ada ${totals.total} transaksi: ${expense} pengeluaran, ${income} pemasukan, ${transfer} transfer${others > 0 ? `, ${others} lainnya` : ""}.`,
+    overall && BigInt(overall.feeMinor) > 0n ? `Keluar sudah termasuk biaya tambahan ${formatMinor(overall.feeMinor, overall.currency, overall.exponent)}.` : "",
+    overall ? "Selisih adalah pemasukan dikurangi pengeluaran, bukan perubahan saldo." : "",
+  ].filter(Boolean).join(" ");
+  const suffix = several ? ` · ${(month ?? overall)!.currency}` : "";
+  if (!report || !month) return all[0] ? [{ id: "all", name: "Ringkasan transaksi", suffix, figures: [all[0], ...all.slice(1)], about }] : [];
+  const change = report.comparison.currencies.find((item) => item.currency === month.currency)?.spending;
+  const spending = BigInt(month.spendingMinor), net = BigInt(month.netMinor);
+  return [{ id: "month", name: "Ringkasan transaksi", suffix, more: all, about, figures: [
+    { label: "Belanja bulan ini", value: formatMinor(spending < 0n ? 0n : spending, month.currency, month.exponent), note: changeText(change, report),
+      about: `Pengeluaran dan biaya bulan ini, setelah refund.${change?.percentageChangeBps ? ` ${comparedWith(report)}` : ""}` },
+    { label: "Pemasukan bulan ini", value: formatMinor(month.incomeMinor, month.currency, month.exponent) },
+    { label: "Selisih bulan ini", value: formatSignedMinor(net, month.currency, month.exponent), tone: net < 0n ? "negative" : undefined, about: "Pemasukan dikurangi belanja bulan ini." },
+  ] }];
 }
 
-/** Ponsel: hanya belanja bulan ini; ringkasan lain satu ketukan. `children` tombol Filter. */
-export function ActivitySummaryBar({ children, ...props }: SummaryProps & { children: ReactNode }) {
-  const { month, monthOnly, overallOnly, flows, about } = readSummary(props.totals, props.monthly, props.currency);
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="mutasi-bar phone-only">
-      <button type="button" className="mutasi-month" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <span>Belanja bulan ini{monthOnly}</span>
-        <span><FinancialAmount value={month} /><CaretRight size={ICON_SM} aria-hidden="true" /></span>
-      </button>
-      {children}
-      {open && (
-        <FormSheet title="Ringkasan" onClose={() => setOpen(false)}>
-          <div className="detail-sheet">
-            <dl className="detail-facts">
-              <div><dt>Belanja bulan ini{monthOnly}</dt><dd><FinancialAmount value={month} /></dd></div>
-              {flows.map((flow) => <div key={flow.label}><dt>{flow.label} sepanjang waktu{overallOnly}</dt><dd><FinancialAmount value={flow.value} className={flow.tone} /></dd></div>)}
-            </dl>
-            <p className="inspector-note">{about}</p>
-          </div>
-        </FormSheet>
-      )}
-    </div>
-  );
-}
+export const ActivityKpis = (props: { report: AnalyticsReport | null; totals: ActivityTotals; currency: string }) => <Kpis sets={activityKpis(props.report, props.totals, props.currency)} />;

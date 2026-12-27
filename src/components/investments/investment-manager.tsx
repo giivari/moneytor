@@ -2,7 +2,9 @@
 
 import { Plus } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
-import { ExportMenuButton } from "../shared/ui/export-menu-button";
+import type { InvestmentSnapshot } from "@/lib/investments/types";
+import { ICON_MD } from "../shared/ui/icon-size";
+import { Kpis, type KpiSet } from "../shared/ui/kpis";
 import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
 import { InvestmentForm } from "./investment-form-dialog";
@@ -18,115 +20,40 @@ export function InvestmentManager(workspace: Workspace) {
   const { snapshot } = workspace;
   const ws = useInvestmentWorkspace(workspace);
 
+  const { canTrade } = ws.workflow, start = !snapshot.portfolios.length ? "portfolio" : !snapshot.instruments.length ? "instrument" : "opening";
+  const signed = (value: string, total: InvestmentSnapshot["totals"][number]) => `${BigInt(value) > 0n ? "+" : ""}${formatMinor(value, total.currency, total.exponent)}`;
+  const toneOf = (value: string | null) => (value === null || BigInt(value) === 0n ? undefined : BigInt(value) < 0n ? "negative" as const : "positive" as const);
+  const sets: KpiSet[] = snapshot.totals.map((total) => {
+    const money = (value: string) => formatMinor(value, total.currency, total.exponent), pending = BigInt(total.pendingBuyMinor ?? "0");
+    return {
+      id: total.currency, name: `Ringkasan investasi ${total.currency}`, suffix: snapshot.totals.length > 1 ? ` · ${total.currency}` : "",
+      figures: [
+        { label: "Nilai pasar", value: money(total.marketMinor), note: `${snapshot.holdings.length} posisi`, about: `Menurut harga terakhir yang tercatat.${pending > 0n ? ` ${money(total.pendingBuyMinor)} masih dalam proses dan belum termasuk.` : ""}` },
+        { label: "Modal", value: money(total.costBasisMinor), about: "Biaya beli unit yang masih dimiliki, dengan harga rata-rata." },
+        total.unrealizedMinor === null ? { label: "Untung rugi berjalan", value: "Belum ada harga", plain: true }
+          : { label: "Untung rugi berjalan", value: signed(total.unrealizedMinor, total), tone: toneOf(total.unrealizedMinor), about: "Selisih nilai pasar dan modal; belum dijual." },
+        total.realizedMinor === null ? { label: "Untung rugi terjual", value: "—", plain: true }
+          : { label: "Untung rugi terjual", value: signed(total.realizedMinor, total), tone: toneOf(total.realizedMinor), about: "Hasil semua penjualan yang tercatat." },
+      ],
+    };
+  });
+  const unpriced = snapshot.totals.reduce((sum, total) => sum + total.unpricedCount, 0);
   const heading: PageHeaderProps = {
     title: "Investasi",
-    actions: (
-      <>
-        <button
-          type="button"
-          className="finance-secondary"
-          disabled={ws.refreshing}
-          onClick={() =>
-            ws.setForm({
-              mode: ws.workflow.canTrade
-                ? "trade"
-                : !snapshot.portfolios.length
-                ? "portfolio"
-                : !snapshot.instruments.length
-                ? "instrument"
-                : "opening",
-            })
-          }
-        >
-          <Plus size={16} weight="bold" aria-hidden="true" />
-          <span>{ws.workflow.canTrade ? "Catat Beli / Jual" : "Mulai Investasi"}</span>
-        </button>
-        <ExportMenuButton dataset="investments" label="Ekspor Portofolio" more />
-      </>
-    ),
+    summary: sets.length > 0 && <Kpis tour="investment-summary" sets={sets} />,
+    actions: [
+      { label: canTrade ? "Catat beli / jual" : "Mulai investasi", icon: <Plus size={ICON_MD} aria-hidden="true" />, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: canTrade ? "trade" : start }) },
+      { label: "Posisi awal", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, full: true, disabled: !ws.hasPair || ws.refreshing, detail: "Unit yang sudah dimiliki sebelum dicatat di sini.", onClick: () => ws.setForm({ mode: "opening" }) },
+      { label: "Tambah instrumen", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, full: true, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: "instrument" }) },
+      { label: "Tambah portofolio", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, full: true, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: "portfolio" }) },
+    ],
+    exports: { dataset: "investments", label: "Ekspor investasi" },
   };
-
-  // Strip Ringkasan Kompak (2x2 pada Mobile)
-  const summaryStrip =
-    snapshot.totals.length > 0 ? (
-      <div className="investment-kpis">
-        {snapshot.totals.map((total) => {
-          const money = (value: string) => formatMinor(value, total.currency, total.exponent);
-          const unrealizedBig =
-            total.unrealizedMinor !== null ? BigInt(total.unrealizedMinor) : null;
-          const realizedBig = total.realizedMinor !== null ? BigInt(total.realizedMinor) : null;
-          return (
-            <div key={total.currency} className="inv-summary-wrap">
-              <section
-                className="figures"
-                aria-label={`Ringkasan investasi ${total.currency}`}
-              >
-                <div>
-                  <span>Modal Pokok Investasi</span>
-                  <strong>{money(total.costBasisMinor)}</strong>
-                  <small>Rata-rata tertimbang · {total.currency}</small>
-                </div>
-                <div>
-                  <span>Nilai Pasar Saat Ini</span>
-                  <strong>{money(total.marketMinor)}</strong>
-                  <small>
-                    {snapshot.holdings.length} posisi aktif
-                    {BigInt(total.pendingBuyMinor ?? "0") > 0n
-                      ? ` · +${money(total.pendingBuyMinor)} dalam proses`
-                      : ""}
-                  </small>
-                </div>
-                <div>
-                  <span>Unrealized Profit / Loss</span>
-                  <strong
-                    className={`${
-                      unrealizedBig !== null && unrealizedBig < 0n
-                        ? "pnl-negative"
-                        : unrealizedBig !== null && unrealizedBig > 0n
-                        ? "pnl-positive"
-                        : ""
-                    }`}
-                  >
-                    {total.unrealizedMinor === null
-                      ? "Belum ada harga"
-                      : `${unrealizedBig! > 0n ? "+" : ""}${money(total.unrealizedMinor)}`}
-                  </strong>
-                  <small>Selisih nilai pasar vs modal</small>
-                </div>
-                <div>
-                  <span>Realized Profit / Loss</span>
-                  <strong
-                    className={`${
-                      realizedBig !== null && realizedBig < 0n
-                        ? "pnl-negative"
-                        : realizedBig !== null && realizedBig > 0n
-                        ? "pnl-positive"
-                        : ""
-                    }`}
-                  >
-                    {total.realizedMinor === null
-                      ? "—"
-                      : `${realizedBig! > 0n ? "+" : ""}${money(total.realizedMinor)}`}
-                  </strong>
-                  <small>Hasil penjualan tercatat</small>
-                </div>
-              </section>
-              {total.unpricedCount > 0 && (
-                <p className="ui-notice" data-tone="warning">
-                  {total.unpricedCount} posisi belum memiliki harga pasar. Klik baris instrumen untuk memperbarui harga.
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    ) : undefined;
 
   const holdingsPanel = (
     <InvestmentHoldingsTab
       workspace={workspace}
       workflow={ws.workflow}
-      hasPair={ws.hasPair}
       sortedHoldings={ws.sortedHoldings}
       refreshing={ws.refreshing}
       identity={ws.identity}
@@ -171,7 +98,7 @@ export function InvestmentManager(workspace: Workspace) {
 
   return (
     <div className="page investment-page">
-      <PageViews heading={heading} shared={summaryStrip} panels={[holdingsPanel, historyPanel, marketPanel]} />
+      <PageViews heading={heading} shared={unpriced > 0 && <p className="ui-notice" data-tone="warning">{unpriced} posisi belum punya harga pasar. Buka barisnya untuk mengisi harga.</p>} panels={[holdingsPanel, historyPanel, marketPanel]} />
 
       {ws.error && (
         <p className="finance-error" role="alert">

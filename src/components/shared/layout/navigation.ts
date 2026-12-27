@@ -39,7 +39,7 @@ function covers(href: string, pathname: string): boolean {
  * Satu tampilan di dalam modul. `view` berarti tampilan itu berbagi halaman dan dibedakan oleh `?view=`;
  * tanpa `view`, tampilannya punya halaman sendiri, atau merupakan tampilan pertama halaman itu.
  */
-export type FolderView = { href: string; label: string; /** Judul tab browser. */ title: string; view?: string; drafts?: true; /** Judul kelompok di panel. */ group?: string };
+export type FolderView = { href: string; label: string; /** Judul tab browser. */ title: string; view?: string; drafts?: true; /** Di ponsel hanya ada di versi lengkap. */ full?: true; /** Judul kelompok di panel. */ group?: string };
 export type Folder = { label: string; /** Alamat daftar semua pilihan. Bila ada, di ponsel halaman memakai tautan kembali, bukan baris geser. */ home?: string; views: readonly FolderView[] };
 
 const shared = (path: string, first: Omit<FolderView, "href" | "view">, ...rest: (Omit<FolderView, "href"> & { view: string })[]): FolderView[] =>
@@ -52,27 +52,27 @@ export const folders: Partial<Record<ModuleArea, Folder>> = {
   transactions: { label: "Transaksi", views: [
     { href: "/transactions", label: "Semua", title: "Transaksi" },
     { href: "/transactions/automation", label: "Otomatisasi", title: "Otomatisasi" },
-    { href: "/transactions/imports", label: "Impor", title: "Impor" },
+    { href: "/transactions/imports", label: "Impor", title: "Impor", full: true },
   ] },
   sync: { label: "Sinkron", views: [
     { href: "/transactions/sync", label: "Draft email", title: "Draft email", drafts: true },
     { href: "/transactions/balance", label: "Cocokkan saldo", title: "Cocokkan saldo" },
-    { href: "/settings/sync", label: "Sumber email", title: "Sumber email" },
+    { href: "/settings/sync", label: "Sumber email", title: "Sumber email", full: true },
   ] },
   assets: { label: "Aset", views: shared("/assets", { label: "Semua akun", title: "Aset" },
-    { view: "biaya", label: "Bunga & biaya", title: "Bunga & biaya" }) },
+    { view: "biaya", label: "Bunga & biaya", title: "Bunga & biaya", full: true }) },
   credit: { label: "Kredit", views: shared("/credit", { label: "Kartu & PayLater", title: "Kredit" },
     { view: "cicilan", label: "Cicilan", title: "Cicilan" }, { view: "piutang", label: "Piutang", title: "Piutang" }) },
   investments: { label: "Investasi", views: shared("/assets/investments", { label: "Posisi", title: "Investasi" },
-    { view: "riwayat", label: "Riwayat", title: "Riwayat investasi" }, { view: "instrumen", label: "Portofolio & instrumen", title: "Portofolio & instrumen" }) },
+    { view: "riwayat", label: "Riwayat", title: "Riwayat investasi" }, { view: "instrumen", label: "Portofolio & instrumen", title: "Portofolio & instrumen", full: true }) },
   planning: { label: "Rencana", views: shared("/planning", { label: "Anggaran", title: "Anggaran" },
     { view: "cadangan", label: "Target & cadangan", title: "Target & cadangan" }, { view: "tagihan", label: "Tagihan", title: "Tagihan" }) },
   insights: { label: "Analitik", views: shared("/insights", { label: "Ringkasan", title: "Analitik" },
-    { view: "arus-kas", label: "Arus kas", title: "Arus kas" }, { view: "rincian", label: "Rincian", title: "Rincian analitik" }) },
+    { view: "arus-kas", label: "Arus kas", title: "Arus kas", full: true }, { view: "rincian", label: "Rincian", title: "Rincian analitik", full: true }) },
   settings: { label: "Setelan", home: "/settings", views: [
-    ...catalogSections.map(({ slug, title }) => ({ href: `/settings/catalogs/${slug}`, label: title, title, group: "Katalog" })),
-    { href: "/settings/data", label: "Ekspor data", title: "Ekspor data", group: "Data" },
-    { href: "/settings/activity-log", label: "Log aktivitas", title: "Log aktivitas", group: "Data" },
+    ...catalogSections.map(({ slug, title }) => ({ href: `/settings/catalogs/${slug}`, label: title, title, group: "Katalog", full: true as const })),
+    { href: "/settings/data", label: "Ekspor data", title: "Ekspor data", group: "Data", full: true },
+    { href: "/settings/activity-log", label: "Log aktivitas", title: "Log aktivitas", group: "Data", full: true },
     { href: "/settings/security/passkeys", label: "Passkey", title: "Passkey", group: "Keamanan" },
     { href: "/settings/security/recovery", label: "Kode pemulihan", title: "Kode pemulihan", group: "Keamanan" },
     { href: "/settings/security/sessions", label: "Sesi", title: "Sesi", group: "Keamanan" },
@@ -100,6 +100,9 @@ export function activeFolder(pathname: string, view?: string | null): { folder: 
   else active = folder.views.filter((item) => covers(item.href, pathname)).sort((a, b) => b.href.length - a.href.length)[0] ?? active;
   return { folder, active };
 }
+
+/** Modul yang di ponsel punya bagian tersembunyi, jadi menampilkan tautan "Buka versi lengkap". */
+export const hasFullVersion = (area: ModuleArea | null) => area !== null && area !== "home";
 
 export const TITLE_SUFFIX = " - moneytor";
 

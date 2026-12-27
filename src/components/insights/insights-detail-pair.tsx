@@ -4,7 +4,8 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 
 export type InsightsDetailItem = {
   key: string; title: string; summary?: string; mobileSummary?: string; content?: ReactNode;
-  action: string; details: ReactNode;
+  /** Nama lengkap tautan "Rincian" untuk pembaca layar dan tooltip. */ action: string; details: ReactNode;
+  /** Ponsel: hanya di versi lengkap. */ full?: boolean;
 };
 
 /** Details are siblings of the aligned summaries, never children of one card. */
@@ -28,10 +29,11 @@ export function InsightsDetailPair({ label, items }: { label: string; items: rea
     }
   }, [active]);
   return <div className="insight-detail-pair" role="group" aria-label={label}>
-    {items.map((item) => <section className="surface insight-panel insight-summary-card" key={item.key} aria-label={item.title}>
-      <div className="insight-summary-content">{item.content ?? <><h2>{item.title}</h2><p className="insight-note">{item.summary}</p></>}</div>
-      <button type="button" className="text-link insight-detail-trigger" id={`${id}-${item.key}`} ref={(element) => { triggers.current[item.key] = element; }}
-        aria-expanded={active === item.key} aria-controls={panelId} onClick={() => toggle(item.key)}>{item.action}</button>
+    {items.map((item) => <section className={`surface insight-panel insight-summary-card${item.full ? " full-only" : ""}`} key={item.key} aria-label={item.title}>
+      <header className="insight-card-head"><h2>{item.title}</h2>
+        <button type="button" className="text-link insight-detail-trigger" id={`${id}-${item.key}`} ref={(element) => { triggers.current[item.key] = element; }}
+          aria-expanded={active === item.key} aria-controls={panelId} aria-label={`Rincian: ${item.action}`} title={item.action} onClick={() => toggle(item.key)}>Rincian</button></header>
+      <div className="insight-summary-content">{item.content ?? <p className="insight-note">{item.summary}</p>}</div>
     </section>)}
     <section className="surface insight-panel insight-detail-panel" id={panelId} ref={panel} hidden={!selected} role="region"
       aria-labelledby={selected ? `${id}-${selected.key}` : undefined}

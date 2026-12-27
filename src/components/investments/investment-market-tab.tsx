@@ -1,9 +1,9 @@
 "use client";
 
-import { PencilSimple, Plus } from "@phosphor-icons/react";
+import { Plus } from "@phosphor-icons/react";
 import type { InvestmentSnapshot } from "@/lib/investments/types";
+import { ICON_SM } from "../shared/ui/icon-size";
 import { BusyLabel } from "../shared/ui/busy-label";
-import { SectionHeading } from "../shared/ui/section-heading";
 import type { Confirmation, FormState } from "./investment-shared";
 
 export interface InvestmentMarketTabProps {
@@ -73,66 +73,34 @@ export function InvestmentMarketTab({
 
   return (
     <div className="inv-workspace">
-      <div className="inv-toolbar-bar">
+      <div className="inv-toolbar">
         <label className="finance-history-toggle">
-          <input
-            type="checkbox"
-            checked={showArchived}
-            onChange={(e) => onShowArchivedChange(e.target.checked)}
-          />{" "}
-          Tampilkan yang diarsipkan (
-          {snapshot.portfolios.filter((p) => !p.isActive).length +
-            snapshot.instruments.filter((i) => !i.isActive).length}
-          )
+          <input type="checkbox" checked={showArchived} onChange={(e) => onShowArchivedChange(e.target.checked)} />{" "}
+          Tampilkan yang diarsipkan ({snapshot.portfolios.filter((p) => !p.isActive).length + snapshot.instruments.filter((i) => !i.isActive).length})
         </label>
-        <div className="inv-toolbar-actions">
-          <button
-            type="button"
-            className="finance-secondary"
-            disabled={refreshing}
-            onClick={() => onOpenForm({ mode: "portfolio" })}
-          >
-            <Plus size={14} weight="bold" aria-hidden="true" />
-            <span>Tambah Portofolio</span>
-          </button>
-          <button
-            type="button"
-            className="finance-secondary"
-            disabled={refreshing}
-            onClick={() => onOpenForm({ mode: "instrument" })}
-          >
-            <Plus size={14} weight="bold" aria-hidden="true" />
-            <span>Tambah Instrumen</span>
-          </button>
-        </div>
       </div>
 
       <div className="investment-management-grid">
-        <section className="surface inv-master-card">
-          <SectionHeading
-            title="Tempat Investasi (Portofolio / RDN)"
-            action={
-              <button
+        <section className="ui-card">
+          <header className="inv-card-head"><h2>Portofolio</h2><button
                 type="button"
                 className="row-action"
                 disabled={refreshing}
                 onClick={() => onOpenForm({ mode: "portfolio" })}
               >
-                <Plus size={14} /> Tambah
-              </button>
-            }
-          />
+                <Plus size={ICON_SM} aria-hidden="true" />Tambah
+              </button></header>
           {!snapshot.portfolios.some((p) => showArchived || p.isActive) ? (
             <p className="finance-hint">Belum ada portofolio pada tampilan ini.</p>
           ) : (
-            <div className="inv-master-list">
+            <ul className="list-rows">
               {snapshot.portfolios
                 .filter((p) => showArchived || p.isActive)
                 .map((p) => (
-                  <div className="inv-master-item" data-row key={p.id}>
-                    <div className="inv-master-info">
-                      <strong>{p.displayName}</strong>
-                      <small>
+                  <li className="list-row inv-master" key={p.id}>
+                    <div className="list-copy">
+                      <strong className="list-cut" title={p.displayName}>{p.displayName}</strong>
+                      <small className="list-cut">
                         {p.providerName ?? "Tanpa penyedia"} · {p.currency}
                         {!p.isActive ? " · Diarsipkan" : ""}
                       </small>
@@ -149,7 +117,7 @@ export function InvestmentMarketTab({
                           })
                         }
                       >
-                        <PencilSimple size={14} /> Ubah
+                        Ubah
                       </button>
                       {!p.isActive && (
                         <>
@@ -178,37 +146,32 @@ export function InvestmentMarketTab({
                         </button>
                       )}
                     </div>
-                  </div>
+                  </li>
                 ))}
-            </div>
+            </ul>
           )}
         </section>
 
-        <section className="surface inv-master-card">
-          <SectionHeading
-            title="Daftar Instrumen &amp; Harga Pasar"
-            action={
-              <button
+        <section className="ui-card">
+          <header className="inv-card-head"><h2>Instrumen dan harga pasar</h2><button
                 type="button"
                 className="row-action"
                 disabled={refreshing}
                 onClick={() => onOpenForm({ mode: "instrument" })}
               >
-                <Plus size={14} /> Tambah
-              </button>
-            }
-          />
+                <Plus size={ICON_SM} aria-hidden="true" />Tambah
+              </button></header>
           {!snapshot.instruments.some((i) => showArchived || i.isActive) ? (
             <p className="finance-hint">Belum ada instrumen pada tampilan ini.</p>
           ) : (
-            <div className="inv-master-list">
+            <ul className="list-rows">
               {snapshot.instruments
                 .filter((i) => showArchived || i.isActive)
                 .map((i) => (
-                  <div className="inv-master-item" data-row key={i.id}>
-                    <div className="inv-master-info">
-                      <strong>{i.displayName}</strong>
-                      <small>
+                  <li className="list-row inv-master" key={i.id}>
+                    <div className="list-copy">
+                      <strong className="list-cut" title={i.displayName}>{i.displayName}</strong>
+                      <small className="list-cut">
                         {[i.symbol, i.market, i.typeName, i.currency, !i.isActive ? "Diarsipkan" : ""]
                           .filter(Boolean)
                           .join(" · ")}
@@ -222,7 +185,7 @@ export function InvestmentMarketTab({
                           disabled={refreshing}
                           onClick={() => onOpenForm({ mode: "price", instrumentId: i.id })}
                         >
-                          Ubah Harga
+                          Ubah harga
                         </button>
                       )}
                       <button
@@ -243,7 +206,7 @@ export function InvestmentMarketTab({
                           })
                         }
                       >
-                        <PencilSimple size={14} /> Ubah
+                        Ubah
                       </button>
                       {!i.isActive && (
                         <>
@@ -272,9 +235,9 @@ export function InvestmentMarketTab({
                         </button>
                       )}
                     </div>
-                  </div>
+                  </li>
                 ))}
-            </div>
+            </ul>
           )}
         </section>
       </div>

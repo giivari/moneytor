@@ -29,12 +29,15 @@ test("N stays quiet while a dialog, the detail panel, a menu, or a list is open"
 
 test("page actions are never a second dark button", () => {
   for (const file of ["assets/assets-manager", "credit/credit-overview", "credit/credit-facility-card", "investments/investment-manager", "investments/investment-holdings-tab", "investments/investment-market-tab",
-    "investments/pending-orders-section", "planning/planning-manager", "automation/automation-workspace", "automation/automation-confirm-button", "sync/sync-draft-list", "home/home-tasks",
+    "investments/pending-orders-section", "planning/planning-manager", "automation/automation-confirm-button", "sync/sync-draft-list", "home/home-tasks",
     "sync/sync-settings-panel", "home/home-overview", "settings/data-tools-workspace", "settings/activity-log-workspace", "catalogs/catalog-create-form", "catalogs/catalog-flat-list", "catalogs/category-tree-list"])
     assert.doesNotMatch(read(`src/components/${file}.tsx`), /button-primary/, file);
   // Halaman yang tombol utamanya sendiri gelap membuat Catat sekunder.
   assert.match(read("src/components/imports/import-workspace.tsx"), /quiet=\{preview !== null\}/);
-  assert.match(read("src/components/automation/automation-builder.tsx"), /<PageHeader title=[^\n]* quiet actions=/);
+  assert.match(read("src/components/automation/automation-builder.tsx"), /<PageHeader title=[^\n]* quiet controls=/);
+  // Satu-satunya tombol gelap di Otomatisasi ada di dalam lembar filter ponsel, bukan di halamannya.
+  const automation = read("src/components/automation/automation-workspace.tsx");
+  assert.equal(automation.match(/button-primary/g).length, 1); assert.match(automation, /<FormSheet[^\n]*[\s\S]{0,1200}button-primary[^\n]*<\/FormSheet>/);
 });
 
 test("an unfinished import asks before it is lost, and only then", async () => {
@@ -72,14 +75,14 @@ test("the bottom bar is gone and money totals never come from the loaded rows", 
   assert.equal(fs.existsSync(new URL("../src/components/shared/layout/excel-status-bar.tsx", import.meta.url)), false);
   const view = read("src/components/transactions/transactions-view.tsx"), head = view.slice(view.indexOf("const pageOnly ="), view.indexOf("const semuaPanel")), summary = read("src/components/transactions/activity-summary.tsx");
   assert.doesNotMatch(view, /filteredItems\s*\.(filter|reduce)/);
-  assert.match(head, /const counted = pageOnly\s+\?/); assert.match(head, /counted \? .*: !search && <ActivitySummaryRow/);
+  assert.match(head, /const counted = pageOnly\s+\?/); assert.match(view, /\{counted && <p className="mutasi-scope">\{counted\}<\/p>\}/); assert.match(view, /summary=\{!search && <ActivityKpis report=/);
   assert.match(head, /di halaman ini/); assert.match(head, /totals\.counts\[kindFilter\]/);
   for (const field of ["inMinor", "outMinor", "feeMinor"]) assert.ok(summary.includes(`overall.${field}`), field);
-  assert.match(read("src/components/assets/assets-manager.tsx"), /regularActive\.length\}<\/strong> akun/);
+  assert.match(read("src/components/assets/assets-manager.tsx"), /note: `\$\{regularActive\.length\} akun`/);
   // Label tidak boleh menyesatkan: rentang waktu, biaya yang sudah termasuk, dan arti selisih selalu tertulis.
-  for (const text of ["Belanja bulan ini", "Sepanjang waktu", "termasuk biaya tambahan", "bukan perubahan saldo"]) assert.ok(summary.includes(text), text);
+  for (const text of ["Belanja bulan ini", "sepanjang waktu", "termasuk biaya tambahan", "bukan perubahan saldo"]) assert.ok(summary.includes(text), text);
   assert.match(summary, /BigInt\(overall\.feeMinor\) > 0n \? /);
-  assert.match(summary, /several && overall \? `, hanya \$\{overall\.currency\}`/);
+  assert.match(summary, /const suffix = several \? ` · \$\{\(month \?\? overall\)!\.currency\}` : ""/);
   assert.doesNotMatch(view + summary, /Biaya admin/);
-  assert.match(read("src/components/planning/planning-manager.tsx"), /activePlans\}<\/strong> rencana aktif/);
+  assert.match(read("src/components/planning/planning-manager.tsx"), /summary: <Kpis tour="planning-summary"/);
 });

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { CheckCircle } from "@phosphor-icons/react";
+import { ArrowsLeftRight, CheckCircle, Question, WarningCircle } from "@phosphor-icons/react";
 import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
 import type { SyncDraftRecord } from "@/lib/sync/types";
 import { BusyLabel } from "../shared/ui/busy-label";
+import { CategoryMark } from "../shared/ui/category-mark";
 import { FinancialAmount } from "../shared/ui/financial-amount";
 import { ICON_SM } from "../shared/ui/icon-size";
 
@@ -22,13 +23,16 @@ export function DraftAmount({ draft }: { draft: Pick<SyncDraftRecord, "kind" | "
   return <FinancialAmount value={formatSignedMinor(isIncome ? minor : `-${minor}`, currency, exponent)} level="entity" className={`sync-draft-amount ${isIncome ? "pnl-positive" : "pnl-negative"}`} />;
 }
 
-const Needed = ({ children }: { children: ReactNode }) => <span className="sync-draft-needed">{children}</span>;
+const Needed = ({ children }: { children: ReactNode }) => <span className="list-warn"><WarningCircle size={14} weight="fill" aria-hidden="true" />{children}</span>;
+/** Ikon kategori utamanya; tanda tanya bila kategorinya belum dikenali. */
+export const DraftMark = ({ kind, rootId }: { kind: SyncDraftRecord["kind"]; rootId: string | undefined }) => <CategoryMark rootId={kind === "transfer" ? null : rootId} unset={kind === "transfer" ? ArrowsLeftRight : Question} />;
 
 /** Satu draft satu baris. Menekan baris membuka form; tombol Catat hanya ada bila akun dan kategorinya sudah lengkap. Di ponsel Lewati dan Ubah ada di dalam form. */
-export function SyncDraftRow({ draft, accountName, categoryName, complete, state, recorded, busy, disabled, onOpen, onRecord, onSkip, onUndo, onEdit }: {
+export function SyncDraftRow({ draft, accountName, categoryName, categoryRootId, complete, state, recorded, busy, disabled, onOpen, onRecord, onSkip, onUndo, onEdit }: {
   draft: SyncDraftRecord;
   accountName: string | undefined;
   categoryName: string | undefined;
+  categoryRootId: string | undefined;
   complete: boolean;
   state: DraftRowState | undefined;
   /** Baru saja tercatat; "Ubah" membuka transaksinya. */
@@ -41,10 +45,14 @@ export function SyncDraftRow({ draft, accountName, categoryName, complete, state
   onUndo: () => void;
   onEdit: () => void;
 }) {
+  const transfer = draft.kind === "transfer";
+  const needs = [...(!accountName || transfer ? ["akun"] : []), ...(!transfer && !categoryName ? ["kategori"] : [])];
+  const mark = <DraftMark kind={draft.kind} rootId={categoryRootId} />;
   return (
     <li className="sync-draft-item" id={`sync-draft-${draft.id}`} data-leaving={state === "leaving" || undefined}>
       {recorded ? (
         <div className="sync-draft-skipped" data-recorded>
+          {mark}
           <span className="sync-draft-done">
             <strong className="sync-draft-cut">{draft.merchantName}</strong>
             <span><CheckCircle size={ICON_SM} weight="fill" aria-hidden="true" /> Tercatat</span>
@@ -59,18 +67,22 @@ export function SyncDraftRow({ draft, accountName, categoryName, complete, state
         </div>
       ) : (
         <div className="sync-draft-row">
-          <button type="button" className="sync-draft-open" disabled={disabled} onClick={onOpen}><span className="sync-draft-cut">{draft.merchantName}</span></button>
+          {mark}
+          <button type="button" className="sync-draft-open" title={draft.merchantName} disabled={disabled} onClick={onOpen}><span className="sync-draft-cut">{draft.merchantName}</span></button>
           <DraftAmount draft={draft} />
-          <span className="sync-draft-info">
-            <span className="sync-draft-account">
-              {accountName && <span className="sync-draft-cut">{accountName}{draft.kind === "transfer" && " →"}</span>}
-              {(!accountName || draft.kind === "transfer") && <Needed>Pilih akun</Needed>}
-            </span>
-            <span className="sync-draft-category">
-              {draft.kind === "transfer" ? "Transfer" : categoryName ? <span className="sync-draft-cut">{categoryName}</span> : <Needed>Pilih kategori</Needed>}
-            </span>
-            <span className="sync-draft-date">{draftDay(draft.occurredAt)}</span>
+          {/* Sempit: satu baris keterangan. Lebar: kolom sendiri-sendiri (sync.css). */}
+          <span className="sync-draft-line">
+            {needs.length > 0 && <Needed>Pilih {needs.join(", ")}</Needed>}
+            <span className="sync-draft-cut">{[draftDay(draft.occurredAt), transfer ? "Transfer" : categoryName, accountName].filter(Boolean).join(" · ")}</span>
           </span>
+          <span className="sync-draft-account">
+            {accountName && <span className="sync-draft-cut" title={accountName}>{accountName}{transfer && " →"}</span>}
+            {(!accountName || transfer) && <Needed>Pilih akun</Needed>}
+          </span>
+          <span className="sync-draft-category">
+            {transfer ? "Transfer" : categoryName ? <span className="sync-draft-cut" title={categoryName}>{categoryName}</span> : <Needed>Pilih kategori</Needed>}
+          </span>
+          <span className="sync-draft-date">{draftDay(draft.occurredAt)}</span>
           <span className="sync-row-actions">
             <button type="button" className="row-action sync-draft-skip" aria-label={`Lewati ${draft.merchantName}`} disabled={busy || state !== undefined} onClick={onSkip}>Lewati</button>
             {complete && <button type="button" className="row-action sync-draft-skip" aria-label={`Ubah ${draft.merchantName}`} disabled={disabled} onClick={onOpen}>Ubah</button>}

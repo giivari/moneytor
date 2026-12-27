@@ -87,7 +87,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   max-width:none
 }
 
-.surface {
+:where(.surface) {
   background:var(--surface);
   border:1px solid var(--line);
   border-radius:var(--radius-lg);
@@ -98,48 +98,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   display:flex;
   justify-content:space-between;
   align-items:center;
-  gap:15px;
-  margin-bottom:20px
+  gap:16px;
+  margin-bottom:16px
 }
 
 .section-heading h2 {
-  margin-top:5px
-}
-
-.transaction-row {
-  display:flex;
-  align-items:center;
-  gap:12px;
-  min-height:66px;
-  border-top:1px solid var(--line-soft)
-}
-
-.transaction-row:first-child {
-  border-top:0
-}
-
-.transaction-icon {
-  width:var(--control-lg);
-  height:var(--control-lg);
-  border-radius:var(--radius-lg);
-  display:grid;
-  place-items:center;
-  flex:none
-}
-
-.transaction-icon.expense {
-  background:var(--negative-light);
-  color:var(--negative)
-}
-
-.transaction-icon.income {
-  background:var(--positive-light);
-  color:var(--positive)
-}
-
-.transaction-icon.transfer {
-  background:var(--surface-sunken);
-  color:var(--muted)
+  margin-top:4px
 }
 
 .insight-panel h2 {
@@ -147,7 +111,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 .insight-panel p {
-  margin:9px 0 23px
+  margin:8px 0 24px
 }
 
 .progress {
@@ -155,7 +119,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   border-radius:var(--radius-pill);
   background:var(--track);
   overflow:hidden;
-  margin:11px 0
+  margin:12px 0
 }
 
 .progress>span {
@@ -169,11 +133,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   display:flex;
   gap:8px;
   overflow:auto;
-  padding-bottom:18px
+  padding-bottom:16px
 }
 
 .asset-row {
-  padding:15px 0;
+  padding:16px 0;
   border-top:1px solid var(--line-soft)
 }
 
@@ -203,19 +167,19 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   max-height:calc(100vh - 30px);
   overflow:auto;
   border-radius:var(--radius-lg);
-  padding:25px;
+  padding:24px;
   box-shadow:var(--shadow-3)
 }
 
 .dialog-heading h2 {
-  margin:6px 0 0
+  margin:8px 0 0
 }
 
 .field {
   display:flex;
   flex-direction:column;
-  gap:7px;
-  margin-top:15px
+  gap:8px;
+  margin-top:16px
 }
 
 .field>span {
@@ -232,7 +196,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .field-grid {
   display:grid;
   grid-template-columns:1fr 1fr;
-  gap:10px
+  gap:8px
 }
 
 .detail-list {
@@ -242,7 +206,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .detail-list>div {
   display:flex;
   justify-content:space-between;
-  gap:15px;
+  gap:16px;
   padding:12px 0;
   border-bottom:1px solid var(--line)
 }
@@ -261,13 +225,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
-  .surface {
-    padding:20px
-  }
-  .transaction-row {
-    gap:10px
+  :where(.surface) {
+    padding:16px
   }
   .section-heading {
-    margin-bottom:13px
+    margin-bottom:12px
   }
 }

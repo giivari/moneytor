@@ -46,7 +46,7 @@ test("Setelan lists every choice in three groups, each named exactly like its pa
   // Di ponsel hanya daftarnya yang dimuat; kontrol Kategori dibuat mulai 768px.
   assert.match(read("src/components/settings/settings-categories.tsx"), /return opened \? <CatalogManager/);
   const css = read("src/app/folder-panel.css");
-  assert.match(css.slice(css.indexOf("@media (min-width: 960px), (min-width: 768px) and (min-height: 501px)")).split("\n}\n")[0], /\.page \.phone-only \{ display: none; \}/); assert.match(css.slice(css.indexOf("@media (max-width: 767px), (max-width: 959px) and (max-height: 500px)")).split("\n}\n")[0], /\.page \.wide-only \{ display: none; \}/);
+  assert.match(css.slice(css.indexOf("@media (min-width: 960px), (min-width: 768px) and (min-height: 501px)")).split("\n}\n")[0], /\.main-content \.phone-only \{ display: none; \}/); assert.match(css.slice(css.indexOf("@media (max-width: 767px), (max-width: 959px) and (max-height: 500px)")).split("\n}\n")[0], /\.main-content \.wide-only \{ display: none; \}/);
 });
 
 test("the layout check reports a shifted title, a second dark button, and horizontal scroll", () => {
@@ -117,9 +117,9 @@ test("the remembered choice applies before the first paint and only the buttons 
 
 test("every page uses the one page header, which carries the row, the title, and Catat", () => {
   const header = read("src/components/shared/layout/page-header.tsx");
-  for (const part of [/<FolderRow \/>/, /<FolderMenuButton \/>/, /<h1>\{title\}<\/h1>/, /<QuickAdd quiet=\{quiet\} \/>/]) assert.match(header, part);
-  assert.ok(header.indexOf("<FolderRow />") < header.indexOf('className="page-heading-summary"'), "ringkasan harus paling bawah");
+  for (const part of [/<FolderRow>\{controls \?\? filter\}<\/FolderRow>/, /<FolderMenuButton \/>/, /<h1>\{title\}<\/h1>/, /<QuickAdd quiet=\{quiet\} \/>/]) assert.match(header, part);
+  assert.ok(header.indexOf("<FolderRow>") < header.indexOf('className="page-heading-summary"'), "ringkasan harus paling bawah");
   for (const file of ["components/automation/automation-builder", "components/shared/layout/route-loading", "components/shared/layout/page-views", "components/transactions/transactions-view", "components/sync/sync-workspace", "components/automation/automation-workspace",
-    "components/imports/import-workspace", "components/settings/data-tools-workspace", "app/settings/page", "app/settings/activity-log/page", "app/settings/catalogs/[catalog]/page", "app/settings/security/[section]/page"])
+    "components/imports/import-workspace", "components/settings/data-tools-workspace", "app/settings/page", "components/settings/activity-log-workspace", "app/settings/catalogs/[catalog]/page", "app/settings/security/[section]/page"])
     assert.match(read(`src/${file}.tsx`), /<PageHeader\s/, file);
 });

@@ -1,21 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "@phosphor-icons/react";
 import { ICON_MD } from "../ui/icon-size";
 
-export function ThemeToggle() {
-  const [dark, setDark] = useState(false);
+function subscribe(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
 
-  useEffect(() => {
-    // The pre-paint script in layout.tsx already chose the theme (saved choice, else the system preference).
-    setDark(document.documentElement.getAttribute("data-theme") === "dark");
-  }, []);
-
+/** Tema dipilih skrip di layout.tsx sebelum halaman digambar (pilihan tersimpan, atau tema sistem). */
+export function useTheme() {
+  const dark = useSyncExternalStore(subscribe, () => document.documentElement.getAttribute("data-theme") === "dark", () => false);
   function toggle() {
-    const next = !dark;
-    setDark(next);
-    const theme = next ? "dark" : "light";
+    const theme = dark ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", theme);
     try {
       window.localStorage.setItem("moneytor-theme", theme);
@@ -23,7 +22,11 @@ export function ThemeToggle() {
       // Ignore storage restriction
     }
   }
+  return { dark, toggle };
+}
 
+export function ThemeToggle() {
+  const { dark, toggle } = useTheme();
   return (
     <button
       type="button"
@@ -33,7 +36,7 @@ export function ThemeToggle() {
       aria-label={dark ? "Ubah ke mode terang" : "Ubah ke mode gelap"}
       title={dark ? "Mode terang" : "Mode gelap"}
     >
-      {dark ? <Sun size={ICON_MD} weight="bold" /> : <Moon size={ICON_MD} weight="bold" />}
+      {dark ? <Sun size={ICON_MD} aria-hidden="true" /> : <Moon size={ICON_MD} aria-hidden="true" />}
     </button>
   );
 }

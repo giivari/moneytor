@@ -24,16 +24,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Ringkasan laptop: bulan ini, garis, sepanjang waktu. */
-.mutasi-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
-.mutasi-summary > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-1); color: var(--ink-soft); font-size: inherit; }
-.mutasi-summary > p[hidden] { display: none; }
-.mutasi-summary > p:nth-child(2) { align-items: center; gap: 0 var(--space-3); padding-inline-start: var(--space-3); border-inline-start: 1px solid var(--line); }
-.mutasi-summary > p:nth-child(2) > span:first-child { color: var(--muted); }
-.mutasi-summary .financial-value { font-size: inherit; font-weight: var(--weight-semibold); }
-.mutasi-summary > p:first-child .financial-value { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
-.mutasi-summary > .mutasi-about { flex: 1 0 100%; color: var(--ink-soft); }
-
 /* Satu baris filter dan urutan; pilihannya menyempit dulu sebelum turun baris. */
 .mutasi-ribbon { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .mutasi-select {
@@ -48,7 +38,7 @@
 }
 .mutasi-select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -1px; }
 .mutasi-toggle { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-lg); padding-inline: var(--space-1); color: var(--ink-soft); font-size: var(--text-sm); cursor: pointer; }
-.mutasi-sort { display: flex; gap: var(--space-2); min-width: 0; margin-inline-start: auto; }
+.mutasi-sort { display: flex; align-items: center; gap: var(--space-2); min-width: 0; margin-inline-start: auto; }
 .mutasi-sort > .mutasi-select { max-width: 180px; }
 .mutasi-sort > .finance-secondary { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 
@@ -63,13 +53,6 @@
 }
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
-  .mutasi-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; }
-  .mutasi-month { display: grid; gap: 2px; min-width: 0; min-height: var(--touch-target); padding: 0; border: 0; background: none; color: var(--ink-soft); font-family: inherit; font-size: var(--text-xs); text-align: start; cursor: pointer; }
-  .mutasi-month > span:last-child { display: flex; align-items: center; gap: var(--space-2); }
-  .mutasi-month .financial-value { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
-  .mutasi-filter-button { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--touch-target); }
-  .mutasi-filter-button > .nav-count { position: static; }
-
   .transactions-page .automation-page,
   .transactions-page .import-page { gap: var(--space-2); }
 }

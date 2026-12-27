@@ -1,4 +1,4 @@
-import { ArrowRight, CaretRight } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, CaretRight, ChartBar, TrendUp, Wallet } from "@phosphor-icons/react/dist/ssr";
 import type { financeSnapshot } from "@/lib/finance/summary";
 import type { AnalyticsReport } from "@/lib/analytics/types";
 import type { FinanceAsset } from "@/lib/finance/types";
@@ -13,13 +13,14 @@ import { AppLink as Link } from "../shared/layout/app-link";
 import { PageViews } from "../shared/layout/page-views";
 import { PageHeader } from "../shared/layout/page-header";
 import { AssetDetail } from "../shared/ui/entity-details";
+import { Mark } from "../shared/ui/category-mark";
 import { FinancialAmount } from "../shared/ui/financial-amount";
 import { ICON_SM } from "../shared/ui/icon-size";
 import { InspectorRow, InspectorRowButton } from "../shared/ui/inspector";
+import { Kpis, type KpiSet } from "../shared/ui/kpis";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 import { Amount, Breakdown, Card, monthLabel, shortDate, toneOf } from "../shared/ui/ui";
 import { currentMonth, HomeTrend, insightsHref } from "./home-analytics";
-import { HomeFigures, type HomeFigureSet } from "./home-figures";
 import { HomeTasks } from "./home-tasks";
 
 type Snapshot = Awaited<ReturnType<typeof financeSnapshot>>;
@@ -36,13 +37,14 @@ function Accounts({ assets, investment }: { assets: FinanceAsset[]; investment: 
   const holdings = sortNamed(investment.totals, (total) => total.currency, (total) => total.currency);
   return <Card className="home-accounts" title="Akun" action={<Link href="/assets" className="text-link">{accounts.length ? `Semua akun (${accounts.length})` : "Buka Aset"}</Link>}>
     {!accounts.length && <p className="ui-muted ui-card-body">{assets.some((asset) => !isCreditAsset(asset)) ? "Belum ada akun aktif. Akun yang diarsipkan tetap terhitung di Aset." : "Belum ada akun atau aset tercatat."}</p>}
-    {accounts.length + holdings.length > 0 && <ul>
-      {accounts.slice(0, ACCOUNTS - (holdings.length ? 1 : 0)).map((asset) => <InspectorRow key={asset.id} id={`asset:${asset.id}`} title={asset.displayName} subtitle="Rincian akun" detail={<AssetDetail asset={asset} />} className="home-account">
+    {accounts.length + holdings.length > 0 && <ul className="list-rows">
+      {accounts.slice(0, ACCOUNTS - (holdings.length ? 1 : 0)).map((asset) => <InspectorRow key={asset.id} id={`asset:${asset.id}`} title={asset.displayName} subtitle="Rincian akun" detail={<AssetDetail asset={asset} />} className="list-row home-account">
         <ProviderBrandMark mark={resolveProviderMark(asset.providerName, asset.displayName, "blue")} />
-        <InspectorRowButton>{asset.displayName}</InspectorRowButton>
+        <InspectorRowButton className="list-cut">{asset.displayName}</InspectorRowButton>
         <Amount value={formatMinor(asset.balanceMinor, asset.currency, asset.exponent)} tone={toneOf(BigInt(asset.balanceMinor))} />
       </InspectorRow>)}
-      {holdings.map((total) => <li key={total.currency} className="home-account">
+      {holdings.map((total) => <li key={total.currency} className="list-row home-account">
+        <Mark><TrendUp size={ICON_SM} /></Mark>
         <Link href="/assets/investments">Investasi<small>{total.unpricedCount ? `${total.unpricedCount} posisi belum ada harga` : "nilai pasar"}</small></Link>
         <Amount value={formatMinor(total.marketMinor, total.currency, total.exponent)} />
       </li>)}
@@ -54,28 +56,31 @@ function Accounts({ assets, investment }: { assets: FinanceAsset[]; investment: 
 function PhoneLinks({ snapshot, analytics, currency, exponent }: { snapshot: Snapshot; analytics: AnalyticsReport | null; currency: string; exponent: number }) {
   const month = currentMonth(analytics, currency), accounts = shownAccounts(snapshot.assets).filter((asset) => asset.currency === currency);
   const total = accounts.reduce((sum, asset) => sum + BigInt(asset.balanceMinor), 0n);
-  const row = (href: string, title: string, detail: string, value: string) => <Link href={href}>
-    <span><strong>{title}</strong><small>{detail}</small></span>{value && <FinancialAmount value={value} />}<CaretRight size={ICON_SM} aria-hidden="true" />
+  const row = (href: string, Shape: typeof Wallet, title: string, detail: string, value: string) => <Link href={href} className="list-row">
+    <Mark><Shape size={ICON_SM} /></Mark>
+    <span className="list-copy"><span className="list-line"><strong>{title}</strong>{value && <FinancialAmount value={value} />}</span><small className="list-cut">{detail}</small></span>
+    <CaretRight size={ICON_SM} aria-hidden="true" />
   </Link>;
-  return <nav className="ui-card home-links phone-only" aria-label="Arus kas dan akun">
-    {row(insightsHref(currency), "Arus kas", month ? `Selisih ${monthLabel(month.key)}` : "Buka Analitik", month ? formatSignedMinor(BigInt(month.netMinor), currency, exponent) : "")}
-    {row("/assets", "Akun", `${accounts.length} akun`, formatMinor(total, currency, exponent))}
+  return <nav className="ui-card home-links phone-only" aria-label="Posisi">
+    <div className="ui-card-header" aria-hidden="true"><div className="ui-card-title"><h2>Posisi</h2></div></div>
+    {row(insightsHref(currency), ChartBar, "Arus kas", month ? `Selisih ${monthLabel(month.key)}` : "Buka Analitik", month ? formatSignedMinor(BigInt(month.netMinor), currency, exponent) : "")}
+    {row("/assets", Wallet, "Akun", `${accounts.length} akun`, formatMinor(total, currency, exponent))}
   </nav>;
 }
 
 /** Angka di kepala halaman. Semuanya dari snapshot dan laporan yang sudah ada. */
-function figureSet(entry: CurrencyEntry, analytics: AnalyticsReport | null, planningReady: boolean, horizon: string): HomeFigureSet {
+function figureSet(entry: CurrencyEntry, analytics: AnalyticsReport | null, planningReady: boolean, horizon: string, only: boolean, date: string): KpiSet {
   const money = (value: string | bigint) => formatMinor(value, entry.currency, entry.exponent);
   const month = currentMonth(analytics, entry.currency);
   const ready = BigInt(planningReady ? entry.availableMinor : entry.spendableMinor);
   const spend = BigInt(month?.spendingMinor ?? entry.expenseMinor), refunds = Number(month?.refundCount ?? 0);
-  return { currency: entry.currency, figures: [
-    { label: "Dana siap pakai", value: money(ready), negative: ready < 0n,
+  return { id: entry.currency, name: `Ringkasan ${entry.currency}`, suffix: only ? "" : ` · ${entry.currency}`, figures: [
+    { label: "Dana siap pakai", value: money(ready), tone: ready < 0n ? "negative" : undefined, note: date || undefined,
       about: `${planningReady ? `Saldo yang bisa dipakai, setelah dikurangi cadangan dan kewajiban sampai ${horizon}.` : "Saldo yang bisa dipakai. Cadangan dan kewajiban ikut dihitung setelah Rencana diaktifkan."}${planningReady && ready < 0n ? " Nilainya negatif karena kewajiban melebihi saldo yang bebas." : ""}` },
     { label: "Belanja bulan ini", value: money(spend < 0n ? 0n : spend),
       about: `Pengeluaran dan biaya bulan ini, setelah refund.${refunds ? ` Ada ${refunds} refund.` : ""}${spend < 0n ? ` Refund lebih besar dari belanja: bersihnya ${money(spend)}.` : ""}` },
     ...(month ? [{ label: "Pemasukan bulan ini", value: money(month.incomeMinor), about: "Pemasukan yang tercatat bulan ini." }] : []),
-    { label: "Kekayaan bersih", value: money(entry.netWorthMinor), negative: BigInt(entry.netWorthMinor) < 0n,
+    { label: "Kekayaan bersih", value: money(entry.netWorthMinor), tone: BigInt(entry.netWorthMinor) < 0n ? "negative" : undefined,
       about: `Semua aset dikurangi seluruh kewajiban.${entry.unpricedCount ? ` ${entry.unpricedCount} posisi tanpa harga belum termasuk.` : ""}` },
   ] };
 }
@@ -132,7 +137,8 @@ export function HomeOverview({ snapshot, date, analytics = null }: { snapshot: S
   </div>;
 
   return <div className="page home-page">
-    <PageViews heading={{ title: "Beranda", summary: <HomeFigures sets={currencies.map((entry) => figureSet(entry, analytics, planningReady, horizon))} date={date} /> }}
+    <PageViews heading={{ title: "Beranda", summary: <Kpis tour="home-kpis" footer={{ label: "Lihat cara hitung", href: "/?view=rincian" }}
+      sets={currencies.map((entry, index) => figureSet(entry, analytics, planningReady, horizon, currencies.length === 1, index === 0 ? date : ""))} /> }}
       panels={[summary, details]} />
   </div>;
 }

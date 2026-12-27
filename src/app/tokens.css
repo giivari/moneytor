@@ -1,8 +1,7 @@
 /*
  * moneytor design tokens: the only :root in the app and the only file allowed to hold
  * raw colors, font sizes, radii, shadows or control heights (enforced by .stylelintrc.json).
- * Fixed scales: font 12/13/14/16/20/24 (36 for the Catat amount only), radius 4/6/8/pill, control 28/32/40, icon 16/20,
- * space 4/8/12/16/20/24/32. Breakpoints (media queries cannot read custom properties):
+ * Fixed scales: font 12/13/14/16/20/24 (36 for the Catat amount only), radius 4/6/8/pill, icon 16/20, space 4/8/12/16/24 (tests/style-tokens.test.mjs). Breakpoints (media queries cannot read custom properties):
  * phone <= 767px, rail collapses <= 1023px, side inspector >= 1280px.
  * Legacy names at the bottom alias the scale so files not yet migrated keep rendering.
  */
@@ -10,10 +9,10 @@
   color-scheme: light;
 
   /* Neutral palette */
+  /* Tiga tingkat teks: utama, pendukung, redup. Jangan memakai opacity. */
   --ink: #1d2225;
-  --ink-soft: #3b4449;
   --muted: #4f585d;
-  --subtle: #5a6368;
+  --dim: #657077;
   --line: #e1e4e6;
   --line-soft: #eceeef;
   --line-strong: #c6cbce;
@@ -100,14 +99,16 @@
   --text-xs: 12px;
   --text-sm: 13px;
   --text-md: 14px;
-  --text-control: 15px; /* hanya tombol di ponsel */
   --text-lg: 16px;
   --text-xl: 20px;
   --text-2xl: 24px;
-  --text-3xl: 30px; /* hanya Dana siap pakai di Beranda */
   --text-amount: 36px; /* hanya nominal di form Catat */
   --leading-tight: 1.2;
   --leading-normal: 1.5;
+  /* Tinggi baris teks yang pasti di dalam baris daftar dan angka ringkasan. */
+  --line-sm: 16px;
+  --line-md: 20px;
+  --line-lg: 32px;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -132,7 +133,9 @@
   --field-font: var(--text-md);
   --chip-height: 20px;
   --table-head-height: 38px;
-  --row-height: 48px;
+  --row-height: 48px; /* semua baris daftar dan tabel */
+  --row-mark: 28px; /* ikon atau logo di awal baris */
+  --day-height: 36px; /* pita tanggal dan judul kelompok */
   --icon-sm: 16px;
   --icon-md: 20px;
 
@@ -141,9 +144,7 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 20px;
   --space-6: 24px;
-  --space-8: 32px;
 
   /* Elevation */
   --shadow-1: 0 1px 3px rgb(20 23 25 / 4%);
@@ -157,10 +158,10 @@
   --inspector-width: 400px;
   --content-max-width: 1840px; /* satu batas untuk semua halaman; di tengah bila layar lebih lebar */
   --command-bar-height: 48px;
-  --page-gutter: clamp(12px, 1.5vw, 20px);
-  --mobile-dock-height: 58px;
+  --page-gutter: var(--space-6);
+  --mobile-dock-height: 60px;
   --mobile-dock-offset: 8px;
-  --dock-breathing-room: 36px;
+  --dock-breathing-room: 16px;
   --dock-clearance: calc(var(--mobile-dock-height) + var(--mobile-dock-offset) + env(safe-area-inset-bottom) + var(--dock-breathing-room));
   --z-header: 20;
   --z-dock: 30;
@@ -176,6 +177,8 @@
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
   /* Legacy aliases (scale-bound) */
+  --ink-soft: var(--muted);
+  --subtle: var(--dim);
   --radius: var(--radius-lg);
   --radius-dialog: var(--radius-lg);
   --radius-surface: var(--radius-lg);
@@ -187,11 +190,9 @@
   --space-xs: var(--space-1);
   --space-sm: var(--space-2);
   --space-md: var(--space-4);
-  --space-lg: var(--space-5);
-  --space-xl: var(--space-8);
-  --surface-padding: var(--space-3);
-  --content-column-gap: var(--space-3);
-  --dashboard-gap: var(--space-3);
+  --surface-padding: var(--space-4);
+  --content-column-gap: var(--space-4);
+  --dashboard-gap: var(--space-4);
   --kpi-padding: var(--space-3);
   --type-meta: var(--text-xs);
   --type-label: var(--text-xs);
@@ -215,9 +216,8 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --ink: #f5f5f5;
-  --ink-soft: #d3d6d8;
-  --muted: #a8aeb2;
-  --subtle: #92999e;
+  --muted: #b4babe;
+  --dim: #949ba0;
   --line: #333333;
   --line-soft: #2a2a2a;
   --line-strong: #4a4f53;
@@ -300,30 +300,29 @@ html[data-theme="dark"] {
   --shadow-3: 0 16px 48px rgb(0 0 0 / 56%);
 }
 
-/* Layar sentuh yang lebar (tablet). */
+/* Layar sentuh: tombol terlihat ringkas, area sentuhnya 44px (controls.css). Isian tetap 44px. */
 @media (pointer: coarse) {
   :root {
-    --button-height: var(--touch-target);
-    --button-height-row: var(--touch-target);
+    --button-height: 36px;
     --field-height: var(--touch-target);
   }
 }
 
+@media (max-width: 1023px) {
+  :root { --page-gutter: var(--space-4); }
+}
+
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
+  :root, html[data-theme="dark"] { --bg: var(--surface); } /* daftar membentang dari tepi ke tepi, tanpa kartu di atas latar abu-abu */
   :root {
-    --button-height: var(--touch-target);
-    --button-height-row: var(--touch-target);
-    --button-font: var(--text-control);
+    --button-height: 36px;
+    --button-font: var(--text-md);
     --field-height: var(--touch-target);
     --field-font: var(--text-lg);
-    --row-height: 52px;
-  }
-  body {
-    --surface-padding: var(--space-3);
-    --dashboard-gap: var(--space-2);
-    --kpi-padding: var(--space-2);
-    --type-amount-primary: var(--text-lg);
-    --type-value-entity: var(--text-sm);
+    --row-height: 56px;
+    --row-mark: 32px;
+    --type-value-entity: var(--text-md);
+    --day-height: 32px;
   }
 }
 

@@ -46,12 +46,12 @@ export function ImportMappingPanel({
 }: ImportMappingPanelProps) {
   return (
     <section className="surface import-section">
-      <SectionHeading title="2. Pemetaan Akun, Kategori & Kolom" />
+      <SectionHeading title="2. Pemetaan akun, kategori, dan kolom" />
 
       <div className="import-mapping-block">
         <div className="import-mapping-header">
           <div>
-            <strong>Pemetaan Akun ke Aset Aktif</strong>
+            <strong>Akun</strong>
             <p className="finance-hint">
               Setiap nama akun di file harus dipetakan ke aset aktif agar transaksi dapat masuk ke ledger.{" "}
               <Link href="/settings/data" className="text-link">
@@ -118,7 +118,7 @@ export function ImportMappingPanel({
       <div className="import-mapping-block">
         <div className="import-mapping-header">
           <div>
-            <strong>Pemetaan Kategori Transaksi ({preview.uniqueCategories.length} kategori)</strong>
+            <strong>Kategori ({preview.uniqueCategories.length})</strong>
             <p className="finance-hint">
               Kategori yang belum ada di katalog akan otomatis dibuat saat impor jika opsi di bawah ini aktif.
             </p>

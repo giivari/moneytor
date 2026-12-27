@@ -1,37 +1,21 @@
 /* Beranda: angka di kepala halaman, "Perlu dikerjakan", lalu transaksi terakhir di kiri dan arus kas serta akun di kanan. */
 .home-summary, .home-grid, .home-side { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 
-/* Angka di kepala halaman */
-.home-figure-sets { display: grid; gap: var(--space-3); width: 100%; min-width: 0; }
-.home-figures { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); padding-block: var(--space-1); }
-.home-figures > dl { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-6); min-width: 0; margin: 0; }
-.home-figures > dl > div + div { padding-inline-start: var(--space-6); border-inline-start: 1px solid var(--line); }
-.home-figures dt, .home-figures-phone > p > span { color: var(--ink-soft); font-size: var(--text-sm); }
-.home-figures dd { margin: 0; }
-.home-figures .financial-value { font-size: var(--text-xl); font-weight: var(--weight-semibold); }
-.home-figures > dl > div:first-child .financial-value,
-.home-figures-phone > p > .financial-value { font-size: var(--text-3xl); font-weight: var(--weight-strong); letter-spacing: -.02em; line-height: var(--leading-tight); }
-.home-figures > p { margin-inline-start: auto; font-size: var(--text-sm); }
-.home-figures > ul { flex: 1 0 100%; display: grid; gap: var(--space-1); margin: 0; padding: 0; color: var(--ink-soft); font-size: var(--text-sm); list-style: none; }
-.home-figures > ul[hidden] { display: none; }
-
-/* Perlu dikerjakan */
-.home-tasks ul, .home-accounts ul { margin: 0; padding: 0; list-style: none; }
-.home-tasks li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 160px; align-items: center; gap: var(--space-2) var(--space-5); min-height: 52px; padding: var(--space-2) var(--space-4); }
-.home-tasks li + li, .home-account + .home-account { border-top: 1px solid var(--line-soft); }
-.home-task-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); min-width: 0; font-size: var(--text-md); }
-.home-task-copy > strong { font-weight: var(--weight-semibold); }
-.home-task-copy > span:last-child { color: var(--ink-soft); font-size: var(--text-sm); }
-.home-tasks li > .financial-value { font-size: var(--text-md); font-weight: var(--weight-semibold); }
-.home-tasks li > :is(button, a) { grid-column: 3; justify-content: center; width: 100%; }
-.home-tasks-empty { display: flex; align-items: center; gap: var(--space-3); min-height: 52px; margin: 0; padding: 0 var(--space-4); color: var(--ink-soft); font-size: var(--text-md); }
+/* Perlu dikerjakan: judul, tanda, dan keterangan satu baris di laptop. */
+.home-tasks li { grid-template-columns: auto minmax(0, 1fr) auto 152px; }
+.home-task-copy { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.home-task-copy > strong { flex: 0 1 auto; }
+.home-task-copy > .ui-chip { flex: none; }
+.home-task-copy > small { flex: 0 100 auto; }
+.home-tasks li > .financial-value { grid-column: 3; }
+.home-tasks li > :is(button, a) { grid-column: 4; justify-content: center; width: 100%; }
+.home-tasks-empty { display: flex; align-items: center; gap: var(--space-3); min-height: var(--row-height); margin: 0; padding: 0 var(--space-4); color: var(--muted); font-size: var(--text-md); }
 .home-tasks-empty > svg { color: var(--positive); }
 
 /* Akun */
-.home-account { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 48px; padding: var(--space-1) var(--space-4); font-size: var(--text-md); }
-.home-account > a { grid-column: 1 / 3; color: var(--ink); text-decoration: none; }
+.home-account > a { overflow: hidden; color: var(--ink); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .home-account > a::after { position: absolute; inset: 0; content: ""; }
-.home-account > a > small { margin-inline-start: var(--space-2); color: var(--muted); font-size: var(--text-xs); }
+.home-account > a > small { margin-inline-start: var(--space-2); }
 .home-account:hover { background: var(--surface-hover); }
 
 /* Grafiknya sama dengan Analitik */
@@ -80,49 +64,21 @@
 .home-details { display: grid; gap: var(--space-4); }
 .home-reading { margin: 0; font-size: var(--text-sm); max-width: 72ch; }
 
-/* Kedua kolom berakhir sejajar: kartu kiri mengikuti tinggi kolom kanan, dan enam barisnya mengisi kartu itu. */
 @container page (min-width: 1000px) {
-  .home-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
-  .home-recent--full { display: flex; flex-direction: column; }
-  .home-recent--full > .mutasi-list, .home-recent--full .mutasi-table-desktop { display: grid; flex: 1; }
-}
-@container page (max-width: 899px) {
-  .home-figures > p { display: none; }
-  .home-figures > dl { gap: var(--space-3) var(--space-4); }
-  .home-figures > dl > div + div { padding-inline-start: var(--space-4); }
-  .home-figures > dl > div + div .financial-value { font-size: var(--text-lg); }
+  .home-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
 }
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
-  .home-summary, .home-grid { gap: var(--space-3); }
-  .home-figures-phone { width: 100%; }
-  .home-figures-phone > p { display: grid; padding-block: var(--space-1) var(--space-2); }
-  .home-figures-phone > button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 52px; padding: 0; border: 0; border-top: 1px solid var(--line-soft); background: none; color: var(--ink); font: inherit; font-size: var(--text-md); text-align: start; cursor: pointer; }
-  .home-figures-phone > button > .financial-value { margin-inline-start: auto; font-size: var(--text-lg); font-weight: var(--weight-semibold); }
-  .home-figures-phone > button > svg, .home-tasks li > svg, .home-links svg { flex: none; color: var(--muted); }
-  .form-sheet-card > .detail-foot { margin-inline: 0; }
-  .home-figure-list { margin: 0; }
-  .home-figure-list > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-1) var(--space-3); padding-block: var(--space-4); border-bottom: 1px solid var(--line-soft); }
-  .home-figure-list dt { font-size: var(--text-md); font-weight: var(--weight-medium); }
-  .home-figure-list dd { margin: 0; }
-  .home-figure-list dd:last-child { grid-column: 1 / -1; color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--leading-normal); }
-  .home-figure-list .financial-value { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
-
-  /* Seluruh baris adalah tombolnya; tulisannya diganti panah. */
-  .home-tasks li { grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-3); min-height: 58px; }
+  /* Antar bagian 24px. Seluruh baris adalah tombolnya; tulisannya diganti panah. */
+  .home-summary, .home-grid { gap: var(--space-6); }
+  .home-tasks li { grid-template-columns: auto minmax(0, 1fr) auto auto; }
   .home-tasks ul:not([data-all]) > li:nth-child(n + 4) { display: none; }
-  .home-task-copy { display: grid; }
-  .home-task-copy > .ui-chip { display: none; }
-  .home-task-copy > span:last-child { font-size: var(--text-xs); }
+  .home-task-copy { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-1); }
+  .home-task-copy > strong { grid-column: 1 / -1; }
+  .home-tasks .home-task-copy > .ui-chip { min-height: 16px; padding: 0; background: none; }
+  .home-task-copy > small:nth-child(2) { grid-column: 1 / -1; }
   .home-tasks li > :is(button, a) { position: absolute; grid-area: auto; inset: 0; border: 0; border-radius: 0; background: none; color: transparent; }
-  .home-tasks li:has(> :is(button, a):active), .home-links > a:active { background: var(--surface-hover); }
+  .home-tasks li:has(> :is(button, a):active) { background: var(--surface-hover); }
   .home-tasks li > :is(button, a):focus-visible { outline-offset: -2px; }
-  .home-tasks li > svg { grid-column: 3; }
-
-  .home-links > a { display: flex; align-items: center; gap: var(--space-3); min-height: 58px; padding: var(--space-2) var(--space-4); color: var(--ink); text-decoration: none; }
-  .home-links > a + a { border-top: 1px solid var(--line-soft); }
-  .home-links > a > span:first-child { display: grid; flex: 1; gap: 2px; min-width: 0; }
-  .home-links strong { font-size: var(--text-md); font-weight: var(--weight-semibold); }
-  .home-links small { color: var(--ink-soft); font-size: var(--text-xs); }
-  .home-links .financial-value { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+  .home-tasks li > svg { grid-column: 4; }
 }

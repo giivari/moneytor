@@ -66,17 +66,17 @@ test('Insights real controls auto-apply currency/period to API and URL; browser-
  const initial={period:{startDay:'2026-10-01',endDayExclusive:'2026-11-01'},summary:[{currency:'IDR'}],generatedAt:'2026-10-11T08:00:00Z',monthly:[{currency:'IDR',key:'2026-10',activityCount:'2'}]};
  const h=harness(InsightsWorkspace,[{initial,initialQuery:'period=current_month&currency=IDR',initialError:'',currencies:[{currency:'IDR',exponent:0},{currency:'USD',exponent:2}]}]);
  try{
-  let tree=h.render();h.commit();findElements(tree,n=>n.props?.slideSelection)[0].props.slideSelection.select(2);tree=h.render();
-  const prevMonthBtn=findElements(tree,n=>n.type==='button'&&n.props.children==='Bulan Lalu')[0];
+  let tree=h.render();h.commit();
+  const prevMonthBtn=findElements(tree,n=>n.type==='button'&&n.props.children==='Bulan lalu')[0];
   prevMonthBtn.props.onClick();
   tree=h.render();assert.equal(findElements(tree,n=>n.props?.report).length,0);h.commit();
   assert.equal(pushed[0],'/insights?period=previous_month&currency=IDR');assert.match(h.requests[0].url,/period=previous_month&currency=IDR/);
-  const selects=findElements(tree,n=>n.type==='select');
-  selects[1].props.onChange({target:{value:'USD'}});
+  const choice=findElements(tree,n=>n.type==='select'&&n.props['aria-label']==='Mata uang')[0];
+  choice.props.onChange({target:{value:'USD'}});
   tree=h.render();h.commit();assert.equal(h.requests[0].signal.aborted,true);
   assert.equal(pushed[1],'/insights?period=previous_month&currency=USD');assert.match(h.requests[1].url,/period=previous_month&currency=USD/);
   const previous={period:{startDay:'2026-09-01',endDayExclusive:'2026-10-01'},summary:[{currency:'USD'}],generatedAt:'2026-10-11T09:00:00Z',monthly:[{currency:'USD',key:'2026-09',activityCount:'0'}]};
-  h.requests[1].resolve(previous);await tick();tree=h.render();assert.equal(findElements(tree,n=>n.props?.report)[0].props.currency,'USD');assert.equal(findElements(tree,n=>n.props?.report)[0].props.monthSelection.month,'2026-09');assert.equal(findElements(tree,n=>n.props?.report)[0].props.slideSelection.index,2);
+  h.requests[1].resolve(previous);await tick();tree=h.render();assert.equal(findElements(tree,n=>n.props?.report)[0].props.currency,'USD');assert.equal(findElements(tree,n=>n.props?.report)[0].props.monthSelection.month,'2026-09');
   handlers.popstate();tree=h.render();assert.equal(findElements(tree,n=>n.props?.report).length,0);h.commit();assert.match(h.requests[2].url,/period=current_month&currency=IDR/);
   h.requests[2].resolve(initial);await tick();tree=h.render();assert.equal(findElements(tree,n=>n.props?.report)[0].props.monthSelection.month,'2026-10');
   window.location.search='?period=previous_month&currency=USD';handlers.popstate();h.render();h.commit();h.requests[3].resolve(previous);await tick();tree=h.render();assert.equal(findElements(tree,n=>n.props?.report)[0].props.monthSelection.month,'2026-09');

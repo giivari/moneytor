@@ -48,7 +48,7 @@ Fungsi server (bukan route HTTP); wajib sesi pemilik; satu transaksi `REPEATABLE
 
 `FinanceAsset`: `id`, `displayName`, `currency`, `exponent`, `assetTypeId`, `assetTypeName`, `assetGroupId|null`, `assetGroupName|null`, `providerId|null`, `providerName|null`, `paymentNetworkId|null`, `normallyLiquid`, `normallySpendable` (boolean), `safeSuffix|null`, `note|null`, `isActive`, `openingMinor` (string), `balanceMinor` (string), `assetClass` (`"asset"|"liability"|"receivable"`), `creditInstallments?` (`{ activityId, seq, period "YYYY-MM", principalMinor, interestMinor, status "scheduled"|"cancelled", cancelledByActivityId? }[]`).
 
-`FinanceActivity`: `id`, `cursorTime?`, `kind` (`income|expense|transfer|borrow|repay|refund|adjustment`), `baseAmountMinor`, `currency`, `exponent`, `sourceAssetId|null`, `sourceName|null`, `destinationAssetId|null`, `destinationName|null`, `categoryId|null`, `categoryName|null`, `occurredAt`, `createdAt?`, `note|null`, `status` (`posted|voided|superseded`), `replacesActivityId|null`, `refundOfActivityId?|null`, `adjustmentReason?|null`, `refundedMinor?`, `netMinor?` (pada `expense` berstatus `posted`: total refund rantai dari `refunded_in_chain` dan pengeluaran bersih dari `spending_effects`), `charges[]` (`{ id, typeId, typeName, systemKey?, amountMinor }`), `creditInstallments?` (`{ count, principalMinor, interestMinor }`), serta field opsional otomasi (`recurringRuleName`, `eventInstanceId`, `automationInstanceId`, `eventSource*`, dll.; lihat `types.ts`).
+`FinanceActivity`: `id`, `cursorTime?`, `kind` (`income|expense|transfer|borrow|repay|refund|adjustment`), `baseAmountMinor`, `currency`, `exponent`, `sourceAssetId|null`, `sourceName|null`, `destinationAssetId|null`, `destinationName|null`, `categoryId|null`, `categoryRootId?|null` (kategori utamanya; sama dengan `categoryId` bila itu sendiri kategori utama, `null` bila tanpa kategori), `categoryName|null`, `occurredAt`, `createdAt?`, `note|null`, `status` (`posted|voided|superseded`), `replacesActivityId|null`, `refundOfActivityId?|null`, `adjustmentReason?|null`, `refundedMinor?`, `netMinor?` (pada `expense` berstatus `posted`: total refund rantai dari `refunded_in_chain` dan pengeluaran bersih dari `spending_effects`), `charges[]` (`{ id, typeId, typeName, systemKey?, amountMinor }`), `creditInstallments?` (`{ count, principalMinor, interestMinor }`), serta field opsional otomasi (`recurringRuleName`, `eventInstanceId`, `automationInstanceId`, `eventSource*`, dll.; lihat `types.ts`).
 
 `InvestmentTotal`: `currency`, `exponent`, `marketMinor`, `pendingBuyMinor`, `costBasisMinor`, `pricedCostBasisMinor`, `unrealizedMinor`, `realizedMinor` (string), `unpricedCount` (number).
 
@@ -67,7 +67,7 @@ Satu transaksi dalam versi terakhirnya, hanya membaca. Koreksi membuat catatan b
 Respons: `{ item: FinanceActivity }`; `item.status` `posted` atau `voided` (dibatalkan). Id bukan UUID -> `400 {"error":"Transaksi tidak valid"}`; tidak ada -> `404 {"error":"Transaksi ini tidak ditemukan."}`; gagal baca -> `500`.
 
 ```json
-{ "item": { "id": "8c1f0c52-6d0e-4c1a-9a57-2f3f5f0b7a11", "replacesActivityId": "1d0f6a3e-0f0b-4c39-8a55-0f6a3e1d7b22", "kind": "expense", "status": "posted", "baseAmountMinor": "18000", "currency": "IDR", "exponent": 0, "note": null, "sourceName": "Dompet Contoh", "categoryName": "Kopi & jajan", "occurredAt": "2026-01-05T03:00:00.000Z", "charges": [] } }
+{ "item": { "id": "8c1f0c52-6d0e-4c1a-9a57-2f3f5f0b7a11", "replacesActivityId": "1d0f6a3e-0f0b-4c39-8a55-0f6a3e1d7b22", "kind": "expense", "status": "posted", "baseAmountMinor": "18000", "currency": "IDR", "exponent": 0, "note": null, "sourceName": "Dompet Contoh", "categoryId": "4b7e2c11-8a0d-4f63-9d52-6c1e0f7a2b33", "categoryRootId": "50000000-0000-4000-8000-000000000001", "categoryName": "Kopi & jajan", "occurredAt": "2026-01-05T03:00:00.000Z", "charges": [] } }
 ```
 (Isi `item` disingkat; bentuknya sama dengan `items` di `GET /activities`.)
 
@@ -87,7 +87,7 @@ Respons: `{ items: FinanceActivity[], total: number, next: { at, id } | null }`;
 { "query": "kopi 23.000", "limit": 6 }
 ```
 ```json
-{ "items": [{ "id": "8c1f0c52-6d0e-4c1a-9a57-2f3f5f0b7a11", "kind": "expense", "status": "posted", "baseAmountMinor": "23000", "currency": "IDR", "exponent": 0, "note": "Kopi susu", "sourceName": "Dompet Contoh", "categoryName": "Kopi", "occurredAt": "2026-01-05T03:00:00.000Z", "charges": [] }], "total": 1, "next": null }
+{ "items": [{ "id": "8c1f0c52-6d0e-4c1a-9a57-2f3f5f0b7a11", "kind": "expense", "status": "posted", "baseAmountMinor": "23000", "currency": "IDR", "exponent": 0, "note": "Kopi susu", "sourceName": "Dompet Contoh", "categoryId": "4b7e2c11-8a0d-4f63-9d52-6c1e0f7a2b33", "categoryRootId": "50000000-0000-4000-8000-000000000001", "categoryName": "Kopi", "occurredAt": "2026-01-05T03:00:00.000Z", "charges": [] }], "total": 1, "next": null }
 ```
 (Isi `items` disingkat; bentuknya sama dengan `GET /activities`.) Pencarian tidak sah -> `400 {"error":"Ketik minimal 2 karakter."}` atau `{"error":"Pencarian tidak valid"}`; gagal baca -> `500 {"error":"Pencarian gagal. Coba lagi."}`. Pesan tidak pernah memuat kata pencarian.
 

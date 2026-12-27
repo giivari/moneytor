@@ -7,8 +7,8 @@ import { useBackLayer } from "./use-back-layer";
 import { useVisibleHeight } from "./use-visible-height";
 
 /** Lapisan ponsel di atas form: satu halaman penuh (`full`) atau lembar di bawah layar. Kembali, Esc, dan X hanya menutup lapisan ini. */
-export function FormSheet({ title, full = false, onUp, onClose, children }: {
-  title: string; full?: boolean; /** Naik satu tingkat di dalam halaman ini. */ onUp?: () => void; onClose: () => void; children: ReactNode;
+export function FormSheet({ title, full = false, onUp, upLabel = "Kembali ke semua kategori", onClose, children }: {
+  title: string; full?: boolean; /** Naik satu tingkat di dalam halaman ini. */ onUp?: () => void; upLabel?: string; onClose: () => void; children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -34,7 +34,7 @@ export function FormSheet({ title, full = false, onUp, onClose, children }: {
       }}>
       <div className="form-sheet-card">
         <div className="form-sheet-heading">
-          {onUp && <button type="button" className="form-sheet-icon" aria-label="Kembali ke semua kategori" onClick={onUp}><CaretLeft size={ICON_MD} aria-hidden="true" /></button>}
+          {onUp && <button type="button" className="form-sheet-icon" aria-label={upLabel} onClick={onUp}><CaretLeft size={ICON_MD} aria-hidden="true" /></button>}
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="form-sheet-icon" aria-label="Tutup" onClick={onClose}><X size={ICON_MD} aria-hidden="true" /></button>
         </div>

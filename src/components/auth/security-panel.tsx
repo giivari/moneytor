@@ -83,7 +83,7 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
       <div className="security-layout">
       {section === "passkeys" && <div className="security-group security-passkeys" aria-labelledby="passkey-title">
         <div className="security-group-heading"><div><h3 id="passkey-title">Passkey</h3><p>Kunci yang dapat membuka moneytor.</p></div><span className="ui-chip" data-tone="neutral">{overview.credentials.length} aktif</span></div>
-        <ListSortControl {...credentialSort} /><ul className="credential-list">{sortTemporal(overview.credentials, credentialSort.direction, item => item.createdAt, item => item.id).map(item => <li key={item.id}>
+        {overview.credentials.length > 1 && <ListSortControl {...credentialSort} />}<ul className="credential-list">{sortTemporal(overview.credentials, credentialSort.direction, item => item.createdAt, item => item.id).map(item => <li key={item.id}>
           <span className="credential-icon"><Key size={20} aria-hidden="true" /></span>
           <div className="credential-details"><strong>{item.label}</strong><small>Ditambahkan {formatDateId(item.createdAt)}</small></div>
           <button type="button" className="finance-danger" disabled={busy || overview.credentials.length <= 1} title={overview.credentials.length <= 1 ? "Passkey terakhir tidak dapat dicabut" : undefined} onClick={event => ask({ operation: "revoke", body: { id: item.id }, title: `Cabut passkey “${item.label}”?`, description: "Passkey ini tidak dapat dipakai lagi. Sesi yang dibuat dengannya juga akan berakhir.", confirmLabel: "Cabut passkey", tone: "danger" }, event.currentTarget)}><Trash size={17} aria-hidden="true" />Cabut passkey</button>

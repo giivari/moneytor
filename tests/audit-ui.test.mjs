@@ -12,6 +12,7 @@ const stub = (code) => ({ format: "module", shortCircuit: true, source: code });
 
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === "next/link" || specifier === "next/navigation") return next(`${specifier}.js`, context);
     const base = specifier.startsWith("@/")
       ? new URL(`src/${specifier.slice(2)}`, root)
       : specifier.startsWith(".") && context.parentURL
@@ -47,7 +48,7 @@ test("Setelan lists Log aktivitas, and its page builds the list from the same so
   assert.match(settingsPage, /folderGroups\(folders\.settings!\)/);
 });
 
-test("ActivityLogWorkspace renders stats, filters, WIB timestamp, domain badge, actor pill, and metadata", () => {
+test("ActivityLogWorkspace speaks plainly: day bands, module, sentence, and actor; codes stay in the detail", () => {
   const html = renderToStaticMarkup(
     React.createElement(ActivityLogWorkspace, {
       initial: {
@@ -77,20 +78,15 @@ test("ActivityLogWorkspace renders stats, filters, WIB timestamp, domain badge, 
     }),
   );
 
-  assert.match(html, /Total tercatat/);
-  assert.match(html, /24 jam terakhir/);
-  assert.match(html, /Modul aktif/);
-  assert.match(html, /class="audit-table"/);
-  assert.match(html, /<th[^>]*>Waktu \(WIB\)<\/th>/);
-  assert.match(html, /<th[^>]*>Ringkasan<\/th>/);
-  assert.match(html, /class="audit-select"/);
-  assert.doesNotMatch(html, /mutasi-btn|mutasi-select/);
-  assert.match(html, /Sinkronisasi/);
-  assert.match(html, /Webhook Gmail/);
-  assert.match(html, /sync_ingest/);
-  assert.match(html, /WIB/);
-  assert.match(html, /Rincian \(3\)/);
-  assert.match(html, /Menerima webhook Gmail/);
+  assert.match(html, /24 jam terakhir/); assert.match(html, /Total tercatat/); assert.match(html, /Per modul: Transaksi 8, Sinkron 4\./);
+  assert.match(html, /<h2 class="list-band">[^<]*7 Des[^<]*<\/h2>/); assert.match(html, />10[.:]45</);
+  assert.match(html, /<strong title="Menerima 2 email: 1 draft baru, 1 digabung">/); assert.match(html, /Sinkron/); assert.match(html, />Email masuk</);
+  // Kode aksi, ID, dan metadata hanya di panel rincian; filter tetap satu baris.
+  assert.doesNotMatch(html, /sync_ingest|webhook Gmail|sync_batch|<table/);
+  for (const label of ["Filter modul", "Filter pelaku", "Cari di log"]) assert.ok(html.includes(`aria-label="${label}`), label);
+  const source = fs.readFileSync(new URL("../src/components/settings/activity-log-workspace.tsx", import.meta.url), "utf8");
+  for (const text of ['["Kode aksi", entry.action]', '["ID objek", entry.entityId]', "entry.metadata", '["Kalimat asli", entry.summary]']) assert.ok(source.includes(text), text);
+  assert.match(source, /label: "Segarkan"[^\n]*more: true/); assert.match(source, /label: "Ekspor halaman ini"[^\n]*more: true/);
 });
 
 test("ActivityLogWorkspace displays migration notice when audit table is not yet installed", () => {
@@ -104,5 +100,13 @@ test("ActivityLogWorkspace displays migration notice when audit table is not yet
     }),
   );
   assert.match(html, /029_backfill_activity_audit_log\.sql/);
-  assert.match(html, /Belum ada catatan aktivitas/);
+  assert.match(html, /Belum ada aktivitas yang cocok/);
+});
+
+test("plain log sentences keep names and amounts; an unknown sentence is shown as it is", async () => {
+  const { plainSummary } = await import("../src/lib/audit/plain-summary.ts");
+  for (const [stored, shown] of [
+    ["Mencatat transaksi expense: Makan siang", "Mencatat pengeluaran: Makan siang"], ["Mengoreksi transaksi income", "Mengubah pemasukan"], ["Transaksi dibatalkan (transfer)", "Membatalkan transfer"],
+    ["Mengabaikan draft sinkronisasi", "Melewati draft email"], ["Operasi investasi: price-refresh", "Memperbarui harga pasar"], ["Operasi investasi: belum-dikenal", "Operasi investasi: belum-dikenal"], ["Kalimat baru", "Kalimat baru"],
+  ]) assert.equal(plainSummary({ summary: stored }), shown);
 });

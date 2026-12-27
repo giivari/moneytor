@@ -1,22 +1,21 @@
 "use client";
 
-import { inclusiveEndDay, plotPercent } from "@/lib/analytics/presentation";
+import { plotPercent } from "@/lib/analytics/presentation";
 import { visualIntervalAxis, visualIntervalState } from "@/lib/analytics/visuals";
 import { FinancialAmount } from "../../shared/ui/financial-amount";
 import { SectionHeading } from "../../shared/ui/section-heading";
 import { clampSpendingMinor } from "./helpers";
-import { InsightsIntervalDetails } from "./interval-details";
 import { useInsightsVisualTrend, type VisualTrendModel, type VisualTrendProps } from "./use-visual-trend";
 
 export function InsightsVisualTrend(props: VisualTrendProps) {
-  return renderTrendSummary(useInsightsVisualTrend(props), !props.dashboard, props.dashboard);
+  return renderTrendSummary(useInsightsVisualTrend(props), props.dashboard);
 }
 
-export function InsightsTrendSummary({ model, inlineDetails = false }: { model: VisualTrendModel; inlineDetails?: boolean }) {
-  return renderTrendSummary(model, inlineDetails);
+export function InsightsTrendSummary({ model }: { model: VisualTrendModel }) {
+  return renderTrendSummary(model);
 }
 
-function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, dashboard = false) {
+function renderTrendSummary(model: VisualTrendModel, dashboard = false) {
   const {
     report, hydrated, mobile, viewport, data, rows, active, picked, id, select,
     maximum, scale, tickLabels, containerRef, width, height, top, bottom, plotHeight, axisLeft, plotRight, step, money,
@@ -32,8 +31,6 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
           : "Per bulan · Transaksi tercatat dalam periode terpilih.";
   const granWord =
     data.granularity === "day" ? "harian" : data.weekly ? "mingguan" : data.granularity === "year" ? "tahunan" : "bulanan";
-  const detailWord =
-    data.weekly ? "minggu" : data.granularity === "day" ? "hari" : data.granularity === "year" ? "tahun" : "bulan";
 
   const legend = (
     <div className="insight-legend">
@@ -113,10 +110,7 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
           if (data.weekly || data.granularity === "day") {
             return `${Number(row.startDay.slice(8))}/${Number(row.startDay.slice(5, 7))}`;
           }
-          return (
-            row.startDay.slice(5, 7) +
-            (data.grouped ? `–${inclusiveEndDay(row.endDayExclusive).slice(5, 7)}` : "")
-          );
+          return visualIntervalAxis(row, false, "month").label;
         })();
         const hitTop = Math.max(4, top - 4);
         return (
@@ -151,7 +145,7 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
             {income === 0 && spending === 0 && (
               <rect className="insight-zero-marker" x={x - size - barGap} y={bottom - 2} width={size * 2 + barGap * 2} height={2} rx="1" />
             )}
-            <text className="insight-axis" textAnchor="middle" x={x} y={bottom + (dashboard ? (viewport ? 18 : 20) : mobile ? 18 : 20)}>
+            <text className="insight-axis" data-active={row.key === active.key || undefined} textAnchor="middle" x={x} y={bottom + (dashboard ? (viewport ? 18 : 20) : mobile ? 18 : 20)}>
               {axisLabel}
             </text>
             {mobile && data.granularity === "month" && (
@@ -167,16 +161,14 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
 
   return (
     <>
-      <SectionHeading title="Pemasukan & belanja" helper={helperCopy} />
-      {dashboard ? (
+      {dashboard && <SectionHeading title="Pemasukan & belanja" helper={helperCopy} />}
+      {dashboard && (
         <div className="home-chart-bar">
           {legend}
           <span className="home-chart-period" aria-live="polite">
             {active.label} · {visualIntervalState(active, report)}
           </span>
         </div>
-      ) : (
-        legend
       )}
       {data.grouped && (
         <p className="insight-note">
@@ -220,47 +212,15 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
             </div>
           </dl>
         </div>
-      ) : (
-        <>
-          <label className="field insight-interval-picker">
-            <span>Rincian {detailWord}</span>
-            <select value={active.key} onChange={(event) => select(event.target.value)}>
-              {rows.map((row) => (
-                <option key={row.key} value={row.key}>
-                  {row.label} · {visualIntervalState(row, report)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <dl className="figures" aria-live="polite">
-            <div>
-              <dt>Pemasukan</dt>
-              <dd className={BigInt(active.incomeMinor) === 0n ? "insight-zero-muted" : "insight-positive"}>
-                <FinancialAmount value={money(active.incomeMinor)} as="span" />
-              </dd>
-            </div>
-            <div>
-              <dt>Belanja</dt>
-              <dd className={BigInt(clampSpendingMinor(active.spendingMinor)) === 0n ? "insight-zero-muted" : "insight-negative"}>
-                <FinancialAmount value={money(clampSpendingMinor(active.spendingMinor))} as="span" />
-                {BigInt(active.spendingMinor) < 0n && <small className="u-cell-sub">Refund · bersih {money(active.spendingMinor)}</small>}
-              </dd>
-            </div>
-            <div>
-              <dt>Net operasional</dt>
-              <dd className={BigInt(active.netMinor) < 0n ? "insight-negative" : BigInt(active.netMinor) > 0n ? "insight-positive" : "insight-zero-muted"}>
-                <FinancialAmount value={money(active.netMinor)} as="span" />
-              </dd>
-            </div>
-          </dl>
-        </>
-      )}
-      {inlineDetails && (
-        <details className="insight-inline-detail">
-          <summary>Tabel semua interval</summary>
-          <InsightsIntervalDetails model={model} />
-        </details>
-      )}
+      ) : legend}
+      {!dashboard && picked && <dl className="figures insight-picked" aria-live="polite">
+        <div><dt>{active.label} · {visualIntervalState(active, report)}</dt><dd>Selisih <FinancialAmount value={money(active.netMinor)} as="span" /></dd></div>
+        <div><dt>Pemasukan</dt><dd><FinancialAmount value={money(active.incomeMinor)} as="span" /></dd></div>
+        <div>
+          <dt>Belanja{BigInt(active.spendingMinor) < 0n && ` (refund, bersih ${money(active.spendingMinor)})`}</dt>
+          <dd><FinancialAmount value={money(clampSpendingMinor(active.spendingMinor))} as="span" /></dd>
+        </div>
+      </dl>}
     </>
   );
 }

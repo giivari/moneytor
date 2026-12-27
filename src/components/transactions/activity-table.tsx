@@ -5,6 +5,7 @@ import { activityTitle } from "@/lib/finance/activity-title";
 import { dayKey, dayText, nearDay, timeText } from "@/lib/finance/day-label";
 import type { FinanceActivity } from "@/lib/finance/types";
 import { FinancialAmount } from "../shared/ui/financial-amount";
+import { ActivityMark } from "../shared/ui/category-mark";
 import { Chip } from "../shared/ui/ui";
 import { ACTIVITY_KIND_TONES, ACTIVITY_LABELS, ACTIVITY_STATUS_LABELS, activityAmount, activityFeeText, activityRoute } from "./activity-meta";
 
@@ -95,6 +96,7 @@ export function ActivityTable({
                       <td className="mutasi-col-time" title={otherTime}>{byDay ? timeText(item.occurredAt) : full(shownAt(item))}</td>
                       <td className="mutasi-col-note">
                         <span className="mutasi-note">
+                          <ActivityMark item={item} />
                           <button type="button" className="mutasi-open" aria-haspopup="dialog" title={title}>{title}</button>
                           {kind && item.kind !== "expense" && <Chip tone={ACTIVITY_KIND_TONES[item.kind]}>{kind}</Chip>}
                           {status && <Chip tone="warning">{status}</Chip>}
@@ -119,17 +121,20 @@ export function ActivityTable({
         {!items.length ? empty : group(items.slice(0, phoneCount)).map((group, index) => (
           <Fragment key={group.day || index}>
             {byDay && <h2 className="mutasi-day">{heading(group.day)}</h2>}
-            <ul aria-label={byDay ? `Transaksi ${heading(group.day)}` : "Daftar transaksi"}>
+            <ul className="list-rows" aria-label={byDay ? `Transaksi ${heading(group.day)}` : "Daftar transaksi"}>
               {group.items.map((item) => {
                 const { title, kind, status, route, amount, fee } = read(item);
                 const at = shownAt(item);
                 return (
                   <li key={item.id} data-activity-id={item.id} data-voided={item.status === "voided"}>
-                    <button type="button" aria-haspopup="dialog" onClick={(event) => onOpenDetails(item, event.currentTarget)}>
-                      <span className="mutasi-line"><strong>{title}</strong><FinancialAmount value={amount.text} className={amount.tone} /></span>
-                      <span className="mutasi-line">
-                        <small>{[status, !byDay && `${timeMode === "created" ? "Input " : ""}${dayText(dayKey(at), today)}`, kind, item.categoryName?.trim() !== title && item.categoryName, route].filter(Boolean).join(" · ")}</small>
-                        {fee && <small>{fee}</small>}
+                    <button type="button" className="list-row" aria-haspopup="dialog" onClick={(event) => onOpenDetails(item, event.currentTarget)}>
+                      <ActivityMark item={item} />
+                      <span className="list-copy">
+                        <span className="list-line"><strong>{title}</strong><FinancialAmount value={amount.text} className={amount.tone} /></span>
+                        <span className="list-line">
+                          <small>{[status, !byDay && `${timeMode === "created" ? "Input " : ""}${dayText(dayKey(at), today)}`, kind, item.categoryName?.trim() !== title && item.categoryName, route].filter(Boolean).join(" · ")}</small>
+                          {fee && <small>{fee}</small>}
+                        </span>
                       </span>
                     </button>
                   </li>

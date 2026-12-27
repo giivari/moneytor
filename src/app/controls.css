@@ -20,6 +20,7 @@
   font-weight: var(--weight-medium);
   line-height: var(--leading-tight);
   text-align: center;
+  white-space: nowrap;
   cursor: pointer;
 }
 :is(.finance-secondary, .filter-chip):hover { background: var(--surface-hover); }
@@ -55,7 +56,7 @@ button:is(.text-link, .row-action, .form-row-add, .list-disclosure, .disclosure-
 button:is(.text-link, .row-action, .form-row-add) { flex: none; justify-self: start; }
 
 /* Tombol ikon */
-:is(.icon-button, .onboarding-help-trigger) {
+.icon-button {
   display: grid;
   flex: none;
   place-items: center;
@@ -67,8 +68,20 @@ button:is(.text-link, .row-action, .form-row-add) { flex: none; justify-self: st
   background: var(--surface);
   color: var(--ink);
 }
-:is(.icon-button, .onboarding-help-trigger):hover { background: var(--surface-hover); }
+.icon-button:hover { background: var(--surface-hover); }
 :is(td, li, [data-row]) .icon-button { width: var(--button-height-row); height: var(--button-height-row); }
+
+/* Layar sentuh: area ketuk setiap tombol minimal 44x44 px tanpa memperbesar bentuknya. Jarak antartombol 8 px, jadi areanya tidak bertumpuk. */
+@media (pointer: coarse), (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
+  :is(.button-primary, .finance-secondary, .finance-danger, .filter-chip, .icon-button, .info-button, .text-link, .row-action, .form-row-add, .list-disclosure, .disclosure-toggle, .segmented > button, .compact-choice-option) { position: relative; }
+  :is(.button-primary, .finance-secondary, .finance-danger, .filter-chip, .icon-button, .info-button, .text-link, .row-action, .form-row-add, .list-disclosure, .disclosure-toggle, .segmented > button, .compact-choice-option)::after {
+    position: absolute;
+    inset: calc((100% - var(--touch-target)) / 2) min(0px, calc((100% - var(--touch-target)) / 2));
+    content: "";
+  }
+  /* Kotak centang dan judul yang bisa dibuka: seluruh barisnya bisa diketuk. */
+  .main-content :is(.finance-history-toggle, summary), dialog :is(.finance-history-toggle, summary, label:has(> :is(input[type="checkbox"], input[type="radio"]))) { min-height: var(--touch-target); }
+}
 
 /* Pilihan berjajar */
 :is(.segmented, .compact-choice) { display: flex; gap: 0; padding: 0; border-radius: var(--radius-md); background: var(--neutral-soft); }
@@ -112,7 +125,7 @@ select {
   font-size: var(--field-font);
   font-weight: var(--weight-regular);
 }
-select { padding-right: var(--space-8); background-position: right var(--space-2) center; }
+select { padding-right: calc(var(--space-6) + var(--space-2)); background-position: right var(--space-2) center; }
 textarea { min-height: 76px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: var(--field-font); line-height: var(--leading-normal); }
 
 /* Label status dan jenis; angka jumlah satu-satunya yang lonjong */
@@ -135,33 +148,65 @@ textarea { min-height: 76px; padding: var(--space-2) var(--space-3); border-radi
 .ui-chip[data-tone="positive"] { background: var(--positive-light); color: var(--positive); }
 .ui-chip[data-tone="info"] { background: var(--info-light); color: var(--info); }
 .ui-chip[data-tone="neutral"] { background: var(--neutral-soft); color: var(--ink-soft); }
-.count-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--chip-height);
-  min-height: var(--chip-height);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--neutral-soft);
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-}
 
 /* Judul: 16px di luar kartu, 14px di dalamnya */
-:is(.page, .inspector) :is(h2, h3):not(.mutasi-day) { font-size: var(--text-lg); font-weight: var(--weight-semibold); letter-spacing: 0; }
-:is(.page, .inspector) :is(.ui-card, .surface, .insight-panel, .settings-detail-surface, .security-group) :is(h2, h3, h4) { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+:is(.page, .inspector) :is(h2, h3):not(.mutasi-day, .list-band) { font-size: var(--text-lg); font-weight: var(--weight-semibold); letter-spacing: 0; }
+@media (min-width: 960px), (min-width: 768px) and (min-height: 501px) {
+  .page .list-band > * { font-size: inherit; }
+}
+:is(.page, .inspector) :is(.ui-card, .surface, .insight-panel, .settings-detail-surface, .security-group) :is(h2, h3, h4):not(.mutasi-day, .list-band) { font-size: var(--text-md); font-weight: var(--weight-semibold); }
 
-/* Angka ringkasan */
-.figures { display: grid; margin: 0; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); }
-.figures > div { display: grid; align-content: start; gap: 2px; min-width: 0; margin: -1px 0 0 -1px; padding: var(--space-3) var(--space-4); border: solid var(--line-soft); border-width: 1px 0 0 1px; }
-.figures > div > :is(span, dt) { color: var(--muted); font-size: var(--text-sm); }
-.figures > div > :is(strong, dd) { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+/*
+ * Angka ringkasan (shared/ui/kpis.tsx): satu angka utama, paling banyak tiga angka pendukung, tanpa kotak.
+ * Ponsel: angka utama dan satu pendukung; sisanya di lembar yang dibuka pendukung itu.
+ */
+.kpi-sets { display: grid; gap: var(--space-4); width: 100%; min-width: 0; }
+.kpis { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-6); min-width: 0; }
+.kpis > dl { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-6); min-width: 0; margin: 0; }
+.kpis > dl > div { min-width: 152px; }
+.kpis > dl > div:first-child { min-width: 216px; }
+.kpis > dl > div:last-child { min-width: 0; }
+.kpis :is(dt, .kpi-label) { display: block; color: var(--muted); font-size: var(--text-xs); line-height: var(--line-sm); white-space: nowrap; }
+.kpis dd { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; margin: 0; }
+.kpis :is(dd, .kpi-value) > :is(.financial-value.financial-amount, strong) { font-size: var(--text-lg); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; line-height: var(--line-lg); letter-spacing: 0; white-space: nowrap; }
+.kpis [data-main] > :is(.financial-value.financial-amount, strong) { font-size: var(--text-2xl); }
+.kpis small { color: var(--muted); font-size: var(--text-xs); line-height: var(--line-sm); }
+.kpis > .info-button { height: 32px; }
+.kpis > .kpi-about { flex: 1 0 100%; display: grid; gap: var(--space-1); max-width: 88ch; margin: 0; padding: 0; color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-normal); list-style: none; }
+.kpis > .kpi-about[hidden] { display: none; }
+.kpi-list { margin: 0; }
+.kpi-list > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); min-height: var(--row-height); padding-block: var(--space-2); border-bottom: 1px solid var(--line-soft); }
+.kpi-list > div:last-child { border-bottom: 0; }
+.kpi-list dt { color: var(--ink); font-size: var(--text-md); }
+.kpi-list dd { margin: 0; }
+.kpi-list dd > :is(.financial-value.financial-amount, strong) { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+.kpi-list dd:nth-child(n + 3) { grid-column: 1 / -1; color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-normal); }
+
+/* Angka di dalam bagian halaman: baris yang sama tanpa angka utama. */
+.figures { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); margin: 0; }
+.figures > div { min-width: 152px; }
+.figures > div > :is(span, dt, small) { display: block; color: var(--muted); font-size: var(--text-xs); line-height: var(--line-sm); overflow-wrap: anywhere; }
+.figures > div > :is(strong, dd) { display: block; margin: 0; font-size: var(--text-lg); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; line-height: var(--leading-normal); }
 .figures > div > :is(strong, dd) .financial-value { font: inherit; }
-.figures > div > small { color: var(--muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
-:is(.ui-card, .surface, .insight-panel) .figures { border-color: var(--line-soft); border-radius: var(--radius-md); box-shadow: none; }
+
+/* Ikon di awal baris: kategori punya warna tetap, yang lain abu-abu. */
+.mark { display: grid; flex: none; place-items: center; width: var(--row-mark); height: var(--row-mark); border-radius: var(--radius-lg); background: var(--neutral-soft); color: var(--muted); }
+.mark[data-tint="home"] { background: var(--accent-home-soft); }
+[data-tint="home"] { color: var(--accent-home); }
+.mark[data-tint="transactions"] { background: var(--accent-transactions-soft); }
+[data-tint="transactions"] { color: var(--accent-transactions); }
+.mark[data-tint="sync"] { background: var(--accent-sync-soft); }
+[data-tint="sync"] { color: var(--accent-sync); }
+.mark[data-tint="assets"] { background: var(--accent-assets-soft); }
+[data-tint="assets"] { color: var(--accent-assets); }
+.mark[data-tint="credit"] { background: var(--accent-credit-soft); }
+[data-tint="credit"] { color: var(--accent-credit); }
+.mark[data-tint="investments"] { background: var(--accent-investments-soft); }
+[data-tint="investments"] { color: var(--accent-investments); }
+.mark[data-tint="planning"] { background: var(--accent-planning-soft); }
+[data-tint="planning"] { color: var(--accent-planning); }
+.mark[data-tint="insights"] { background: var(--accent-insights-soft); }
+[data-tint="insights"] { color: var(--accent-insights); }
 
 /* Tabel */
 :is(.page, .inspector, dialog) table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
@@ -185,26 +230,36 @@ textarea { min-height: 76px; padding: var(--space-2) var(--space-3); border-radi
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   /* Tombol utama selebar layar, paling bawah. */
+  .ui-card-header:has(.ui-card-action > *) { min-height: var(--touch-target); }
   .finance-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .finance-actions > :is(button, a) { width: 100%; margin: 0; }
   .finance-actions > .button-primary { order: 1; }
 
-  .figures { grid-template-columns: minmax(0, 1fr); }
-  .figures > div { grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 0 var(--space-3); min-height: var(--row-height); padding: var(--space-2) var(--space-4); }
-  .figures > div > :is(span, dt) { color: var(--ink); font-size: var(--text-md); overflow-wrap: anywhere; }
-  .figures > div > :is(strong, dd) { grid-area: 1 / 2; align-self: center; text-align: right; }
+  /* Hanya tombol di kaki layar yang 44px. */
+  :is(.detail-foot, .form-sheet-foot, .entry-foot, dialog .finance-actions, .security-confirm-actions) { --button-height: var(--touch-target); }
+
+  .kpis { flex-wrap: nowrap; justify-content: space-between; gap: var(--space-4); padding: var(--space-1) 0 var(--space-2); }
+  .kpis p { min-width: 0; margin: 0; color: var(--ink); }
+  .kpis .kpi-value { display: flex; align-items: center; gap: var(--space-1); min-height: 32px; }
+  .kpis > button { min-width: var(--touch-target); min-height: 48px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: end; cursor: pointer; }
+  .kpis > button > .kpi-value { justify-content: flex-end; }
+  .kpis > button svg { flex: none; color: var(--muted); }
+
+  .figures { display: grid; gap: 0; }
+  .figures > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 0 var(--space-3); min-height: 44px; padding-block: var(--space-2); }
+  .figures > div + div { border-top: 1px solid var(--line-soft); }
+  .figures > div > :is(span, dt) { color: var(--ink); font-size: var(--text-md); line-height: var(--leading-normal); }
+  .figures > div > :is(strong, dd) { grid-area: 1 / 2; text-align: right; }
   .figures > div:has(> small) > strong { grid-row-end: span 2; }
   .figures > div > small { grid-column: 1; }
-
-  :is(.ui-card, .surface, .insight-panel) .figures { border: 0; border-block: 1px solid var(--line-soft); border-radius: 0; }
-  :is(.surface, .insight-panel) .figures > div { padding-inline: 0; }
 
   /* Tabel menjadi daftar baris: nama di kiri, nilai di kanan, sisanya di bawahnya. */
   :is(.page, .inspector, dialog) :is(table, tbody, tfoot) { display: block; }
   :is(.page, .inspector, dialog) thead { display: none; }
-  :is(.page, .inspector, dialog) :is(tbody, tfoot) > tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px var(--space-3); min-height: var(--row-height); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--line-soft); }
+  :is(.page, .inspector, dialog) :is(tbody, tfoot) > tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-3); min-height: var(--row-height); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--line-soft); }
   :is(.page, .inspector, dialog) :is(tbody, tfoot) > tr:last-child { border-bottom: 0; }
   :is(.page, .inspector, dialog) :is(tbody, tfoot) > tr:not(.mutasi-day) > :is(td, th) { display: block; width: auto; height: auto; min-width: 0; padding: 0; border: 0; white-space: normal; }
+  :is(.page, .inspector, dialog) tbody > tr:not(.mutasi-day) > th:has(> .u-cell-sub) { max-width: none; white-space: nowrap; }
   :is(.surface, .insight-panel) :is(tbody, tfoot) > tr { padding-inline: 0; }
   :is(.page, .inspector, dialog) :is(tbody, tfoot) > tr:not(.mutasi-day) > :last-child:not(:first-child) { grid-area: 1 / 2; text-align: right; }
   :is(.page, .inspector, dialog) :is(tbody, tfoot) > tr:not(.mutasi-day) > :not(:first-child, :last-child) { display: flex; grid-column: 1 / -1; justify-content: space-between; gap: var(--space-3); color: var(--muted); }
@@ -272,3 +327,72 @@ button:has(> .busy-label) { position: relative; }
 /* Edge-to-edge inside a clipping container: draw the focus ring inside, or it would be cut off. */
 .page-tab:focus-visible,
 .assets-group-header:focus-visible { outline-offset: -2px; }
+
+/*
+ * Baris daftar: satu ukuran di semua halaman (48px laptop, 56px ponsel), selalu satu baris teks dengan "…".
+ * .list-row = ikon, isi, nilai; .list-copy = nama di atas keterangan; .list-line = nama di kiri, nominal di kanan.
+ */
+.list-rows { margin: 0; padding: 0; list-style: none; }
+/* Kolom dan jarak bawaan; halaman mana pun boleh menimpanya tanpa bergantung pada urutan berkas. */
+:where(.list-row) { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--space-3); padding: 0 var(--space-4); }
+:where(.list-row:has(> .list-copy:last-child)) { grid-template-columns: auto minmax(0, 1fr); }
+:where(.list-head) { padding: 0 var(--space-4); }
+.list-row {
+  position: relative;
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--row-height);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-md);
+  line-height: var(--line-md);
+  text-align: start;
+  text-decoration: none;
+}
+:is(a, button).list-row { cursor: pointer; }
+:is(a, button).list-row:is(:hover, :active) { background: var(--surface-hover); }
+:is(.list-row + .list-row, li + li > .list-row)::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--line-soft);
+  content: "";
+}
+.list-copy { display: grid; min-width: 0; }
+.list-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.list-line > :is(strong, small):first-child, .list-cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-line > :not(:first-child) { flex: none; }
+.list-row strong { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.list-row small { color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-regular); line-height: var(--line-sm); }
+.list-row .financial-value.financial-amount { font-size: var(--text-md); font-weight: var(--weight-semibold); line-height: var(--line-md); }
+.list-row > svg { flex: none; color: var(--muted); }
+
+/* Perlu perhatian: selalu dengan ikon, tidak hanya warna. */
+.list-warn { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); color: var(--warning); font-weight: var(--weight-semibold); }
+
+/* Kepala kolom di atas baris daftar (laptop) */
+.list-head { display: grid; align-items: center; height: var(--table-head-height); color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+
+/* Pita tanggal dan judul kelompok */
+.list-band, .mutasi-table tr.mutasi-day > th, h2.mutasi-day {
+  height: var(--day-height);
+  background: var(--neutral-soft);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.list-band, h2.mutasi-day { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: 0; padding: 0 var(--space-4); }
+
+@media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
+  :is(.list-row + .list-row, li + li > .list-row)::before { inset: 0 var(--space-4) auto 60px; }
+
+  /* Daftar membentang dari tepi ke tepi; bagian dibedakan oleh judul dan jaraknya, bukan oleh kotak. */
+  .page :is(.ui-card, .surface, .mutasi-list, .assets-group, .balance-list, .sync-draft-list, .sync-empty, .settings-detail-surface, .security-group, .assets-reconcile-mobile-list) { margin-inline: calc(-1 * var(--space-4)); border-inline: 0; border-top: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  /* Hanya sekali: kartu di dalam kartu tidak bergeser lagi. */
+  .page :is(.ui-card, .surface, .settings-detail-surface) :is(.ui-card, .surface, .mutasi-list, .balance-list, .sync-draft-list, .security-group) { margin-inline: 0; }
+  .page :is(.ui-card, .mutasi-list, .assets-group, .sync-draft-list, .sync-empty, .settings-detail-surface, .security-group) { border-bottom: 0; }
+}

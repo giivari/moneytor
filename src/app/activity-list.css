@@ -4,7 +4,6 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: var(--shadow-1);
 }
 .mutasi-table-desktop { container: mutasi / inline-size; }
 .mutasi-table {
@@ -15,22 +14,12 @@
   line-height: var(--leading-tight);
 }
 .mutasi-table th { text-align: left; }
-.mutasi-table > tbody + tbody { border-top: 1px solid var(--line); }
-.mutasi-table tr.mutasi-day > th,
-h2.mutasi-day {
-  height: 38px;
-  padding: 0 var(--space-4);
-  border-bottom: 1px solid var(--line-soft);
-  background: var(--surface-sunken);
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
+.mutasi-table tr.mutasi-day > th { padding-inline: var(--space-4); }
 .mutasi-table td {
-  height: 46px;
+  height: var(--row-height);
   padding: 0 var(--space-3);
   overflow: hidden;
-  color: var(--ink-soft);
+  color: var(--muted);
   text-overflow: ellipsis;
   vertical-align: middle;
   white-space: nowrap;
@@ -46,11 +35,12 @@ h2.mutasi-day {
 /* Baris pertama tabel adalah judul tanggal yang membentang, jadi lebar kolom ditentukan oleh <colgroup>. */
 .mutasi-col-time { width: 152px; font-variant-numeric: tabular-nums; }
 .mutasi-table[data-by-day] .mutasi-col-time { width: 68px; }
-.mutasi-col-category { width: 22%; }
-.mutasi-col-route { width: 26%; }
+.mutasi-col-category { width: 17%; }
+.mutasi-col-route { width: 22%; }
 .mutasi-col-total { width: 168px; text-align: right; }
-.mutasi-col-total > small { display: block; margin-top: 2px; overflow: hidden; font-size: var(--text-xs); text-overflow: ellipsis; }
+.mutasi-col-total > small { display: block; overflow: hidden; font-size: var(--text-xs); text-overflow: ellipsis; }
 .mutasi-note { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.mutasi-note > .mark { margin-inline-end: var(--space-1); }
 .mutasi-note > .ui-chip { flex: none; }
 .mutasi-open {
   min-width: 0;
@@ -72,8 +62,7 @@ h2.mutasi-day {
 .mutasi-list .financial-value { font-size: var(--text-md); font-weight: var(--weight-semibold); }
 
 @container mutasi (max-width: 760px) {
-  .mutasi-col-category { width: 18%; }
-  .mutasi-col-route { width: 22%; }
+  .mutasi-col-route { width: 24%; }
   .mutasi-col-total { width: 152px; }
   .mutasi-table td { padding-inline: var(--space-2); }
 }
@@ -84,13 +73,13 @@ h2.mutasi-day {
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--line);
-  color: var(--ink-soft);
+  color: var(--muted);
   font-size: var(--text-sm);
 }
 .mutasi-pager > span { margin-inline-end: auto; }
 
 /* Di dalam kartu, tanpa kolom kategori. */
-.ui-card > .mutasi-list { border: 0; border-radius: 0; box-shadow: none; }
+.ui-card > .mutasi-list { border: 0; border-radius: 0; }
 .mutasi-table[data-compact] .mutasi-col-route { width: 30%; }
 
 @media (min-width: 960px), (min-width: 768px) and (min-height: 501px) {
@@ -99,16 +88,4 @@ h2.mutasi-day {
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .mutasi-table-desktop { display: none; }
-  .mutasi-list-mobile > ul { margin: 0; padding: 0; list-style: none; }
-  h2.mutasi-day { display: flex; align-items: center; margin: 0; }
-  .mutasi-list-mobile > ul + .mutasi-day { border-top: 1px solid var(--line); }
-  .mutasi-list-mobile li + li { border-top: 1px solid var(--line-soft); }
-  .mutasi-list-mobile li > button { display: grid; align-content: center; gap: 2px; width: 100%; min-height: 58px; padding: var(--space-2) var(--space-4); border: 0; background: none; color: var(--ink); font-family: inherit; text-align: start; cursor: pointer; }
-  .mutasi-list-mobile li > button:active { background: var(--surface-hover); }
-  .mutasi-list-mobile li > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-  .mutasi-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; }
-  .mutasi-line > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mutasi-line > :last-child:not(:first-child) { flex: none; }
-  .mutasi-line > strong:first-child { font-size: var(--text-md); font-weight: var(--weight-semibold); }
-  .mutasi-line > small { color: var(--ink-soft); font-size: var(--text-xs); }
 }

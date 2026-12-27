@@ -1,17 +1,15 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ListToolbar } from "../shared/list/list-toolbar";
-import { SectionHeading } from "../shared/ui/section-heading";
 
-export function AutomationRulesSection({ archived, onArchivedChange, children, utilities, action }: {
-  archived: boolean; onArchivedChange: (value: boolean) => void; children: ReactNode; utilities?: ReactNode; action?: ReactNode;
+export function AutomationRulesSection({ archived, onArchivedChange, children, utilities }: {
+  archived: boolean; onArchivedChange: (value: boolean) => void; children: ReactNode; utilities?: ReactNode;
 }) {
   return <section className="surface automation-rules" aria-label="Aturan otomatisasi">
-    <SectionHeading title="Aturan" action={action} /><ListToolbar label="Filter dan urutan aturan">{utilities}<label className="finance-history-toggle">
+    <div className="automation-head" role="group" aria-label="Filter dan urutan aturan"><h2>Aturan</h2>{utilities}<label className="finance-history-toggle full-only">
       <input type="checkbox" checked={archived} onChange={(event) => onArchivedChange(event.target.checked)} />
       Tampilkan yang diarsipkan
-    </label></ListToolbar>
+    </label></div>
     {children}
   </section>;
 }

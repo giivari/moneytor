@@ -12,7 +12,8 @@ import { isSettledReceivable } from "@/lib/domain/receivables";
 import { shortDate } from "../shared/ui/ui";
 import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
-import { ICON_SM } from "../shared/ui/icon-size";
+import { ICON_MD } from "../shared/ui/icon-size";
+import { Kpis, type KpiSet } from "../shared/ui/kpis";
 import { CreateCreditFacilityDialog } from "./create-credit-facility-dialog";
 import { Facilities } from "./credit-facility-card";
 import { Installments } from "./credit-installments-table";
@@ -35,84 +36,27 @@ export function CreditOverview({ snapshot }: { snapshot: Snapshot }) {
       assets.some((asset) => asset.currency === entry.currency && isReceivableAsset(asset) && !isSettledReceivable(asset))
   );
 
+  const sets: KpiSet[] = relevant.map((entry) => {
+    const money = (value: string | bigint) => formatMinor(value, entry.currency, entry.exponent);
+    const totals = creditTotals(assets, entry.currency, throughDay), receivables = receivablesSummary(assets, entry.currency);
+    const nearest = creditBillsDue(assets, entry.currency, throughDay).nearest;
+    return { id: entry.currency, name: `Ringkasan kredit ${entry.currency}`, suffix: relevant.length > 1 ? ` · ${entry.currency}` : "", figures: [
+      { label: "Sisa seluruh utang", value: money(entry.liabilitiesMinor), note: `${totals.facilityCount} fasilitas, termasuk cicilan`, about: "Seluruh kewajiban kredit, termasuk cicilan bulan-bulan berikutnya." },
+      { label: `Tagihan s.d. ${horizon}`, value: money(entry.creditDebtMinor), about: nearest ? `Paling dekat ${shortDate(nearest.dueIso)}: ${nearest.names.join(", ")}.` : "Tidak ada tagihan sampai tanggal itu." },
+      { label: "Sisa limit", value: money(totals.availableLimitMinor), about: totals.limitKnownCount ? `Dari ${totals.limitKnownCount} fasilitas aktif yang limitnya diisi.` : "Limit belum diatur." },
+      { label: "Piutang terbuka", value: money(receivables.totalMinor), about: receivables.openCount ? `${receivables.openCount} orang belum mengembalikan.` : "Tidak ada piutang terbuka." },
+    ] };
+  });
   const heading: PageHeaderProps = {
     title: "Kredit",
-    actions: (
-      <button
-        type="button"
-        className="finance-secondary"
-        onClick={() => setCreatingCredit(true)}
-      >
-        <Plus size={ICON_SM} weight="bold" aria-hidden="true" />
-        <span>Tambah Kredit / PayLater</span>
-      </button>
-    ),
+    summary: sets.length > 0 && <Kpis tour="credit-summary" sets={sets} />,
+    actions: [{ label: "Tambah Kredit / PayLater", icon: <Plus size={ICON_MD} aria-hidden="true" />, onClick: () => setCreatingCredit(true) }],
   };
-
-  const compactSummaryStrip =
-    relevant.length > 0 ? (
-      <div className="credit-currencies" data-tour="credit-summary">
-        {relevant.map((entry) => {
-          const money = (value: string | bigint) =>
-            formatMinor(value, entry.currency, entry.exponent);
-          const totals = creditTotals(assets, entry.currency, throughDay);
-          const nearest = creditBillsDue(assets, entry.currency, throughDay).nearest;
-          const receivables = receivablesSummary(assets, entry.currency);
-          return (
-            <section
-              className="figures"
-              key={entry.currency}
-              aria-label={`Ringkasan kredit ${entry.currency}`}
-            >
-              <div>
-                <span>Sisa seluruh utang ({entry.currency})</span>
-                <strong className="pnl-negative">
-                  {money(entry.liabilitiesMinor)}
-                </strong>
-                <small>
-                  {totals.facilityCount} fasilitas · termasuk cicilan
-                </small>
-              </div>
-              <div>
-                <span>Tagihan s.d. {horizon}</span>
-                <strong>{money(entry.creditDebtMinor)}</strong>
-                <small>
-                  {nearest
-                    ? `${shortDate(nearest.dueIso)} · ${nearest.names.join(", ")}`
-                    : "Tidak ada tagihan 30 hari"}
-                </small>
-              </div>
-              <div>
-                <span>Sisa limit</span>
-                <strong>{money(totals.availableLimitMinor)}</strong>
-                <small>
-                  {totals.limitKnownCount
-                    ? `Dari ${totals.limitKnownCount} fasilitas aktif`
-                    : "Limit belum diatur"}
-                </small>
-              </div>
-              <div>
-                <span>Piutang terbuka</span>
-                <strong className="pnl-positive">
-                  {money(receivables.totalMinor)}
-                </strong>
-                <small>
-                  {receivables.openCount
-                    ? `${receivables.openCount} akun menunggu pelunasan`
-                    : "Tidak ada piutang terbuka"}
-                </small>
-              </div>
-            </section>
-          );
-        })}
-      </div>
-    ) : undefined;
 
   return (
     <div className="page credit-page">
       <PageViews
         heading={heading}
-        shared={compactSummaryStrip}
         panels={[
           <Facilities key="kartu" facilities={facilities} onAddCredit={() => setCreatingCredit(true)} />,
           <Installments key="cicilan" facilities={facilities} />,

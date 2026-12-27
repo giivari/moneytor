@@ -13,13 +13,12 @@ import {
   type PlanKind,
 } from "@/lib/domain/planning";
 import type { PlanningData, PlanningItem } from "@/lib/planning/repository";
-import { ListToolbar } from "../shared/list/list-toolbar";
 import { useListPreference, useListSort } from "../shared/list/use-list-sort";
 import { ListOrderControl, ListSortControl } from "../shared/list/list-sort-control";
-import { ExportMenuButton } from "../shared/ui/export-menu-button";
-import { SectionHeading } from "../shared/ui/section-heading";
+import { ICON_SM } from "../shared/ui/icon-size";
+import { Kpis, type KpiSet } from "../shared/ui/kpis";
 import type { PageHeaderProps } from "../shared/layout/page-header";
-import { PageViews } from "../shared/layout/page-views";
+import { PageViews, useFolderView } from "../shared/layout/page-views";
 import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
 import { useFinanceFeedback } from "../shared/ui/finance-feedback";
 import { errorMessage, kinds, usePlanningRequest, type Position, type Source } from "./planning-shared";
@@ -45,6 +44,7 @@ export function PlanningManager({
   const { open, close } = useInspector();
   useInspectorSync("plan:", data, (id) => [...data.budgets, ...data.goals, ...data.reserves, ...data.obligations]
     .find((item) => `plan:${item.kind}:${item.id}` === id), (item, update) => openPlanInspector(item, null, update));
+  const { selected } = useFolderView();
   const [horizon, setHorizon] = useState<7 | 30 | 90>(30);
   const [showArchived, setShowArchived] = useState(false);
   const [form, setForm] = useState<{ kind: PlanKind; item?: PlanningItem } | null>(null);
@@ -129,7 +129,7 @@ export function PlanningManager({
     );
   }
 
-  function renderSection({ kind, name, description, icon: Icon }: (typeof kinds)[number]) {
+  function renderSection({ kind, name }: (typeof kinds)[number]) {
     const filteredRows: PlanningItem[] = (
       kind === "budget"
         ? data.budgets
@@ -159,32 +159,20 @@ export function PlanningManager({
         : orderPlanning(filteredRows, sort.value, today);
 
     return (
-      <section className="surface planning-section" data-kind={kind} key={kind}>
-        <SectionHeading
-          title={name}
-          helper={description}
-          icon={<Icon size={20} aria-hidden="true" />}
-          action={
-            <button
-              type="button"
-              className="finance-secondary"
-              onClick={() => setForm({ kind })}
-            >
-              <Plus size={15} weight="bold" aria-hidden="true" />
-              <span>Tambah</span>
-            </button>
-          }
-        />
-        <ListToolbar label={`Urutan ${name}`}>
-          <ListOrderControl {...sort} options={planningSortOptions[kind]} />
-          {kind === "obligation" && closed.length > 0 && (
-            <ListSortControl {...obligationHistorySort} label="Riwayat" />
-          )}
-        </ListToolbar>
+      <section className="surface planning-section" data-kind={kind} key={kind} aria-label={name}>
+        <div className="planning-section-head">
+          <h2>{name}</h2>
+          <div className="full-only">
+            {kind === "obligation" && closed.length > 0 && (
+              <ListSortControl {...obligationHistorySort} label="Riwayat" />
+            )}
+            {rows.length > 1 && <ListOrderControl {...sort} options={planningSortOptions[kind]} label={`Urutan ${name.toLowerCase()}`} className="planning-sort" />}
+          </div>
+        </div>
         {!rows.length ? (
           <p className="planning-empty">Belum ada {name.toLowerCase()} aktif.</p>
         ) : (
-          <div className="planning-rows">
+          <div className="list-rows">
             {rows.map((item) => (
               <PlanRow
                 key={item.id}
@@ -200,167 +188,98 @@ export function PlanningManager({
     );
   }
 
-  const primaryPos = positions[0];
-  const pCurr = primaryPos?.currency ?? "IDR";
-  const pExp = primaryPos?.exponent ?? 0;
-  const { limitMinor: totalBudgetLimitBig, remainingMinor: totalBudgetRemainingBig } = summarizeBudgets(
-    data.budgets,
-    pCurr,
-  );
-
   const activePlans = all.filter((item) => (item.kind === "obligation" ? item.status === "open" : item.isActive)).length;
+  const several = positions.length > 1;
+  const summaries = sortNamed(positions, (entry) => entry.currency, (entry) => entry.currency).map((entry, index) => {
+    const same = <T extends { currency: string }>(rows: readonly T[]) => rows.filter((row) => row.currency === entry.currency);
+    const total = planningPosition(
+      entry.eligibleMinor,
+      entry.currency,
+      same(data.reserves).map((row) => ({
+        currency: row.currency,
+        amountMinor: row.amountMinor,
+        isActive: row.isActive,
+        goalId: row.goalId,
+        obligationId: row.obligationId,
+      })),
+      same(data.obligations).map((row) => ({
+        id: row.id,
+        currency: row.currency,
+        amountMinor: row.amountMinor,
+        dueOn: row.dueOn,
+        status: row.status,
+        note: row.note,
+      })),
+      end,
+      creditDebt[entry.currency]?.[horizon] ?? "0"
+    );
+    const money = (value: string) => formatMinor(value, entry.currency, entry.exponent);
+    const budget = summarizeBudgets(data.budgets, entry.currency);
+    const below = (value: string) => (BigInt(value) < 0n ? "negative" as const : undefined);
+    const set: KpiSet = {
+      id: entry.currency,
+      name: `Ringkasan rencana ${entry.currency}`,
+      suffix: several ? ` ${entry.currency}` : "",
+      figures: [
+        { label: "Dapat digunakan", value: money(total.spendableMinor), tone: below(total.spendableMinor), about: `saldo dipakai ${money(entry.eligibleMinor)} dikurangi cadangan aktif` },
+        { label: `Setelah kewajiban ${horizon} hari`, value: money(total.availableMinor), tone: below(total.availableMinor),
+          about: horizon === 30 ? "sama dengan Dana siap pakai di Beranda" : "termasuk tagihan kredit" },
+        { label: "Cadangan aktif", value: money(total.reservedMinor), about: `disisihkan dari dana likuid ${money(entry.liquidMinor)}` },
+        { label: "Kewajiban belum tercakup", value: money(total.uncoveredMinor), about: `jatuh tempo ${money(total.dueMinor)}, sudah tercakup cadangan ${money(total.coveredMinor)}` },
+      ],
+      more: [
+        ...(budget.limitMinor > 0n ? [
+          { label: "Plafon anggaran", value: money(budget.limitMinor.toString()) },
+          { label: "Sisa plafon", value: money(budget.remainingMinor.toString()), tone: below(budget.remainingMinor.toString()) },
+        ] : []),
+        ...(index === 0 ? [{ label: "Rencana aktif", value: String(activePlans), plain: true }] : []),
+      ],
+    };
+    return { set, over: BigInt(total.spendableMinor) < 0n || BigInt(total.availableMinor) < 0n };
+  });
 
+  const add = (kind: PlanKind, label: string) => ({ label, icon: <Plus size={ICON_SM} aria-hidden="true" />, full: true, onClick: () => setForm({ kind }) });
   const heading: PageHeaderProps = {
     title: "Rencana",
-    summary: (
-      <>
-        <span>
-          <strong>{activePlans}</strong> rencana aktif
-        </span>
-        <span aria-hidden="true">|</span>
-        <span>
-          Plafon Anggaran:{" "}
-          <strong>{formatMinor(totalBudgetLimitBig.toString(), pCurr, pExp)}</strong>
-        </span>
-        <span aria-hidden="true">|</span>
-        <span>
-          Sisa Plafon:{" "}
-          <strong>{formatMinor(totalBudgetRemainingBig.toString(), pCurr, pExp)}</strong>
-        </span>
-      </>
-    ),
-    actions: (
-      <>
-        <label className="planning-horizon-inline">
-          <span>Horizon:</span>
-          <select
-            value={horizon}
-            onChange={(event) => setHorizon(Number(event.target.value) as 7 | 30 | 90)}
-            aria-label="Jangka kewajiban"
-          >
-            <option value={7}>7 Hari</option>
-            <option value={30}>30 Hari</option>
-            <option value={90}>90 Hari</option>
-          </select>
-        </label>
-        <ExportMenuButton dataset="planning" label="Ekspor Rencana" more />
-      </>
-    ),
+    summary: <Kpis tour="planning-summary" sets={summaries.map((row) => row.set)} />,
+    actions: [
+      [add("budget", "Tambah batas")],
+      [add("reserve", "Tambah cadangan"), add("goal", "Tambah target")],
+      [add("obligation", "Tambah kewajiban")],
+    ][selected] ?? [],
+    exports: { dataset: "planning", label: "Ekspor rencana" },
   };
 
-  const sharedSummaryStrip = (
-    <div className="planning-position-grid">
-      {sortNamed(
-        positions,
-        (entry) => entry.currency,
-        (entry) => entry.currency
-      ).map((entry) => {
-        const total = planningPosition(
-          entry.eligibleMinor,
-          entry.currency,
-          data.reserves
-            .filter((row) => row.currency === entry.currency)
-            .map((row) => ({
-              currency: row.currency,
-              amountMinor: row.amountMinor,
-              isActive: row.isActive,
-              goalId: row.goalId,
-              obligationId: row.obligationId,
-            })),
-          data.obligations
-            .filter((row) => row.currency === entry.currency)
-            .map((row) => ({
-              id: row.id,
-              currency: row.currency,
-              amountMinor: row.amountMinor,
-              dueOn: row.dueOn,
-              status: row.status,
-              note: row.note,
-            })),
-          end,
-          creditDebt[entry.currency]?.[horizon] ?? "0"
-        );
-        const money = (value: string) => formatMinor(value, entry.currency, entry.exponent);
-        const hasWarning =
-          BigInt(total.spendableMinor) < 0n || BigInt(total.availableMinor) < 0n;
-        return (
-          <div className="planning-position" key={entry.currency} data-warning={hasWarning}>
-            <section
-              className="figures"
-              aria-label={`Ringkasan rencana ${entry.currency}`}
-            >
-              <div>
-                <span>Dapat digunakan</span>
-                <strong
-                  className={`${
-                    BigInt(total.spendableMinor) < 0n ? "pnl-negative" : ""
-                  }`}
-                >
-                  {money(total.spendableMinor)}
-                </strong>
-                <small>
-                  Saldo dipakai {money(entry.eligibleMinor)} − cadangan
-                </small>
-              </div>
-              <div>
-                <span>
-                  Setelah kewajiban {horizon} hari
-                </span>
-                <strong
-                  className={`${
-                    BigInt(total.availableMinor) < 0n ? "pnl-negative" : ""
-                  }`}
-                >
-                  {money(total.availableMinor)}
-                </strong>
-                <small>
-                  {horizon === 30
-                    ? "Sama dengan Dana siap pakai Beranda"
-                    : "Termasuk tagihan kredit"}
-                </small>
-              </div>
-              <div>
-                <span>Cadangan aktif</span>
-                <strong className="pnl-positive">
-                  {money(total.reservedMinor)}
-                </strong>
-                <small>
-                  Likuid {money(entry.liquidMinor)} · {entry.currency}
-                </small>
-              </div>
-              <div>
-                <span>Kewajiban belum tercakup</span>
-                <strong
-                  className={`${
-                    BigInt(total.uncoveredMinor) > 0n ? "pnl-negative" : ""
-                  }`}
-                >
-                  {money(total.uncoveredMinor)}
-                </strong>
-                <small>
-                  Jatuh tempo {money(total.dueMinor)} · tercakup {money(total.coveredMinor)}
-                </small>
-              </div>
-            </section>
-            {hasWarning && (
-              <p className="ui-notice" data-tone="negative">
-                Komitmen melebihi dana yang dapat digunakan.
-              </p>
-            )}
-          </div>
-        );
-      })}
-      <div className="planning-controls-row">
+  const shared = (
+    <>
+      {summaries.filter((row) => row.over).map(({ set }) => (
+        <p className="ui-notice" data-tone="negative" key={set.id}>
+          Komitmen{several ? ` ${set.id}` : ""} melebihi dana yang dapat digunakan.
+        </p>
+      ))}
+      <div className="planning-toolbar full-only">
+        <label className="list-sort-control" htmlFor="planning-horizon">
+          <span>Jangka kewajiban</span>
+          <select
+            id="planning-horizon"
+            value={horizon}
+            onChange={(event) => setHorizon(Number(event.target.value) as 7 | 30 | 90)}
+          >
+            <option value={7}>7 hari</option>
+            <option value={30}>30 hari</option>
+            <option value={90}>90 hari</option>
+          </select>
+        </label>
         <label className="finance-history-toggle">
           <input
             type="checkbox"
             checked={showArchived}
             onChange={(event) => setShowArchived(event.target.checked)}
           />{" "}
-          Tampilkan rencana yang diarsipkan atau dilepaskan
+          Tampilkan yang diarsipkan atau dilepaskan
         </label>
       </div>
-    </div>
+    </>
   );
 
   const column = (kind: (typeof kinds)[number]["kind"]) => (
@@ -374,7 +293,7 @@ export function PlanningManager({
 
   return (
     <div className="page planning-page">
-      <PageViews heading={heading} shared={sharedSummaryStrip} panels={panels} />
+      <PageViews heading={heading} shared={shared} panels={panels} />
 
       {error && (
         <p className="finance-error" role="alert">
@@ -382,7 +301,7 @@ export function PlanningManager({
         </p>
       )}
 
-      <LabelManager data={data} />
+      <div className="full-only"><LabelManager data={data} /></div>
 
       {form && (
         <PlanningForm

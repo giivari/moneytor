@@ -1,11 +1,9 @@
-.automation-workspace-filters { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-md); }
-.automation-workspace-filters .field { margin: 0; min-inline-size: 0; }
 .automation-builder-section { display: grid; gap: var(--space-sm); border: 0; padding: 0; margin: 0; min-inline-size: 0; }
 .automation-builder-section + .automation-builder-section { border-top: 1px solid var(--line); padding-top: var(--space-md); }
 .compact-form-legend { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.compact-form-section .disclosure-toggle, .compact-form-section .disclosure-heading { display: flex; align-items: flex-start; gap: 6px; width: 100%; text-align: left; }
+.compact-form-section .disclosure-toggle, .compact-form-section .disclosure-heading { display: flex; align-items: flex-start; gap: 8px; width: 100%; text-align: left; }
 .compact-form-section .disclosure-heading { padding-block: 4px; }
-.compact-form-section .disclosure-label { display: grid; gap: 3px; min-width: 0; }
+.compact-form-section .disclosure-label { display: grid; gap: 4px; min-width: 0; }
 .compact-form-section .disclosure-label > span:first-child { color: var(--ink); font-weight: var(--weight-semibold); }
 .compact-form-section .disclosure-summary { color: var(--muted); font-weight: var(--weight-regular); line-height: 1.45; overflow-wrap: anywhere; }
 .compact-form-section[data-invalid="true"] .disclosure-label > span:first-child { color: var(--negative); }
@@ -16,51 +14,62 @@
 .automation-asset-reference { display: grid; gap: var(--space-sm); align-content: start; min-width: 0; }
 .automation-category-row { padding-block: var(--space-sm); border-top: 1px solid var(--line); }
 .automation-content { display: grid; gap: var(--space-4); min-width: 0; }
-.automation-rules { min-width: 0; }
-.automation-rules .finance-history-toggle { margin: 0; }
-.automation-occurrences .section-heading, .automation-rules .section-heading { margin-bottom: var(--space-2); }
-.automation-rule-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); }
-.automation-rule-heading > div { min-width: 0; }
-.automation-rule-list { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: var(--space-md); }
-.automation-rule { display: grid; align-content: start; gap: var(--space-xs); min-width: 0; padding: var(--space-md); }
-.automation-rule h3 { margin: 0 0 4px; }
-.automation-rule p { margin: 0; color: var(--text-muted, var(--muted)); line-height: 1.5; overflow-wrap: anywhere; }
-.automation-occurrences { margin: 0; min-width: 0; }
-.automation-occurrence { min-width: 0; padding: 10px 0; border-top: 1px solid var(--line); }
-.automation-timeline { display:grid; gap:14px; margin:10px 0; padding-left:22px; }
+.automation-occurrences, .automation-rules { min-width: 0; margin: 0; padding: 0; overflow: clip; scroll-margin-top: calc(var(--header-height) + var(--command-bar-height)); }
+.automation-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-height: 48px; padding: var(--space-1) var(--space-4); border-bottom: 1px solid var(--line-soft); }
+.automation-head > h2 { margin: 0; }
+.automation-sort { margin-inline-start: auto; }
+.automation-head .filter-row { margin: 0; padding: 0; }
+.automation-head .finance-history-toggle { margin: 0; }
+.automation-filters { display: flex; gap: var(--space-2); }
+.automation-filters .field { margin: 0; }
+.automation-filters .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.automation-filters select { width: auto; max-width: 180px; }
+.automation-filter-sheet { display: grid; gap: var(--space-4); padding: var(--space-2) var(--space-4) var(--space-4); }
+:is(.automation-occurrences, .automation-rules) > :is(.finance-empty-inline, .list-reveal) { padding-inline: var(--space-4); }
+
+/* Ikon, nama, status, nominal, tindakan */
+.automation-row { grid-template-columns: var(--row-mark) minmax(0, 1fr) 128px 176px minmax(200px, auto); gap: 0 var(--space-4); }
+.automation-rule { grid-template-columns: var(--row-mark) minmax(0, 1fr) 128px auto; }
+.automation-row-trigger { flex: 0 1 auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: var(--weight-semibold); text-align: start; cursor: pointer; }
+/* Seluruh baris membuka rincian; tombol dan isiannya tetap di atasnya. */
+.automation-row-trigger::after { position: absolute; inset: 0; content: ""; }
+.automation-row-value { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.automation-unset { color: var(--muted); font-size: var(--text-sm); }
+.automation-row-actions { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); min-width: 0; }
+.automation-row-actions .field { flex: 0 1 136px; margin: 0; }
+.automation-row-actions .field input { width: 100%; }
+.automation-row > .finance-error { grid-column: 2 / -1; margin: 0 0 var(--space-2); }
+@container page (max-width: 900px) {
+  .automation-row { grid-template-columns: var(--row-mark) minmax(0, 1fr) auto auto auto; gap: 0 var(--space-3); }
+  .automation-rule { grid-template-columns: var(--row-mark) minmax(0, 1fr) auto auto; }
+}
+.automation-timeline { display:grid; gap:12px; margin:8px 0; padding-left:24px; }
 .automation-timeline li { min-width:0; padding-left:4px; }
 .automation-timeline time, .automation-timeline strong, .automation-timeline small { display:block; }
 .automation-timeline time, .automation-timeline small { color:var(--muted); font-size:var(--type-meta); }
 .automation-timeline p { margin:4px 0 0; font-size:var(--type-helper); }
-.automation-occurrence:has(> .compact-financial-row--confirmation) { padding-block: var(--space-sm); }
-.automation-form { display: grid; gap: 14px; margin-top: 16px; }
+.automation-form { display: grid; gap: 12px; margin-top: 16px; }
 .automation-form .field { margin: 0; }
 .automation-form-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
-@media (min-width: 960px), (min-width: 768px) and (min-height: 501px) {
-  .automation-rule-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
-  .automation-content { gap: var(--space-3); }
-  .automation-occurrences, .automation-rules { padding: var(--space-3); }
+  .automation-content { gap: var(--space-6); }
+  .automation-head { min-height: 40px; border-bottom: 0; }
+  .automation-row, .automation-rule { grid-template-columns: auto minmax(0, 1fr); grid-auto-rows: minmax(44px, auto); gap: 0 var(--space-3); padding-block: var(--space-1); }
+  .automation-state-text { color: var(--ink-soft); font-weight: var(--weight-semibold); }
+  /* Isian nominal dan tombolnya di bawah baris, supaya tidak menutup area yang membuka rincian. */
+  .automation-row-actions { grid-column: 2; justify-content: flex-start; }
   .automation-condition { grid-template-columns: minmax(0,1fr); }
-  .automation-workspace-filters { gap: 8px; margin-bottom: 8px; }
-  .automation-workspace-filters > .field { flex: 1 1 140px; }
-  .automation-rule { padding: 12px; gap: 2px; }
-  .automation-rule-list { gap: 10px; }
-  .automation-occurrence .compact-financial-row__context { font-size:var(--type-meta); line-height:1.45; }
-  .automation-occurrence .compact-financial-row__status > .finance-hint { margin:0; font-size:var(--type-meta); }
-  .automation-occurrences > .context-help { margin-block:var(--space-1) 0; }
   .automation-form-pair { grid-template-columns: 1fr; }
 }
 
 /* The Automation editor uses document scrolling, separate from confirmation dialogs. */
-.automation-editor { padding-bottom: var(--space-xl); }
+.automation-editor { padding-bottom: var(--space-6); }
 .automation-editor-context { display: none; }
 .automation-editor-save-short { display: none; }
-.automation-editor-layout { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: var(--space-lg); }
+.automation-editor-layout { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: var(--space-4); }
 .automation-editor .automation-form { min-width: 0; margin: 0; }
-.automation-builder-body { display: grid; gap: var(--space-lg); min-width: 0; }
-.automation-editor .field { gap: 6px; }
+.automation-builder-body { display: grid; gap: var(--space-4); min-width: 0; }
+.automation-editor .field { gap: 8px; }
 .automation-editor .field input[type="date"], .automation-editor .field input[type="time"] { display: block; max-inline-size: 100%; }
 .automation-editor .finance-hint { margin: 0; }
 .automation-editor .inline-field-action { grid-template-columns: minmax(0,1fr) max-content; width: 100%; }
@@ -72,21 +81,21 @@
 .automation-condition-value { min-width: 0; }
 .automation-condition-remove { justify-self: end; }
 .automation-condition-amount > :nth-child(3) { grid-column: 2; }
-.automation-editor-summary-inline { margin-bottom: var(--space-lg); }
-.automation-rule-summary { display: grid; gap: 14px; margin: 0; }
+.automation-editor-summary-inline { margin-bottom: var(--space-4); }
+.automation-rule-summary { display: grid; gap: 12px; margin: 0; }
 .automation-rule-summary > div { min-width: 0; }
 .automation-rule-summary dt { color: var(--muted); font-size: var(--type-meta); margin-bottom: 4px; }
 .automation-rule-summary dd { margin: 0; font-size: var(--type-helper); line-height: 1.5; overflow-wrap: anywhere; }
-.automation-rule-summary ul { display: grid; gap: 4px; padding-left: 16px; margin: 6px 0 0; }
+.automation-rule-summary ul { display: grid; gap: 4px; padding-left: 16px; margin: 8px 0 0; }
 .compact-form-section[data-builder-section="conditions"] .disclosure-content:empty { display: none; }
 .automation-editor .automation-builder-feedback { margin-bottom: var(--space-md); }
 @media (min-width: 1024px) {
-  .automation-editor { display: grid; grid-template-columns: minmax(0,1fr) minmax(16rem,18rem); column-gap: var(--space-xl); grid-template-areas: "command command" "feedback sidebar" "body sidebar"; align-items: start; }
+  .automation-editor { display: grid; grid-template-columns: minmax(0,1fr) minmax(16rem,18rem); column-gap: var(--space-6); grid-template-areas: "command command" "feedback sidebar" "body sidebar"; align-items: start; }
   .automation-editor .command-bar { grid-area: command; }
   .automation-editor > .automation-builder-feedback { grid-area: feedback; }
   .automation-editor-summary-inline { display: none; }
   .automation-editor-layout, .automation-editor > .finance-options-status { grid-area: body; }
-  .automation-editor-context { --editor-sidebar-top: calc(var(--header-height) + var(--command-bar-height) + var(--space-4)); grid-area: sidebar; display: flex; flex-direction: column; position: sticky; top: var(--editor-sidebar-top); max-block-size: calc(100dvh - var(--editor-sidebar-top) - var(--space-md)); padding-left: var(--space-lg); border-left: 1px solid var(--line); }
+  .automation-editor-context { --editor-sidebar-top: calc(var(--header-height) + var(--command-bar-height) + var(--space-4)); grid-area: sidebar; display: flex; flex-direction: column; position: sticky; top: var(--editor-sidebar-top); max-block-size: calc(100dvh - var(--editor-sidebar-top) - var(--space-md)); padding-left: var(--space-4); border-left: 1px solid var(--line); }
   .automation-editor-summary { min-block-size: 0; overflow-y: auto; overscroll-behavior-y: contain; }
   .automation-editor-summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .automation-editor-summary h2 { font-size: var(--type-copy); margin: 0 0 var(--space-md); }
@@ -102,19 +111,11 @@
 }
 @media (min-width: 1024px) {
   .automation-content { align-items: start; }
-  .automation-occurrences { align-self: start; }
-  .automation-occurrences > .filter-row { padding-bottom: 0; }
-  .automation-occurrences > .context-help { margin-block: var(--space-sm) 0; }
-  .automation-workspace-filters .field { flex: 0 1 24ch; inline-size: 24ch; max-inline-size: 100%; }
 }
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .automation-editor { padding-bottom: max(48px, env(safe-area-inset-bottom)); }
-  /* Formnya panjang: di layar ini baris judul dengan Batal dan Simpan tetap menempel, seperti di laptop. */
-  .automation-editor .page-header { display: contents; }
-  .automation-editor .command-bar,
-  .automation-editor .folder-row { width: auto; margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); background: var(--surface); }
-  .automation-editor .command-bar { position: sticky; margin-top: calc(-1 * var(--space-4)); }
-  .automation-editor .folder-row { margin-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
+  /* Formnya panjang: baris dengan Batal dan Simpan ikut menempel di bawah judul. */
+  .automation-editor .folder-row { position: sticky; top: var(--command-bar-height); z-index: 9; margin-bottom: var(--space-3); background: var(--surface); }
   .automation-editor-save-long { display: none; }
   .automation-editor-save-short { display: inline; }
   .automation-builder-body { gap: var(--space-md); }

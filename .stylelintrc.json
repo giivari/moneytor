@@ -47,7 +47,7 @@
         "inherit"
       ],
       "line-height": [
-        "/^var\\(--leading-[a-z]+\\)$/",
+        "/^var\\(--(leading|line)-[a-z]+\\)$/",
         "1",
         "inherit",
         "/^[0-9.]+$/"

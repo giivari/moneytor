@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { Check } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { requestJson } from "@/lib/finance/client";
 import { inputToMinor } from "@/lib/finance/format";
@@ -14,12 +15,14 @@ import {
   type SyncWorkspaceData,
 } from "@/lib/sync/types";
 import { AppLink } from "../shared/layout/app-link";
+import { FormSheet } from "../shared/ui/form-sheet";
+import { ICON_MD } from "../shared/ui/icon-size";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { BusyLabel } from "../shared/ui/busy-label";
-import { Card, Chip } from "../shared/ui/ui";
+import { Card } from "../shared/ui/ui";
 import { TransactionEditor } from "../transaction-editor";
 import { createSkipQueue } from "./skip-queue";
-import { DraftAmount, draftDay, SyncDraftRow, type DraftRowState } from "./sync-draft-row";
+import { DraftAmount, draftDay, DraftMark, SyncDraftRow, type DraftRowState } from "./sync-draft-row";
 
 /** Sama dengan --duration-normal, yang menutup baris. */
 const LEAVE_MS = 200;
@@ -45,6 +48,10 @@ function formatWibTime(iso: string): string {
   }).format(new Date(iso));
 }
 
+export type ProviderFilter = "all" | SyncProvider;
+/** Riwayat yang langsung terlihat; sisanya di balik "Lihat semua". */
+const HISTORY_COUNT = 3;
+
 export function SyncDraftList({
   workspace,
   assets,
@@ -52,6 +59,10 @@ export function SyncDraftList({
   onSyncUpdate,
   pasteOpen,
   onPasteOpenChange: setPasteOpen,
+  filter,
+  onFilter: setFilter,
+  filtering,
+  onFilteringChange: setFiltering,
 }: {
   workspace: SyncWorkspaceData;
   assets: FinanceAsset[];
@@ -60,6 +71,11 @@ export function SyncDraftList({
   /** Tombolnya ada di baris judul halaman. */
   pasteOpen: boolean;
   onPasteOpenChange: (open: boolean) => void;
+  filter: ProviderFilter;
+  onFilter: (filter: ProviderFilter) => void;
+  /** Lembar Filter ponsel; tombolnya di baris pilihan tampilan. */
+  filtering: boolean;
+  onFilteringChange: (open: boolean) => void;
 }) {
   const { notify, highlight, editActivity, refresh, refreshing } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
@@ -67,7 +83,7 @@ export function SyncDraftList({
   const accountId = useSearchParams()?.get("account") ?? "";
   const onlyAccount = accountId ? assets.find((asset) => asset.id === accountId) : undefined;
   const ofAccount = (draft: SyncDraftRecord) => !onlyAccount || draft.suggestedAssetId === onlyAccount.id;
-  const [filter, setFilter] = useState<"all" | SyncProvider>("all");
+  const [allHistory, setAllHistory] = useState(false);
   const [editingDraft, setEditingDraft] = useState<SyncDraftRecord | null>(null);
   const [pasteText, setPasteText] = useState("");
   const [pasteSubject, setPasteSubject] = useState("");
@@ -84,6 +100,8 @@ export function SyncDraftList({
   // Penyedia yang draftnya habis hilang dari pilihan, jadi daftarnya kembali ke semua.
   const activeFilter = providers.length > 1 && providers.some((item) => item.provider === filter) ? filter : "all";
   const visibleWaiting = activeFilter === "all" ? waitingDrafts : waitingDrafts.filter((d) => d.provider === activeFilter);
+
+  const filterChoices = [{ provider: "all" as const, label: "Semua", count: pendingDrafts.length }, ...providers.map((item) => ({ ...item, label: SYNC_PROVIDER_LABELS[item.provider] }))];
 
   function readDraft(draft: SyncDraftRecord) {
     const accounts = draftAccountOptions(assets, draft.currency);
@@ -254,16 +272,28 @@ export function SyncDraftList({
           <button type="button" className="finance-secondary" onClick={() => window.history.replaceState(null, "", "/transactions/sync")}>Tampilkan semua</button>
         </div>
       )}
-      {providers.length > 1 && (
-        <div className="sync-toolbar">
+      {filterChoices.length > 2 && (
+        <div className="sync-toolbar wide-only">
           <div className="sync-filter-group" role="group" aria-label="Filter penyedia draft">
-            {[{ provider: "all" as const, label: "Semua", count: pendingDrafts.length }, ...providers.map((item) => ({ ...item, label: SYNC_PROVIDER_LABELS[item.provider] }))].map((item) => (
+            {filterChoices.map((item) => (
               <button key={item.provider} type="button" className="filter-chip" aria-pressed={activeFilter === item.provider} onClick={() => setFilter(item.provider)}>
                 {item.label} ({item.count})
               </button>
             ))}
           </div>
         </div>
+      )}
+
+      {filtering && (
+        <FormSheet title="Filter" onClose={() => setFiltering(false)}>
+          <div className="page-menu" role="group" aria-label="Penyedia draft">
+            {filterChoices.map((item) => (
+              <button key={item.provider} type="button" className="page-menu-item" aria-pressed={activeFilter === item.provider} onClick={() => { setFilter(item.provider); setFiltering(false); }}>
+                <span>{item.label}</span><small>{item.count}</small>{activeFilter === item.provider && <Check size={ICON_MD} aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        </FormSheet>
       )}
 
       {error && (
@@ -318,6 +348,7 @@ export function SyncDraftList({
                 draft={draft}
                 accountName={accountName}
                 categoryName={category?.displayName}
+                categoryRootId={category && (category.parentId ?? category.id)}
                 complete={complete}
                 state={state}
                 recorded={recorded[draft.id] !== undefined}
@@ -335,18 +366,23 @@ export function SyncDraftList({
       )}
 
       {resolvedDrafts.length > 0 && (
-        <Card title="Draft yang sudah diproses" meta={`${resolvedDrafts.length} entri terbaru`}>
-          <ul className="sync-history-list">
-            {resolvedDrafts.map((row) => (
-              <li className="sync-history-row" key={row.id}>
-                {row.confirmedActivityId
-                  ? <AppLink className="sync-history-open sync-draft-cut" href={`/transactions?detail=${row.confirmedActivityId}`}>{row.merchantName}</AppLink>
-                  : <strong className="sync-draft-cut">{row.merchantName}</strong>}
-                <span className="sync-history-meta">{SYNC_PROVIDER_LABELS[row.provider]} · {draftDay(row.occurredAt)}</span>
-                <Chip tone={row.status === "confirmed" ? "positive" : "neutral"}>{row.status === "confirmed" ? "Tercatat" : "Dilewati"}</Chip>
-                <DraftAmount draft={row} />
-              </li>
-            ))}
+        <Card title="Sudah diproses" action={resolvedDrafts.length > HISTORY_COUNT && <button type="button" className="text-link" aria-expanded={allHistory} onClick={() => setAllHistory(!allHistory)}>{allHistory ? "Lihat lebih sedikit" : `Lihat semua (${resolvedDrafts.length})`}</button>}>
+          <ul className="list-rows sync-history-list">
+            {resolvedDrafts.slice(0, allHistory ? undefined : HISTORY_COUNT).map((row) => {
+              const category = draftCategory(row, categories), done = row.status === "confirmed";
+              return (
+                <li className="list-row sync-history-row" key={row.id} data-skipped={!done || undefined}>
+                  <DraftMark kind={row.kind} rootId={category && (category.parentId ?? category.id)} />
+                  <span className="list-copy">
+                    {row.confirmedActivityId
+                      ? <AppLink className="sync-history-open list-cut" title={row.merchantName} href={`/transactions?detail=${row.confirmedActivityId}`}>{row.merchantName}</AppLink>
+                      : <strong className="list-cut" title={row.merchantName}>{row.merchantName}</strong>}
+                    <small className="list-cut">{draftDay(row.occurredAt)} · {done ? "Tercatat" : "Dilewati"} · {SYNC_PROVIDER_LABELS[row.provider]}</small>
+                  </span>
+                  <DraftAmount draft={row} />
+                </li>
+              );
+            })}
           </ul>
         </Card>
       )}

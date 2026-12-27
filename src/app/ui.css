@@ -11,7 +11,6 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: var(--shadow-1);
   overflow: hidden;
 }
 .ui-card-header {
@@ -20,16 +19,15 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-sunken);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
 }
 .ui-card-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); min-width: 0; }
 .ui-card-title h2 { margin: 0; font-size: var(--text-md); font-weight: var(--weight-semibold); letter-spacing: 0; }
 .ui-card-title span { color: var(--muted); font-size: var(--text-xs); }
 .ui-card-action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .ui-card-figures { flex-basis: 100%; }
-.ui-card-body { margin: 0; padding: var(--space-3); }
+.ui-card-body { margin: 0; padding: 0 var(--space-4) var(--space-4); }
 .ui-muted { color: var(--muted); }
 .page .ui-amount { display: block; line-height: var(--leading-tight); }
 
@@ -44,20 +42,6 @@
 .ui-notice .ui-amount { display: inline; }
 
 /* Rows (lists inside cards) */
-.ui-rows { margin: 0; padding: 0; list-style: none; }
-.ui-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--line-soft);
-}
-.ui-row:first-child { border-top: 0; }
-.ui-row .ui-chip { min-width: 56px; justify-content: center; }
-.ui-row-copy { display: grid; flex: 1; gap: 2px; min-width: 0; }
-.ui-row-copy strong { font-size: var(--text-md); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
-.ui-row-copy small { color: var(--muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
-.ui-row > .ui-amount { flex: none; text-align: right; }
 
 /* Breakdown (label/value list with subtotal ala Figma Make) */
 .ui-split { display: grid; gap: var(--space-4); }
@@ -66,9 +50,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-sunken);
 }
 .ui-breakdown-card .ui-card-figures {
   font-weight: var(--weight-strong);
@@ -84,14 +65,13 @@
   border-bottom: 1px solid var(--line-soft);
 }
 .ui-breakdown > div:last-child { border-bottom: 0; }
-.ui-breakdown dt { display: grid; gap: 2px; color: var(--muted); font-size: var(--text-sm); }
+.ui-breakdown dt { display: grid; gap: 0; color: var(--muted); font-size: var(--text-sm); }
 .ui-breakdown dt small { color: var(--muted); font-size: var(--text-xs); }
 .ui-breakdown dd { margin: 0; text-align: right; font-weight: var(--weight-semibold); }
 .ui-breakdown > div[data-sign="minus"] dt { color: var(--negative); }
 .ui-breakdown-total {
   margin-top: 0;
   border-top: 1px solid var(--line);
-  background: var(--surface-sunken);
 }
 .ui-breakdown > .ui-breakdown-total dt { color: var(--ink); font-weight: var(--weight-semibold); }
 
@@ -109,23 +89,9 @@
 /* Two-KPI rows stay two columns on wide pages */
 
 /* Tables that run edge to edge inside a card keep the card's inner gutter */
-.ui-card .financial-data-table tr > :is(th, td):first-child { padding-left: var(--space-4); }
-.ui-card .financial-data-table tr > :is(th, td):last-child { padding-right: var(--space-4); }
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
-  .ui-card-header {
-    padding: var(--space-2) var(--space-3);
-  }
-  .ui-card-body {
-    padding: var(--space-3);
-  }
-  .ui-row {
-    padding: var(--space-2) var(--space-3);
-  }
-  .ui-breakdown {
-    padding: var(--space-2) var(--space-3);
-    gap: var(--space-2);
-  }
+  .ui-card-header { min-height: 40px; padding-block: 0; }
 }
 
 /* Hasil ditunjukkan di barisnya: disorot 2 detik. Transisinya 0 ms bila pengguna mengurangi gerakan. */

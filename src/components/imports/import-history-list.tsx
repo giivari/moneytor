@@ -1,80 +1,38 @@
 "use client";
 
+import { FileCsv, FileXls } from "@phosphor-icons/react";
 import type { ImportBatchSummary } from "@/lib/imports/types";
-import { FinancialDataTable } from "../shared/list/financial-data-table";
+import { Mark } from "../shared/ui/category-mark";
+import { ICON_SM } from "../shared/ui/icon-size";
 import { SectionHeading } from "../shared/ui/section-heading";
 
 export function ImportHistoryList({ batches }: { batches: ImportBatchSummary[] }) {
   return (
-    <section className="surface import-section">
-      <SectionHeading title="Riwayat & Jejak Impor (Traceability)" />
+    <section className="surface import-section import-list">
+      <SectionHeading title="Riwayat impor" />
       {batches.length === 0 ? (
-        <p className="finance-hint">Belum ada riwayat batch impor yang disimpan.</p>
+        <p className="finance-empty-inline">Belum ada riwayat impor.</p>
       ) : (
-        <FinancialDataTable
-          label="Riwayat batch impor"
-          records={batches}
-          identity={(b) => b.id}
-          columns={[
-            {
-              key: "createdAt",
-              heading: "Waktu Impor",
-              render: (b) => (
-                <time dateTime={b.createdAt}>
-                  {new Date(b.createdAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} WIB
-                </time>
-              ),
-            },
-            {
-              key: "file",
-              heading: "File & Sheet",
-              render: (b) => (
-                <>
-                  <strong>{b.fileName}</strong>
-                  <small>
-                    {b.sourceFormat.toUpperCase()}
-                    {b.sheetName ? ` · Sheet: ${b.sheetName}` : ""}
-                  </small>
-                </>
-              ),
-            },
-            {
-              key: "imported",
-              heading: "Diimpor",
-              numeric: true,
-              render: (b) => <strong className="pnl-positive">{b.importedCount} baris</strong>,
-            },
-            {
-              key: "skipped",
-              heading: "Dilewati",
-              numeric: true,
-              render: (b) => <span className="record-muted">{b.skippedCount} baris</span>,
-            },
-            {
-              key: "categories",
-              heading: "Kategori Baru",
-              numeric: true,
-              render: (b) => <span>{b.createdCategoriesCount}</span>,
-            },
-          ]}
-          compact={(b) => (
-            <div className="import-compact-row">
-              <div className="import-compact-body">
-                <div className="import-compact-top">
-                  <strong>{b.fileName}</strong>
-                  <strong className="pnl-positive">{b.importedCount} diimpor</strong>
-                </div>
-                <div className="import-compact-meta">
-                  <span>
-                    {new Date(b.createdAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} WIB ·{" "}
-                    {b.sourceFormat.toUpperCase()}
-                    {b.sheetName ? ` (${b.sheetName})` : ""} · {b.skippedCount} dilewati
-                  </span>
-                </div>
+        <div className="list-rows">
+          {batches.map((batch) => {
+            const Icon = batch.sourceFormat === "csv" ? FileCsv : FileXls;
+            const context = [
+              `${new Date(batch.createdAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" })} WIB`,
+              batch.sheetName && `Sheet ${batch.sheetName}`,
+              batch.createdCategoriesCount > 0 && `${batch.createdCategoriesCount} kategori baru`,
+            ].filter(Boolean).join(" · ");
+            return (
+              <div className="list-row import-batch" key={batch.id}>
+                <Mark><Icon size={ICON_SM} aria-hidden="true" /></Mark>
+                <span className="list-copy">
+                  <strong className="list-cut" title={batch.fileName}>{batch.fileName}</strong>
+                  <small className="list-cut" title={context}>{context}</small>
+                </span>
+                <span className="import-count"><strong>{batch.importedCount} diimpor</strong><small>{batch.skippedCount} dilewati</small></span>
               </div>
-            </div>
-          )}
-        />
+            );
+          })}
+        </div>
       )}
     </section>
   );

@@ -5,16 +5,12 @@ h1 {
 p { color: var(--muted); }
 .page { width: 100%; margin-inline: 0; }
 
-.surface {
+:where(.surface) {
   border-color: var(--line);
   box-shadow: var(--shadow-1);
 }
 
-.transaction-row,
 .asset-row { border-color: var(--line-soft); }
-.transaction-icon.expense { background: var(--negative-light); color: var(--negative); }
-.transaction-icon.income { background: var(--positive-light); color: var(--positive); }
-.transaction-icon.transfer { background: var(--surface-sunken); color: var(--ink-soft); }
 .progress { background: var(--track); }
 .progress > span { background: var(--subtle); }
 
@@ -34,7 +30,7 @@ p { color: var(--muted); }
 .field select { border-color: var(--control-border); }
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
-  .surface { padding: 20px; }
+  :where(.surface) { padding: 16px; }
 }
 
 /* Clean Fluent 2 / New Outlook titlebar brand identity. */
@@ -42,7 +38,7 @@ p { color: var(--muted); }
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 .brand-logo-img {

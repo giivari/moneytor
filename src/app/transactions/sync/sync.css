@@ -7,6 +7,7 @@
 
 .sync-workspace {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-width: 0;
 }
@@ -77,23 +78,26 @@ ul.sync-draft-list {
   overflow: hidden;
 }
 
-/* Bawaan: dua baris, untuk ponsel dan tablet. Mulai 900px lebar halaman menjadi satu baris. */
+/* Bawaan: nama dan nominal, lalu satu baris keterangan. Mulai 900px lebar halaman setiap keterangan punya kolomnya. */
 .sync-draft-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "mark name amount actions" "mark line line actions";
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-content: center;
   align-items: center;
   gap: 0 var(--space-3);
   min-width: 0;
-  padding: var(--space-2) var(--space-3) var(--space-1);
+  height: var(--row-height);
+  padding: 0 var(--space-4);
 }
 
-.sync-draft-row:hover {
-  background: var(--surface-hover);
-}
+.sync-draft-row:hover { background: var(--surface-hover); }
+.sync-draft-row > .mark { grid-area: mark; }
 
 .sync-draft-open {
   display: flex;
+  grid-area: name;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -102,6 +106,7 @@ ul.sync-draft-list {
   font-family: inherit;
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
+  line-height: var(--line-md);
   text-align: left;
   cursor: pointer;
 }
@@ -112,85 +117,32 @@ ul.sync-draft-list {
   inset: 0;
   content: "";
 }
+.sync-draft-open:disabled { color: var(--ink); }
+.sync-draft-open:focus-visible { outline: 0; }
+.sync-draft-open:focus-visible::after { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 
-.sync-draft-open:disabled {
-  color: var(--ink);
-}
-
-.sync-draft-open:focus-visible {
-  outline: 0;
-}
-
-.sync-draft-open:focus-visible::after {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-}
-
-.sync-draft-amount {
+.sync-draft-row .sync-draft-amount { grid-area: amount; }
+.sync-draft-amount.financial-value.financial-amount {
   font-size: var(--text-md);
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+  line-height: var(--line-md);
   text-align: right;
   white-space: nowrap;
 }
 
-.sync-draft-info {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px var(--space-1);
-  min-width: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-}
-
-.sync-draft-account,
-.sync-draft-category {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.sync-draft-date {
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-/* "akun · kategori · tanggal"; di sebelah tanda kuning titiknya tidak perlu. */
-.sync-draft-info > :not(:last-child, :has(> .sync-draft-needed), :has(+ * > .sync-draft-needed))::after {
-  color: var(--muted);
-  content: "·";
-}
-
-.sync-draft-needed {
-  flex: none;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--warning-light);
-  color: var(--warning);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-}
+.sync-draft-line { display: flex; grid-area: line; align-items: center; gap: var(--space-2); min-width: 0; color: var(--muted); font-size: var(--text-xs); line-height: var(--line-sm); }
+.sync-draft-account, .sync-draft-category, .sync-draft-date { display: none; min-width: 0; color: var(--muted); font-size: var(--text-sm); white-space: nowrap; }
 
 .sync-row-actions {
   position: relative;
   display: flex;
+  grid-area: actions;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
-
-.sync-draft-skip,
-.sync-row-actions > .finance-secondary,
-.sync-draft-skipped > .finance-secondary {
-  min-width: var(--touch-target);
-}
-
-.sync-row-actions > .finance-secondary {
-  min-width: 84px;
-}
+.sync-row-actions > .finance-secondary { min-width: 80px; }
 
 .sync-draft-skipped {
   display: flex;
@@ -198,115 +150,40 @@ ul.sync-draft-list {
   justify-content: space-between;
   gap: var(--space-3);
   min-width: 0;
-  min-height: 76px;
-  padding: 0 var(--space-3);
+  height: var(--row-height);
+  padding: 0 var(--space-4);
   background: var(--surface-sunken);
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
-
-.sync-draft-skipped > .finance-secondary {
-  flex: none;
-}
+.sync-draft-skipped > .finance-secondary { flex: none; }
 
 /* Baru tercatat: masih di tempatnya selama 5 detik. */
-.sync-draft-skipped[data-recorded] {
-  background: transparent;
-  color: var(--ink);
-}
+.sync-draft-skipped[data-recorded] { background: transparent; color: var(--ink); }
+.sync-draft-item[data-fresh="true"] { background: var(--info-light); }
+.sync-draft-skipped[data-recorded] > .finance-secondary { width: 80px; }
 
-.sync-draft-item[data-fresh="true"] {
-  background: var(--info-light);
-}
+.sync-draft-done { display: grid; flex: 1 1 0; min-width: 0; line-height: var(--line-md); }
+.sync-draft-done > strong { font-weight: var(--weight-semibold); }
+.sync-draft-done > span { display: flex; align-items: center; gap: var(--space-1); color: var(--positive); font-size: var(--text-xs); font-weight: var(--weight-semibold); line-height: var(--line-sm); }
 
-.sync-draft-skipped[data-recorded] > .sync-draft-amount {
-  order: 0;
-}
-
-.sync-draft-skipped[data-recorded] > .finance-secondary {
-  width: 82px;
-}
-
-.sync-draft-done {
-  display: grid;
-  flex: 1 1 0;
-  gap: 2px;
-  min-width: 0;
-}
-
-.sync-draft-done > span {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--positive);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-}
-
-/* Ponsel: satu tombol per baris; mengetuk baris membuka form, dan Lewati ada di dalamnya. */
+/* Sempit: satu tombol per baris. Mengetuk baris membuka form; Lewati dan Ubah ada di dalamnya. */
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
-  .sync-draft-skip {
-    display: none;
-  }
-
-  .sync-draft-row {
-    row-gap: var(--space-1);
-    padding-right: var(--space-6);
-  }
-
-  .sync-draft-row::after {
-    position: absolute;
-    inset: 0 var(--space-3) 0 auto;
-    display: grid;
-    align-items: center;
-    color: var(--muted);
-    font-size: var(--text-lg);
-    content: "›";
-    pointer-events: none;
-  }
+  .sync-draft-skip { display: none; }
 }
 
 @container page (min-width: 900px) {
   .sync-draft-row {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1fr) 120px 56px 204px;
+    grid-template-areas: "mark name account category amount date actions";
+    grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1fr) 128px 52px 200px;
     gap: var(--space-4);
-    height: 52px;
-    padding: 0 var(--space-3) 0 var(--space-4);
   }
-
-  .sync-draft-info {
-    display: contents;
-  }
-
-  .sync-draft-info > :not(:last-child, :has(> .sync-draft-needed), :has(+ * > .sync-draft-needed))::after {
-    content: none;
-  }
-
-  .sync-draft-account,
-  .sync-draft-category {
-    font-size: var(--text-sm);
-  }
-
-  .sync-draft-amount { order: 1; }
-
-  .sync-draft-date {
-    order: 2;
-    font-size: var(--text-sm);
-  }
-
-  .sync-row-actions {
-    order: 3;
-    gap: var(--space-1);
-  }
-
-  .sync-row-actions > .finance-secondary {
-    width: 82px;
-  }
-
-  .sync-draft-skipped {
-    min-height: 52px;
-    padding: 0 var(--space-3) 0 var(--space-4);
-  }
+  .sync-draft-row > .mark { margin-inline-end: calc(-1 * var(--space-1)); }
+  .sync-draft-line { display: none; }
+  .sync-draft-account, .sync-draft-category { display: flex; align-items: center; gap: var(--space-1); }
+  .sync-draft-account { grid-area: account; }
+  .sync-draft-category { grid-area: category; }
+  .sync-draft-date { display: block; grid-area: date; }
 }
 
 .sync-admin-confirm {
@@ -350,7 +227,7 @@ ul.sync-draft-list {
 
 .sync-paste-box textarea {
   width: 100%;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--control-border);
   background: var(--surface);
   color: var(--ink);
   font-family: inherit;
@@ -391,7 +268,7 @@ ul.sync-draft-list {
 
 .sync-steps {
   margin: 0;
-  padding-left: var(--space-5);
+  padding-left: var(--space-4);
   display: grid;
   gap: var(--space-2);
   font-size: var(--text-sm);
@@ -399,72 +276,10 @@ ul.sync-draft-list {
   line-height: var(--leading-normal);
 }
 
-.sync-history-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Susunan yang sama di semua baris: nominal dan status selalu di kanan. */
-.sync-history-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 2px var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  border-top: 1px solid var(--line-soft);
-  font-size: var(--text-sm);
-}
-
-.sync-history-row > .sync-draft-amount {
-  grid-area: 1 / 2;
-}
-
-.sync-history-row > .ui-chip {
-  grid-area: 2 / 2;
-  justify-self: end;
-}
-
-.sync-history-meta {
-  grid-area: 2 / 1;
-  min-width: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-@container page (min-width: 900px) {
-  .sync-history-row {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 2.1fr) auto 120px;
-    gap: var(--space-4);
-  }
-
-  .sync-history-row > :is(.sync-draft-amount, .sync-history-meta, .ui-chip) {
-    grid-area: auto;
-  }
-
-  .sync-history-meta {
-    font-size: var(--text-sm);
-  }
-}
-
-.sync-history-row:first-child {
-  border-top: 0;
-}
-
-/* Yang tercatat membuka rincian transaksinya; seluruh baris bisa ditekan. */
-.sync-history-row:has(> .sync-history-open) {
-  position: relative;
-}
-
-.sync-history-row:has(> .sync-history-open):hover {
-  background: var(--surface-hover);
-}
-
-.sync-history-open {
-  color: var(--ink);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-}
+/* Riwayat: transaksinya terbuka dari mana pun barisnya diketuk. */
+.sync-history-row:has(> * > .sync-history-open):hover { background: var(--surface-hover); }
+.sync-history-row[data-skipped] .financial-value.financial-amount { color: var(--muted); }
+.sync-history-open { color: var(--ink); font-size: var(--text-md); font-weight: var(--weight-semibold); text-decoration: none; }
 
 .sync-history-open::after {
   position: absolute;
@@ -584,7 +399,7 @@ ul.sync-draft-list {
 .balance-money {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 0 var(--space-3);
   cursor: text;
 }
@@ -687,7 +502,7 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
 
 .balance-rest {
   display: grid;
-  gap: 2px;
+  gap: 0;
   margin: 0;
   color: var(--ink);
   font-size: var(--text-lg);
@@ -775,8 +590,8 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 54px;
-  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  min-height: var(--row-height);
+  padding: 0 var(--space-4);
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -800,12 +615,6 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
 .balance-added svg {
   flex: none;
   color: var(--muted);
-}
-
-.balance-account .sync-draft-cut {
-  overflow: visible;
-  overflow-wrap: anywhere;
-  white-space: normal;
 }
 
 .balance-account > :is(strong, .financial-value) {
@@ -953,7 +762,7 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
     display: grid;
     grid-template-columns: minmax(0, 1fr) 150px 190px 150px;
     align-items: center;
-    gap: var(--space-5);
+    gap: var(--space-4);
     padding: 0 var(--space-4);
   }
 
@@ -967,12 +776,12 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
 
   .balance-row,
   .balance-admin-row {
-    height: 52px;
+    height: var(--row-height);
   }
 
   .balance-admin-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 150px 130px 82px;
-    gap: var(--space-5);
+    gap: var(--space-4);
     padding: 0 var(--space-3) 0 var(--space-4);
   }
 
@@ -982,7 +791,7 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
 
   .balance-money,
   .balance-date {
-    height: var(--control-lg);
+    height: var(--button-height);
   }
 
   .balance-line > :is(.finance-secondary, .balance-again) {
@@ -1015,8 +824,7 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
     padding: var(--space-3);
   }
 
-  .sync-mapping-row,
-  .sync-history-row {
+  .sync-mapping-row {
     padding: var(--space-2) var(--space-3);
   }
 }

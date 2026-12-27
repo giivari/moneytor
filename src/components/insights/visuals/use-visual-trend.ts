@@ -34,7 +34,7 @@ export function useInsightsVisualTrend({
   const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
   const mobile = dashboard ? false : viewport;
   const duration = Date.parse(report.period.endDayExclusive) - Date.parse(report.period.startDay);
-  const maxBins = mobile ? (duration <= 62 * 86400000 ? 6 : 4) : granularity === "day" ? 14 : 12;
+  const maxBins = mobile ? (duration <= 190 * 86400000 ? 6 : 4) : granularity === "day" ? 14 : 12;
   const data = visualTrend(report, currency, maxBins, granularity);
   const rows = data.intervals;
   const [manual, setManual] = useState<{ key: string; month?: string } | null>(null);

@@ -29,6 +29,7 @@ registerHooks({
  }
 });
 const {CreditOverview} = await import('../src/components/credit-overview.tsx');
+const {CreditDetail} = await import('../src/components/shared/ui/entity-details.tsx');
 const credit = await import('../src/lib/domain/credit.ts');
 const {summarizeBalances} = await import('../src/lib/domain/net-worth.ts');
 const {formatMinor} = await import('../src/lib/finance/format.ts');
@@ -62,7 +63,7 @@ test('KPIs use snapshot liabilities and credit debt; cards show status, cycle an
  assert.ok(output.includes(money(snapshot.currencies[0].liabilitiesMinor)));
  assert.equal(snapshot.currencies[0].liabilitiesMinor,'800000');
  assert.ok(output.includes(money(snapshot.currencies[0].creditDebtMinor)));
- for (const text of ['Tagihan berjalan','Lunas','Lebih bayar','Cetak tgl 20 · Jatuh tempo tgl 1','Sisa limit']) assert.ok(output.includes(text),text);
+ for (const text of ['Lunas','Lebih bayar','Sisa limit','Sisa seluruh utang','Tagihan s.d. ']) assert.ok(output.includes(text),text);
  assert.ok(output.includes(money('4200000'))); // limit 5.000.000 − 800.000 owed
  assert.match(output,/Terpakai 16% dari limit/);
  assert.doesNotMatch(output,/>BNI</); // ordinary assets are not credit
@@ -86,7 +87,7 @@ test('settled receivables leave the Kredit list; open ones show the person only'
  const list=overrides=>asset({assetClass:'receivable',assetTypeName:'Akun investasi',...overrides});
  const output=html(snapshotOf([list({displayName:'Piutang · kak villi',balanceMinor:'0'}),list({displayName:'Piutang · Budi',balanceMinor:'9000'})]));
  assert.doesNotMatch(output,/kak villi|Akun investasi/);
- assert.match(output,/<strong>Budi<\/strong>/);
+ assert.match(output,/<strong title=\"Budi\">Budi<\/strong>/);
  const settled=html(snapshotOf([list({displayName:'Piutang · kak villi',balanceMinor:'0'})]));
  assert.match(settled,/Semua piutang sudah lunas/); assert.doesNotMatch(settled,/kak villi|aria-label="Ringkasan kredit IDR"/);
 });
@@ -105,7 +106,9 @@ test('Bayar tagihan appears only on active cards with an open bill', () => {
   card({displayName:'Kartu Lunas',balanceMinor:'0'}),
   card({displayName:'Kartu Lama',balanceMinor:'-120000',isActive:false}),
  ]));
- assert.equal(output.split('Bayar tagihan</button>').length-1,1);
+ // Laptop di baris kartunya, ponsel di "Perlu dibayar"; keduanya hanya untuk kartu yang sama.
+ assert.equal(output.split('Bayar tagihan</button>').length-1,1); assert.equal(output.split('Bayar</button>').length-1,1);
+ assert.equal(output.split('aria-label="Bayar tagihan ').length-1,2);
  assert.match(output,/aria-label="Bayar tagihan Kartu Utama"/);
  assert.doesNotMatch(output,/aria-label="Bayar tagihan Kartu Lunas"/);
  assert.doesNotMatch(output,/aria-label="Bayar tagihan Kartu Lama"/);
@@ -138,7 +141,8 @@ test('Fase 4: ringkasan piutang & utang menampilkan alur pelunasan (repay & teri
   card({displayName:'Kartu Utama',balanceMinor:'-800000'}),
   asset({displayName:'Talangan Budi',assetClass:'receivable',balanceMinor:'150000'}),
  ]));
- assert.match(output,/aria-label="Lunasi utang Kartu Utama"/);
+ const details=readableMoneyMarkup(renderToStaticMarkup(React.createElement(CreditDetail,{asset:card({displayName:'Kartu Utama',balanceMinor:'-800000'})})));
+ assert.match(details,/aria-label="Lunasi utang Kartu Utama"/); assert.match(details,/Tgl 20 \/ tgl 1/);
  assert.match(output,/aria-label="Terima pelunasan Talangan Budi"/);
  const buttons=fs.readFileSync(new URL('src/components/pay-bill-button.tsx',root),'utf8');
  assert.match(buttons,/kind: "repay", destinationId: assetId/);
@@ -155,12 +159,12 @@ test('Fase 6: katalog menampilkan pohon induk & anak, tambah anak & alias, nonak
  const manager=fs.readdirSync(catalogsDir).filter((f)=>/\.tsx?$/.test(f)).map((f)=>fs.readFileSync(new URL(f,catalogsDir),'utf8')).join('\n');
  assert.match(manager,/renderCategoryTree/);
  assert.match(manager,/settings-catalog-tree/);
- assert.match(manager,/settings-catalog-children/);
+ assert.match(manager,/data-child=\{Boolean\(item\.parentId\)/);
  assert.match(manager,/startNewChild/);
  assert.match(manager,/startNewAlias/);
  assert.match(manager,/category-nature/);
  assert.match(manager,/catalog-archive/);
- assert.match(manager,/Bawaan \(Terkunci\)/);
+ assert.match(manager,/item\.isBuiltIn \? \"Bawaan\"/); assert.match(manager,/const editable = !item\.isBuiltIn/);
  assert.match(manager,/CATEGORY_NATURE_LABELS\[.*effectiveNature/);
  assert.doesNotMatch(manager,/natureOverride \?\? nature \?\? parent/);
  const catalogsRepo=fs.readFileSync(new URL('src/lib/repositories/catalogs.ts',root),'utf8');

@@ -12,7 +12,7 @@
   display: none;
   flex-direction: column;
   align-self: start;
-  gap: 2px;
+  gap: var(--space-1);
   width: var(--folder-width);
   height: calc(100dvh - var(--header-height) - var(--command-bar-height));
   margin-top: var(--command-bar-height);
@@ -46,7 +46,7 @@
   html:not([data-folder-panel="collapsed"]) .app-shell[data-folder="shown"] .folder-panel { display: flex; }
 }
 @media (min-width: 960px), (min-width: 768px) and (min-height: 501px) {
-  .page .phone-only { display: none; }
+  .main-content .phone-only { display: none; }
   .app-shell[data-folder-drawer] .folder-panel { display: flex; box-shadow: var(--shadow-3); animation: folder-drawer var(--duration-fast) ease; }
 }
 @keyframes folder-drawer {
@@ -55,18 +55,26 @@
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .folder-menu { display: none; }
-  .page .wide-only { display: none; }
-  .folder-row { display: flex; align-items: center; min-width: 0; }
-  .folder-row-links { flex: 1; height: 100%; overflow-x: auto; scrollbar-width: none; }
+  .main-content .wide-only { display: none; }
+  /* Versi ringkas: yang ditandai full-only baru tampil setelah "Buka versi lengkap". Tampilan yang sedang terbuka tetap disebut. */
+  html:not([data-full]) .full-only:not([aria-current]),
+  html[data-full] .compact-only { display: none; }
+  .folder-row { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+  html:not([data-full]) .folder-row[data-single]:not(:has(.full-only[aria-current])) { display: none; }
+  .folder-row-links { flex: 1; gap: var(--space-4); height: 100%; overflow-x: auto; scrollbar-width: none; }
   .folder-row-links::-webkit-scrollbar { display: none; }
-  .folder-row .page-tab { flex: none; gap: var(--space-2); padding-inline: var(--space-3); font-size: var(--text-sm); }
-  .settings-back { display: inline-flex; align-items: center; gap: var(--space-1); height: 100%; color: var(--ink-soft); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+  .folder-row-end { display: flex; flex: none; align-items: center; gap: var(--space-2); }
+  .folder-row .page-tab { flex: none; min-width: var(--touch-target); justify-content: center; gap: var(--space-2); padding-inline: 0; font-size: var(--text-md); }
+  .settings-back { display: inline-flex; flex: 1; align-items: center; gap: var(--space-1); height: 100%; color: var(--ink-soft); font-size: var(--text-md); font-weight: var(--weight-medium); }
   .settings-back:hover { color: var(--ink); text-decoration: underline; }
+  .filter-button { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--touch-target); padding: 0; border: 0; background: none; color: var(--ink); font-family: inherit; font-size: var(--text-md); font-weight: var(--weight-medium); cursor: pointer; position: relative; }
+  .filter-button > .nav-count { position: static; }
 }
 
-.folder-group { display: grid; gap: 2px; }
+.folder-group { display: grid; gap: var(--space-1); }
 .folder-group + .folder-group { margin-top: var(--space-3); }
 /* Satu-satunya tempat huruf kapital: judul kelompok Setelan, di panel dan di daftarnya. */
+.settings-list .folder-group-title { min-height: 40px; padding: 0; color: var(--ink); font-size: var(--text-lg); text-transform: none; line-height: var(--leading-normal); align-content: center; }
 .folder-group-title { padding: var(--space-1) var(--space-3); color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); text-transform: uppercase; }
 .folder-link {
   display: flex;

@@ -3,7 +3,6 @@
 import { CheckCircle, FileArrowUp, WarningCircle } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
 import type { ImportPreviewResult, StagedPreviewRow } from "@/lib/imports/types";
-import { FinancialDataTable } from "../shared/list/financial-data-table";
 import { ListToolbar } from "../shared/list/list-toolbar";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { SectionHeading } from "../shared/ui/section-heading";
@@ -24,7 +23,7 @@ function renderRowStatusBadge(row: StagedPreviewRow, checked: boolean) {
   if (row.status === "duplicate") {
     return (
       <span className="ui-chip" data-tone="warning">
-        <WarningCircle size={14} aria-hidden="true" /> {checked ? "Diimpor (Override)" : "Lewati (Duplikat)"}
+        <WarningCircle size={14} aria-hidden="true" /> {checked ? "Tetap diimpor" : "Duplikat, dilewati"}
       </span>
     );
   }
@@ -83,23 +82,23 @@ export function ImportPreviewTable({
   onNextPage,
 }: ImportPreviewTableProps) {
   return (
-    <section className="surface import-section">
-      <SectionHeading title="3. Pratinjau Baris & Deteksi Duplikat" />
+    <section className="surface import-section import-list">
+      <SectionHeading title="3. Pratinjau dan duplikat" />
       <div className="figures">
         <div>
           <span>Total baris terbaca</span>
           <strong>{preview.summary.totalRows}</strong>
         </div>
         <div>
-          <span>Siap diimpor (Baru)</span>
-          <strong className="pnl-positive">{preview.summary.readyCount}</strong>
+          <span>Siap diimpor</span>
+          <strong>{preview.summary.readyCount}</strong>
         </div>
         <div>
-          <span>Terdeteksi duplikat (Default: Lewati)</span>
-          <strong className="investment-warning">{preview.summary.duplicateCount}</strong>
+          <span>Duplikat (dilewati)</span>
+          <strong>{preview.summary.duplicateCount}</strong>
         </div>
         <div>
-          <span>Perlu pemetaan / tidak valid</span>
+          <span>Perlu pemetaan atau tidak valid</span>
           <strong className={preview.summary.invalidCount > 0 ? "pnl-negative" : undefined}>
             {preview.summary.invalidCount + preview.summary.skippedStatusCount}
           </strong>
@@ -157,7 +156,7 @@ export function ImportPreviewTable({
           onClick={onCommitSelected}
         >
           <BusyLabel busy={pending} busyText={`Menyimpan ${activeSelectedCount} transaksi...`}><>
-              <FileArrowUp size={17} /> Simpan &amp; Impor {activeSelectedCount} Transaksi
+              <FileArrowUp size={17} /> Impor {activeSelectedCount} transaksi
             </></BusyLabel>
         </button>
       </div>
@@ -165,115 +164,17 @@ export function ImportPreviewTable({
       {pagedRows.length === 0 ? (
         <p className="finance-empty-inline">Tidak ada baris yang cocok dengan filter ini.</p>
       ) : (
-        <FinancialDataTable
-          label="Pratinjau baris impor transaksi"
-          records={pagedRows}
-          identity={(row) => String(row.rowNumber)}
-          rowAction={{
-            onActivate: (row) => onToggleRow(row, !selectedRows.has(row.rowNumber)),
-            disabled: pending || refreshing,
-          }}
-          columns={[
-            {
-              key: "select",
-              heading: "Pilih",
-              render: (row) => {
-                const checked = selectedRows.has(row.rowNumber);
-                const disabled = row.status === "invalid" || row.status === "skipped_status" || pending || refreshing;
-                return (
-                  <input
-                    type="checkbox"
-                    className="import-row-checkbox"
-                    checked={checked}
-                    disabled={disabled}
-                    aria-label={`Impor baris ${row.rowNumber}`}
-                    onChange={(e) => onToggleRow(row, e.target.checked)}
-                  />
-                );
-              },
-            },
-            {
-              key: "row",
-              heading: "Baris",
-              render: (row) => <span className="record-muted">#{row.rowNumber}</span>,
-            },
-            {
-              key: "date",
-              heading: "Tanggal",
-              render: (row) => <time dateTime={row.occurredAt ?? undefined}>{row.occurredDay ?? row.rawDate}</time>,
-            },
-            {
-              key: "activity",
-              heading: "Catatan & Jenis",
-              render: (row) => (
-                <>
-                  <strong>{row.note || (row.kind ? IMPORT_KIND_LABELS[row.kind] : row.rawKind)}</strong>
-                  <small data-kind={row.kind ?? undefined}>{row.kind ? IMPORT_KIND_LABELS[row.kind] : row.rawKind}</small>
-                </>
-              ),
-            },
-            {
-              key: "account",
-              heading: "Akun & Kategori",
-              render: (row) => (
-                <>
-                  <strong>
-                    {row.kind === "transfer"
-                      ? `${row.sourceAccountName} → ${row.destinationAccountName}`
-                      : row.sourceAccountName || row.destinationAccountName || "—"}
-                  </strong>
-                  {row.categoryName && (
-                    <small>
-                      {row.categoryName}
-                      {row.willCreateCategory ? " (+ Kategori baru)" : ""}
-                    </small>
-                  )}
-                </>
-              ),
-            },
-            {
-              key: "amount",
-              heading: "Nominal",
-              numeric: true,
-              render: (row) => (
-                <strong className="financial-value financial-value--row" data-kind={row.kind ?? undefined}>
-                  {row.kind === "expense" ? "−" : row.kind === "income" ? "+" : ""}
-                  {row.amountMinor ? formatMinor(row.amountMinor, defaultCurrency, defaultExponent) : row.rawAmount}
-                </strong>
-              ),
-            },
-            {
-              key: "status",
-              heading: "Status & Deteksi",
-              render: (row) => {
-                const checked = selectedRows.has(row.rowNumber);
-                return (
-                  <div className="import-status-cell">
-                    {renderRowStatusBadge(row, checked)}
-                    {row.status === "duplicate" && row.duplicateReason && <small>{row.duplicateReason}</small>}
-                    {(row.status === "invalid" || row.status === "skipped_status") && (
-                      <small className="pnl-negative">
-                        {row.validationErrors.join(" ") || row.duplicateReason}
-                      </small>
-                    )}
-                  </div>
-                );
-              },
-            },
-          ]}
-          compact={(row) => {
+        <div className="list-rows" role="group" aria-label="Pratinjau baris impor">
+          {pagedRows.map((row) => {
             const checked = selectedRows.has(row.rowNumber);
             const disabled = row.status === "invalid" || row.status === "skipped_status" || pending || refreshing;
+            const kind = row.kind ? IMPORT_KIND_LABELS[row.kind] : row.rawKind;
+            const account = row.kind === "transfer" ? `${row.sourceAccountName} → ${row.destinationAccountName}` : row.sourceAccountName || row.destinationAccountName;
+            const context = [row.occurredDay ?? row.rawDate, row.note && kind, account, row.categoryName && `${row.categoryName}${row.willCreateCategory ? " (kategori baru)" : ""}`, `baris ${row.rowNumber}`].filter(Boolean).join(" · ");
+            const failed = row.status === "invalid" || row.status === "skipped_status";
+            const reason = failed ? row.validationErrors.join(" ") || row.duplicateReason : row.status === "duplicate" ? row.duplicateReason : null;
             return (
-              <div
-                className="import-compact-row"
-                data-selected={checked}
-                onClick={(e) => {
-                  if (!disabled && !(e.target as HTMLElement).closest("input")) {
-                    onToggleRow(row, !checked);
-                  }
-                }}
-              >
+              <label className="list-row import-row" key={row.rowNumber} data-disabled={disabled || undefined}>
                 <input
                   type="checkbox"
                   className="import-row-checkbox"
@@ -282,37 +183,20 @@ export function ImportPreviewTable({
                   aria-label={`Impor baris ${row.rowNumber}`}
                   onChange={(e) => onToggleRow(row, e.target.checked)}
                 />
-                <div className="import-compact-body">
-                  <div className="import-compact-top">
-                    <strong>{row.note || (row.kind ? IMPORT_KIND_LABELS[row.kind] : row.rawKind)}</strong>
-                    <strong className="financial-value" data-kind={row.kind ?? undefined}>
-                      {row.kind === "expense" ? "−" : row.kind === "income" ? "+" : ""}
-                      {row.amountMinor ? formatMinor(row.amountMinor, defaultCurrency, defaultExponent) : row.rawAmount}
-                    </strong>
-                  </div>
-                  <div className="import-compact-meta">
-                    <span>
-                      #{row.rowNumber} · {row.occurredDay ?? row.rawDate} ·{" "}
-                      {row.kind === "transfer"
-                        ? `${row.sourceAccountName} → ${row.destinationAccountName}`
-                        : row.sourceAccountName || row.destinationAccountName}
-                      {row.categoryName ? ` · ${row.categoryName}` : ""}
-                    </span>
-                  </div>
-                  <div className="import-compact-status">
-                    {renderRowStatusBadge(row, checked)}
-                    {row.status === "duplicate" && row.duplicateReason && <small>{row.duplicateReason}</small>}
-                    {(row.status === "invalid" || row.status === "skipped_status") && (
-                      <small className="pnl-negative">
-                        {row.validationErrors.join(" ") || row.duplicateReason}
-                      </small>
-                    )}
-                  </div>
-                </div>
-              </div>
+                <span className="list-copy">
+                  <strong className="list-cut" title={row.note || kind}>{row.note || kind}</strong>
+                  <small className="list-cut" title={context}>{context}</small>
+                </span>
+                <span className="wide-only">{renderRowStatusBadge(row, checked)}</span>
+                <span className="financial-value financial-amount" data-kind={row.kind ?? undefined}>
+                  {row.kind === "expense" ? "−" : row.kind === "income" ? "+" : ""}
+                  {row.amountMinor ? formatMinor(row.amountMinor, defaultCurrency, defaultExponent) : row.rawAmount}
+                </span>
+                {reason && <small className="import-reason" data-tone={failed ? "negative" : undefined}><WarningCircle size={14} aria-hidden="true" /> {reason}</small>}
+              </label>
             );
-          }}
-        />
+          })}
+        </div>
       )}
 
       {visibleRows.length > IMPORT_PAGE_SIZE && (

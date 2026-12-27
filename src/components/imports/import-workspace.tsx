@@ -298,15 +298,7 @@ export function ImportWorkspace({ assets, categories, initialBatches }: Props) {
       <PageHeader
         quiet={preview !== null}
         title="Impor"
-        summary={
-          <>
-            <span>CSV / Excel</span>
-            <span aria-hidden="true">|</span>
-            <span>
-              Riwayat batch: <strong>{batches.length}</strong>
-            </span>
-          </>
-        }
+        description="Transaksi dari berkas CSV atau Excel."
       />
 
       {error && (

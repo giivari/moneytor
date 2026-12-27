@@ -1,46 +1,50 @@
 "use client";
 
-import { Database, DownloadSimple, FileCsv, FilePdf, FileXls } from "@phosphor-icons/react";
+import { ArrowsLeftRight, ChartLineUp, Database, DownloadSimple, FileCsv, FilePdf, FileXls, Target, Wallet, type Icon } from "@phosphor-icons/react";
 import { PageHeader } from "@/components/shared/layout/page-header";
-import { SectionHeading } from "../shared/ui/section-heading";
+import { Mark } from "../shared/ui/category-mark";
+import { ICON_SM } from "../shared/ui/icon-size";
+import { Kpis } from "../shared/ui/kpis";
 import type { ExportDatasetKind } from "@/lib/exports/service";
 import { useExportDownload } from "../shared/ui/export-download";
 
 const EXPORT_DATASETS: {
   kind: ExportDatasetKind;
   title: string;
-  tag: string;
+  icon: Icon;
   description: string;
 }[] = [
   {
     kind: "transactions",
-    title: "Riwayat Transaksi",
-    tag: "e-Statement · Buku Besar",
-    description:
-      "Seluruh aktivitas pemasukan, pengeluaran, transfer antar rekening, rincian biaya tambahan, kategori, dan status koreksi/pembatalan.",
+    title: "Transaksi",
+    icon: ArrowsLeftRight,
+    description: "Semua transaksi dengan biaya, kategori, dan status koreksinya.",
   },
   {
     kind: "assets",
-    title: "Posisi Aset & Rekening",
-    tag: "Rekening · Likuiditas",
-    description:
-      "Daftar rekening bank, dompet digital, kas tunai, dan akun investasi beserta penyedia, grup alokasi, serta saldo efektif saat ini.",
+    title: "Aset",
+    icon: Wallet,
+    description: "Semua akun dengan penyedia, kelompok, dan saldonya sekarang.",
   },
   {
     kind: "investments",
-    title: "Portofolio & Riwayat Investasi",
-    tag: "Kepemilikan · Riwayat Trade",
-    description:
-      "Kepemilikan unit instrumen aktif, harga pasar terbaru, biaya perolehan rata-rata, laba/rugi belum terealisasi, serta riwayat beli/jual.",
+    title: "Investasi",
+    icon: ChartLineUp,
+    description: "Kepemilikan, harga terakhir, untung rugi, dan riwayat beli jual.",
   },
   {
     kind: "planning",
-    title: "Rencana & Kewajiban",
-    tag: "Budget · Target · Cadangan",
-    description:
-      "Daftar batas anggaran pengeluaran bulanan, target tabungan, dana cadangan darurat yang disisihkan, dan jadwal kewajiban jatuh tempo.",
+    title: "Rencana",
+    icon: Target,
+    description: "Batas pengeluaran, target, cadangan, dan kewajiban.",
   },
 ];
+
+const FORMATS = [
+  { format: "pdf", name: "PDF", Icon: FilePdf },
+  { format: "xlsx", name: "Excel", Icon: FileXls },
+  { format: "csv", name: "CSV", Icon: FileCsv },
+] as const;
 
 export function DataToolsWorkspace({
   counts,
@@ -50,94 +54,57 @@ export function DataToolsWorkspace({
   const { pending, error, download } = useExportDownload();
   return (
     <div className="page import-page settings-page data-tools-page" aria-busy={pending}>
-      <PageHeader title="Ekspor data" />
+      <PageHeader title="Ekspor data" summary={<Kpis sets={[{ id: "data", name: "Jumlah data", figures: [
+        { label: "Transaksi", value: String(counts.activities), plain: true },
+        { label: "Akun", value: String(counts.assets), plain: true },
+        { label: "Posisi investasi", value: String(counts.holdings), plain: true },
+        { label: "Penyedia", value: String(counts.providers), plain: true },
+      ] }]} />} />
 
       {error && <p className="finance-error" role="alert">{error}</p>}
 
-      <section className="surface import-section">
-        <SectionHeading title="Laporan per modul" helper="Unduh sebagai PDF, Excel, atau CSV." />
-        <div className="figures">
-          <div>
-            <span>Aset tercatat</span>
-            <strong>{counts.assets}</strong>
-          </div>
-          <div>
-            <span>Aktivitas transaksi</span>
-            <strong>{counts.activities}</strong>
-          </div>
-          <div>
-            <span>Posisi investasi</span>
-            <strong>{counts.holdings}</strong>
-          </div>
-          <div>
-            <span>Penyedia keuangan</span>
-            <strong>{counts.providers}</strong>
-          </div>
-        </div>
-
-        <div className="export-datasets-grid">
+      <section className="surface export-list" aria-label="Laporan per modul">
+        <h2 className="list-band">Laporan per modul</h2>
+        <div className="list-rows">
           {EXPORT_DATASETS.map((item) => (
-            <article className="export-dataset-card" key={item.kind}>
-              <div className="export-dataset-body">
-                <span className="ui-chip" data-tone="neutral">{item.tag}</span>
-                <strong className="export-dataset-title">{item.title}</strong>
-                <p className="finance-hint export-dataset-desc">{item.description}</p>
-              </div>
-              <div className="export-format-actions" role="group" aria-label={`Format unduhan ${item.title}`}>
-                <a
-                  href={`/api/exports/download?type=${item.kind}&format=pdf`}
-                  download
-                  onClick={download}
-                  className="finance-secondary"
-                  data-format="pdf"
-                >
-                  <FilePdf size={16} weight="duotone" aria-hidden="true" />
-                  <span>PDF</span>
-                </a>
-                <a
-                  href={`/api/exports/download?type=${item.kind}&format=xlsx`}
-                  download
-                  onClick={download}
-                  className="finance-secondary"
-                  data-format="xlsx"
-                >
-                  <FileXls size={16} weight="duotone" aria-hidden="true" />
-                  <span>Excel (.xlsx)</span>
-                </a>
-                <a
-                  href={`/api/exports/download?type=${item.kind}&format=csv`}
-                  download
-                  onClick={download}
-                  className="finance-secondary"
-                  data-format="csv"
-                >
-                  <FileCsv size={16} weight="duotone" aria-hidden="true" />
-                  <span>CSV (.csv)</span>
-                </a>
-              </div>
-            </article>
+            <div className="list-row export-row" data-row key={item.kind}>
+              <Mark><item.icon size={ICON_SM} aria-hidden="true" /></Mark>
+              <span className="list-copy">
+                <strong className="list-cut">{item.title}</strong>
+                <small className="list-cut" title={item.description}>{item.description}</small>
+              </span>
+              <span className="export-formats" role="group" aria-label={`Format unduhan ${item.title}`}>
+                {FORMATS.map(({ format, name, Icon: FormatIcon }) => (
+                  <a key={format} href={`/api/exports/download?type=${item.kind}&format=${format}`} download onClick={download} className="finance-secondary" aria-label={`Unduh ${item.title} sebagai ${name}`}>
+                    <FormatIcon size={ICON_SM} aria-hidden="true" />
+                    <span>{name}</span>
+                  </a>
+                ))}
+              </span>
+            </div>
           ))}
         </div>
       </section>
 
-      <section className="surface import-section">
-        <SectionHeading title="Snapshot JSON" />
-        <div className="export-snapshot-banner">
-          <div className="export-snapshot-copy">
-            <strong>
-              <Database size={18} weight="duotone" aria-hidden="true" /> Snapshot data Moneytor (
-              <code>moneytor.export.v1</code>)
-            </strong>
-            <p className="finance-hint">
-              Berisi katalog, akun, semua transaksi, investasi beserta riwayat harga, rencana, dan daftar impor. Belum
-              berisi aturan otomatisasi, pengaturan sumber email, dan jadwal cicilan, jadi jangan dijadikan satu-satunya
-              cadangan.
-            </p>
-          </div>
-          <a href="/api/exports/download?type=snapshot" download onClick={download} className="finance-secondary">
-            <DownloadSimple size={16} weight="bold" /> Unduh Snapshot JSON
-          </a>
+      <section className="surface export-list" aria-label="Snapshot JSON">
+        <h2 className="list-band">Snapshot JSON</h2>
+        <div className="list-row export-row" data-row>
+          <Mark><Database size={ICON_SM} aria-hidden="true" /></Mark>
+          <span className="list-copy">
+            <strong className="list-cut">Snapshot data Moneytor</strong>
+            <small className="list-cut"><code>moneytor.export.v1</code></small>
+          </span>
+          <span className="export-formats">
+            <a href="/api/exports/download?type=snapshot" download onClick={download} className="finance-secondary">
+              <DownloadSimple size={ICON_SM} aria-hidden="true" /> <span>Unduh JSON</span>
+            </a>
+          </span>
         </div>
+        <p className="finance-hint export-note">
+          Berisi katalog, akun, semua transaksi, investasi beserta riwayat harga, rencana, dan daftar impor. Belum
+          berisi aturan otomatisasi, pengaturan sumber email, dan jadwal cicilan, jadi jangan dijadikan satu-satunya
+          cadangan.
+        </p>
       </section>
     </div>
   );

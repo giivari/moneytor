@@ -3,31 +3,33 @@
 import { useEffect, useState } from "react";
 import type { AnalyticsGranularity } from "@/lib/analytics/periods";
 import type { AnalyticsReport } from "@/lib/analytics/types";
-import { insightsDraft, insightsQuery, periodLabel, type InsightsDraft } from "@/lib/analytics/presentation";
-import { formatMinor } from "@/lib/finance/format";
+import { insightsDraft, insightsQuery, periodText, type InsightsDraft } from "@/lib/analytics/presentation";
 import { PageHeader } from "../shared/layout/page-header";
 import { useInsightsReport } from "./use-insights-report";
 import { InsightsReportView } from "./insights-report";
 import { useInsightsMonth } from "./use-insights-month";
 
-const QUICK_PERIODS = [
-  { kind: "last_7_days", label: "1 Minggu" },
-  { kind: "last_30_days", label: "1 Bulan" },
-  { kind: "current_month", label: "Bulan Ini" },
-  { kind: "previous_month", label: "Bulan Lalu" },
-  { kind: "last_3_months", label: "3 Bulan" },
-  { kind: "last_6_months", label: "6 Bulan" },
-  { kind: "last_1_year", label: "1 Tahun" },
-  { kind: "current_year", label: "Tahun Ini" },
-  { kind: "last_5_years", label: "5 Tahun" },
+const MAIN_PERIODS = [
+  { kind: "current_month", label: "Bulan ini" },
+  { kind: "previous_month", label: "Bulan lalu" },
+  { kind: "last_3_months", label: "3 bulan" },
+  { kind: "last_1_year", label: "1 tahun" },
+] as const;
+const OTHER_PERIODS = [
+  { kind: "last_7_days", label: "7 hari" },
+  { kind: "last_30_days", label: "30 hari" },
+  { kind: "last_6_months", label: "6 bulan" },
+  { kind: "current_year", label: "Tahun ini" },
+  { kind: "last_5_years", label: "5 tahun" },
+  { kind: "custom", label: "Pilih tanggal" },
 ] as const;
 
 const GRANULARITY_CHOICES: { value: AnalyticsGranularity; label: string }[] = [
-  { value: "auto", label: "Grafik: Otomatis" },
-  { value: "day", label: "Per Hari" },
-  { value: "week", label: "Per Minggu" },
-  { value: "month", label: "Per Bulan" },
-  { value: "year", label: "Per Tahun" },
+  { value: "auto", label: "Grafik: otomatis" },
+  { value: "day", label: "Grafik: per hari" },
+  { value: "week", label: "Grafik: per minggu" },
+  { value: "month", label: "Grafik: per bulan" },
+  { value: "year", label: "Grafik: per tahun" },
 ];
 
 export function InsightsLoadState({
@@ -62,12 +64,14 @@ export function InsightsLoadState({
 
 export function InsightsWorkspace({
   initial,
+  trend,
   initialQuery,
   initialError,
   currencies,
   view: activeTab = "ringkasan",
 }: {
   initial: AnalyticsReport | null;
+  /** Enam bulan terakhir, semua mata uang. */ trend?: AnalyticsReport | null;
   initialQuery: string;
   initialError: string;
   currencies: { currency: string; exponent: number }[];
@@ -76,7 +80,6 @@ export function InsightsWorkspace({
   const state = useInsightsReport(initial, initialQuery, initialError);
   const [draft, setDraft] = useState(() => insightsDraft(initialQuery));
   const [inputError, setInputError] = useState("");
-  const [slide, setSlide] = useState(0);
 
   const queryParams = new URLSearchParams(state.query);
   const selected = queryParams.get("currency") ?? state.report?.summary[0]?.currency ?? "";
@@ -140,186 +143,62 @@ export function InsightsWorkspace({
 
   const isCustom = draft.kind === "custom";
   const isTrendMonths = draft.kind === "monthly_trend";
-  const summaryItem =
-    state.report?.summary.find((s) => s.currency === (selected || defaultCurrency)) ??
-    state.report?.summary[0];
+  const other = !MAIN_PERIODS.some((item) => item.kind === draft.kind);
 
   return (
     <>
-      <PageHeader
-        title="Analitik"
-        summary={
-          // Tab Ringkasan sudah menampilkan ketiganya sebagai kartu.
-          activeTab !== "ringkasan" && summaryItem ? (
-            <>
-              <span>
-                Pemasukan: <strong>{formatMinor(summaryItem.incomeMinor, summaryItem.currency, summaryItem.exponent)}</strong>
-              </span>
-              <span aria-hidden="true">|</span>
-              <span>
-                Belanja: <strong>{formatMinor(summaryItem.spendingMinor, summaryItem.currency, summaryItem.exponent)}</strong>
-              </span>
-              <span aria-hidden="true">|</span>
-              <span>
-                Net operasional: <strong>{formatMinor(summaryItem.netMinor, summaryItem.currency, summaryItem.exponent)}</strong>
-              </span>
-            </>
-          ) : undefined
-        }
-      />
+      <PageHeader title="Analitik" />
 
-      <div className="insight-workspace" data-insight-tab={activeTab}>
-        <section className="surface insight-toolbar" aria-label="Filter periode dan tampilan grafik">
-        <div className="insight-toolbar-top">
-          <div className="insight-toolbar-period">
-            <strong>{state.report ? periodLabel(state.report.period) : "Periode laporan"}</strong>
-            <span>{selected || defaultCurrency || "IDR"} · WIB</span>
+      <div className="insight-workspace">
+        <section className="insight-toolbar full-only" aria-label="Filter periode dan tampilan grafik">
+          <div className="segmented" role="group" aria-label="Rentang waktu">
+            {MAIN_PERIODS.map((preset) => (
+              <button key={preset.kind} type="button" aria-pressed={draft.kind === preset.kind} onClick={() => commitDraft({ ...draft, kind: preset.kind })}>
+                {preset.label}
+              </button>
+            ))}
           </div>
-          <div className="insight-toolbar-selects">
-            <label className="insight-inline-select">
-              <span className="sr-only">Kelompok waktu</span>
-              <select
-                aria-label="Kelompok waktu"
-                value={draft.granularity ?? activeGranularity}
-                onChange={(e) =>
-                  commitDraft({ ...draft, granularity: e.target.value as AnalyticsGranularity })
-                }
-              >
-                {GRANULARITY_CHOICES.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <select aria-label="Rentang lain" value={other ? draft.kind : ""} onChange={(e) => e.target.value && commitDraft({ ...draft, kind: e.target.value })}>
+            <option value="">Rentang lain</option>
+            {OTHER_PERIODS.map((preset) => <option key={preset.kind} value={preset.kind}>{preset.label}</option>)}
+            {isTrendMonths && <option value="monthly_trend">Beberapa bulan terakhir</option>}
+          </select>
+          {isCustom && <>
+            <label className="insight-date"><span>Dari</span><input type="date" value={draft.start} onChange={(e) => commitDraft({ ...draft, kind: "custom", start: e.target.value })} /></label>
+            <label className="insight-date"><span>Sampai</span><input type="date" value={draft.end} onChange={(e) => commitDraft({ ...draft, kind: "custom", end: e.target.value })} /></label>
+          </>}
+          {isTrendMonths && <label className="insight-date"><span>Jumlah bulan (1–36)</span>
+            <input type="number" min="1" max="36" step="1" value={draft.months} onChange={(e) => commitDraft({ ...draft, kind: "monthly_trend", months: e.target.value })} /></label>}
+          {state.report && <span className="insight-period">{periodText(state.report.period)}{state.report.period.partial && " · berjalan"}</span>}
+          <div className="insight-toolbar-end">
             {choices.length > 1 && (
-              <label className="insight-inline-select">
-                <span className="sr-only">Mata uang</span>
-                <select
-                  aria-label="Mata uang"
-                  value={draft.currency || selected}
-                  onChange={(e) => commitDraft({ ...draft, currency: e.target.value })}
-                >
-                  {choices.map((code) => (
-                    <option key={code} value={code}>
-                      {code}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label className="insight-inline-select insight-period-select-mobile">
-              <span className="sr-only">Rentang waktu</span>
-              <select
-                aria-label="Rentang waktu laporan"
-                value={isCustom ? "custom" : draft.kind}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === "custom") {
-                    commitDraft({ ...draft, kind: "custom" });
-                  } else {
-                    commitDraft({ ...draft, kind: val });
-                  }
-                }}
-              >
-                {QUICK_PERIODS.map((preset) => (
-                  <option key={preset.kind} value={preset.kind}>
-                    {preset.label}
-                  </option>
-                ))}
-                <option value="custom">Kustom...</option>
+              <select aria-label="Mata uang" value={draft.currency || selected} onChange={(e) => commitDraft({ ...draft, currency: e.target.value })}>
+                {choices.map((code) => <option key={code} value={code}>{code}</option>)}
               </select>
-            </label>
+            )}
+            <select aria-label="Kelompok waktu grafik" value={draft.granularity ?? activeGranularity} onChange={(e) => commitDraft({ ...draft, granularity: e.target.value as AnalyticsGranularity })}>
+              {GRANULARITY_CHOICES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
           </div>
+          {inputError && <p className="insight-input-error" role="alert">{inputError}</p>}
+        </section>
+        {state.report && <p className="insight-period phone-only compact-only">{periodText(state.report.period)}{state.report.period.partial && " · berjalan"}</p>}
+
+        <div aria-busy={state.loading}>
+          <InsightsLoadState loading={state.loading} error={state.error} retry={state.retry} />
+          {state.report && (
+            <InsightsReportView
+              key={state.query}
+              report={state.report}
+              trend={trend}
+              currency={selected}
+              granularity={activeGranularity}
+              monthSelection={monthSelection}
+              periodKind={activePeriod}
+              view={activeTab}
+            />
+          )}
         </div>
-
-        <div
-          className="insight-pill-scroller insight-period-pills-desktop"
-          role="group"
-          aria-label="Rentang waktu"
-        >
-          {QUICK_PERIODS.map((preset) => (
-            <button
-              key={preset.kind}
-              type="button"
-              className="filter-chip"
-              aria-pressed={draft.kind === preset.kind}
-              onClick={() => commitDraft({ ...draft, kind: preset.kind })}
-            >
-              {preset.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="filter-chip"
-            aria-pressed={isCustom}
-            onClick={() => commitDraft({ ...draft, kind: "custom" })}
-          >
-            Kustom
-          </button>
-        </div>
-
-        {isCustom && (
-          <div className="insight-custom-dates">
-            <label className="field">
-              <span>Dari tanggal</span>
-              <input
-                type="date"
-                value={draft.start}
-                onChange={(e) => commitDraft({ ...draft, kind: "custom", start: e.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span>Sampai tanggal</span>
-              <input
-                type="date"
-                value={draft.end}
-                onChange={(e) => commitDraft({ ...draft, kind: "custom", end: e.target.value })}
-              />
-            </label>
-          </div>
-        )}
-
-        {isTrendMonths && (
-          <div className="insight-custom-dates">
-            <label className="field">
-              <span>Jumlah bulan (1–36)</span>
-              <input
-                type="number"
-                min="1"
-                max="36"
-                step="1"
-                value={draft.months}
-                onChange={(e) =>
-                  commitDraft({ ...draft, kind: "monthly_trend", months: e.target.value })
-                }
-              />
-            </label>
-          </div>
-        )}
-
-        {inputError && (
-          <p className="insight-input-error" role="alert">
-            {inputError}
-          </p>
-        )}
-      </section>
-
-      <div aria-busy={state.loading}>
-        <InsightsLoadState loading={state.loading} error={state.error} retry={state.retry} />
-        {state.report && (
-          <InsightsReportView
-            key={state.query}
-            report={state.report}
-            currency={selected}
-            granularity={activeGranularity}
-            monthSelection={monthSelection}
-            slideSelection={{ index: slide, select: setSlide }}
-            periodKind={activePeriod}
-          />
-        )}
-      </div>
-
       </div>
     </>
   );

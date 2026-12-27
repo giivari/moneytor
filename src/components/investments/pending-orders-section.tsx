@@ -1,12 +1,14 @@
 "use client";
 
-import { ClockCountdown } from "@phosphor-icons/react";
+import { ClockCountdown, X } from "@phosphor-icons/react";
 import { formatDateTimeWib } from "@/lib/format/date";
 import { formatMinor } from "@/lib/finance/format";
 import { formatQuantity } from "@/lib/investments/display";
 import type { InvestmentPendingOrder } from "@/lib/investments/types";
-import { Chip } from "../shared/ui/ui";
-import { tickerBadgeText, type Workspace } from "./investment-shared";
+import { Mark } from "../shared/ui/category-mark";
+import { FinancialAmount } from "../shared/ui/financial-amount";
+import { ICON_SM } from "../shared/ui/icon-size";
+import type { Workspace } from "./investment-shared";
 
 export interface PendingOrdersSectionProps {
   workspace: Workspace;
@@ -41,107 +43,33 @@ export function PendingOrdersSection({
   }
 
   return (
-    <section className="surface inv-pending-section" aria-labelledby="inv-pending-orders-title">
-      <div className="inv-pending-header">
-        <div className="inv-pending-title-wrap">
-          <ClockCountdown size={18} aria-hidden="true" />
-          <div>
-            <h2 id="inv-pending-orders-title">Order dalam proses</h2>
-            <p className="inv-pending-summary">
-              {activeOrders.length} order menunggu konfirmasi NAB
-              {totalsByCurrency.size > 0 && (
-                <>
-                  {" · Beli "}
-                  <strong>
-                    {[...totalsByCurrency.entries()]
-                      .map(([currency, info]) => formatMinor(info.grossMinor, currency, info.exponent))
-                      .join(" + ")}
-                  </strong>
-                </>
-              )}
-              {pendingSellCount > 0 && ` · ${pendingSellCount} pencairan jual`}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="inv-pending-list" role="list" aria-label="Daftar order dalam proses">
+    <section className="mutasi-list" aria-labelledby="inv-pending-orders-title">
+      <h2 id="inv-pending-orders-title" className="list-band">Dalam proses
+        <span>{activeOrders.length} pesanan{totalsByCurrency.size > 0 && ` · beli ${[...totalsByCurrency.entries()].map(([currency, info]) => formatMinor(info.grossMinor, currency, info.exponent)).join(" + ")}`}{pendingSellCount > 0 && ` · ${pendingSellCount} penjualan`}</span>
+      </h2>
+      <ul className="list-rows">
         {activeOrders.map((order) => {
           const instrument = snapshot.instruments.find((i) => i.id === order.instrumentId);
           const portfolio = snapshot.portfolios.find((p) => p.id === order.portfolioId);
           const cashAsset = assets.find((a) => a.id === order.cashAssetId);
-          const exponent = instrument?.exponent ?? 0;
-          const ticker = tickerBadgeText(instrument?.symbol, instrument?.displayName);
-          const hasFee = BigInt(order.feeMinor) > 0n;
-          const isSell = order.kind === "sell";
-
+          const exponent = instrument?.exponent ?? 0, sell = order.kind === "sell", name = instrument?.displayName ?? "Instrumen";
+          const about = [formatDateTimeWib(order.orderedAt), portfolio?.displayName, `${sell ? "ke" : "dari"} ${cashAsset?.displayName ?? "aset kas"}`,
+            BigInt(order.feeMinor) > 0n && `biaya ${formatMinor(order.feeMinor, order.currency, exponent)}`, sell ? "unitnya terkunci" : "kasnya sudah terpotong", order.note].filter(Boolean).join(" · ");
           return (
-            <div key={order.id} role="listitem" className="inv-pending-row" data-row>
-              <div className="inv-pending-info">
-                <span className="ui-chip" data-tone="neutral">{ticker}</span>
-                <div className="inv-instrument-copy">
-                  <strong className="inv-truncate">
-                    {instrument?.displayName ?? "Instrumen"}
-                  </strong>
-                  <span className="inv-sub-truncate">
-                    {portfolio?.displayName ?? "Portofolio"} · {isSell ? "Tujuan" : "Sumber"}{" "}
-                    {cashAsset?.displayName ?? "Aset kas"} · {formatDateTimeWib(order.orderedAt)}
-                  </span>
-                  {order.note && <span className="inv-sub-truncate">{order.note}</span>}
-                </div>
-              </div>
-
-              <div className="inv-pending-right">
-                <Chip tone={isSell ? "warning" : "info"}>
-                  {isSell ? "Jual · Unit terkunci" : "Beli · Kas terpotong"}
-                </Chip>
-                <div className="inv-pending-amount inv-tabular">
-                  {isSell ? (
-                    <>
-                      <strong>
-                        {order.quantity !== null ? `${formatQuantity(order.quantity)} unit` : "—"}
-                      </strong>
-                      <span className="inv-sub-truncate">Menunggu cair</span>
-                    </>
-                  ) : (
-                    <>
-                      <strong>
-                        {order.grossMinor !== null
-                          ? formatMinor(order.grossMinor, order.currency, exponent)
-                          : "—"}
-                      </strong>
-                      {hasFee && (
-                        <span className="inv-sub-truncate">
-                          Biaya {formatMinor(order.feeMinor, order.currency, exponent)}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </div>
-                <div className="inv-pending-actions">
-                  <button
-                    type="button"
-                    className="finance-secondary"
-                    disabled={refreshing}
-                    onClick={() => onSettle(order)}
-                  >
-                    Selesaikan
-                  </button>
-                  <button
-                    type="button"
-                    className="row-action"
-                    data-tone="danger"
-                    disabled={refreshing}
-                    onClick={() => onCancel(order)}
-                  >
-                    Batalkan
-                  </button>
-                </div>
-              </div>
-            </div>
+            <li key={order.id} className="list-row inv-pending">
+              <Mark><ClockCountdown size={ICON_SM} /></Mark>
+              <span className="list-copy">
+                <strong className="list-cut" title={name}>{sell ? "Jual" : "Beli"} {name}</strong>
+                <small className="list-cut" title={about}>{about}</small>
+              </span>
+              {sell ? <strong>{order.quantity !== null ? `${formatQuantity(order.quantity)} unit` : "—"}</strong>
+                : order.grossMinor !== null ? <FinancialAmount value={formatMinor(order.grossMinor, order.currency, exponent)} /> : <strong>—</strong>}
+              <button type="button" className="finance-secondary" disabled={refreshing} onClick={() => onSettle(order)}>Selesaikan</button>
+              <button type="button" className="icon-button" aria-label={`Batalkan pesanan ${name}`} title="Batalkan pesanan" disabled={refreshing} onClick={() => onCancel(order)}><X size={ICON_SM} aria-hidden="true" /></button>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }

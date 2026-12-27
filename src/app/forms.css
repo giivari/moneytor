@@ -1,22 +1,18 @@
 /* Shared optional financial subsections. Money parsing stays with each caller. */
-.optional-form-section { display: grid; gap: 10px; min-width: 0; }
+.optional-form-section { display: grid; gap: 8px; min-width: 0; }
 .optional-form-section > .finance-history-toggle { margin: 0; min-height: 36px; }
-.optional-form-content, .optional-charges-editor { display: grid; gap: 10px; min-width: 0; }
+.optional-form-content, .optional-charges-editor { display: grid; gap: 8px; min-width: 0; }
 .optional-form-section .field { margin: 0; }
 .charge-editor-row { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(160px,.8fr) auto; align-items: end; gap: 12px; min-width: 0; }
 .charge-editor-row + .charge-editor-row { border-top: 1px solid var(--line); padding-top: 12px; }
-.charge-editor-row .row-action { justify-self: end; align-self: end; margin-bottom: 5px; }
+.charge-editor-row .row-action { justify-self: end; align-self: end; margin-bottom: 4px; }
 .compact-form-block { display: grid; justify-items: start; gap: var(--space-sm); min-width: 0; }
 .compact-form-block > .finance-hint, .compact-form-block > .finance-actions { margin: 0; }
-.inline-field-action { display: grid; grid-template-columns: minmax(0,24ch) max-content; align-items: end; gap: 10px; min-width: 0; width: fit-content; max-width: 100%; }
-.inline-field-action--money { --inline-money-field-size: 18ch; grid-template-columns: minmax(0,var(--inline-money-field-size)) max-content; }
+.inline-field-action { display: grid; grid-template-columns: minmax(0,24ch) max-content; align-items: end; gap: 8px; min-width: 0; width: fit-content; max-width: 100%; }
 .inline-field-action > .field { min-width: 0; margin: 0; }
-.inline-field-action__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); min-width: 0; }
-.inline-field-action > button, .inline-field-action__actions > .button-primary { align-self: end; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
-@media (min-width: 1024px) {
-}
+.inline-field-action > button { align-self: end; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
 .inline-field-action > button:only-child { grid-column: 1 / -1; justify-self: start; }
-.transaction-dialog .optional-form-section { margin-top: 18px; }
+.transaction-dialog .optional-form-section { margin-top: 16px; }
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .inline-field-action { grid-template-columns: minmax(0,1fr); width: 100%; }
   .inline-field-action > button { width: 100%; }
@@ -36,9 +32,9 @@
 .responsive-disclosure[data-expanded="true"] > .disclosure-heading-row > .disclosure-toggle svg { transform: rotate(90deg); }
 
 /* One compact utility treatment for list ordering, separate from data-entry fields. */
-.list-sort-control { --list-control-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none'%3E%3Cpath d='M5 13V3m-3 3 3-3 3 3M11 3v10m-3-3 3 3 3-3' stroke='%234c5b64' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; max-inline-size: 100%; min-height: 36px; color: var(--muted); }
+.list-sort-control { --list-control-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none'%3E%3Cpath d='M5 13V3m-3 3 3-3 3 3M11 3v10m-3-3 3 3 3-3' stroke='%234c5b64' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; max-inline-size: 100%; min-height: 36px; color: var(--muted); }
 .list-sort-control.list-filter-control { --list-control-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%234c5b64' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.list-sort-control select { width: auto; min-width: 0; max-inline-size: 100%; border: 1px solid var(--line-strong); appearance: none; background-image: var(--list-control-icon); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; background-color: var(--surface); color: var(--ink); font-family: inherit; cursor: pointer; }
+.list-sort-control select { width: auto; min-width: 0; max-inline-size: 100%; border: 1px solid var(--control-border); appearance: none; background-image: var(--list-control-icon); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; background-color: var(--surface); color: var(--ink); font-family: inherit; cursor: pointer; }
 .list-sort-control select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 /* Checkbox horizontal rapat */
 .transaction-dialog label:has(> input[type="checkbox"]) {

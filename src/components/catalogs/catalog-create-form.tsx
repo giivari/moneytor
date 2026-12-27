@@ -151,7 +151,7 @@ export function CatalogCreateForm({
                 className="finance-secondary"
                 onClick={() => onCreate({ displayName: preset.displayName })}
               >
-                <ProviderBrandMark mark={{ monogram: preset.monogram, tone: preset.tone, matchedKey: preset.key }} size="sm" />
+                <ProviderBrandMark mark={{ monogram: preset.monogram, tone: preset.tone, matchedKey: preset.key }} />
                 <span>+ {preset.displayName}</span>
               </button>
             ))}

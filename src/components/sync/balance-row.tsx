@@ -22,8 +22,8 @@ const ADJUSTMENT_NOTE = "Penyesuaian hanya mengubah saldo, tidak dihitung sebaga
 export function AccountName({ name, provider, asset }: { name: string; provider?: string | null; asset?: FinanceAsset }) {
   return (
     <span className="balance-name">
-      <ProviderBrandMark size="sm" mark={resolveProviderMark(provider ?? asset?.providerName, name, asset?.normallySpendable === false ? asset.normallyLiquid ? "cyan" : "violet" : "blue")} />
-      <strong className="sync-draft-cut">{name}</strong>
+      <ProviderBrandMark mark={resolveProviderMark(provider ?? asset?.providerName, name, asset?.normallySpendable === false ? asset.normallyLiquid ? "cyan" : "violet" : "blue")} />
+      <strong className="list-cut" title={name}>{name}</strong>
     </span>
   );
 }

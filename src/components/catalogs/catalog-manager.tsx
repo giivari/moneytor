@@ -170,46 +170,26 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
   return (
     <section className="settings-detail-surface" aria-label="Daftar pilihan">
       <fieldset className="finance-fieldset" disabled={pending || refreshing} aria-busy={pending || refreshing}>
-        <label className="finance-history-toggle">
-          <input
-            type="checkbox"
-            checked={archived}
-            onChange={(event) => {
-              setArchived(event.target.checked);
-              stopEditing();
-            }}
-          />{" "}
-          Lihat yang dinonaktifkan ({items.filter((item) => !item.isActive).length})
-        </label>
-
-        {isCategory && (
-          <div className="settings-catalog-scope-nav" role="group" aria-label="Pilih jenis kategori">
-            <button
-              type="button"
-              aria-pressed={scopeFilter === "all"}
-              className="filter-chip"
-              onClick={() => setScopeFilter("all")}
-            >
-              Semua Kategori
-            </button>
-            <button
-              type="button"
-              aria-pressed={scopeFilter === "expense"}
-              className="filter-chip"
-              onClick={() => setScopeFilter("expense")}
-            >
-              Pengeluaran
-            </button>
-            <button
-              type="button"
-              aria-pressed={scopeFilter === "income"}
-              className="filter-chip"
-              onClick={() => setScopeFilter("income")}
-            >
-              Pemasukan
-            </button>
-          </div>
-        )}
+        <div className="settings-catalog-toolbar">
+          {isCategory && (
+            <div className="segmented" role="group" aria-label="Pilih jenis kategori">
+              {([["all", "Semua"], ["expense", "Pengeluaran"], ["income", "Pemasukan"]] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={scopeFilter === value} onClick={() => setScopeFilter(value)}>{label}</button>
+              ))}
+            </div>
+          )}
+          <label className="finance-history-toggle">
+            <input
+              type="checkbox"
+              checked={archived}
+              onChange={(event) => {
+                setArchived(event.target.checked);
+                stopEditing();
+              }}
+            />{" "}
+            Lihat yang dinonaktifkan ({items.filter((item) => !item.isActive).length})
+          </label>
+        </div>
 
         {isCategory ? (
           <CategoryTreeList

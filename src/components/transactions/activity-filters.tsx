@@ -43,7 +43,7 @@ export function ActivityRibbon(filters: ActivityFilterState) {
     <div className="mutasi-ribbon wide-only" data-tour="transactions-ribbon" role="region" aria-label="Filter dan urutan transaksi">
       <select className="mutasi-select" value={filters.account} onChange={(event) => filters.onAccount(event.target.value)}
         aria-label="Filter akun, hanya untuk baris di halaman ini" title="Hanya menyaring baris di halaman ini">
-        <option value={ALL_ACCOUNTS}>Akun di halaman ini</option>
+        <option value={ALL_ACCOUNTS}>Semua akun</option>
         {filters.accountNames.map((name) => <option key={name} value={name}>{name}</option>)}
       </select>
       <select className="mutasi-select" value={filters.kind} onChange={(event) => filters.onKind(event.target.value as KindFilter)} aria-label="Filter berdasarkan jenis transaksi">{kindOptions}</select>
@@ -53,7 +53,7 @@ export function ActivityRibbon(filters: ActivityFilterState) {
       </label>
       <div className="mutasi-sort" data-tour="transactions-sort">
         <select className="mutasi-select" aria-label="Urutkan transaksi" value={sortBy} onChange={(event) => filters.onSortBy(event.target.value as SortBy)}>
-          {(Object.keys(SORTS) as SortBy[]).map((key) => <option key={key} value={key}>Urut: {SORTS[key]}</option>)}
+          {(Object.keys(SORTS) as SortBy[]).map((key) => <option key={key} value={key}>{SORTS[key]}</option>)}
         </select>
         <button type="button" className="finance-secondary" title={sortBy === "amount" ? "Ubah arah urutan nominal" : "Ubah arah urutan waktu"} onClick={() => filters.onDirection(direction === "desc" ? "asc" : "desc")}>
           <Arrow size={ICON_SM} aria-hidden="true" /><span>{directionLabels(sortBy)[direction]}</span>

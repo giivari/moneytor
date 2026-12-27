@@ -197,7 +197,7 @@ export function AutomationBuilder({ editing, categories }: { editing?: { id: str
   }
   const summary = <RuleSummary summaries={summaries} conditions={draft.conditions} options={options} />;
   return <div className="page automation-editor">
-    <PageHeader title={editing ? "Ubah otomatisasi" : "Buat otomatisasi"} quiet actions={<>
+    <PageHeader title={editing ? "Ubah otomatisasi" : "Buat otomatisasi"} quiet controls={<>
       <button type="button" className="finance-secondary" disabled={pending || navigating} onClick={leave}><BusyLabel busy={navigating} busyText="Membuka…">Batal</BusyLabel></button>
       <button type="submit" form="automation-editor-form" className="button-primary" disabled={pending || !options}>
         <BusyLabel busy={pending} busyText="Menyimpan…"><><span className="automation-editor-save-long">Simpan otomatisasi</span><span className="automation-editor-save-short">Simpan</span></></BusyLabel>

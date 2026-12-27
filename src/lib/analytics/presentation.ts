@@ -40,14 +40,41 @@ export function dayLabel(day: string) {
 export function periodLabel(period: AnalyticsReport["period"]) {
   return `${dayLabel(period.startDay)} – ${dayLabel(inclusiveEndDay(period.endDayExclusive))}`;
 }
+/** Rentang dalam satu bulan ditulis singkat: "1–31 Des 2026". */
+export function periodText(period: AnalyticsReport["period"]) {
+  const last = inclusiveEndDay(period.endDayExclusive);
+  return period.startDay.slice(0, 7) === last.slice(0, 7) && period.startDay !== last ? `${Number(period.startDay.slice(8))}–${dayLabel(last)}` : periodLabel(period);
+}
 export function monthLabel(key: string) {
   return new Intl.DateTimeFormat("id-ID", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${key}-01T00:00:00Z`));
 }
+/** Nama periode pembanding: "November", "2025", atau rentang harinya. */
+export function comparisonName(report: Pick<AnalyticsReport, "period" | "comparison">): string {
+  const { startDay, endDayExclusive } = report.comparison.period, last = inclusiveEndDay(endDayExclusive);
+  const whole = startDay.endsWith("-01") && endDayExclusive.endsWith("-01"), sameYear = startDay.slice(0, 4) === report.period.startDay.slice(0, 4);
+  if (whole && startDay.slice(0, 7) === last.slice(0, 7)) return new Intl.DateTimeFormat("id-ID", { month: "long", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" }).format(new Date(`${startDay}T00:00:00Z`));
+  if (startDay.endsWith("-01-01") && last === `${startDay.slice(0, 4)}-12-31`) return startDay.slice(0, 4);
+  return whole ? `${monthLabel(startDay.slice(0, 7))} – ${monthLabel(last.slice(0, 7))}` : `${dayLabel(startDay)} – ${dayLabel(last)}`;
+}
+/** Teks pendek di samping angka utama, misalnya "+52% dari November"; kosong bila pembandingnya nol. */
+export function changeText(change: { percentageChangeBps: string | null } | undefined, report: Pick<AnalyticsReport, "period" | "comparison">): string | undefined {
+  if (!change || change.percentageChangeBps === null) return undefined;
+  const percent = Math.round(Number(change.percentageChangeBps) / 100);
+  return `${percent > 0 ? "+" : percent < 0 ? "−" : ""}${Math.abs(percent).toLocaleString("id-ID")}% dari ${comparisonName(report)}`;
+}
+export const comparedWith = (report: Pick<AnalyticsReport, "period" | "comparison">) =>
+  `Dibandingkan dengan ${comparisonName(report)} secara penuh${report.period.partial ? "; periode ini masih berjalan" : ""}.`;
 export function percentageLabel(bps: string | null, signed = false): string {
   if (bps === null) return "—";
   const value = BigInt(bps), absolute = value < 0n ? -value : value;
   const fraction = (absolute % 100n).toString().padStart(2, "0");
   return `${value < 0n ? "−" : signed && value > 0n ? "+" : ""}${absolute / 100n},${fraction}%`;
+}
+/** Persen tanpa desimal untuk daftar; bagian yang lebih kecil dari satu persen tidak ditulis nol. */
+export function wholePercent(part: bigint, total: bigint): string {
+  if (total <= 0n || part <= 0n) return "0%";
+  const whole = (part * 200n + total) / (total * 2n);
+  return whole === 0n ? "<1%" : `${whole}%`;
 }
 /** These bounded Number conversions are chart geometry, never monetary calculations. */
 export function plotPercent(value: string | bigint, maximum: bigint): number {

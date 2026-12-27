@@ -55,26 +55,31 @@ const html=(r=fixture(),currency='IDR',periodKind='current_month',expanded=true)
  globalThis.insightsExpandedTest=expanded;
  try{return readableMoneyMarkup(renderToStaticMarkup(React.createElement(InsightsReportView,{report:r,currency,periodKind})));}finally{delete globalThis.insightsExpandedTest;}
 };
+/** Ponsel dan laptop memakai panel yang sama untuk "Rincian" di kartu grafik dan kategori. */
+const withDetail=(key,r=fixture(),kind='current_month')=>{
+ globalThis.insightsDetailTest={'Grafik pemasukan dan kategori':key};
+ try{return html(r,'IDR',kind);}finally{delete globalThis.insightsDetailTest;}
+};
 const desktopHtml=(r=fixture(),details={})=>{
  globalThis.insightsMobileTest=false;globalThis.insightsDetailTest=details;
  try{return html(r);}finally{delete globalThis.insightsMobileTest;delete globalThis.insightsDetailTest;}
 };
 
 test('overview renders canonical income/spending/net, savings rate, and transfer principal separately without internal jargon',()=>{
- const output=html();assert.match(output,/Rp1\.000\.000/);assert.match(output,/Rp109\.000/);assert.match(output,/Rp891\.000/);assert.match(output,/Rasio tabungan/);assert.match(output,/\+89,10%/);assert.match(output,/Transfer:.*Rp500\.000/);assert.match(output,/bukan pertumbuhan total aset/);
+ const output=html();assert.match(output,/Rp1\.000\.000/);assert.match(output,/Rp109\.000/);assert.match(output,/Rp891\.000/);assert.match(output,/Rasio tabungan/);assert.match(output,/89,10%/);assert.match(output,/Transfer:.*Rp500\.000/);assert.match(output,/bukan pertumbuhan total aset/);
  assert.doesNotMatch(output,/\bP3\b|\bP4\b|denominator|Rincian angka bulanan|Asal belanja/);
  assert.equal(BigInt(fixture().summary[0].incomeMinor)-BigInt(fixture().summary[0].spendingMinor),BigInt(fixture().summary[0].netMinor));
 });
 test('category shares use Expense-attached costs, not summary spending including transfer fees',()=>{
- const r=fixture(),shares=p.categoryShares(r.byCategory);assert.equal(shares.totalMinor,'108000');assert.equal(shares.rows[0].shareBps,'10000');assert.match(html(r),/total Rp109\.000/);assert.match(html(r),/Biaya admin pada transaksi Transfer/);assert.match(html(r),/Biaya admin pada transaksi Pengeluaran/);assert.match(html(r),/Pajak pada transaksi Pengeluaran/);
+ const r=fixture(),shares=p.categoryShares(r.byCategory);assert.equal(shares.totalMinor,'108000');assert.equal(shares.rows[0].shareBps,'10000');const output=withDetail('categories',r);assert.match(output,/Rp109\.000/);for(const label of ['Biaya admin pada transaksi Transfer','Biaya admin pada transaksi Pengeluaran','Pajak pada transaksi Pengeluaran'])assert.ok(output.includes(label),label);
  assert.throws(()=>p.categoryShares([...r.byCategory,row('usd',{currency:'USD'})]),/mata uang/);
 });
 test('uncategorized and archived account/category/charge labels remain visible',()=>{
- const output=html();for(const label of ['Tanpa kategori','Kategori lama','Rekening lama','Biaya khusus','Diarsipkan'])assert.match(output,new RegExp(label));
+ const output=withDetail('categories');for(const label of ['Tanpa kategori','Kategori lama','Rekening lama','Biaya khusus','Diarsipkan'])assert.match(output,new RegExp(label));
 });
 test('transfer charges partition fee buckets without subtracting taxes or custom costs from services',()=>{
  const r=fixture();r.charges.push({...r.charges[2],activityKind:'transfer',amountMinor:'20000'});
- assert.deepEqual(p.feePartition(r.charges),{serviceMinor:'1000',transferMinor:'1000'});assert.match(html(r),/bukan tambahan lagi/);assert.match(html(r),/Biaya lainnya/);
+ assert.deepEqual(p.feePartition(r.charges),{serviceMinor:'1000',transferMinor:'1000'});assert.match(withDetail('categories',r),/bukan tambahan lagi/);assert.match(withDetail('categories',r),/Biaya lainnya/);
 });
 test('all three canonical origins retain meaning in audit summary; assessment/proposal exclusion is explicit',()=>{
  const output=html();for(const label of ['Manual','Automation','Penyesuaian alokasi'])assert.match(output,new RegExp(label));assert.match(output,/proposal|Proposal/);assert.match(output,/Setiap transaksi dihitung sekali/);
@@ -83,7 +88,7 @@ test('investment trades and lifetime realized P/L are separate; unknown prices a
  const output=html();assert.match(output,/P\/L terealisasi sepanjang riwayat/);assert.match(output,/Rp993/);assert.match(output,/Biaya transaksi investasi/);assert.match(output,/Rp15/);assert.match(output,/1 posisi belum memiliki harga/);assert.match(output,/bukan nilai pada akhir periode/);
 });
 test('partial periods and comparison basis are explicit, null percentages do not become numeric growth',()=>{
- const output=html();assert.match(output,/Periode berjalan/);assert.match(output,/Blok kalender sebelumnya secara penuh/);assert.match(output,/Berjalan/);assert.doesNotMatch(output,/NaN|Infinity/);assert.equal(p.percentageLabel(null),'—');assert.equal(p.percentageLabel('-1234',true),'−12,34%');
+ const output=html();assert.match(output,/dibandingkan dengan/i);assert.match(output,/Blok kalender sebelumnya secara penuh/);assert.match(output,/Berjalan/);assert.doesNotMatch(output,/NaN|Infinity/);assert.equal(p.percentageLabel(null),'—');assert.equal(p.percentageLabel('-1234',true),'−12,34%');
  const r=fixture();r.period=reportingPeriod({kind:'custom',startDay:'2026-09-05',endDay:'2026-09-12'},now);r.comparison.period=previousPeriod({kind:'custom'},r.period,now);r.comparison.partialComparison=false;
  const custom=html(r,'IDR','custom');assert.match(custom,/Interval sebelumnya dengan jumlah hari yang sama/);assert.doesNotMatch(custom,/Periode berjalan/);assert.match(custom,/28 Agu 2026.*4 Sep 2026/);
 });
@@ -99,14 +104,14 @@ test('large negative/positive amounts keep exact digits; geometry alone is bound
 });
 test('true empty reports have zero bars, useful empty states and no fictional values',()=>{
  const r=fixture();r.summary=[measures(Object.fromEntries(Object.keys(measures()).filter(k=>k.endsWith('Minor')||k.endsWith('Count')).map(k=>[k,'0'])))];r.byCategory=[];r.byAccount=[];r.byOrigin=[];r.charges=[];r.investmentFlows=[];r.monthly=[row('2026-10',r.summary[0])];r.daily=[];r.context=null;
- const output=html(r);assert.match(output,/Belum ada transaksi tercatat pada periode ini/);assert.match(output,/Belum ada belanja Expense/);assert.match(output,/height="0"/);assert.doesNotMatch(output,/Pratinjau|ilustrasi|39\.900\.000/);assert.equal(p.categoryShares([]).totalMinor,'0');
+ const output=html(r);assert.match(output,/Belum ada transaksi tercatat pada periode ini/);assert.match(withDetail('categories',r),/Belum ada belanja Expense/);assert.match(output,/height="0"/);assert.doesNotMatch(output,/Pratinjau|ilustrasi|39\.900\.000/);assert.equal(p.categoryShares([]).totalMinor,'0');
 });
 test('charts expose exact tooltips, keyboard targets, aligned interval table and interval selection',()=>{
- const output=html();assert.match(output,/role="button" tabindex="0"/);assert.match(output,/aria-pressed=/);assert.match(output,/<title>5 Okt 2026 – 11 Okt 2026, Berjalan: pemasukan Rp1\.000\.000/);assert.match(output,/<table class="u-table insight-interval-table">/);assert.match(output,/<caption>/);assert.match(output,/scope="col"/);assert.match(output,/Rincian minggu/);assert.match(output,/<details/);
+ const output=withDetail('intervals');assert.match(output,/role="button" tabindex="0"/);assert.match(output,/aria-pressed=/);assert.match(output,/<title>5 Okt 2026 – 11 Okt 2026, Berjalan: pemasukan Rp1\.000\.000/);assert.match(output,/<table class="u-table insight-interval-table">/);assert.match(output,/<caption>/);assert.match(output,/scope="col"/);assert.match(output,/<details/);
 });
-test('annual SSR selects current interval with calendar descriptions and single disclosure indicators',()=>{
+test('annual SSR describes every month in the calendar and single disclosure indicators',()=>{
  const r=fixture();r.period=reportingPeriod({kind:'current_year'},now);r.monthly=Array.from({length:12},(_,i)=>row(`2026-${String(i+1).padStart(2,'0')}`,{incomeMinor:i===9?'1000000':'0',spendingMinor:i===9?'109000':'0',netMinor:i===9?'891000':'0',activityCount:i===9?'2':'0'}));
- const output=desktopHtml(r);assert.match(output,/<option value="2026-10" selected="">Okt 2026 · Berjalan/);assert.match(output,/Nov 2026 · Belum dimulai/);assert.match(output,/Sep 2026 · Selesai/);assert.doesNotMatch(output,/Belum selesai/);
+ const output=desktopHtml(r);assert.match(output,/<title>Okt 2026, Berjalan: pemasukan Rp1\.000\.000/);assert.match(output,/<title>Nov 2026, Belum dimulai/);assert.match(output,/<title>Sep 2026, Selesai/);assert.doesNotMatch(output,/Belum selesai/);
  const css=fs.readFileSync(new URL('../src/app/insights/insights.css',import.meta.url),'utf8');assert.doesNotMatch(css,/insight-disclosure[^\n]*::after/);assert.match(css,/summary::-webkit-details-marker \{ display: none/);
 });
 test('Transfer sentence punctuation stays inside the exact value instead of an orphan text node',()=>{
@@ -119,7 +124,7 @@ test('filter controls serialize validated inclusive ranges and trend limits',()=
 });
 test('SSR workspace shows real report without loading flash and auto-apply controls without Terapkan button',()=>{
  const output=renderToStaticMarkup(React.createElement(InsightsWorkspace,{initial:fixture(),initialQuery:'period=current_month&currency=IDR',initialError:'',currencies:[{currency:'IDR',exponent:0},{currency:'USD',exponent:2}]}));
- assert.doesNotMatch(output,/Terapkan/);assert.match(output,/Tahun Ini/);assert.match(output,/Bulan Ini/);assert.match(output,/Kustom/);assert.match(output,/aria-busy="false"/);assert.doesNotMatch(output,/Memuat laporan/);assert.match(output,/Rp891\.000/);
+ assert.doesNotMatch(output,/Terapkan/);for(const label of ['Bulan ini','Bulan lalu','3 bulan','1 tahun','Tahun ini','Pilih tanggal','aria-label="Mata uang"','1–31 Okt 2026 · berjalan'])assert.ok(output.replace(/<!-- -->/g,'').includes(label),label);assert.match(output,/aria-busy="false"/);assert.doesNotMatch(output,/Memuat laporan/);assert.match(output,/Rp891\.000/);
 });
 test('loading/error rendering cannot claim empty financial results and provides retry',()=>{
  const loading=renderToStaticMarkup(React.createElement(InsightsLoadState,{loading:true,error:'',retry:()=>{}}));assert.match(loading,/Memuat laporan/);assert.doesNotMatch(loading,/Belum ada/);
@@ -131,12 +136,14 @@ test('responsive CSS confines chart overflow, prevents mid-number wrapping, and 
  const page=fs.readFileSync(new URL('../src/app/insights/page.tsx',import.meta.url),'utf8');assert.match(page,/await requireOwnerSession\(\)/);assert.match(page,/force-dynamic/);assert.doesNotMatch(page,/demo-data|postActivity|reconcile/);
 });
 
-test('V2 SSR exposes essential metrics before one carousel with 3 genuine financial slides and 2 clean secondary disclosures',()=>{
- const output=renderToStaticMarkup(React.createElement(InsightsWorkspace,{initial:fixture(),initialQuery:'period=current_month&currency=IDR',initialError:'',currencies:[{currency:'IDR',exponent:0}]}));
- assert.equal((output.match(/aria-label="Tiga analisis keuangan"/g)||[]).length,1);assert.equal((output.match(/class="surface insight-panel insight-slide"/g)||[]).length,3);
- assert.ok(output.indexOf('Ringkasan keuangan')<output.indexOf('Tiga analisis keuangan'));assert.match(output,/1 dari 3/);assert.match(output,/Analisis berikutnya/);assert.match(output,/Komposisi belanja/);assert.match(output,/Arus kas &amp; akumulasi/);assert.match(output,/Rincian minggu/);
+test('the summary comes first, then the charts, the money flows, and the closed details; the phone shows the short version',()=>{
+ const output=renderToStaticMarkup(React.createElement(InsightsWorkspace,{initial:fixture(),initialQuery:'period=current_month&currency=IDR',initialError:'',currencies:[{currency:'IDR',exponent:0}]})),at=text=>{const place=output.indexOf(text);assert.ok(place>0,text);return place;};
+ const order=['Ringkasan keuangan','Pemasukan dan belanja','Belanja per kategori','Yang mengubah kekayaan','Rincian komponen'].map(at);assert.deepEqual(order,[...order].sort((a,b)=>a-b));
  assert.doesNotMatch(output,/<details[^>]*\bopen(?:=|\s|>)/);assert.doesNotMatch(output,/Asal belanja|Rincian angka bulanan/);
- for(const label of ['Aktivitas menurut akun','Posisi aset &amp; investasi'])assert.ok(output.includes(label));
+ const more=renderToStaticMarkup(React.createElement(InsightsWorkspace,{initial:fixture(),initialQuery:'period=current_month&currency=IDR',initialError:'',currencies:[{currency:'IDR',exponent:0}],view:'rincian'}));
+ assert.match(more,/Aktivitas menurut akun/);assert.match(more,/Posisi aset &amp; investasi/);assert.doesNotMatch(more,/Belanja per kategori/);
+ // Di ponsel, filter, grafik, dan rincian komponen baru tampil di versi lengkap (docs/FRONTEND.md).
+ assert.match(output,/class="insight-toolbar full-only"/);assert.match(output,/insight-summary-card full-only" aria-label="Pemasukan dan belanja/);assert.match(output,/insight-components full-only"/);assert.match(output,/insight-summary-card" aria-label="Belanja per kategori"/);
 });
 test('fresh secondary disclosures do not eagerly render complete account/valuation lists',()=>{
  const fresh=html(fixture(),'IDR','current_month',false);assert.equal((fresh.match(/class="surface insight-panel insight-disclosure"/g)||[]).length,2);assert.doesNotMatch(fresh,/insight-disclosure-content|Rekening lama|P\/L terealisasi sepanjang riwayat/);assert.match(fresh,/Ada posisi investasi tanpa harga/);
@@ -148,10 +155,10 @@ test('rendering initial and expanded Insights emits no React title or markup war
  assert.deepEqual(errors,[]);
 });
 test('desktop renders two clean summary pairs plus cashflow suite, without duplicate mobile controls or IDs',()=>{
- const output=desktopHtml();assert.equal((output.match(/class="insight-detail-pair"/g)||[]).length,2);assert.equal((output.match(/class="surface insight-panel insight-summary-card"/g)||[]).length,4);assert.equal((output.match(/class="surface insight-panel insight-origin-section"/g)||[]).length,0);
- assert.doesNotMatch(output,/insight-carousel-track|insight-carousel-controls|insight-secondary-grid|insight-disclosure-content|class="insight-detail-content"|insight-origin-bar/);assert.match(output,/insight-fit-chart/);assert.match(output,/insight-composition/);assert.match(output,/Arus Kas &amp; Pola Keuangan/);
+ const output=desktopHtml();assert.equal((output.match(/class="insight-detail-pair"/g)||[]).length,2);assert.equal((output.match(/insight-summary-card/g)||[]).length,4);assert.equal((output.match(/class="surface insight-panel insight-origin-section"/g)||[]).length,0);
+ assert.doesNotMatch(output,/insight-carousel|insight-secondary-grid|insight-disclosure-content|class="insight-detail-content"|insight-origin-bar/);assert.match(output,/insight-fit-chart/);assert.match(output,/insight-categories/);assert.match(output,/Arus kas dan pola keuangan/);
  const ids=[...output.matchAll(/\sid="([^"]+)"/g)].map(match=>match[1]);assert.equal(ids.length,new Set(ids).size);
- const controls=[...output.matchAll(/aria-controls="([^"]+)"/g)].map(match=>match[1]);assert.equal(controls.length,4);assert.equal(new Set(controls).size,2);for(const id of controls)assert.ok(ids.includes(id));assert.equal((output.match(/aria-expanded="false"/g)||[]).length,4);
+ const controls=[...output.replace(/<button[^>]*class="info-button"[^>]*>/g,'').matchAll(/aria-controls="([^"]+)"/g)].map(match=>match[1]);assert.equal(controls.length,4);assert.equal(new Set(controls).size,2);for(const id of controls)assert.ok(ids.includes(id));assert.equal((output.match(/insight-detail-trigger/g)||[]).length,4);assert.doesNotMatch(output,/aria-expanded="true"/);
 });
 
 test('desktop previews show genuine account-spending, live asset snapshot, and investment flow charts with exact scopes',()=>{
@@ -174,16 +181,16 @@ test('zero secondary data stays concise rather than generating decorative bar ch
  assert.match(openedInv,/Belum ada transaksi jual\/beli investasi pada periode ini/);
 });
 
-test('money has visible grouping fallback; only charts/tables and carousel retain explicit horizontal scrolling',()=>{
+test('money has visible grouping fallback; only charts and tables retain explicit horizontal scrolling',()=>{
  const css=fs.readFileSync(new URL('../src/app/insights/insights.css',import.meta.url),'utf8');
  assert.match(css,/\.insight-money \{[^}]*overflow: visible; white-space: normal/);
  assert.doesNotMatch(css,/\.insight-(?:money|small-values dd)[^}]*overflow-x: auto/);
  assert.match(css,/\.insight-chart-scroll \{[^}]*overflow-x: auto/);
- assert.match(css,/\.insight-carousel-track \{[^}]*scroll-snap-type: x mandatory/);
+ assert.doesNotMatch(css,/insight-carousel/);
 });
 test('primary expanded details are siblings; switching interval/category changes only their shared full-width content',()=>{
  const closed=desktopHtml(),intervals=desktopHtml(fixture(),{'Grafik pemasukan dan kategori':'intervals'}),categories=desktopHtml(fixture(),{'Grafik pemasukan dan kategori':'categories'});
- const summaries=output=>(output.match(/<section class="surface insight-panel insight-summary-card"[\s\S]*?<\/section>/g)||[]).map(card=>card.replaceAll('aria-expanded="true"','aria-expanded="false"'));
+ const summaries=output=>(output.match(/<section class="surface insight-panel insight-summary-card[^"]*"[\s\S]*?<\/section>/g)||[]).map(card=>card.replaceAll('aria-expanded="true"','aria-expanded="false"'));
  assert.deepEqual(summaries(intervals),summaries(closed));assert.deepEqual(summaries(categories),summaries(closed));assert.equal((intervals.match(/class="insight-detail-content"/g)||[]).length,1);assert.match(intervals,/<table class="u-table insight-interval-table">/);assert.doesNotMatch(categories,/insight-interval-table/);assert.match(categories,/Persentase dihitung dari total seluruh pengeluaran efektif/);assert.match(categories,/Tanpa kategori/);assert.match(categories,/Kategori lama/);assert.match(categories,/Biaya admin pada transaksi Transfer/);assert.match(categories,/Biaya layanan pada Transfer/);assert.match(categories,/91,74%/);
 });
 test('desktop account and investment details preserve financial content with one active detail per pair',()=>{
@@ -192,18 +199,18 @@ test('desktop account and investment details preserve financial content with one
  const investments=desktopHtml(r,{'Grafik pemasukan dan kategori':'categories','Mutasi akun dan posisi aset':'investments'});for(const label of ['Biaya khusus','Biaya layanan pada Transfer','P/L terealisasi sepanjang riwayat','Rp993','Biaya transaksi investasi','Rp15','Total aset diketahui','Dana likuid','Dapat digunakan','Setelah kewajiban','1 posisi belum memiliki harga'])assert.ok(investments.includes(label),label);
  assert.doesNotMatch(investments,/<caption>|class="insight-dimensions"|\bP3\b|\bP4\b/);assert.equal((investments.match(/class="insight-detail-content"/g)||[]).length,2);assert.equal(JSON.stringify(r),before);
 });
-test('responsive branches retain the accepted mobile carousel/disclosures without hidden desktop interactive content',()=>{
- const output=html(fixture(),'IDR','current_month',false);assert.equal((output.match(/class="surface insight-panel insight-slide"/g)||[]).length,3);assert.equal((output.match(/class="surface insight-panel insight-disclosure"/g)||[]).length,2);assert.doesNotMatch(output,/insight-detail-pair|insight-detail-panel|insight-detail-trigger/);assert.match(output,/Ada posisi investasi tanpa harga/);assert.match(output,/Rp1\.000\.000/);assert.match(output,/Rp109\.000/);assert.match(output,/Rp891\.000/);
+test('the phone keeps its closed account and asset lists, and the same figures',()=>{
+ const output=html(fixture(),'IDR','current_month',false);assert.equal((output.match(/class="surface insight-panel insight-disclosure"/g)||[]).length,2);assert.match(output,/Ada posisi investasi tanpa harga/);assert.match(output,/Rp1\.000\.000/);assert.match(output,/Rp109\.000/);assert.match(output,/Rp891\.000/);
 });
 test('warnings remain visible outside collapsed detail and visual rendering never mutates report values',()=>{
- const r=fixture(),before=JSON.stringify(r),output=html(r);assert.equal(JSON.stringify(r),before);assert.ok(output.indexOf('Ada posisi investasi tanpa harga')<output.indexOf('Tiga analisis keuangan'));assert.ok(output.indexOf('Periode berjalan')<output.indexOf('Tiga analisis keuangan'));
+ const r=fixture(),before=JSON.stringify(r),output=html(r);assert.equal(JSON.stringify(r),before);assert.ok(output.indexOf('Ada posisi investasi tanpa harga')>0&&output.indexOf('Ada posisi investasi tanpa harga')<output.indexOf('Belanja per kategori'));
  assert.equal(r.byOrigin.reduce((sum,row)=>sum+BigInt(row.spendingMinor),0n),BigInt(r.summary[0].spendingMinor));assert.match(output,/P\/L terealisasi sepanjang riwayat/);
 });
 test('zero costs and no trades render concise text without empty cost charts or valuation history',()=>{
  const r=fixture();r.charges=[];r.investmentFlows=[];r.summary[0]={...r.summary[0],feesMinor:'0',taxesMinor:'0',otherChargesMinor:'0',chargesMinor:'0'};const output=html(r);
  assert.doesNotMatch(output,/class="insight-cost-bars"/);assert.match(output,/Belum ada transaksi jual\/beli investasi pada periode ini/);assert.doesNotMatch(output,/Riwayat pertumbuhan aset|demo-data|\bP3\b|\bP4\b/);
 });
-test('generalized Kredit & Tagihan (multi-facility ready), 4+ categories, Transfer masuk, read-only top expenses, and mobile gatekeeping',()=>{
+test('generalized Kredit & Tagihan (multi-facility ready), 4+ categories, Transfer masuk, read-only top expenses',()=>{
  const r=fixture();
  r.byCategory=[
   row('food',{name:'Makanan',expensePrincipalMinor:'40000',spendingMinor:'40000'}),
@@ -256,25 +263,18 @@ test('generalized Kredit & Tagihan (multi-facility ready), 4+ categories, Transf
  assert.match(mobOut,/Beban thd Dana Kas Likuid/);
  // Automation is a recording method, NOT a bill or credit debt; Credit & Bills are never merged into one card
  assert.doesNotMatch(mobOut,/Kredit &amp; Tagihan|PayLater &amp; Tagihan|Pengeluaran rutin \/ terjadwal|transaksi otomatis|Saldo fasilitas kredit belum lunas|Simpan kategori|\bP3\b|\bP4\b/);
- assert.match(mobOut,/insight-mobile-gatekeep/);
- assert.doesNotMatch(mobOut,/Arus Kas &amp; Pola Keuangan/);
 
  const deskOut=desktopHtml(r);
- assert.match(deskOut,/Arus Kas &amp; Pola Keuangan/);
- assert.match(deskOut,/Arus Kas Kumulatif/);
- assert.match(deskOut,/Rasio &amp; Burn Rate/);
+ assert.match(deskOut,/Arus kas dan pola keuangan/);
+ assert.match(deskOut,/>Pola hari</);
  assert.match(deskOut,/Beban thd Pemasukan \(DTI\)/);
  assert.match(deskOut,/Beban thd Dana Kas Likuid/);
- assert.doesNotMatch(deskOut,/insight-mobile-gatekeep/);
 
- // 8 active items (4 categories + 4 fees): summary card stays neat at 5 single-line rows using Lainnya
- // and the donut ring stays synced 1-to-1 with 5 slices (+1 track = 6 circles) and proportion bars.
- assert.match(deskOut,/Lainnya \(4 pos\)/);
- assert.doesNotMatch(deskOut,/insight-entry-sub/);
- const donutSvg=deskOut.match(/<div class="insight-composition"><svg[\s\S]*?<\/svg>/)?.[0]??'';
- assert.equal((donutSvg.match(/<circle /g)||[]).length,6);
- assert.match(donutSvg,/stroke="var\(--chart-muted\)"/);
- assert.equal((deskOut.match(/class="insight-comp-bar"/g)||[]).length,5);
+ // Biaya di luar belanja jadi satu baris; paling banyak enam baris, dan setiap baris punya nama, bukan hanya warna.
+ const bars=deskOut.match(/<ul class="insight-categories">[\s\S]*?<\/ul>/)?.[0]??'';
+ assert.ok((bars.match(/<li>/g)||[]).length>=4);assert.ok((bars.match(/<li>/g)||[]).length<=6);
+ assert.equal((bars.match(/insight-category-name/g)||[]).length,(bars.match(/<li>/g)||[]).length);assert.equal((bars.match(/<svg/g)||[]).length,(bars.match(/<li>/g)||[]).length);
+ for(const cat of ['Makanan','Transport','Wellbeing','Tagihan Listrik'])assert.ok(bars.includes(cat),cat);
  assert.match(deskOut,/class="insight-chart-plot"/);
  assert.match(deskOut,/>\+•••<\/text>/);
  assert.match(deskOut,/>−•••<\/text>/);
@@ -283,7 +283,7 @@ test('generalized Kredit & Tagihan (multi-facility ready), 4+ categories, Transf
  assert.match(expandedCat,/class="u-cell-sub"/);
 
  // Universal adaptive table system & bold hero KPIs across summary, accounts, assets, credit, and top expenses
- assert.match(deskOut,/financial-value--summary/);
+ assert.match(deskOut,/class="kpis wide-only"/);
  assert.match(deskOut,/Perbandingan vs/);
  assert.match(deskOut,/Komponen belanja &amp; aktivitas/);
  const expandedAcc=desktopHtml(r,{'Mutasi akun dan posisi aset':'accounts'});
@@ -302,11 +302,7 @@ test('generalized Kredit & Tagihan (multi-facility ready), 4+ categories, Transf
  assert.match(dataCss,/\.u-table tfoot th, \.u-table tfoot td \{[^}]*border-top:1\.5px solid var\(--line-strong\); border-bottom:0;/);
  assert.ok(dataCss.indexOf('.u-table tr > :is(th, td):first-child')>dataCss.indexOf('.u-table tfoot th'));
  assert.doesNotMatch(insightsCss,/table:has\(tfoot\)|\.insights-page tfoot|content:\s*"▸"/);
- assert.match(insightsCss,/\.insights-page \.insight-inline-select select \{[^}]*appearance:\s*none/);
- assert.match(insightsCss,/\.insights-page \.insight-mid-grid \{[^}]*align-items:\s*stretch/);
  assert.match(mobOut,/<div class=\"figures\">/);
- assert.match(insightsCss,/\.insights-page \.insight-period-select-mobile\s*\{[^}]*display:\s*none/);
- assert.match(insightsCss,/\.insights-page \.insight-period-pills-desktop\s*\{[^}]*display:\s*none/);
  assert.match(insightsCss,/\.insights-page \.insight-fit-chart \.insight-axis\s*\{[^}]*font-size:\s*var\(--text-xs\)/); // 12px minimum for content text
  assert.match(dataCss,/\.u-subgrid\b/);
 });

@@ -447,12 +447,12 @@ export async function listActivities(includeHistory = false, limit: number | nul
     refund_of_activity_id: string | null; adjustment_reason: AdjustmentReason | null;
     refunded_minor: string | null; net_minor: string | null;
     source_asset_id: string | null; source_name: string | null; destination_asset_id: string | null; destination_name: string | null;
-    category_id: string | null; category_name: string | null; occurred_at: Date; created_at: Date; note: string | null;
+    category_id: string | null; category_root_id: string | null; category_name: string | null; occurred_at: Date; created_at: Date; note: string | null;
     status: "posted" | "voided" | "superseded"; replaces_activity_id: string | null;
   };
   const sql = `SELECT ${ordering.column}::text AS cursor_time,f.id,f.kind,f.base_amount_minor::text,f.currency_code,c.minor_unit_exponent,
     f.source_asset_id,s.display_name AS source_name,f.destination_asset_id,d.display_name AS destination_name,
-    f.category_id,cat.display_name AS category_name,f.occurred_at,f.created_at,f.note,f.status,f.replaces_activity_id,
+    f.category_id,COALESCE(cat.parent_id,cat.id) AS category_root_id,cat.display_name AS category_name,f.occurred_at,f.created_at,f.note,f.status,f.replaces_activity_id,
     f.refund_of_activity_id,f.adjustment_reason,
     CASE WHEN f.kind='expense' AND f.status='posted' THEN refunded_in_chain(f.id)::text END AS refunded_minor,
     CASE WHEN f.kind='expense' AND f.status='posted' THEN (
@@ -520,7 +520,7 @@ export async function listActivities(includeHistory = false, limit: number | nul
   return result.rows.map((row) => ({
     cursorTime: row.cursor_time, id: row.id, kind: row.kind as ActivityKind, baseAmountMinor: row.base_amount_minor, currency: row.currency_code, exponent: row.minor_unit_exponent,
     sourceAssetId: row.source_asset_id, sourceName: row.source_name, destinationAssetId: row.destination_asset_id,
-    destinationName: row.destination_name, categoryId: row.category_id, categoryName: row.category_name,
+    destinationName: row.destination_name, categoryId: row.category_id, categoryRootId: row.category_root_id, categoryName: row.category_name,
     occurredAt: row.occurred_at.toISOString(), createdAt: row.created_at.toISOString(), note: row.note, status: row.status, replacesActivityId: row.replaces_activity_id,
     refundOfActivityId: row.refund_of_activity_id, adjustmentReason: row.adjustment_reason,
     ...(row.refunded_minor !== null ? { refundedMinor: row.refunded_minor, netMinor: row.net_minor! } : {}),

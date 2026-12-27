@@ -1,14 +1,7 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import {registerHooks} from 'node:module';
-import ts from 'typescript';
-import React from 'react';
-import {renderToStaticMarkup} from 'react-dom/server';
 import {orderPlanning} from '../src/lib/planning/list-order.ts';
 import {activityReadOrder} from '../src/lib/finance/activity-order.ts';
-registerHooks({load(url,context,next){if(url.endsWith('.tsx'))return {format:'module',shortCircuit:true,source:ts.transpileModule(fs.readFileSync(new URL(url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText};return next(url,context);}});
-const {FinancialDataTable,FinancialTable}=await import('../src/components/shared/list/financial-data-table.tsx');
 const today='2026-10-09';
 const common={currency:'IDR',isActive:true,createdAt:'2026-10-08T00:00:00Z'};
 const budget=(id,extra={})=>({...common,id,kind:'budget',limitMinor:'100',spentMinor:'0',periodStart:'2026-10-01',periodEnd:'2026-11-01',...extra});
@@ -63,16 +56,6 @@ test('keyset order validates direction, kind, and exact microsecond boundaries',
  assert.equal(activityReadOrder({after:{at:'2026-10-09 02:00:00.123456+00',id:'11111111-1111-4111-8111-111111111111'}}).after.at,'2026-10-09 02:00:00.123456+00');
  assert.throws(()=>activityReadOrder({direction:'desc;drop table assets'}));assert.throws(()=>activityReadOrder({kind:'buy'}));assert.throws(()=>activityReadOrder({after:{at:'invalid',id:'no'}}));
 });
-test('desktop table has semantic headers, aligned numeric cells, and exactly one record',()=>{
- const records=[{id:'a',amount:'−Rp999.999.999.999.999'}];
- const html=renderToStaticMarkup(React.createElement(FinancialTable,{label:'Riwayat',records,identity:r=>r.id,columns:[{key:'identity',heading:'Aktivitas',render:r=>'Unik '+r.id},{key:'amount',heading:'Nominal',numeric:true,render:r=>r.amount}]}));
- assert.match(html,/<table/);assert.match(html,/<caption/);assert.match(html,/scope="col"/);assert.match(html,/data-numeric="true"/);assert.equal((html.match(/Unik a/g)||[]).length,1);assert.match(html,/−Rp999.999.999.999.999/);
-});
-test('compact presentation renders the same ordered identities once without a desktop table',()=>{
- const records=[{id:'b'},{id:'a'}];const html=renderToStaticMarkup(React.createElement(FinancialDataTable,{label:'Aktivitas',records,identity:r=>r.id,columns:[],compact:r=>React.createElement('article',null,r.id)}));
- assert.doesNotMatch(html,/<table/);assert.equal((html.match(/<article>/g)||[]).length,2);assert.ok(html.indexOf('>b<')<html.indexOf('>a<'));
-});
-
 test('Expense charges display once while Transfer principal excludes its separately shown fee',async()=>{
  const {activityValueMinor}=await import('../src/lib/record-values.ts');
  assert.equal(activityValueMinor({kind:'expense',baseAmountMinor:'10000',charges:[{amountMinor:'500'},{amountMinor:'250'}]}),'10750');

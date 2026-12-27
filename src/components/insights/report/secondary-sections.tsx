@@ -3,7 +3,6 @@ import { dayLabel, insightsCurrency } from "@/lib/analytics/presentation";
 import { formatMinor } from "@/lib/finance/format";
 import { InsightsCostBars } from "../insights-visuals";
 import { InsightsSecondary } from "../insights-secondary";
-import { SectionHeading } from "../../shared/ui/section-heading";
 import { AccountMutationTable, ReportMetricRow, ReportMoney } from "./account-mutation-table";
 
 type CurrencySlice = ReturnType<typeof insightsCurrency>;
@@ -38,10 +37,7 @@ export function ReportSecondarySections({
           action: "Rincian mutasi akun",
           content: (
             <>
-              <SectionHeading
-                title="Aktivitas menurut akun"
-                helper="Belanja per akun pembayar · Mutasi masuk & keluar lengkap ada di rincian."
-              />
+              <p className="insight-note">{"Belanja per akun pembayar · Mutasi masuk & keluar lengkap ada di rincian."}</p>
               <InsightsCostBars
                 currency={currency}
                 exponent={summary.exponent}
@@ -84,10 +80,7 @@ export function ReportSecondarySections({
           action: "Rincian aset & investasi",
           content: (
             <>
-              <SectionHeading
-                title="Posisi aset & investasi"
-                helper="Snapshot posisi saat ini · Transaksi investasi terpisah dari pengeluaran konsumsi."
-              />
+              <p className="insight-note">{"Snapshot posisi saat ini · Transaksi investasi terpisah dari pengeluaran konsumsi."}</p>
               {data.assets && (
                 <dl className="figures">
                   <div>
