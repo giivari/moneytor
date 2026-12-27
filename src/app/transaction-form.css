@@ -130,6 +130,8 @@
 .form-sheet-heading > h2 { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; font-size: var(--text-lg); text-overflow: ellipsis; white-space: nowrap; }
 .form-sheet-heading:has(> :first-child:not(h2)) { padding-left: var(--space-1); }
 .form-sheet-icon { display: grid; flex: none; place-items: center; width: var(--touch-target); height: var(--touch-target); padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); cursor: pointer; }
+.form-sheet-rows { overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
+.form-sheet-list > .switch-row { padding-inline: var(--space-3); }
 .form-sheet-list { padding: var(--space-2) var(--space-2) max(var(--space-3), env(safe-area-inset-bottom)); overflow-y: auto; }
 .form-sheet-body { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom)); }
 .form-sheet-body > .field { margin: 0; }

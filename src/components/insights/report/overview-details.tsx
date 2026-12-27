@@ -1,5 +1,5 @@
 import type { AnalyticsReport, DimensionRow, FinancialMeasures } from "@/lib/analytics/types";
-import { insightsCurrency, originLabel, percentageLabel, periodLabel, signedMoney } from "@/lib/analytics/presentation";
+import { insightsCurrency, originLabel, percentageLabel, periodLabel, ROUTINE_ONLY, signedMoney } from "@/lib/analytics/presentation";
 import { formatMinor } from "@/lib/finance/format";
 import { clampSpendingMinor } from "../insights-visuals";
 import { ReportMetricRow, ReportMoney } from "./account-mutation-table";
@@ -10,6 +10,7 @@ export function OverviewDetails({
   report,
   data,
   summary,
+  routineOnly,
   currency,
   periodKind,
   mobile,
@@ -19,12 +20,14 @@ export function OverviewDetails({
   report: AnalyticsReport;
   data: CurrencySlice;
   summary: FinancialMeasures;
+  /** Perbandingan dan kategorinya tanpa transaksi tidak rutin. */ routineOnly: boolean;
   currency: string;
   periodKind: string;
   mobile: boolean;
   categoryParents: DimensionRow[];
   natures: DimensionRow[];
 }) {
+  const pattern = data.patternSummary ?? summary, only = routineOnly ? `, ${ROUTINE_ONLY}` : "";
   const opSpending = BigInt(summary.spendingMinor);
   const clampedSummarySpending = clampSpendingMinor(summary.spendingMinor);
   const clampedOpSpending = BigInt(clampedSummarySpending);
@@ -41,7 +44,7 @@ export function OverviewDetails({
     <div className="insight-summary-expanded">
       <div className="u-subgrid">
         <div className="u-table-section">
-          <h4 className="u-table-title">Perbandingan vs {periodLabel(report.comparison.period)}</h4>
+          <h4 className="u-table-title">Perbandingan vs {periodLabel(report.comparison.period)}{only}</h4>
           <div className="u-table-wrap">
             {mobile ? (
               <table className="u-table" aria-label="Perbandingan dengan periode sebelumnya">
@@ -54,13 +57,13 @@ export function OverviewDetails({
                 <tbody>
                   {(
                     [
-                      ["Pemasukan", summary.incomeMinor, "income", "insight-positive"],
-                      ["Belanja", summary.spendingMinor, "spending", "insight-negative"],
+                      ["Pemasukan", pattern.incomeMinor, "income", "insight-positive"],
+                      ["Belanja", pattern.spendingMinor, "spending", "insight-negative"],
                       [
                         "Net operasional",
-                        summary.netMinor,
+                        pattern.netMinor,
                         "net",
-                        BigInt(summary.netMinor) < 0n ? "insight-negative" : "insight-positive",
+                        BigInt(pattern.netMinor) < 0n ? "insight-negative" : "insight-positive",
                       ],
                     ] as const
                   ).map(([label, currentVal, key, tone]) => {
@@ -97,13 +100,13 @@ export function OverviewDetails({
                 <tbody>
                   {(
                     [
-                      ["Pemasukan", summary.incomeMinor, "income", "insight-positive"],
-                      ["Belanja", summary.spendingMinor, "spending", "insight-negative"],
+                      ["Pemasukan", pattern.incomeMinor, "income", "insight-positive"],
+                      ["Belanja", pattern.spendingMinor, "spending", "insight-negative"],
                       [
                         "Net operasional",
-                        summary.netMinor,
+                        pattern.netMinor,
                         "net",
-                        BigInt(summary.netMinor) < 0n ? "insight-negative" : "insight-positive",
+                        BigInt(pattern.netMinor) < 0n ? "insight-negative" : "insight-positive",
                       ],
                     ] as const
                   ).map(([label, currentVal, key, tone]) => {
@@ -220,7 +223,7 @@ export function OverviewDetails({
                 {rowCell(
                   "Tabungan (sifat efektif)",
                   savingNatureMinor,
-                  savingNatureRow ? `${savingNatureRow.expenseCount}x alokasi kategori Tabungan` : "Alokasi kategori bersandi Tabungan",
+                  savingNatureRow ? `${savingNatureRow.expenseCount}x alokasi kategori Tabungan${only}` : "Alokasi kategori bersandi Tabungan",
                 )}
                 {rowCell(
                   "Pembelian investasi (pokok)",
@@ -246,7 +249,7 @@ export function OverviewDetails({
         <div className="u-subgrid">
           {categoryParents.length > 0 && (
             <div className="u-table-section">
-              <h4 className="u-table-title">Pengeluaran per induk kategori</h4>
+              <h4 className="u-table-title">Pengeluaran per induk kategori{only}</h4>
               <div className="u-table-wrap">
                 <table className="u-table" aria-label="Ringkasan pengeluaran per induk kategori">
                   <thead>
@@ -286,7 +289,7 @@ export function OverviewDetails({
 
           {natures.length > 0 && (
             <div className="u-table-section">
-              <h4 className="u-table-title">Pengeluaran per sifat efektif</h4>
+              <h4 className="u-table-title">Pengeluaran per sifat efektif{only}</h4>
               <div className="u-table-wrap">
                 <table className="u-table" aria-label="Ringkasan pengeluaran per sifat efektif">
                   <thead>

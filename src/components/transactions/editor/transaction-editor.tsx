@@ -28,6 +28,7 @@ import { FinanceOptionsStatus, invalidateFinanceOptions, useFinanceDialog, useFi
 import { ICON_SM } from "../../shared/ui/icon-size";
 import { afterBackLayer, BackLayer } from "../../shared/ui/use-back-layer";
 import { BusyLabel } from "../../shared/ui/busy-label";
+import { NON_ROUTINE_HINT, NON_ROUTINE_LABEL, SwitchRow } from "../../shared/ui/switch-row";
 import { OptionalChargesEditor, type ChargeEditorRow } from "../../shared/ui/optional-charges-editor";
 import { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin, type RequiredAccountChoice } from "./account-selection";
 import { CategoryCombobox, NO_CATEGORY } from "./category-combobox";
@@ -169,6 +170,7 @@ export function TransactionEditor({
   const [feeMode, setFeeMode] = useState<TransferFeeMode>("addon");
   const [deductedFee, setDeductedFee] = useState("");
 
+  const [nonRoutine, setNonRoutine] = useState(Boolean((initial?.kind === "expense" || initial?.kind === "income") && initial.nonRoutine));
   const [splitEnabled, setSplitEnabled] = useState(false);
   const [splitFriends, setSplitFriends] = useState<SplitFriendRow[]>(EMPTY_SPLIT);
   const [splitMode, setSplitMode] = useState<"custom" | "equal">("custom");
@@ -416,6 +418,7 @@ export function TransactionEditor({
     setSplitEnabled(false);
     setSplitFriends(EMPTY_SPLIT);
     setSplitMode("custom");
+    setNonRoutine(false);
     setTouched(false);
     setChecked(false);
     setRound((value) => value + 1);
@@ -505,6 +508,7 @@ export function TransactionEditor({
             note,
             splitCharges,
             splits,
+            nonRoutine,
           });
           if (splitReplay.current?.payload !== splitPayload) {
             splitReplay.current = { payload: splitPayload, key: draftId ?? crypto.randomUUID() };
@@ -524,6 +528,7 @@ export function TransactionEditor({
             charges: splitCharges.length ? splitCharges : undefined,
             note: note.trim() || undefined,
             splits,
+            nonRoutine: nonRoutine || undefined,
           });
           if (splitResult.receivableCreated) {
             invalidateFinanceOptions();
@@ -618,6 +623,8 @@ export function TransactionEditor({
         refundOfActivityId,
         adjustmentReason,
         adjustmentDirection,
+        // Koreksi mengirim tandanya juga saat dilepas; tanpa itu server meneruskan tanda transaksi lama.
+        nonRoutine: nonRoutine || (initial?.nonRoutine ? false : undefined),
       });
       const payload = JSON.stringify({ id: initial?.id, draft, tenorMonths: isCreditPurchase || hasDebtSchedule ? tenorMonths : 1, targetCycle });
       if (replay.current?.payload !== payload) replay.current = { payload, key: draftId ?? crypto.randomUUID(), reminderKey: draftId ?? crypto.randomUUID() };
@@ -690,6 +697,7 @@ export function TransactionEditor({
   const isPair = kind === "transfer" || kind === "borrow" || kind === "repay";
   const isCategorized = kind === "expense" || kind === "income";
   const canSplit = kind === "expense" && !initial;
+  const routineSwitch = <SwitchRow label={NON_ROUTINE_LABEL} hint={NON_ROUTINE_HINT} checked={nonRoutine} onChange={(checked) => { touch(); setNonRoutine(checked); }} />;
   const balanceAfter = initial || unmarked ? null : computeBalanceAfter({
     kind, account, destination, adjustmentReason, adjustmentDirection, amount,
     extras: kind === "expense" && chargesEnabled ? charges.map((charge) => charge.amount)
@@ -899,7 +907,8 @@ export function TransactionEditor({
               {(Object.keys(extras) as PhoneExtra[]).filter((key) => extras[key]).map((key) => (
                 <SheetRow key={key} label={extraSummary[key].label} value={extraSummary[key].value} message={key === "charges" || key === "split" ? missing[key] : undefined} onClick={() => setSheet(key)} />
               ))}
-              {(extraActions.length > 0 || canRepeat) && <SheetRow label="Opsi lain" onClick={() => setSheet("more")} />}
+              {isCategorized && nonRoutine && <SheetRow label={NON_ROUTINE_LABEL} value="Ya" onClick={() => setSheet("more")} />}
+              {(extraActions.length > 0 || canRepeat || isCategorized) && <SheetRow label="Opsi lain" onClick={() => setSheet("more")} />}
               {onSkip && !unmarked && <button type="button" className="entry-row" onClick={() => { onClose(); onSkip(); }}><span className="entry-label">Lewati draft ini</span></button>}
             </div>
             {savedLine}
@@ -914,8 +923,10 @@ export function TransactionEditor({
           </div>}
 
           {!phone && Object.entries(extras).map(([key, fields]) => <Fragment key={key}>{fields}</Fragment>)}
+          {!phone && isCategorized && nonRoutine && <div className="entry-rows">{routineSwitch}</div>}
           {!phone && <div className="entry-more">
             {extraActions.map((item) => <button type="button" key={item.label} className="entry-chip" onClick={item.open}>+ {item.label}</button>)}
+            {isCategorized && !nonRoutine && <button type="button" className="entry-chip" title={NON_ROUTINE_HINT} onClick={() => { touch(); setNonRoutine(true); }}>+ {NON_ROUTINE_LABEL}</button>}
           </div>}
         </div>
         {mode === "wide" && category}
@@ -923,6 +934,7 @@ export function TransactionEditor({
       {phone && sheet === "kind" && <KindSheet kind={kind} allowedKinds={preset?.allowedKinds} onClose={() => setSheet(null)} onPick={(next) => { setSheet(null); selectKind(next); }} />}
       {phone && sheet === "more" && <MoreSheet onClose={() => setSheet(null)}>
         {extraActions.map((item) => <button type="button" key={item.key} className="category-page-row" data-more="true" onClick={() => { item.open(); setSheet(item.key); }}>{item.label}</button>)}
+        {isCategorized && routineSwitch}
         {canRepeat && <button type="button" className="category-page-row" disabled={pending || !active.length} onClick={() => { setSheet(null); afterBackLayer(saveAndRepeat); }}>Simpan &amp; catat lagi</button>}
       </MoreSheet>}
       {phone && sheet === "date" && <DateSheet value={occurredAt} onClose={() => setSheet(null)} onChange={(value) => { touch(); setOccurredAt(value); }} />}

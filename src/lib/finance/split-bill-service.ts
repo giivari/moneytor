@@ -32,6 +32,8 @@ export type SplitBillRequest = Readonly<{
   note?: string;
   /** Existing receivable account for single-friend shorthand; when omitted one is reused or created for the currency. */
   receivableAssetId?: string;
+  /** Marks the personal share only; the fronted shares are transfers. */
+  nonRoutine?: boolean;
 }>;
 
 export type SplitBillTransferResult = Readonly<{
@@ -157,8 +159,9 @@ export async function postSplitBill(request: SplitBillRequest, key: string): Pro
           person: s.person,
           receivableAssetId: s.receivableAssetId,
         })),
+        nonRoutine: request.nonRoutine || undefined,
       }
-    : { ...request, charges, totalMinor: request.totalMinor, person: normalizedSplits[0].person, note };
+    : { ...request, nonRoutine: request.nonRoutine || undefined, charges, totalMinor: request.totalMinor, person: normalizedSplits[0].person, note };
 
   const requestHash = createHash("sha256").update(JSON.stringify({ operation: "split-bill", payload })).digest("hex");
 
@@ -221,7 +224,7 @@ export async function postSplitBill(request: SplitBillRequest, key: string): Pro
     let personalActivityId: string | null = null;
     if (plan.personalMinor > 0n) {
       personalActivityId = await postActivityInTransaction(client, { kind: "expense", amountMinor: plan.personalMinor.toString(),
-        sourceAssetId: request.sourceAssetId, categoryId: request.categoryId, charges, occurredAt: request.occurredAt, note: note || undefined },
+        sourceAssetId: request.sourceAssetId, categoryId: request.categoryId, charges, occurredAt: request.occurredAt, note: note || undefined, nonRoutine: request.nonRoutine || undefined },
       derivedKey(key, "personal"));
     }
 

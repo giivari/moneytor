@@ -17,7 +17,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   await reconcilePageNavigation();
   const [activities, report, totals, detail] = await Promise.all([
     listActivities(false, 51),
-    readAnalytics({ period: { kind: "current_month" }, includeContext: false }).catch(() => null),
+    readAnalytics({ period: { kind: "current_month" }, includeContext: false, routineOnly: true }).catch(() => null),
     activityTotals(),
     detailId && UUID.test(detailId) ? readLatestActivity(detailId) : null,
   ]);

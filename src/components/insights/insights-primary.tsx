@@ -1,7 +1,7 @@
 "use client";
 
 import type { AnalyticsGranularity } from "@/lib/analytics/periods";
-import { inclusiveEndDay } from "@/lib/analytics/presentation";
+import { inclusiveEndDay, ROUTINE_ONLY } from "@/lib/analytics/presentation";
 import type { AnalyticsReport, ChargeReport, DimensionRow } from "@/lib/analytics/types";
 import type { InsightsMonthSelection } from "./use-insights-month";
 import { InsightsDetailPair } from "./insights-detail-pair";
@@ -32,16 +32,18 @@ export function InsightsPrimary({
   categories,
   charges = [],
   granularity = "auto",
+  routineOnly = false,
 }: {
   report: AnalyticsReport;
   /** Laporan enam bulan terakhir, semua mata uang. */ trend?: AnalyticsReport | null;
   currency: string;
   exponent: number;
-  /** Total belanja periode ini. */ totalMinor: string;
+  /** Total belanja yang dibagi per kategori. */ totalMinor: string;
   selection?: InsightsMonthSelection;
   categories: DimensionRow[];
   charges?: ChargeReport[];
   granularity?: AnalyticsGranularity;
+  /** Grafik dan kategorinya tanpa transaksi tidak rutin. */ routineOnly?: boolean;
 }) {
   const month = aroundMonth(report, trend, currency, granularity);
   const model = useInsightsVisualTrend({
@@ -49,6 +51,7 @@ export function InsightsPrimary({
     selection: month ? { month, select: () => {} } : selection, granularity: month ? "month" : granularity,
   });
   const categoryParents = (report.byCategoryParent ?? []).filter((row) => row.currency === currency);
+  const only = routineOnly ? `, ${ROUTINE_ONLY}` : "";
   const natures = (report.byNature ?? []).filter((row) => row.currency === currency);
 
   return (
@@ -57,7 +60,7 @@ export function InsightsPrimary({
       items={[
         {
           key: "intervals",
-          title: `Pemasukan dan belanja${month ? `, ${model.data.fullIntervals.length} bulan` : ` ${UNITS[model.data.granularity]}`}`,
+          title: `Pemasukan dan belanja${month ? `, ${model.data.fullIntervals.length} bulan` : ` ${UNITS[model.data.granularity]}`}${only}`,
           action: "Tabel semua interval",
           content: <InsightsTrendSummary model={model} />,
           details: <InsightsIntervalDetails model={model} />,
@@ -65,7 +68,7 @@ export function InsightsPrimary({
         },
         {
           key: "categories",
-          title: "Belanja per kategori",
+          title: `Belanja per kategori${only}`,
           action: `Semua kategori & biaya (${categories.length + charges.length})`,
           content: <InsightsComposition rows={categoryParents.length ? categoryParents : categories} totalMinor={totalMinor} currency={currency} exponent={exponent} />,
           details: <InsightsCategoryDetails rows={categories} charges={charges} categoryParents={categoryParents} natures={natures} />,

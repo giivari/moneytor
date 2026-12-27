@@ -5,7 +5,7 @@ import { computeCreditBills, isCreditAsset } from "@/lib/domain/credit";
 import { financeSnapshot } from "@/lib/finance/summary";
 import { periodChange } from "./domain";
 import { monthKeys, previousPeriod, reportingPeriod, type AnalyticsGranularity, type PeriodInput } from "./periods";
-import { readAggregates, readCharges, readExpenseItems, readInvestmentFlows, readObligationsForAnalytics } from "./queries";
+import { readAggregates, readCharges, readExpenseItems, readInvestmentFlows, readNonRoutineItems, readObligationsForAnalytics } from "./queries";
 import type { AnalyticsCreditAndBills, AnalyticsReport, DimensionRow, FinancialMeasures } from "./types";
 import type { PoolClient } from "pg";
 
@@ -30,11 +30,13 @@ export async function analyticsCurrencyOptions() {
   });
 }
 
-export type AnalyticsInput = { period?: PeriodInput; currency?: string; includeContext?: boolean; granularity?: AnalyticsGranularity };
+export type AnalyticsInput = { period?: PeriodInput; currency?: string; includeContext?: boolean; granularity?: AnalyticsGranularity;
+  /** Patterns and comparison leave out activities marked "Tidak rutin"; the totals never do. */ routineOnly?: boolean };
 export class AnalyticsInputError extends Error {}
 export function validateAnalyticsInput(input: AnalyticsInput, now = new Date()) {
   if (!input || (input.currency !== undefined && (typeof input.currency !== "string" || !/^[A-Z]{3}$/.test(input.currency)))
     || (input.includeContext !== undefined && typeof input.includeContext !== "boolean")
+    || (input.routineOnly !== undefined && typeof input.routineOnly !== "boolean")
     || (input.granularity !== undefined && !["auto", "day", "week", "month", "year"].includes(input.granularity))) {
     throw new AnalyticsInputError("Filter laporan tidak valid");
   }
@@ -77,10 +79,16 @@ export async function readAnalytics(input: AnalyticsInput = {}, now = new Date()
     const currency = input.currency ?? null;
     if (currency && !(await client.query("SELECT 1 FROM currencies WHERE code=$1", [currency])).rowCount) throw new AnalyticsInputError("Mata uang tidak tersedia");
     const currencies = await readCurrencies(client, currency);
-    const rows = await readAggregates(client, period, currency);
-    const previous = await readAggregates(client, prior, currency, true);
-    const dimension = (kind: typeof rows[number]["dimension"]): DimensionRow[] =>
-      rows
+    const totals = await readAggregates(client, period, currency);
+    const nonRoutineItems = await readNonRoutineItems(client, period, currency);
+    const priorMarked = await readNonRoutineItems(client, prior, currency);
+    const routineOnly = input.routineOnly === true;
+    const only = routineOnly ? false : null;
+    // Tanpa transaksi bertanda kedua bacaan pasti sama, jadi tidak dibaca dua kali.
+    const rows = routineOnly && nonRoutineItems.length ? await readAggregates(client, period, currency, false, only) : totals;
+    const previous = await readAggregates(client, prior, currency, true, only);
+    const dimension = (kind: typeof rows[number]["dimension"], from = rows): DimensionRow[] =>
+      from
         .filter((row) => row.dimension === kind)
         .map((row) => ({
           ...measures(row),
@@ -95,12 +103,13 @@ export async function readAnalytics(input: AnalyticsInput = {}, now = new Date()
               }
             : {}),
         }));
-    const summary = currencies.map((c) => measures(rows.find((r) => r.dimension === "summary" && r.currency === c.currency) ?? empty(c.currency, c.exponent)));
+    const summaryOf = (from: typeof rows) => currencies.map((c) => measures(from.find((r) => r.dimension === "summary" && r.currency === c.currency) ?? empty(c.currency, c.exponent)));
+    const summary = summaryOf(totals), patternSummary = summaryOf(rows);
     const monthly = currencies.flatMap((c) => monthKeys(period).map((key) => {
       const row = rows.find((r) => r.dimension === "month" && r.currency === c.currency && r.key === key);
       return { ...measures(row ?? empty(c.currency, c.exponent)), key, id: null, name: key, archived: false };
     }));
-    const charges = await readCharges(client, period, currency);
+    const charges = await readCharges(client, period, currency, only);
     const investmentFlows = await readInvestmentFlows(client, period, currency);
     const rawExpenseItems = input.includeContext === false ? [] : await readExpenseItems(client, period, currency);
     const snapshot = input.includeContext === false ? null : await financeSnapshot({ includeRecent: false }, client);
@@ -108,7 +117,7 @@ export async function readAnalytics(input: AnalyticsInput = {}, now = new Date()
       snapshot?.planningReady ? await readObligationsForAnalytics(client, period, currency) : [];
 
     const byCategory = dimension("category").sort(ranking);
-    const byAccount = dimension("account").sort((a, b) => {
+    const byAccount = dimension("account", totals).sort((a, b) => {
       const base = ranking(a, b);
       if (BigInt(a.spendingMinor) !== 0n || BigInt(b.spendingMinor) !== 0n) return base;
       const flowA = BigInt(a.incomeMinor) + BigInt(a.transferInMinor ?? "0") + BigInt(a.transferPrincipalMinor);
@@ -116,7 +125,7 @@ export async function readAnalytics(input: AnalyticsInput = {}, now = new Date()
       if (flowA !== flowB) return flowB > flowA ? 1 : -1;
       return base;
     });
-    const byOrigin = dimension("origin");
+    const byOrigin = dimension("origin", totals);
 
     const creditAssets = snapshot ? snapshot.assets.filter((asset) => isCreditAsset(asset)) : [];
     const creditAssetIds = new Set(creditAssets.map((asset) => asset.id));
@@ -190,7 +199,7 @@ export async function readAnalytics(input: AnalyticsInput = {}, now = new Date()
             .filter((f) => f.isActive)
             .reduce((s, f) => s + BigInt(f.totalUnpaidMinor), 0n);
 
-          const billCats = byCategory.filter(
+          const billCats = (rows === totals ? byCategory : dimension("category", totals).sort(ranking)).filter(
             (r) => r.currency === c.currency && BILL_CATEGORY_RE.test(r.name) && BigInt(r.spendingMinor) > 0n,
           );
           const billCatSpendBig = billCats.reduce((s, r) => s + BigInt(r.spendingMinor), 0n);
@@ -248,7 +257,7 @@ export async function readAnalytics(input: AnalyticsInput = {}, now = new Date()
         })
       : [];
 
-    return { version: "p6a.v1", generatedAt: now.toISOString(), period, summary,
+    return { version: "p6a.v1", generatedAt: now.toISOString(), period, summary, routineOnly, patternSummary, nonRoutineItems,
       byCategory,
       byIncomeCategory: dimension("income_category").sort(incomeRanking),
       byCategoryParent: dimension("category_parent").sort(ranking),
@@ -258,7 +267,8 @@ export async function readAnalytics(input: AnalyticsInput = {}, now = new Date()
       byOrigin, monthly, daily: dimension("day"), charges, investmentFlows, expenseItems,
       creditAndBills,
       comparison: { period: prior, partialComparison: period.partial || prior.partial, method: "full_previous_period",
-        currencies: summary.map((row) => {
+        nonRoutineCurrencies: [...new Set(priorMarked.map((item) => item.currency))],
+        currencies: patternSummary.map((row) => {
           const before = previous.find((r) => r.currency === row.currency) ?? empty(row.currency, row.exponent);
           return { currency: row.currency, income: periodChange(row.incomeMinor, before.incomeMinor),
             spending: periodChange(row.spendingMinor, before.spendingMinor), net: periodChange(row.netMinor, before.netMinor) };

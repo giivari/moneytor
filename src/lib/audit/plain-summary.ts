@@ -48,6 +48,8 @@ const RULES_TEXT: readonly Rule[] = [
   [/^(?:Mengoreksi|Koreksi) transaksi (\w+)(: .+)?$/s, (_, type, note = "") => `Mengubah ${kind(type)}${note}`],
   [/^Transaksi dibatalkan \((\w+)\)(: .+)?$/s, (_, type, note = "") => `Membatalkan ${kind(type)}${note}`],
   [/^Membatalkan \(void\) transaksi$/, "Membatalkan transaksi"],
+  [/^Menandai tidak rutin: (\w+)$/, (_, type) => `Menandai ${kind(type)} tidak rutin`],
+  [/^Menghapus tanda tidak rutin: (\w+)$/, (_, type) => `Menghapus tanda tidak rutin dari ${kind(type)}`],
   [/^Mencatat pelunasan piutang \(\w+\)$/, "Mencatat pelunasan piutang"],
   [/^(?:Membuat rekening |Rekening\/aset dibuat: )(.+) \([\w-]+\)$/s, (_, name) => `Menambah akun: ${name}`],
   [/^Memperbarui detail rekening (.+)$/s, (_, name) => `Mengubah akun: ${name}`],

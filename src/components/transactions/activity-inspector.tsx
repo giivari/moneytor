@@ -9,10 +9,11 @@ import { formatMinor } from "@/lib/finance/format";
 import type { FinanceActivity } from "@/lib/finance/types";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { DetailPanel } from "../shared/ui/detail-panel";
-import { useMutationPending } from "../shared/ui/finance-feedback";
+import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { useFinanceOptions } from "../shared/ui/finance-form-hooks";
 import { useInspector } from "../shared/ui/inspector";
 import { InspectorFacts } from "../shared/ui/inspector-facts";
+import { NON_ROUTINE_HINT, NON_ROUTINE_LABEL, SwitchRow } from "../shared/ui/switch-row";
 import { Amount } from "../shared/ui/ui";
 import { ACTIVITY_LABELS, activityAmount, activityRoute, isFlowKind, shortRefCode } from "./activity-meta";
 
@@ -76,6 +77,24 @@ export function ActivityInspector({
   const [confirmVoid, setConfirmVoid] = useState(false);
   const [error, setError] = useState("");
   const replay = useRef<string | null>(null);
+  const { refresh } = useFinanceFeedback();
+  // Yang baru dipilih tampil langsung; bila gagal disimpan, kembali ke yang tercatat.
+  const [marked, setMarked] = useState(item.nonRoutine === true);
+
+  async function mark(nonRoutine: boolean) {
+    if (!begin()) return;
+    setError("");
+    setMarked(nonRoutine);
+    try {
+      await financeRequest("activity-routine", { id: item.id, nonRoutine });
+      refresh();
+    } catch (cause) {
+      setMarked(!nonRoutine);
+      setError(cause instanceof Error ? cause.message : "Tanda belum tersimpan.");
+    } finally {
+      finish();
+    }
+  }
 
   async function remove() {
     if (!begin()) return;
@@ -93,6 +112,7 @@ export function ActivityInspector({
   }
 
   const posted = item.status === "posted";
+  const canMark = posted && (item.kind === "expense" || item.kind === "income");
   const canRefund = item.kind === "expense" && posted && BigInt(item.netMinor ?? item.baseAmountMinor) > 0n;
   const settleTarget = item.kind === "transfer" && posted && item.destinationAssetId
     ? options?.assets.find((asset) => asset.id === item.destinationAssetId && asset.isActive && isReceivableAsset(asset) && BigInt(asset.balanceMinor) > 0n)
@@ -112,7 +132,9 @@ export function ActivityInspector({
         ...(item.categoryName ? [{ label: "Kategori", value: item.categoryName }] : []),
         { label: "Waktu", value: `${[nearDay(day, today), dayText(day, today, true)].filter(Boolean).join(", ")} · ${timeText(item.occurredAt)}` },
         ...(note ? [{ label: "Catatan", value: note }] : []),
+        ...(item.nonRoutine && !canMark ? [{ label: NON_ROUTINE_LABEL, value: item.kind === "refund" ? "Ya, mengikuti pengeluarannya" : "Ya" }] : []),
       ]}
+      option={canMark && <SwitchRow label={NON_ROUTINE_LABEL} hint={NON_ROUTINE_HINT} checked={marked} disabled={pending} onChange={mark} />}
       primary={posted ? { label: "Ubah", onClick: leave(() => onEdit(item)) } : undefined}
       secondary={[
         ...(canRefund ? [{ label: "Catat refund", onClick: leave(() => onRefund(item)) }] : []),

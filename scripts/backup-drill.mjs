@@ -108,12 +108,13 @@ try {
     SELECT
       (SELECT count(*)::int FROM public.assets) AS asset_count,
       (SELECT count(*)::int FROM public.financial_activities) AS activity_count,
+      (SELECT count(*)::int FROM public.financial_activities WHERE non_routine) AS non_routine_count,
       (SELECT count(*)::int FROM public.ledger_movements) AS movement_count,
       (SELECT count(*)::int FROM public.import_batches) AS import_batch_count
   `);
   const counts = assetStats.rows[0];
   console.log(
-    `[P9 Drill] Read-only ledger snapshot verified: assets=${counts.asset_count}, activities=${counts.activity_count}, movements=${counts.movement_count}, importBatches=${counts.import_batch_count}.`,
+    `[P9 Drill] Read-only ledger snapshot verified: assets=${counts.asset_count}, activities=${counts.activity_count} (nonRoutine=${counts.non_routine_count}), movements=${counts.movement_count}, importBatches=${counts.import_batch_count}.`,
   );
 
   await client.query("ROLLBACK");

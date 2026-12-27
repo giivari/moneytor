@@ -53,6 +53,7 @@ export type EditorDraftInput = Readonly<{
   refundOfActivityId?: string;
   adjustmentReason?: AdjustmentReason;
   adjustmentDirection?: "increase" | "decrease";
+  /** Pengeluaran dan pemasukan saja; kosong berarti tidak dikirim. */ nonRoutine?: boolean;
 }>;
 
 /** Builds the ActivityDraft sent by TransactionEditor to POST /api/finance/post or replace (docs/CONTRACT.md). */
@@ -93,7 +94,7 @@ export function buildEditorDraft(input: EditorDraftInput): ActivityDraft {
           adjustmentReason: input.adjustmentReason ?? "reconciliation",
         }
       : {}),
-    ...(kind === "expense" || kind === "income" ? { categoryId: input.categoryId || undefined } : {}),
+    ...(kind === "expense" || kind === "income" ? { categoryId: input.categoryId || undefined, ...(input.nonRoutine !== undefined && { nonRoutine: input.nonRoutine }) } : {}),
     ...(kind === "expense" ? { charges: input.expenseCharges ?? [] } : {}),
     ...(kind === "repay" && repayCharges ? { charges: repayCharges } : {}),
   };

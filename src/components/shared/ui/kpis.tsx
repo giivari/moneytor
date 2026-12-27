@@ -13,6 +13,7 @@ export type Kpi = {
   /** Hanya bila warnanya berarti: nilai negatif, atau selisih yang memang untung atau rugi. */ tone?: "positive" | "negative";
   /** Satu teks pendek di samping angka utama, misalnya "+52% dari November". */ note?: ReactNode;
   /** Penjelasan lengkap, di balik ikon info. */ about?: string;
+  /** Satu baris di bawah angkanya, hanya untuk angka utama dan angka kedua: di ponsel hanya dua itu yang tampil. */ below?: ReactNode;
 };
 /** Angka utama lebih dulu, lalu paling banyak tiga pendukung. `more` hanya tampil di rinciannya. */
 export type KpiSet = { id: string; name: string; suffix?: string; figures: readonly [Kpi, ...Kpi[]]; more?: readonly Kpi[]; about?: string };
@@ -38,6 +39,7 @@ function KpiRow({ set, footer }: { set: KpiSet; footer?: { label: string; href: 
       <dl>{[main, ...support].map((item, index) => <div key={item.label}>
         <dt>{item.label}{index === 0 && suffix}</dt>
         <dd data-main={index === 0 || undefined}><Value {...item} />{index === 0 && item.note && <small>{item.note}</small>}</dd>
+        {index < 2 && item.below && <dd className="kpi-below-row">{item.below}</dd>}
       </div>)}</dl>
       {explain && <button type="button" className="info-button" aria-label="Penjelasan angka" title="Penjelasan angka" aria-expanded={explained} aria-controls={id} onClick={() => setExplained(!explained)}><Info size={ICON_SM} aria-hidden="true" /></button>}
       {explain && <ul id={id} className="kpi-about" hidden={!explained}>
@@ -46,11 +48,11 @@ function KpiRow({ set, footer }: { set: KpiSet; footer?: { label: string; href: 
       </ul>}
     </div>
     <div className="kpis phone-only" role="group" aria-label={name}>
-      <p><span className="kpi-label">{main.label}{suffix}</span><span className="kpi-value" data-main><Value {...main} /></span></p>
-      {second && <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <div><p><span className="kpi-label">{main.label}{suffix}</span><span className="kpi-value" data-main><Value {...main} /></span></p>{main.below}</div>
+      {second && <div><button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <span className="kpi-label">{second.label}</span>
         <span className="kpi-value"><Value {...second} /><CaretRight size={ICON_SM} aria-hidden="true" /></span>
-      </button>}
+      </button>{second.below}</div>}
       {open && <FormSheet full title={`Ringkasan angka${suffix}`} onClose={() => setOpen(false)}>
         <div className="detail-sheet">
           <dl className="kpi-list">{all.map((item) => <div key={item.label}><dt>{item.label}</dt><dd><Value {...item} /></dd>{(item.note || item.about) && <dd>{item.note}{item.note && item.about && ". "}{item.about}</dd>}</div>)}</dl>

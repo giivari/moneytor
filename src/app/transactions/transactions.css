@@ -60,21 +60,4 @@
 /* Halaman Filter (ponsel) */
 .mutasi-filter-page { flex: 1 1 0; min-height: 0; padding: 0 var(--space-4) var(--space-4); overflow-y: auto; }
 .mutasi-filter-page > .mutasi-scope { padding-top: var(--space-3); }
-.mutasi-filter-page .entry-row.mutasi-switch { flex-wrap: nowrap; justify-content: space-between; color: var(--ink-soft); font-size: var(--text-md); cursor: pointer; }
-.mutasi-switch > input {
-  position: relative;
-  flex: none;
-  width: 44px;
-  height: 26px;
-  margin: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  appearance: none;
-  background: var(--line-strong);
-  cursor: pointer;
-  transition: background-color var(--duration-fast) ease;
-}
-.mutasi-switch > input::after { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); content: ""; transition: transform var(--duration-fast) ease; }
-.mutasi-switch > input:checked { background: var(--accent); }
-.mutasi-switch > input:checked::after { transform: translateX(18px); }
 .mutasi-filter-foot { display: grid; gap: var(--space-2); }

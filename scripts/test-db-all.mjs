@@ -26,6 +26,7 @@ export const databaseSuites = [
   { name: "finance", confirm: "MONEYTOR_P3_DB_TEST", database: SHARED, port: "55433" },
   { name: "import", confirm: "MONEYTOR_P4_DB_TEST", database: SHARED, port: "55433" },
   { name: "income-event", confirm: "MONEYTOR_EVENT_DB_TEST", database: SHARED, port: "55433" },
+  { name: "non-routine", confirm: "MONEYTOR_NON_ROUTINE_DB_TEST", database: SHARED, port: "55433" },
   { name: "planning", confirm: "MONEYTOR_P5_DB_TEST", database: SHARED, port: "55433" },
   { name: "presentation", confirm: "MONEYTOR_PRESENTATION_DB_TEST", database: SHARED, port: "55433" },
   { name: "receivable-settlement", confirm: "MONEYTOR_CREDIT_DB_TEST", database: CREDIT, port: "55434" },

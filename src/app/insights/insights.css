@@ -132,6 +132,7 @@ html[data-privacy="hidden"] .insights-page .insight-axis--mask { display: inline
 }
 .insights-page .insight-credit-card .u-table-wrap,
 .insights-page .insight-bills-card .u-table-wrap,
+.insights-page .insight-top-expenses-card th > .ui-chip { margin-inline-start: var(--space-1); }
 .insights-page .insight-top-expenses-card .u-table-wrap {
   flex: 1 1 auto;
 }
@@ -163,6 +164,7 @@ html[data-privacy="hidden"] .insights-page .insight-axis--mask { display: inline
 .insights-page .insight-toolbar > p { flex: 1 0 100%; margin: 0; }
 .insights-page p.insight-period, .insights-page .insight-compared { margin: 0; padding: 0; color: var(--muted); font-size: var(--text-xs); line-height: var(--line-sm); }
 .insights-page .insight-compared { margin-top: calc(-1 * var(--space-2)); }
+.insights-page .insight-routine { max-width: 560px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
 
 /* Kartu: judul dan tautan Rincian dalam satu baris */
 .insights-page .insight-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; }

@@ -5,7 +5,7 @@ import { currentOwnerSession } from "@/lib/auth/session";
 import { assertStoredMinor, parseMinor } from "@/lib/domain/money";
 import { insertAssetWithOpening, updateAsset, archiveAsset, restoreAsset, listAssets, assetOpeningHistory, readAssetDetail, correctAssetOpening, changeAssetClass, OpeningCorrectionError } from "@/lib/repositories/assets";
 import { setCategoryNature, CATEGORY_NATURES, deleteCustomCatalogItem, restoreCustomCatalogItem, archiveCustomCatalogItem, insertCustomCatalogItem, insertCustomCategory, listCatalog, renameCustomCatalogItem, type Catalog } from "@/lib/repositories/catalogs";
-import { postActivity, replaceActivity, voidActivity } from "@/lib/finance/service";
+import { postActivity, replaceActivity, setActivityRoutine, voidActivity } from "@/lib/finance/service";
 import { postSplitBill } from "@/lib/finance/split-bill-service";
 import { postReceivableSettlement } from "@/lib/finance/receivable-settlement-service";
 import type { SettlementMode } from "@/lib/domain/receivable-settlement";
@@ -55,6 +55,7 @@ function assetFields(body: Record<string, unknown>) {
   };
 }
 function splitBillRequest(body: Record<string, unknown>) {
+  const nonRoutine = body.nonRoutine === undefined ? undefined : bool(body.nonRoutine);
   if (body.charges !== undefined && !Array.isArray(body.charges)) throw new Error("Invalid charges");
   const charges = (body.charges as unknown[] | undefined)?.map((item) => {
     const charge = object(item);
@@ -78,11 +79,12 @@ function splitBillRequest(body: Record<string, unknown>) {
       charges,
       note: optional(body.note, 1000),
       splits,
+      nonRoutine,
     };
   }
   return { sourceAssetId: str(body.sourceAssetId, 36), totalMinor: str(body.totalMinor, 24), reimbursedMinor: str(body.reimbursedMinor, 24),
     occurredAt: str(body.occurredAt, 40), categoryId: optional(body.categoryId, 36), charges, person: optional(body.person, 120),
-    note: optional(body.note, 1000), receivableAssetId: optional(body.receivableAssetId, 36) };
+    note: optional(body.note, 1000), receivableAssetId: optional(body.receivableAssetId, 36), nonRoutine };
 }
 function settleReceivableRequest(body: Record<string, unknown>) {
   return { receivableAssetId: str(body.receivableAssetId, 36), destinationAssetId: str(body.destinationAssetId, 36),
@@ -256,6 +258,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         summary: `Mengoreksi transaksi ${draft?.kind ?? "activity"}${draft?.note ? `: ${draft.note}` : ""}`,
         metadata: { replacesActivityId: targetId, kind: draft?.kind } });
       return ok({ id });
+    }
+    if (operation === "activity-routine") {
+      const result = await setActivityRoutine(str(body.id, 36), bool(body.nonRoutine));
+      if (result.changed) {
+        await recordAuditLog({ domain: "transaction", action: "activity_routine", entityType: "financial_activity", entityId: result.id,
+          summary: `${result.nonRoutine ? "Menandai" : "Menghapus tanda"} tidak rutin: ${result.kind}`, metadata: { nonRoutine: result.nonRoutine } });
+      }
+      return ok({ id: result.id, nonRoutine: result.nonRoutine });
     }
     if (operation === "void") {
       const targetId = str(body.id, 36);

@@ -1,6 +1,6 @@
 import type { ActivityTotals } from "@/lib/domain/activity-totals";
 import type { AnalyticsReport } from "@/lib/analytics/types";
-import { changeText, comparedWith } from "@/lib/analytics/presentation";
+import { changeText, comparedWith, ROUTINE_ONLY, routineScope } from "@/lib/analytics/presentation";
 import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
 import { Kpis, type Kpi, type KpiSet } from "../shared/ui/kpis";
 
@@ -24,10 +24,11 @@ export function activityKpis(report: AnalyticsReport | null, totals: ActivityTot
   const suffix = several ? ` · ${(month ?? overall)!.currency}` : "";
   if (!report || !month) return all[0] ? [{ id: "all", name: "Ringkasan transaksi", suffix, figures: [all[0], ...all.slice(1)], about }] : [];
   const change = report.comparison.currencies.find((item) => item.currency === month.currency)?.spending;
+  const compared = changeText(change, report), only = routineScope(report, month.currency).routineOnly;
   const spending = BigInt(month.spendingMinor), net = BigInt(month.netMinor);
   return [{ id: "month", name: "Ringkasan transaksi", suffix, more: all, about, figures: [
-    { label: "Belanja bulan ini", value: formatMinor(spending < 0n ? 0n : spending, month.currency, month.exponent), note: changeText(change, report),
-      about: `Pengeluaran dan biaya bulan ini, setelah refund.${change?.percentageChangeBps ? ` ${comparedWith(report)}` : ""}` },
+    { label: "Belanja bulan ini", value: formatMinor(spending < 0n ? 0n : spending, month.currency, month.exponent), note: compared && `${compared}${only ? `, ${ROUTINE_ONLY}` : ""}`,
+      about: `Pengeluaran dan biaya bulan ini, setelah refund.${change?.percentageChangeBps ? ` ${comparedWith(report)}${only ? " Perbandingannya hanya memakai transaksi rutin." : ""}` : ""}` },
     { label: "Pemasukan bulan ini", value: formatMinor(month.incomeMinor, month.currency, month.exponent) },
     { label: "Selisih bulan ini", value: formatSignedMinor(net, month.currency, month.exponent), tone: net < 0n ? "negative" : undefined, about: "Pemasukan dikurangi belanja bulan ini." },
   ] }];

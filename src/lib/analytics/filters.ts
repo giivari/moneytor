@@ -3,7 +3,7 @@ const GRANULARITIES = new Set<AnalyticsGranularity>(["auto", "day", "week", "mon
 const PRESET_SET = new Set<string>(PERIOD_PRESET_KINDS);
 
 export function analyticsFilters(params: URLSearchParams) {
-  const allowed = new Set(["period", "start", "end", "months", "currency", "context", "granularity"]);
+  const allowed = new Set(["period", "start", "end", "months", "currency", "context", "granularity", "nonRoutine"]);
   for (const key of params.keys()) if (!allowed.has(key) || params.getAll(key).length !== 1) throw Error("Filter laporan tidak valid");
   const kind = params.get("period") ?? "current_month";
   let period: PeriodInput;
@@ -29,10 +29,13 @@ export function analyticsFilters(params: URLSearchParams) {
   if (rawGranularity !== null && !GRANULARITIES.has(rawGranularity as AnalyticsGranularity)) {
     throw Error("Granularitas laporan tidak valid");
   }
+  const nonRoutine = params.get("nonRoutine");
+  if (nonRoutine !== null && nonRoutine !== "include") throw Error("Pilihan transaksi tidak rutin tidak valid");
   return {
     period,
     currency,
     includeContext: context !== "false",
+    routineOnly: nonRoutine !== "include",
     ...(rawGranularity ? { granularity: rawGranularity as AnalyticsGranularity } : {}),
   };
 }

@@ -1,17 +1,20 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import type { ReportingPeriod } from "./periods";
-import type { AnalyticsExpenseItem, AnalyticsObligationItem, ChargeReport, DimensionRow, InvestmentFlows, SpendingItem } from "./types";
+import type { AnalyticsExpenseItem, AnalyticsObligationItem, ChargeReport, DimensionRow, InvestmentFlows, NonRoutineItem, SpendingItem } from "./types";
 import { FEE_SYSTEM_KEYS, TAX_SYSTEM_KEYS } from "./domain";
 import { CREDIT_REMINDER_NOTE_PREFIX } from "@/lib/domain/credit";
 
 export type AggregateRow = DimensionRow & { dimension: "summary" | "category" | "category_parent" | "category_nature" | "income_category" | "weekday" | "account" | "origin" | "month" | "day" };
-/** One effective activity is one fact. Charges are reduced before any dimension joins. */
-export async function readAggregates(client: PoolClient, period: ReportingPeriod, currency: string | null, summaryOnly = false): Promise<AggregateRow[]> {
+/**
+ * One effective activity is one fact. Charges are reduced before any dimension joins.
+ * `nonRoutine` true or false reads only marked or only unmarked activities; the two always add up to the full read.
+ */
+export async function readAggregates(client: PoolClient, period: ReportingPeriod, currency: string | null, summaryOnly = false, nonRoutine: boolean | null = null): Promise<AggregateRow[]> {
   const result = await client.query<AggregateRow>(`
     WITH RECURSIVE selected AS MATERIALIZED (
       SELECT * FROM financial_activities_effective WHERE status='posted' AND occurred_at >= $1 AND occurred_at < $2
-        AND ($3::text IS NULL OR currency_code=$3)
+        AND ($3::text IS NULL OR currency_code=$3) AND ($7::boolean IS NULL OR non_routine=$7)
     ), lineage AS (
       SELECT id,id AS ancestor FROM selected
       UNION SELECT l.id,f.replaces_activity_id FROM lineage l JOIN financial_activities f ON f.id=l.ancestor
@@ -99,10 +102,23 @@ export async function readAggregates(client: PoolClient, period: ReportingPeriod
       count(*) FILTER (WHERE kind='transfer' AND NOT is_transfer_in)::text AS "transferCount",
       count(*) FILTER (WHERE is_transfer_in)::text AS "transferInCount"
     FROM dimensions GROUP BY dimension,key,dimension_id,name,archived,currency_code,exponent
-    ORDER BY currency_code COLLATE "C",dimension COLLATE "C",key COLLATE "C"`, [period.startAt, period.endAt, currency, summaryOnly, FEE_SYSTEM_KEYS, TAX_SYSTEM_KEYS]);
+    ORDER BY currency_code COLLATE "C",dimension COLLATE "C",key COLLATE "C"`, [period.startAt, period.endAt, currency, summaryOnly, FEE_SYSTEM_KEYS, TAX_SYSTEM_KEYS, nonRoutine]);
   return result.rows;
 }
-export async function readCharges(client: PoolClient, period: ReportingPeriod, currency: string | null): Promise<ChargeReport[]> {
+/** Transaksi bertanda "Tidak rutin" pada satu periode, terbaru dulu. Biaya ikut transaksinya; refund ikut pengeluaran asalnya dan bernilai negatif. */
+export async function readNonRoutineItems(client: PoolClient, period: ReportingPeriod, currency: string | null): Promise<NonRoutineItem[]> {
+  const result = await client.query<Omit<NonRoutineItem, "occurredAt"> & { occurredAt: Date }>(`
+    SELECT f.id::text AS id,f.kind,f.occurred_at AS "occurredAt",f.currency_code AS currency,c.minor_unit_exponent AS exponent,
+      (CASE WHEN f.kind='refund' THEN -f.base_amount_minor::numeric ELSE f.base_amount_minor::numeric END
+        +COALESCE((SELECT sum(ac.amount_minor::numeric) FROM activity_charges ac WHERE ac.activity_id=f.id),0))::text AS "amountMinor",
+      f.note,cat.display_name AS "categoryName",COALESCE(cat.parent_id,cat.id)::text AS "categoryRootId",a.display_name AS "accountName"
+    FROM financial_activities_effective f JOIN currencies c ON c.code=f.currency_code
+      LEFT JOIN transaction_categories cat ON cat.id=f.category_id LEFT JOIN assets a ON a.id=COALESCE(f.source_asset_id,f.destination_asset_id)
+    WHERE f.non_routine AND f.status='posted' AND f.occurred_at >= $1 AND f.occurred_at < $2 AND ($3::text IS NULL OR f.currency_code=$3)
+    ORDER BY f.occurred_at DESC,f.id DESC`, [period.startAt, period.endAt, currency]);
+  return result.rows.map((row) => ({ ...row, occurredAt: row.occurredAt.toISOString() }));
+}
+export async function readCharges(client: PoolClient, period: ReportingPeriod, currency: string | null, nonRoutine: boolean | null = null): Promise<ChargeReport[]> {
   return (await client.query<ChargeReport>(`
     SELECT f.currency_code AS currency,c.minor_unit_exponent AS exponent,t.id AS "typeId",t.display_name AS name,
       t.system_key AS "systemKey",NOT t.is_active AS archived,f.kind AS "activityKind",
@@ -111,8 +127,9 @@ export async function readCharges(client: PoolClient, period: ReportingPeriod, c
     FROM financial_activities f JOIN activity_charges ac ON ac.activity_id=f.id
       JOIN additional_charge_types t ON t.id=ac.charge_type_id JOIN currencies c ON c.code=f.currency_code
     WHERE f.status='posted' AND f.occurred_at >= $1 AND f.occurred_at < $2 AND ($3::text IS NULL OR f.currency_code=$3)
+      AND ($6::boolean IS NULL OR f.non_routine=$6)
     GROUP BY f.currency_code,c.minor_unit_exponent,t.id,f.kind ORDER BY f.currency_code COLLATE "C",sum(ac.amount_minor::numeric) DESC,t.id,f.kind`,
-  [period.startAt, period.endAt, currency, FEE_SYSTEM_KEYS, TAX_SYSTEM_KEYS])).rows;
+  [period.startAt, period.endAt, currency, FEE_SYSTEM_KEYS, TAX_SYSTEM_KEYS, nonRoutine])).rows;
 }
 export async function readInvestmentFlows(client: PoolClient, period: ReportingPeriod, currency: string | null): Promise<InvestmentFlows[]> {
   return (await client.query<InvestmentFlows>(`
@@ -140,6 +157,7 @@ export async function readExpenseItems(client: PoolClient, period: ReportingPeri
     sourceAssetId: string;
     sourceName: string;
     note: string | null;
+    nonRoutine: boolean;
     origin: AnalyticsExpenseItem["origin"];
     charges: { typeId: string; name?: string; amountMinor: string }[];
   }>(`
@@ -171,7 +189,7 @@ export async function readExpenseItems(client: PoolClient, period: ReportingPeri
       (f.base_amount_minor::numeric + COALESCE(ch.total,0) - refunded_in_chain(f.id))::text AS "netMinor",
       f.category_id::text AS "categoryId", cat.display_name AS "categoryName",
       f.source_asset_id::text AS "sourceAssetId", a.display_name AS "sourceName",
-      f.note, o.origin, COALESCE(ch.list, '[]'::jsonb) AS charges
+      f.note, f.non_routine AS "nonRoutine", o.origin, COALESCE(ch.list, '[]'::jsonb) AS charges
     FROM selected f JOIN currencies c ON c.code=f.currency_code JOIN origins o ON o.id=f.id
     LEFT JOIN charges ch ON ch.activity_id=f.id LEFT JOIN transaction_categories cat ON cat.id=f.category_id
     JOIN assets a ON a.id=f.source_asset_id

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import type { FinanceActivity } from "@/lib/finance/types";
 import type { SortDirection } from "@/lib/list-order";
 import { FormSheet } from "../shared/ui/form-sheet";
+import { SwitchRow } from "../shared/ui/switch-row";
 import { ICON_SM } from "../shared/ui/icon-size";
 import { ACTIVITY_LABELS } from "./activity-meta";
 import { SelectRow } from "./editor/entry-rows";
@@ -77,10 +78,7 @@ export function ActivityFilterSheet({ onClose, ...filters }: ActivityFilterState
             <option value={ALL_ACCOUNTS}>Semua</option>
             {filters.accountNames.map((name) => <option key={name} value={name}>{name}</option>)}
           </SelectRow>
-          <label className="entry-row mutasi-switch">
-            <span>{SHOW_CHANGED}</span>
-            <input type="checkbox" role="switch" checked={filters.showChanged} onChange={(event) => filters.onShowChanged(event.target.checked)} />
-          </label>
+          <SwitchRow label={SHOW_CHANGED} checked={filters.showChanged} onChange={filters.onShowChanged} />
           <SelectRow label="Urut menurut" value={sortBy} placeholder="Tanggal transaksi" onChange={(value) => filters.onSortBy(value as SortBy)} shown={<strong>{SORTS[sortBy]}</strong>}>
             {(Object.keys(SORTS) as SortBy[]).map((key) => <option key={key} value={key}>{SORTS[key]}</option>)}
           </SelectRow>

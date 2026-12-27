@@ -1,4 +1,4 @@
-import type { AnalyticsReport, DimensionRow } from "./types";
+import type { AnalyticsReport, DimensionRow, NonRoutineItem } from "./types";
 import { analyticsFilters } from "./filters.ts";
 import { jakartaDay, previousPeriod, reportingPeriod, type AnalyticsGranularity } from "./periods.ts";
 import { formatMinor } from "../finance/format.ts";
@@ -10,6 +10,7 @@ export type InsightsDraft = {
   start: string;
   end: string;
   granularity?: AnalyticsGranularity;
+  /** "Sertakan tidak rutin". */ includeNonRoutine?: boolean;
 };
 export function inclusiveEndDay(day: string) {
   const date = new Date(`${day}T00:00:00Z`); date.setUTCDate(date.getUTCDate() - 1);
@@ -22,7 +23,8 @@ export function insightsDraft(query: string, currency = "", now = new Date()): I
     rawGran === "day" || rawGran === "week" || rawGran === "month" || rawGran === "year" ? rawGran : "auto";
   return { kind: params.get("period") ?? "current_month", currency: params.get("currency") ?? currency,
     months: params.get("months") ?? "6", start: params.get("start") ?? current.startDay,
-    end: params.get("end") ?? inclusiveEndDay(current.endDayExclusive), granularity };
+    end: params.get("end") ?? inclusiveEndDay(current.endDayExclusive), granularity,
+    includeNonRoutine: params.get("nonRoutine") === "include" };
 }
 export function insightsQuery(draft: InsightsDraft): string {
   const params = new URLSearchParams({ period: draft.kind });
@@ -30,6 +32,7 @@ export function insightsQuery(draft: InsightsDraft): string {
   if (draft.kind === "monthly_trend") params.set("months", draft.months);
   if (draft.kind === "custom") { params.set("start", draft.start); params.set("end", draft.end); }
   if (draft.granularity && draft.granularity !== "auto") params.set("granularity", draft.granularity);
+  if (draft.includeNonRoutine) params.set("nonRoutine", "include");
   const filters = analyticsFilters(params), now = new Date(), period = reportingPeriod(filters.period, now);
   previousPeriod(filters.period, period, now);
   return params.toString();
@@ -61,6 +64,20 @@ export function changeText(change: { percentageChangeBps: string | null } | unde
   if (!change || change.percentageChangeBps === null) return undefined;
   const percent = Math.round(Number(change.percentageChangeBps) / 100);
   return `${percent > 0 ? "+" : percent < 0 ? "−" : ""}${Math.abs(percent).toLocaleString("id-ID")}% dari ${comparisonName(report)}`;
+}
+/** Keterangan pada setiap pola selama transaksi bertanda "Tidak rutin" tidak ikut dihitung. */
+export const ROUTINE_ONLY = "hanya transaksi rutin";
+export type RoutineScope = {
+  /** Ada transaksi bertanda di periode ini, pembandingnya, atau grafik enam bulannya. */ any: boolean;
+  /** Polanya memang tanpa transaksi bertanda. */ routineOnly: boolean;
+  spending: { items: NonRoutineItem[]; totalMinor: string }; income: { items: NonRoutineItem[]; totalMinor: string };
+};
+/** Tanpa transaksi bertanda, `any` false dan tidak ada keterangan maupun pilihan yang ditampilkan. */
+export function routineScope(report: Pick<AnalyticsReport, "routineOnly" | "nonRoutineItems" | "comparison">, currency: string, trend?: Pick<AnalyticsReport, "nonRoutineItems"> | null): RoutineScope {
+  const own = report.nonRoutineItems.filter((item) => item.currency === currency);
+  const share = (items: NonRoutineItem[]) => ({ items, totalMinor: items.reduce((sum, item) => sum + BigInt(item.amountMinor), 0n).toString() });
+  const any = own.length > 0 || report.comparison.nonRoutineCurrencies.includes(currency) || Boolean(trend?.nonRoutineItems.some((item) => item.currency === currency));
+  return { any, routineOnly: any && report.routineOnly, spending: share(own.filter((item) => item.kind !== "income")), income: share(own.filter((item) => item.kind === "income")) };
 }
 export const comparedWith = (report: Pick<AnalyticsReport, "period" | "comparison">) =>
   `Dibandingkan dengan ${comparisonName(report)} secara penuh${report.period.partial ? "; periode ini masih berjalan" : ""}.`;
@@ -172,7 +189,8 @@ export function insightsMonthScroll(scroll: number, viewport: number, left: numb
 }
 /** Select aggregate dimensions only. No activity replay, FX, or new canonical total. */
 export function insightsCurrency(report: AnalyticsReport, currency: string) {
-  return { summary: report.summary.find((row) => row.currency === currency),
+  const summary = report.summary.find((row) => row.currency === currency);
+  return { summary, patternSummary: report.patternSummary.find((row) => row.currency === currency) ?? summary,
     categories: categoryShares(report.byCategory.filter((row) => row.currency === currency)),
     incomeCategories: (report.byIncomeCategory ?? []).filter((row) => row.currency === currency),
     weekdays: (report.byWeekday ?? []).filter((row) => row.currency === currency),

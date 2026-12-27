@@ -37,7 +37,7 @@
 .list-sort-control select { width: auto; min-width: 0; max-inline-size: 100%; border: 1px solid var(--control-border); appearance: none; background-image: var(--list-control-icon); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; background-color: var(--surface); color: var(--ink); font-family: inherit; cursor: pointer; }
 .list-sort-control select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 /* Checkbox horizontal rapat */
-.transaction-dialog label:has(> input[type="checkbox"]) {
+.transaction-dialog label:has(> input[type="checkbox"]:not([role="switch"])) {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -50,7 +50,7 @@
   font-weight: var(--weight-medium);
   cursor: pointer;
 }
-.transaction-dialog input[type="checkbox"] {
+.transaction-dialog input[type="checkbox"]:not([role="switch"]) {
   width: var(--icon-sm);
   height: var(--icon-sm);
   margin: 0;

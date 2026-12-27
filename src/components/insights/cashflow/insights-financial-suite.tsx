@@ -8,7 +8,7 @@ import {
   computeFinancialHealthRatios,
   elapsedDaysInPeriod,
 } from "@/lib/analytics/cashflow-metrics";
-import { insightsCurrency } from "@/lib/analytics/presentation";
+import { insightsCurrency, ROUTINE_ONLY } from "@/lib/analytics/presentation";
 import { visualTrend } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
 import { useMobileViewport } from "../../shared/list/use-mobile-viewport";
@@ -26,12 +26,14 @@ export function InsightsFinancialSuite({
   exponent,
   granularity = "auto",
   view,
+  routineOnly = false,
 }: {
   report: AnalyticsReport;
   currency: string;
   exponent: number;
   granularity?: AnalyticsGranularity;
   /** Tampilan Analitik; kosong berarti semuanya. */ view?: string;
+  /** Pola dan rata-ratanya tanpa transaksi tidak rutin. */ routineOnly?: boolean;
 }) {
   const mobile = useMobileViewport();
   const chartId = useId();
@@ -46,6 +48,8 @@ export function InsightsFinancialSuite({
 
   const daysElapsed = elapsedDaysInPeriod(report);
   const metrics = computeCashflowMetrics({ summary, flows: data.flows, daysElapsed });
+  // Rata-rata dan laju belanja mengikuti pola; rasio tabungan dan angka lainnya tetap dari total sebenarnya.
+  const pace = computeCashflowMetrics({ summary: data.patternSummary!, daysElapsed });
 
   // Credit Facilities (strictly separated from non-credit Bills & Obligations; Automation is a recording method, not a bill)
   const cb = data.creditAndBills;
@@ -103,7 +107,7 @@ export function InsightsFinancialSuite({
       : null;
   const ratios = computeFinancialHealthRatios({
     opIncome: metrics.opIncome,
-    dailyBurnMinor: metrics.dailyBurnMinor,
+    dailyBurnMinor: pace.dailyBurnMinor,
     liquidMinor,
     totalCreditUnpaid,
     currentCycleBills,
@@ -165,7 +169,7 @@ export function InsightsFinancialSuite({
               money={money}
               cashSeries={cashSeries}
               maxAbsFlow={maxAbsFlow}
-              granularityLabel={granularityLabel}
+              granularityLabel={`${granularityLabel}${routineOnly ? `, ${ROUTINE_ONLY}` : ""}`}
               trendData={trendData}
               mobile={mobile}
               chartId={chartId}
@@ -176,15 +180,17 @@ export function InsightsFinancialSuite({
             <PatternsTab
               weekdays={data.weekdays}
               incomeCategories={data.incomeCategories}
-              opIncome={metrics.opIncome}
+              opIncome={pace.opIncome}
+              routineOnly={routineOnly}
               money={money}
             />
           )}
 
           {activeTab === "ratios" && (
             <RatiosTab
-              summary={summary}
               metrics={metrics}
+              pace={pace}
+              routineOnly={routineOnly}
               ratios={ratios}
               daysElapsed={daysElapsed}
               liquidMinor={liquidMinor}

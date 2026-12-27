@@ -31,6 +31,9 @@ export type InvestmentFlows = { currency: string; exponent: number; purchasePrin
 /** A spending line of the period; amountMinor sums to the period's spendingMinor (refunds are negative). */
 export type SpendingItem = { id: string; kind: "expense" | "transfer" | "repay" | "refund"; occurredAt: string; currency: string; exponent: number;
   amountMinor: string; assetId: string; categoryId: string | null; categoryName: string | null };
+/** A marked ("Tidak rutin") activity of the period. amountMinor: charges included, refunds negative. */
+export type NonRoutineItem = { id: string; kind: "expense" | "income" | "refund"; occurredAt: string; currency: string; exponent: number;
+  amountMinor: string; note: string | null; categoryName: string | null; categoryRootId: string | null; accountName: string | null };
 export type AnalyticsExpenseItem = {
   id: string;
   occurredAt: string;
@@ -49,6 +52,7 @@ export type AnalyticsExpenseItem = {
   sourceName: string;
   isCreditSource?: boolean;
   note: string | null;
+  nonRoutine?: boolean;
   origin: AnalyticsOrigin;
   charges: { typeId: string; name?: string; amountMinor: string }[];
 };
@@ -124,7 +128,16 @@ export type AnalyticsCreditAndBills = {
 };
 export type AnalyticsReport = {
   version: "p6a.v1"; generatedAt: string; period: ReportingPeriod;
-  summary: FinancialMeasures[]; byCategory: DimensionRow[]; byAccount: DimensionRow[];
+  /** Always the true totals, marked ("Tidak rutin") activities included. */
+  summary: FinancialMeasures[];
+  /** True when the patterns below leave out marked activities. Patterns: patternSummary, byCategory, byCategoryParent, byNature,
+   * byIncomeCategory, byWeekday, monthly, daily, charges and comparison. byAccount, byOrigin and creditAndBills are always complete. */
+  routineOnly: boolean;
+  /** The totals the patterns add up to; equal to `summary` unless marked activities are left out. */
+  patternSummary: FinancialMeasures[];
+  /** Marked activities of the period, newest first, whether or not the patterns include them. */
+  nonRoutineItems: NonRoutineItem[];
+  byCategory: DimensionRow[]; byAccount: DimensionRow[];
   byOrigin: DimensionRow[]; monthly: DimensionRow[]; daily: DimensionRow[]; charges: ChargeReport[];
   investmentFlows: InvestmentFlows[];
   byIncomeCategory?: DimensionRow[];
@@ -135,6 +148,7 @@ export type AnalyticsReport = {
   expenseItems?: AnalyticsExpenseItem[];
   creditAndBills?: AnalyticsCreditAndBills[];
   comparison: { period: ReportingPeriod; partialComparison: boolean; method: "full_previous_period";
+    /** Currencies with marked activities in the previous period. */ nonRoutineCurrencies: string[];
     currencies: { currency: string; income: ReturnType<typeof import("./domain").periodChange>;
       spending: ReturnType<typeof import("./domain").periodChange>; net: ReturnType<typeof import("./domain").periodChange> }[] };
   context: null | { scope: "current_snapshot_not_period_end"; throughDay: string; planningReady: boolean;

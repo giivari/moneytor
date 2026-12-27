@@ -1,6 +1,6 @@
 import type { AnalyticsGranularity } from "@/lib/analytics/periods";
 import type { AnalyticsReport } from "@/lib/analytics/types";
-import { changeText, comparedWith, insightsCurrency, percentageLabel, signedMoney } from "@/lib/analytics/presentation";
+import { changeText, comparedWith, insightsCurrency, percentageLabel, ROUTINE_ONLY, routineScope, signedMoney } from "@/lib/analytics/presentation";
 import { formatMinor } from "@/lib/finance/format";
 import { Kpis, type Kpi } from "../../shared/ui/kpis";
 import type { InsightsMonthSelection } from "../use-insights-month";
@@ -10,6 +10,7 @@ import { elapsedDaysInPeriod, InsightsFinancialSuite } from "../insights-cashflo
 import { useMobileViewport } from "../../shared/list/use-mobile-viewport";
 import { InsightsReconciliationBridge } from "./reconciliation-bridge";
 import { OverviewDetails } from "./overview-details";
+import { NonRoutineShare, RoutineSwitch } from "./routine-scope";
 import { ReportSecondarySections } from "./secondary-sections";
 
 export function InsightsReportView({
@@ -20,6 +21,7 @@ export function InsightsReportView({
   granularity = "auto",
   monthSelection,
   view,
+  onIncludeNonRoutine,
 }: {
   report: AnalyticsReport;
   /** Enam bulan terakhir, untuk grafik saat periodenya hanya satu bulan. */ trend?: AnalyticsReport | null;
@@ -28,10 +30,12 @@ export function InsightsReportView({
   granularity?: AnalyticsGranularity;
   monthSelection?: InsightsMonthSelection;
   /** "ringkasan", "arus-kas", atau "rincian"; kosong berarti semuanya. */ view?: string;
+  /** Pilihan "Sertakan tidak rutin". */ onIncludeNonRoutine?: (include: boolean) => void;
 }) {
   const mobile = useMobileViewport();
   const data = insightsCurrency(report, currency);
-  const summary = data.summary;
+  const summary = data.summary, scope = routineScope(report, currency, trend);
+  const only = scope.routineOnly ? `, ${ROUTINE_ONLY}` : "";
   if (!summary) {
     return (
       <div className="surface insight-state" role="status">
@@ -47,11 +51,11 @@ export function InsightsReportView({
   const categoryParents = (report.byCategoryParent ?? []).filter((row) => row.currency === currency);
   const hasNetWorth = Boolean(data.assets && "netWorthMinor" in data.assets && typeof data.assets.netWorthMinor === "string");
   const days = elapsedDaysInPeriod(report);
-  const daily: Kpi = { label: "Rata-rata belanja per hari", value: money(BigInt(shown) / days), about: `Total belanja dibagi ${days} hari yang sudah berjalan.` };
+  const daily: Kpi = { label: "Rata-rata belanja per hari", value: money(BigInt(clampSpendingMinor(data.patternSummary!.spendingMinor)) / days), about: `Belanja dibagi ${days} hari yang sudah berjalan${only}.` };
   const rate: Kpi | null = income > 0n
     ? { label: "Rasio tabungan", value: percentageLabel((((income - spending) * 10000n) / income).toString()), plain: true, tone: spending > income ? "negative" : undefined, about: "Bagian pemasukan yang tidak dibelanjakan." }
     : null;
-  const change = changeText(data.comparison?.spending, report);
+  const compared = changeText(data.comparison?.spending, report), change = compared && `${compared}${only}`;
   const refundNote = refunds > 0n || spending < 0n ? ` Sudah dikurangi ${refunds > 0n ? `${refunds} refund` : "refund"}${spending < 0n ? ` (bersih ${money(spending)})` : ""}.` : "";
 
   return (
@@ -59,8 +63,9 @@ export function InsightsReportView({
       <Kpis tour="insight-summary" sets={[{
         id: currency, name: "Ringkasan keuangan",
         figures: [
-          { label: "Total belanja", value: money(shown), note: change, about: `Belanja, biaya, dan pajak. ${comparedWith(report)}${refundNote}` },
-          { label: "Pemasukan", value: money(income) },
+          { label: "Total belanja", value: money(shown), note: change, about: `Belanja, biaya, dan pajak. ${comparedWith(report)}${only ? " Perbandingannya hanya memakai transaksi rutin." : ""}${refundNote}`,
+            below: <NonRoutineShare title="Belanja tidak rutin" {...scope.spending} /> },
+          { label: "Pemasukan", value: money(income), below: <NonRoutineShare title="Pemasukan tidak rutin" {...scope.income} /> },
           { label: "Selisih", value: signedMoney(summary.netMinor, currency, summary.exponent), tone: net < 0n ? "negative" : undefined, about: "Pemasukan dikurangi belanja, bukan pertumbuhan total aset." },
           rate ?? daily,
         ],
@@ -70,7 +75,8 @@ export function InsightsReportView({
           ...(data.assets ? [{ label: "Dana siap pakai", value: money(data.assets.availableMinor), about: "Saat ini, setelah kewajiban." }] : []),
         ],
       }]} />
-      {change && <p className="insight-compared phone-only">Belanja {change}{report.period.partial ? " (bulan penuh)" : ""}</p>}
+      {change && <p className="insight-compared phone-only">Belanja {compared}{report.period.partial ? " (bulan penuh)" : ""}{only}</p>}
+      {onIncludeNonRoutine && <RoutineSwitch scope={scope} onChange={onIncludeNonRoutine} />}
       {!!(data.assets?.unpricedCount || data.investment?.unpricedCount) && (
         <p className="insight-warning" role="note">
           Ada posisi investasi tanpa harga. Total aset diketahui dan nilai pasar belum mencakup semuanya; rincian ada di Posisi aset &amp; investasi.
@@ -89,7 +95,8 @@ export function InsightsReportView({
           trend={trend}
           currency={currency}
           exponent={summary.exponent}
-          totalMinor={summary.spendingMinor}
+          totalMinor={data.patternSummary!.spendingMinor}
+          routineOnly={scope.routineOnly}
           selection={monthSelection}
           categories={data.categories.rows}
           charges={data.charges}
@@ -102,6 +109,7 @@ export function InsightsReportView({
             report={report}
             data={data}
             summary={summary}
+            routineOnly={scope.routineOnly}
             currency={currency}
             periodKind={periodKind}
             mobile={mobile}
@@ -111,7 +119,7 @@ export function InsightsReportView({
         </details>
       </>}
 
-      <InsightsFinancialSuite report={report} currency={currency} exponent={summary.exponent} granularity={granularity} view={view} />
+      <InsightsFinancialSuite report={report} currency={currency} exponent={summary.exponent} granularity={granularity} view={view} routineOnly={scope.routineOnly} />
 
       {shows("rincian") && <ReportSecondarySections
         report={report}

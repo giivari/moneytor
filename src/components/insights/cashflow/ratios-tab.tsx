@@ -1,13 +1,13 @@
 "use client";
 
 import type { CashflowMetrics, FinancialHealthRatios } from "@/lib/analytics/cashflow-metrics";
-import type { FinancialMeasures } from "@/lib/analytics/types";
-import { percentageLabel } from "@/lib/analytics/presentation";
+import { percentageLabel, ROUTINE_ONLY } from "@/lib/analytics/presentation";
 import { FinancialAmount } from "../../shared/ui/financial-amount";
 
 type RatiosTabProps = {
-  summary: FinancialMeasures;
   metrics: CashflowMetrics;
+  /** Rata-rata dan laju belanja; tanpa transaksi tidak rutin bila `routineOnly`. */ pace: CashflowMetrics;
+  routineOnly: boolean;
   ratios: FinancialHealthRatios;
   daysElapsed: bigint;
   liquidMinor: bigint | null;
@@ -18,8 +18,9 @@ type RatiosTabProps = {
 };
 
 export function RatiosTab({
-  summary,
   metrics,
+  pace,
+  routineOnly,
   ratios,
   daysElapsed,
   liquidMinor,
@@ -28,8 +29,9 @@ export function RatiosTab({
   netWorthMinor,
   money,
 }: RatiosTabProps) {
-  const { opIncome, dailyBurnMinor, projectedMonthlyBurn, savingsRateBps, expenseRatioBps, expenseCount, avgExpenseMinor } =
-    metrics;
+  const { opIncome, savingsRateBps, expenseRatioBps } = metrics;
+  const { dailyBurnMinor, projectedMonthlyBurn, expenseCount, avgExpenseMinor } = pace;
+  const only = routineOnly ? `, ${ROUTINE_ONLY}` : "";
   const { runwayDays, totalDebt, debtToIncomeBps, debtToLiquidBps, cashCoverageBps } = ratios;
 
   return (
@@ -104,7 +106,7 @@ export function RatiosTab({
                 <th scope="row">
                   <strong>Burn Rate Harian ({daysElapsed.toString()} hr)</strong>
                   <small className="u-cell-sub">
-                    Estimasi 30 hari: <FinancialAmount as="span" value={money(projectedMonthlyBurn)} />
+                    Estimasi 30 hari: <FinancialAmount as="span" value={money(projectedMonthlyBurn)} />{only}
                   </small>
                 </th>
                 <td>
@@ -130,7 +132,7 @@ export function RatiosTab({
               <tr>
                 <th scope="row">
                   <strong>Rata-rata per Transaksi Belanja</strong>
-                  <small className="u-cell-sub">{summary.expenseCount} transaksi pengeluaran</small>
+                  <small className="u-cell-sub">{expenseCount.toString()} transaksi pengeluaran{only}</small>
                 </th>
                 <td className={expenseCount === 0n ? "insight-zero-muted" : ""}>
                   {expenseCount > 0n ? <FinancialAmount as="span" value={money(avgExpenseMinor)} /> : "—"}
@@ -163,7 +165,7 @@ export function RatiosTab({
                 <th scope="row">
                   <strong>Ketahanan Dana Likuid (Runway)</strong>
                   <small className="u-cell-sub">
-                    {liquidMinor !== null ? `Dari dana likuid ${money(liquidMinor)}` : "Data saldo likuid belum tersedia"}
+                    {liquidMinor !== null ? `Dari dana likuid ${money(liquidMinor)}${only}` : "Data saldo likuid belum tersedia"}
                   </small>
                 </th>
                 <td>

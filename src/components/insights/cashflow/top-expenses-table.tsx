@@ -40,6 +40,7 @@ function renderExpenseTable(
                       Kredit
                     </em>
                   )}
+                  {item.nonRoutine && <em className="ui-chip" data-tone="neutral">Tidak rutin</em>}
                   <small className="u-cell-sub">
                     {context}
                   </small>

@@ -41,6 +41,10 @@ function normalizeDraft(raw: ActivityDraft): ActivityDraft {
   const sourceAssetId = raw.sourceAssetId ? assertUuid(raw.sourceAssetId) : undefined;
   const destinationAssetId = raw.destinationAssetId ? assertUuid(raw.destinationAssetId) : undefined;
   const categoryId = raw.categoryId ? assertUuid(raw.categoryId) : undefined;
+  if (raw.nonRoutine !== undefined && typeof raw.nonRoutine !== "boolean") throw new Error("Tanda tidak rutin tidak valid");
+  if (raw.nonRoutine && raw.kind !== "income" && raw.kind !== "expense") throw new Error("Tanda tidak rutin hanya untuk pengeluaran dan pemasukan");
+  // Hanya ada bila true, supaya hash permintaan transaksi biasa tetap sama dengan sebelumnya.
+  const mark = raw.nonRoutine ? { nonRoutine: true } : {};
   if (raw.kind === "borrow" || raw.kind === "repay") {
     if (!sourceAssetId || !destinationAssetId || categoryId || raw.transferFeeMinor) throw new Error("Bentuk pinjaman/pelunasan tidak valid");
     if (raw.kind === "borrow" && raw.charges?.length) throw new Error("Pinjaman tidak memiliki biaya tambahan");
@@ -59,13 +63,13 @@ function normalizeDraft(raw: ActivityDraft): ActivityDraft {
   }
   if (raw.kind === "income") {
     if (!destinationAssetId || sourceAssetId || raw.charges?.length || raw.transferFeeMinor) throw new Error("Bentuk pemasukan tidak valid");
-    return { kind: "income", amountMinor, destinationAssetId, categoryId, occurredAt, note };
+    return { kind: "income", amountMinor, destinationAssetId, categoryId, occurredAt, note, ...mark };
   }
   if (raw.kind === "expense") {
     if (!sourceAssetId || destinationAssetId || raw.transferFeeMinor) throw new Error("Bentuk pengeluaran tidak valid");
     if (raw.charges && (!Array.isArray(raw.charges) || raw.charges.length > 20)) throw new Error("Terlalu banyak biaya tambahan");
     const charges = (raw.charges ?? []).map((charge) => ({ typeId: assertUuid(charge.typeId), amountMinor: positive(charge.amountMinor).toString() }));
-    return { kind: "expense", amountMinor, sourceAssetId, categoryId, charges, occurredAt, note };
+    return { kind: "expense", amountMinor, sourceAssetId, categoryId, charges, occurredAt, note, ...mark };
   }
   if (!sourceAssetId || !destinationAssetId || categoryId || raw.charges?.length) throw new Error("Bentuk transfer tidak valid");
   const transferFeeMinor = raw.transferFeeMinor && raw.transferFeeMinor !== "0" ? positive(raw.transferFeeMinor).toString() : undefined;
@@ -145,12 +149,12 @@ async function insertPosted(client: PoolClient, draft: ActivityDraft, replacesId
   const id = randomUUID();
   await client.query(`INSERT INTO financial_activities
     (id,kind,base_amount_minor,currency_code,source_asset_id,destination_asset_id,category_id,category_kind,occurred_at,note,replaces_activity_id,
-     refund_of_activity_id,adjustment_reason)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+     refund_of_activity_id,adjustment_reason,non_routine)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
     [id, draft.kind, plan.baseAmountMinor.toString(), plan.currency, draft.sourceAssetId ?? null,
       draft.destinationAssetId ?? null, categoryId ?? null, categoryId ? (draft.kind === "refund" ? "expense" : draft.kind) : null,
       dateFrom(draft.occurredAt), draft.note ?? null, replacesId ?? null,
-      draft.kind === "refund" ? draft.refundOfActivityId : null, draft.kind === "adjustment" ? draft.adjustmentReason : null]);
+      draft.kind === "refund" ? draft.refundOfActivityId : null, draft.kind === "adjustment" ? draft.adjustmentReason : null, draft.nonRoutine === true]);
   for (const charge of plan.charges) {
     await client.query(`INSERT INTO activity_charges (id,activity_id,activity_kind,charge_type_id,amount_minor)
       VALUES ($1,$2,$3,$4,$5)`, [charge.id, id, draft.kind, charge.type.id, charge.amountMinor.toString()]);
@@ -332,12 +336,16 @@ export async function replaceActivity(oldId: string, raw: ActivityDraft, key: st
   // Plain corrections keep their historical request hash; a rescheduled credit correction hashes its billing as well.
   // A correction that moves a charge back to the current bill has no new schedule but must release the old one.
   const rebill = Boolean(plan) || (scheduleKindOf(draft) !== null && options.creditCycle === "current");
-  const payload = plan ? { oldId, draft, creditCycle: plan.cycle, creditInstallments: options.creditInstallments ?? null }
-    : rebill ? { oldId, draft, creditCycle: "current" } : { oldId, draft };
+  // Koreksi tanpa `nonRoutine` meneruskan tanda transaksi lama; `false` yang dikirim melepasnya, jadi ikut di hash.
+  const unmark = raw.nonRoutine === false ? { nonRoutine: false } : {};
+  const payload = plan ? { oldId, draft, creditCycle: plan.cycle, creditInstallments: options.creditInstallments ?? null, ...unmark }
+    : rebill ? { oldId, draft, creditCycle: "current", ...unmark } : { oldId, draft, ...unmark };
   return withIdempotency("replace", key, payload, async (client) => {
     if (plan) await client.query("SELECT id FROM assets WHERE id=$1 FOR UPDATE", [draft.sourceAssetId]);
     await reversePosted(client, oldId, "superseded");
-    const id = await insertPosted(client, draft, oldId);
+    const keepsMark = raw.nonRoutine === undefined && (draft.kind === "income" || draft.kind === "expense")
+      && (await client.query<{ non_routine: boolean }>("SELECT non_routine FROM financial_activities WHERE id=$1", [oldId])).rows[0]?.non_routine;
+    const id = await insertPosted(client, keepsMark ? { ...draft, nonRoutine: true } : draft, oldId);
     // The old schedule is cancelled first; a replacement with its own billing then gets fresh rows.
     await releaseCreditSchedule(client, oldId, id, rebill);
     if (plan) await scheduleCreditOutflow(client, id, scheduleKindOf(draft)!, draft.sourceAssetId!, plan);
@@ -359,6 +367,26 @@ export async function voidActivityInTransaction(client: PoolClient, id: string, 
     await reversePosted(connection, id, "voided");
     await releaseCreditSchedule(connection, id);
     return id;
+  });
+}
+
+/**
+ * Tanda "Tidak rutin" pada transaksi aktif. Hanya kolom itu yang berubah: tanpa koreksi, tanpa pergerakan buku besar, jadi saldo tetap.
+ * Mengulang permintaan yang sama tidak mengubah apa pun (`changed: false`).
+ */
+export async function setActivityRoutine(id: string, nonRoutine: boolean): Promise<{ id: string; kind: AnyActivityKind; nonRoutine: boolean; changed: boolean }> {
+  await requireOwnerSession();
+  assertUuid(id);
+  return inDatabaseTransaction(async (client) => {
+    const row = (await client.query<{ kind: AnyActivityKind; status: string; non_routine: boolean }>(
+      "SELECT kind,status,non_routine FROM financial_activities WHERE id=$1 FOR UPDATE", [id])).rows[0];
+    if (!row) throw new LifecycleError("Transaksi tidak ditemukan");
+    if (row.status !== "posted") throw new LifecycleError("Transaksi ini sudah diubah atau dibatalkan. Muat ulang lalu coba lagi.");
+    if (row.kind === "refund") throw new LifecycleError("Tanda refund mengikuti pengeluaran asalnya.");
+    if (row.kind !== "income" && row.kind !== "expense") throw new LifecycleError("Tanda tidak rutin hanya untuk pengeluaran dan pemasukan.");
+    const changed = row.non_routine !== nonRoutine;
+    if (changed) await client.query("UPDATE financial_activities SET non_routine=$2 WHERE id=$1", [id, nonRoutine]);
+    return { id, kind: row.kind, nonRoutine, changed };
   });
 }
 
@@ -448,12 +476,12 @@ export async function listActivities(includeHistory = false, limit: number | nul
     refunded_minor: string | null; net_minor: string | null;
     source_asset_id: string | null; source_name: string | null; destination_asset_id: string | null; destination_name: string | null;
     category_id: string | null; category_root_id: string | null; category_name: string | null; occurred_at: Date; created_at: Date; note: string | null;
-    status: "posted" | "voided" | "superseded"; replaces_activity_id: string | null;
+    status: "posted" | "voided" | "superseded"; replaces_activity_id: string | null; non_routine: boolean;
   };
   const sql = `SELECT ${ordering.column}::text AS cursor_time,f.id,f.kind,f.base_amount_minor::text,f.currency_code,c.minor_unit_exponent,
     f.source_asset_id,s.display_name AS source_name,f.destination_asset_id,d.display_name AS destination_name,
     f.category_id,COALESCE(cat.parent_id,cat.id) AS category_root_id,cat.display_name AS category_name,f.occurred_at,f.created_at,f.note,f.status,f.replaces_activity_id,
-    f.refund_of_activity_id,f.adjustment_reason,
+    f.refund_of_activity_id,f.adjustment_reason,f.non_routine,
     CASE WHEN f.kind='expense' AND f.status='posted' THEN refunded_in_chain(f.id)::text END AS refunded_minor,
     CASE WHEN f.kind='expense' AND f.status='posted' THEN (
       COALESCE((SELECT sum(se.amount_minor) FROM spending_effects se WHERE se.activity_id=f.id), 0) - refunded_in_chain(f.id)
@@ -473,13 +501,18 @@ export async function listActivities(includeHistory = false, limit: number | nul
   const installmentPending = ids.length ? database().query<{ activity_id: string; count: number; principal: string; interest: string }>(
     `SELECT activity_id,count(*)::int AS count,(max(principal_minor) FILTER (WHERE seq=2))::text AS principal,max(interest_minor)::text AS interest
      FROM credit_installments WHERE activity_id=ANY($1::uuid[]) GROUP BY activity_id`, [ids]) : Promise.resolve({ rows: [] });
+  // Tanda refund diambil terpisah: view-nya membaca seluruh rantai koreksi, jadi hanya dibaca bila halaman ini memuat refund.
+  const refundIds = result.rows.filter((row) => row.kind === "refund").map((row) => row.id);
+  const refundMarksPending = refundIds.length ? database().query<{ id: string }>(
+    "SELECT id FROM financial_activities_effective WHERE id=ANY($1::uuid[]) AND non_routine", [refundIds]) : Promise.resolve({ rows: [] });
   const readyPending = ids.length ? tableFlags(database(), {
     recurring: "recurring_transaction_occurrences", event: "income_event_instances",
     general: "automation_action_results", allocation: "automation_allocation_adjustments",
   }) : Promise.resolve({
     recurring: false, event: false, general: false, allocation: false,
   });
-  const [charges, installmentTerms, ready] = await Promise.all([chargesPending, installmentPending, readyPending]);
+  const [charges, installmentTerms, refundMarks, ready] = await Promise.all([chargesPending, installmentPending, refundMarksPending, readyPending]);
+  const markedRefunds = new Set(refundMarks.rows.map((row) => row.id));
   const termsByActivity = new Map(installmentTerms.rows.map((row) => [row.activity_id,
     { count: row.count, principalMinor: row.principal ?? "0", interestMinor: row.interest }]));
   const lineageCte = `WITH RECURSIVE lineage AS (
@@ -523,6 +556,7 @@ export async function listActivities(includeHistory = false, limit: number | nul
     destinationName: row.destination_name, categoryId: row.category_id, categoryRootId: row.category_root_id, categoryName: row.category_name,
     occurredAt: row.occurred_at.toISOString(), createdAt: row.created_at.toISOString(), note: row.note, status: row.status, replacesActivityId: row.replaces_activity_id,
     refundOfActivityId: row.refund_of_activity_id, adjustmentReason: row.adjustment_reason,
+    nonRoutine: row.non_routine || markedRefunds.has(row.id),
     ...(row.refunded_minor !== null ? { refundedMinor: row.refunded_minor, netMinor: row.net_minor! } : {}),
     recurringRuleName: allocationNames.get(row.id)?.title ?? recurringNames.get(row.id) ?? eventNames.get(row.id)?.title ?? generalNames.get(row.id)?.title,
     automationInstanceId:allocationNames.get(row.id)?.instance_id ?? generalNames.get(row.id)?.instance_id,

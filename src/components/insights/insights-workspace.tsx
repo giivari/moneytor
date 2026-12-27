@@ -65,13 +65,15 @@ export function InsightsLoadState({
 export function InsightsWorkspace({
   initial,
   trend,
+  trendAll = trend,
   initialQuery,
   initialError,
   currencies,
   view: activeTab = "ringkasan",
 }: {
   initial: AnalyticsReport | null;
-  /** Enam bulan terakhir, semua mata uang. */ trend?: AnalyticsReport | null;
+  /** Enam bulan terakhir, semua mata uang, hanya transaksi rutin. */ trend?: AnalyticsReport | null;
+  /** Yang sama dengan transaksi tidak rutinnya. */ trendAll?: AnalyticsReport | null;
   initialQuery: string;
   initialError: string;
   currencies: { currency: string; exponent: number }[];
@@ -190,12 +192,13 @@ export function InsightsWorkspace({
             <InsightsReportView
               key={state.query}
               report={state.report}
-              trend={trend}
+              trend={state.report.routineOnly ? trend : trendAll}
               currency={selected}
               granularity={activeGranularity}
               monthSelection={monthSelection}
               periodKind={activePeriod}
               view={activeTab}
+              onIncludeNonRoutine={(includeNonRoutine) => commitDraft({ ...draft, includeNonRoutine })}
             />
           )}
         </div>

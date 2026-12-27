@@ -18,6 +18,8 @@ export type ActivityDraft = {
   refundOfActivityId?: string;
   /** adjustment only: destination = increase, source = decrease; opening_debt needs a liability source. */
   adjustmentReason?: AdjustmentReason;
+  /** income/expense only. Omitted on a correction: the mark of the corrected activity is kept. */
+  nonRoutine?: boolean;
 };
 /** What an account is in net worth: something owned, a debt (credit line, loan), or money owed to the owner. */
 export type AssetClass = "asset" | "liability" | "receivable";
@@ -51,6 +53,8 @@ export type FinanceActivity = {
   replacesActivityId: string | null;
   refundOfActivityId?: string | null;
   adjustmentReason?: AdjustmentReason | null;
+  /** "Tidak rutin": counted in balances and totals, left out of patterns. A refund follows its expense. */
+  nonRoutine?: boolean;
   /** Posted expense only: total refunded across its edit chain and net spending from spending_effects. */
   refundedMinor?: string;
   netMinor?: string;

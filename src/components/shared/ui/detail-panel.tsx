@@ -13,9 +13,10 @@ export type DetailAction = Readonly<{ label: string; /** Nama lengkap untuk pemb
  * Isi panel rincian yang sama untuk transaksi dan akun: nominal, fakta utama, tindakan, lalu rincian yang dilipat.
  * Laptop: tindakan berderet dan `quiet` berupa tautan. Ponsel: satu tombol utama di kaki, tindakan lain di "Opsi lain", lipatan membuka halaman sendiri.
  */
-export function DetailPanel({ caption, amount, tone = "", link, notice, facts, primary, action, secondary = [], quiet = [], fold, disabled = false, confirm, error }: {
+export function DetailPanel({ caption, amount, tone = "", link, notice, facts, option, primary, action, secondary = [], quiet = [], fold, disabled = false, confirm, error }: {
   caption?: string; amount: string; tone?: string; /** Di bawah nominal. */ link?: ReactNode; notice?: ReactNode;
   facts: readonly { label: string; value: ReactNode }[];
+  /** Satu sakelar di bawah fakta. */ option?: ReactNode;
   primary?: DetailAction; /** Tombol yang membawa dialognya sendiri, menggantikan `primary`. */ action?: ReactNode; secondary?: readonly DetailAction[]; quiet?: readonly DetailAction[];
   fold?: { label: string; content: ReactNode };
   disabled?: boolean; /** Pertanyaan yang menggantikan tindakan. */ confirm?: ReactNode; error?: string;
@@ -37,6 +38,7 @@ export function DetailPanel({ caption, amount, tone = "", link, notice, facts, p
         {link}
       </div>
       <dl className="detail-facts">{facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
+      {option}
       {phone ? <>
         {fold && pageRow(fold.label, "fold")}
         {others.length > 0 && !confirm && pageRow("Opsi lain", "more")}

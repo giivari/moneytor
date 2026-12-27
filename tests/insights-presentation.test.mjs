@@ -38,7 +38,7 @@ const measures=(extra={})=>({currency:'IDR',exponent:0,incomeMinor:'1000000',exp
 const row=(key,extra={})=>({...measures(),key,id:key,name:key,archived:false,...extra});
 function fixture(){
  const period=reportingPeriod({kind:'current_month'},now);
- return {version:'p6a.v1',generatedAt:now.toISOString(),period,summary:[measures()],
+ return {version:'p6a.v1',generatedAt:now.toISOString(),period,summary:[measures()],get patternSummary(){return this.summary;},routineOnly:true,nonRoutineItems:[],
  byCategory:[row('uncategorized',{id:null,name:'Tanpa kategori',spendingMinor:'108000'}),row('old',{name:'Kategori lama',archived:true,spendingMinor:'0'})],
  byAccount:[row('cash',{name:'Rekening lama',archived:true})],byOrigin:[row('manual',{spendingMinor:'1000'}),row('automation',{incomeMinor:'0',spendingMinor:'100000'}),row('allocation_adjustment',{incomeMinor:'0',spendingMinor:'8000'})],
  monthly:[row('2026-09',{incomeMinor:'0',spendingMinor:'0',netMinor:'0'}),row('2026-10')],daily:[row('2026-10-08')],
@@ -47,7 +47,7 @@ function fixture(){
  {currency:'IDR',exponent:0,typeId:'tax',name:'Pajak',systemKey:'tax',bucket:'tax',archived:false,activityKind:'expense',amountMinor:'3000',chargeCount:'1'},
  {currency:'IDR',exponent:0,typeId:'custom',name:'Biaya khusus',systemKey:null,bucket:'other',archived:true,activityKind:'expense',amountMinor:'4000',chargeCount:'1'}],
  investmentFlows:[{currency:'IDR',exponent:0,purchasePrincipalMinor:'10000',saleProceedsMinor:'3000',feesMinor:'15',netCashMinor:'-7015',tradeCount:'2'}],
- comparison:{period:previousPeriod({kind:'current_month'},period,now),partialComparison:true,method:'full_previous_period',currencies:[{currency:'IDR',income:{differenceMinor:'1000000',percentageChangeBps:null},spending:{differenceMinor:'9000',percentageChangeBps:'900'},net:{differenceMinor:'991000',percentageChangeBps:null}}]},
+ comparison:{period:previousPeriod({kind:'current_month'},period,now),partialComparison:true,method:'full_previous_period',nonRoutineCurrencies:[],currencies:[{currency:'IDR',income:{differenceMinor:'1000000',percentageChangeBps:null},spending:{differenceMinor:'9000',percentageChangeBps:'900'},net:{differenceMinor:'991000',percentageChangeBps:null}}]},
  context:{scope:'current_snapshot_not_period_end',throughDay:'2026-11-10',planningReady:true,currencies:[{currency:'IDR',exponent:0,totalMinor:'2000000',liquidMinor:'1000000',spendableMinor:'-1000',availableMinor:'-2000',unpricedCount:1}],
  investments:[{currency:'IDR',exponent:0,marketMinor:'0',costBasisMinor:'10000',pricedCostBasisMinor:'0',unrealizedMinor:'0',realizedMinor:'993',unpricedCount:1}]}};
 }
@@ -390,4 +390,30 @@ test('Fase 5: byCategoryParent and byNature, separate refund & clamped negative 
  const outMonthlyIntervals=desktopHtml(r,{'Grafik pemasukan dan kategori':'intervals'});
  assert.match(outMonthlyIntervals,/Sep 2026/);
  assert.match(outMonthlyIntervals,/Refund 1x · Bersih −Rp40\.000/);
+});
+
+// Tanda "Tidak rutin": totalnya tetap, polanya disebut memakai apa, dan tanpa transaksi bertanda tidak ada yang berubah.
+const {AppRouterContext}=await import('next/dist/shared/lib/app-router-context.shared-runtime.js');
+const routed=(props)=>{globalThis.insightsMobileTest=false;try{return readableMoneyMarkup(renderToStaticMarkup(React.createElement(AppRouterContext.Provider,{value:{push(){}}},React.createElement(InsightsReportView,{currency:'IDR',onIncludeNonRoutine(){},...props}))));}finally{delete globalThis.insightsMobileTest;}};
+const markedFixture=()=>({...fixture(),patternSummary:[measures({spendingMinor:'49000',netMinor:'951000'})],nonRoutineItems:[
+ {id:'a',kind:'expense',occurredAt:'2026-10-05T05:00:00.000Z',currency:'IDR',exponent:0,amountMinor:'70000',note:'Laptop',categoryName:null,categoryRootId:null,accountName:'Bank'},
+ {id:'b',kind:'refund',occurredAt:'2026-10-06T05:00:00.000Z',currency:'IDR',exponent:0,amountMinor:'-10000',note:null,categoryName:null,categoryRootId:null,accountName:'Bank'}]});
+test('totals stay true and say how much of them is not routine; every pattern says it leaves that out',()=>{
+ const out=routed({report:markedFixture()});
+ assert.match(out,/Rp109\.000/);assert.match(out,/termasuk tidak rutin [\s\S]{0,120}Rp60\.000[\s\S]{0,40}\(2 transaksi\)/);
+ assert.match(out,/89,10%/,'rasio tabungan dari total sebenarnya');
+ assert.match(out,/dari September, hanya transaksi rutin/);assert.match(out,/Belanja per kategori, hanya transaksi rutin/);assert.match(out,/Pemasukan dan belanja[^<]*, hanya transaksi rutin/);
+ assert.match(out,/Sertakan tidak rutin/);assert.doesNotMatch(out,/role="switch"[^>]* checked/);
+ const daily=routed({report:markedFixture()}).match(/Rata-rata belanja per hari[\s\S]{0,200}/)[0];assert.match(daily,/Rp4\.454/,'49.000 dibagi 11 hari');
+ const all=routed({report:{...markedFixture(),patternSummary:[measures()],routineOnly:false}});
+ assert.match(all,/termasuk tidak rutin/);assert.match(all,/role="switch"[^>]* checked/);assert.doesNotMatch(all,/, hanya transaksi rutin/);
+});
+test('without marked activities there is no note and no option; a marked previous period still brings them back',()=>{
+ const plain=routed({report:fixture()});assert.doesNotMatch(plain,/tidak rutin|hanya transaksi rutin/i);
+ const r=fixture();r.comparison.nonRoutineCurrencies=['IDR'];const out=routed({report:r});assert.match(out,/Sertakan tidak rutin/);assert.match(out,/hanya transaksi rutin/);assert.doesNotMatch(out,/termasuk tidak rutin/);
+ r.comparison.nonRoutineCurrencies=['USD'];assert.doesNotMatch(routed({report:r}),/tidak rutin/i);
+});
+test('the option lives in the address, so every pattern reads the same choice',()=>{
+ const draft=p.insightsDraft('period=current_month&currency=IDR&nonRoutine=include');assert.equal(draft.includeNonRoutine,true);assert.match(p.insightsQuery(draft),/nonRoutine=include/);
+ assert.doesNotMatch(p.insightsQuery({...draft,includeNonRoutine:false}),/nonRoutine/);assert.throws(()=>p.insightsQuery({...draft,kind:'salah'}));
 });

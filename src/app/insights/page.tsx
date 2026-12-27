@@ -21,7 +21,7 @@ export default async function InsightsPage({ searchParams }: {
     else if (value !== undefined) params.append(key, value);
   }
   let currencies: { currency: string; exponent: number }[] = [];
-  let initial: AnalyticsReport | null = null, trend: AnalyticsReport | null = null, error = "";
+  let initial: AnalyticsReport | null = null, trend: AnalyticsReport | null = null, trendAll: AnalyticsReport | null = null, error = "";
   try { currencies = await analyticsCurrencyOptions(); }
   catch { error = "Daftar mata uang belum dapat dimuat. Coba muat ulang halaman."; }
   if (!params.has("period")) params.set("period", "current_month");
@@ -33,11 +33,15 @@ export default async function InsightsPage({ searchParams }: {
   catch (cause) { filters = undefined; error = cause instanceof Error ? cause.message : "Filter laporan tidak valid."; }
   if (filters) {
     // Enam bulan terakhir untuk grafik saat periodenya hanya satu bulan; tanpa itu grafiknya memakai periode sendiri.
-    const sixMonths = readAnalytics({ period: { kind: "monthly_trend", months: 6 }, includeContext: false }).catch(() => null);
-    try { [initial, trend] = await Promise.all([readAnalytics(filters), sixMonths]); }
+    const sixMonths = (routineOnly: boolean) => readAnalytics({ period: { kind: "monthly_trend", months: 6 }, includeContext: false, routineOnly }).catch(() => null);
+    try {
+      [initial, trend] = await Promise.all([readAnalytics(filters), sixMonths(true)]);
+      // Dibaca dua kali hanya bila hasilnya memang berbeda.
+      trendAll = trend?.nonRoutineItems.length ? await sixMonths(false) : trend;
+    }
     catch { error = "Laporan belum dapat dimuat. Periksa filter atau coba lagi."; }
   }
   return <div className="page insights-page"><PageReady />
-    <InsightsViews key={params.toString()} initial={initial} trend={trend} initialQuery={params.toString()} initialError={error} currencies={currencies} />
+    <InsightsViews key={params.toString()} initial={initial} trend={trend} trendAll={trendAll} initialQuery={params.toString()} initialError={error} currencies={currencies} />
   </div>;
 }

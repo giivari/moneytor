@@ -85,6 +85,7 @@ async function prepareDataset(kind: ExportDatasetKind): Promise<PreparedDataset>
       "Mata Uang",
       "Otomatisasi",
       "Catatan",
+      "Tidak Rutin",
     ];
     const pdfHeaders = [
       "Tanggal",
@@ -132,6 +133,7 @@ async function prepareDataset(kind: ExportDatasetKind): Promise<PreparedDataset>
         act.currency,
         act.recurringRuleName ?? "",
         act.note ?? "",
+        act.nonRoutine ? "Ya" : "",
       ]);
 
       pdfRows.push([

@@ -824,3 +824,41 @@ Bentuk data tidak berubah; jumlah barisnya kini lengkap. Sebelumnya ekspor Trans
 ```json
 { "error": "Ekspor PDF berukuran 5,2 MB, melebihi batas unduhan 4,4 MB. Tidak ada berkas yang dibuat supaya datanya tidak terpotong." }
 ```
+
+## Tambahan: tanda "Tidak rutin" (migrasi 031, 2026-12-27)
+Kolom baru `financial_activities.non_routine boolean NOT NULL DEFAULT false`, hanya untuk `expense` dan `income`; data lama tidak diubah. Transaksi
+bertanda tetap dihitung di saldo, total, kekayaan bersih, dan anggaran; hanya pola di Analitik yang bisa mengecualikannya. Refund tidak punya tanda sendiri:
+nilainya mengikuti pengeluaran asalnya. Membatalkan rilis cukup dengan mengembalikan kode; kolomnya dibiarkan.
+
+- `ActivityDraft.nonRoutine?: boolean` di `post`, `replace`, dan body `split-bill` (hanya bagian pribadi yang ditandai). Pada `replace`: tidak dikirim berarti
+  tanda transaksi lama ikut ke versi barunya, `false` melepasnya. Pada `post`, tidak dikirim sama dengan `false`.
+- `POST /api/finance/activity-routine`: mengganti tandanya saja. Tidak membuat koreksi, id transaksi dan saldo tetap. Selain pengeluaran atau pemasukan yang
+  berlaku dijawab `400`. Tercatat di log aktivitas (`action: "activity_routine"`) hanya bila nilainya berubah.
+
+```json
+{ "id": "7d15a316-4b94-42a8-8ef3-dcff420b2285", "nonRoutine": true }
+```
+
+  Respons `200` berbentuk sama: `{ "id": "7d15a316-4b94-42a8-8ef3-dcff420b2285", "nonRoutine": true }`.
+- Aktivitas (`listActivities`, `GET /api/finance/activities*`, `financeSnapshot().recent[]`, snapshot JSON): `nonRoutine: true` pada yang bertanda.
+- Ekspor Transaksi: kolom terakhir `Tidak Rutin`, berisi `Ya` atau kosong.
+- `GET /api/analytics`: pola memakai transaksi rutin saja. `nonRoutine=include` menyertakan semuanya; nilai lain dijawab `400`.
+
+| Field laporan analitik | Isi |
+|---|---|
+| `summary`, `byAccount`, `byOrigin`, `creditAndBills` | selalu total sebenarnya |
+| `routineOnly` | `true` bila pola di bawah ini tidak menghitung transaksi bertanda |
+| `patternSummary`, `byCategory`, `byCategoryParent`, `byNature`, `byIncomeCategory`, `byWeekday`, `monthly`, `daily`, `charges`, `comparison` | pola |
+| `nonRoutineItems[]` | transaksi bertanda pada periode itu, terbaru dulu; `amountMinor` termasuk biaya, refund negatif |
+| `comparison.nonRoutineCurrencies[]` | mata uang yang punya transaksi bertanda di periode pembanding |
+| `expenseItems[].nonRoutine` | `true` pada yang bertanda |
+
+```json
+{
+  "routineOnly": true,
+  "nonRoutineItems": [
+    { "id": "7d15a316-4b94-42a8-8ef3-dcff420b2285", "kind": "expense", "occurredAt": "2026-12-27T13:15:00.000Z", "currency": "IDR", "exponent": 0,
+      "amountMinor": "5200000", "note": null, "categoryName": "Elektronik", "categoryRootId": "0b6f1c9e-58f0-4a5b-9a53-1f2f0c7a4d11", "accountName": "BCA Tahapan" }
+  ]
+}
+```
