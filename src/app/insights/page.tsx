@@ -3,6 +3,8 @@ import { analyticsCurrencyOptions, readAnalytics, validateAnalyticsInput } from 
 import { analyticsFilters } from "@/lib/analytics/filters";
 import type { AnalyticsReport } from "@/lib/analytics/types";
 import { InsightsViews } from "@/components/insights/insights-views";
+import { listAssets } from "@/lib/repositories/assets";
+import { listCatalog } from "@/lib/repositories/catalogs";
 import { folderMetadata } from "@/components/shared/layout/navigation";
 import "./insights.css";
 import { PageReady } from "@/components/shared/layout/page-ready";
@@ -41,7 +43,10 @@ export default async function InsightsPage({ searchParams }: {
     }
     catch { error = "Laporan belum dapat dimuat. Periksa filter atau coba lagi."; }
   }
+  // Hanya untuk ikon kategori dan logo akun. Tanpa ini halamannya tetap lengkap.
+  const [categories, assets] = await Promise.all([listCatalog("transactionCategories", true), listAssets()]).catch(() => [[], []] as const);
+  const looks = { categoryRoots: Object.fromEntries(categories.map((item) => [item.id, item.parentId ?? item.id])), providers: Object.fromEntries(assets.map((item) => [item.id, item.providerName ?? ""])) };
   return <div className="page insights-page"><PageReady />
-    <InsightsViews key={params.toString()} initial={initial} trend={trend} trendAll={trendAll} initialQuery={params.toString()} initialError={error} currencies={currencies} />
+    <InsightsViews key={params.toString()} initial={initial} trend={trend} trendAll={trendAll} initialQuery={params.toString()} initialError={error} currencies={currencies} looks={looks} />
   </div>;
 }

@@ -5,7 +5,7 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 export type InsightsDetailItem = {
   key: string; title: string; summary?: string; mobileSummary?: string; content?: ReactNode;
   /** Nama lengkap tautan "Rincian" untuk pembaca layar dan tooltip. */ action: string; details: ReactNode;
-  /** Ponsel: hanya di versi lengkap. */ full?: boolean;
+  /** Tidak ditampilkan di ponsel. */ laptop?: boolean;
 };
 
 /** Details are siblings of the aligned summaries, never children of one card. */
@@ -29,7 +29,7 @@ export function InsightsDetailPair({ label, items }: { label: string; items: rea
     }
   }, [active]);
   return <div className="insight-detail-pair" role="group" aria-label={label}>
-    {items.map((item) => <section className={`surface insight-panel insight-summary-card${item.full ? " full-only" : ""}`} key={item.key} aria-label={item.title}>
+    {items.map((item) => <section className={`surface insight-panel insight-summary-card${item.laptop ? " wide-only" : ""}`} key={item.key} aria-label={item.title}>
       <header className="insight-card-head"><h2>{item.title}</h2>
         <button type="button" className="text-link insight-detail-trigger" id={`${id}-${item.key}`} ref={(element) => { triggers.current[item.key] = element; }}
           aria-expanded={active === item.key} aria-controls={panelId} aria-label={`Rincian: ${item.action}`} title={item.action} onClick={() => toggle(item.key)}>Rincian</button></header>

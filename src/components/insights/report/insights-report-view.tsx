@@ -11,7 +11,7 @@ import { useMobileViewport } from "../../shared/list/use-mobile-viewport";
 import { InsightsReconciliationBridge } from "./reconciliation-bridge";
 import { OverviewDetails } from "./overview-details";
 import { RoutineRow } from "./routine-scope";
-import { ReportSecondarySections } from "./secondary-sections";
+import { SpendingDetails, type InsightsLooks } from "./spending-details";
 
 export function InsightsReportView({
   report,
@@ -21,6 +21,7 @@ export function InsightsReportView({
   granularity = "auto",
   monthSelection,
   view,
+  looks,
   onIncludeNonRoutine,
 }: {
   report: AnalyticsReport;
@@ -30,6 +31,7 @@ export function InsightsReportView({
   granularity?: AnalyticsGranularity;
   monthSelection?: InsightsMonthSelection;
   /** "ringkasan", "arus-kas", atau "rincian"; kosong berarti semuanya. */ view?: string;
+  looks?: InsightsLooks;
   /** Pilihan "Sertakan tidak rutin". */ onIncludeNonRoutine?: (include: boolean) => void;
 }) {
   const mobile = useMobileViewport();
@@ -77,7 +79,7 @@ export function InsightsReportView({
       {onIncludeNonRoutine && <RoutineRow scope={scope} onChange={onIncludeNonRoutine} />}
       {!!(data.assets?.unpricedCount || data.investment?.unpricedCount) && (
         <p className="insight-warning" role="note">
-          Ada posisi investasi tanpa harga. Total aset diketahui dan nilai pasar belum mencakup semuanya; rincian ada di Posisi aset &amp; investasi.
+          Ada posisi investasi tanpa harga. Total aset diketahui dan nilai pasar belum mencakup semuanya; lengkapi harganya di Investasi.
         </p>
       )}
       {report.context && !report.context.planningReady && (
@@ -100,7 +102,7 @@ export function InsightsReportView({
           granularity={granularity}
         />
         <InsightsReconciliationBridge summary={summary} flows={data.flows} currency={currency} exponent={summary.exponent} />
-        <details className="surface insight-panel insight-components full-only">
+        <details className="surface insight-panel insight-components wide-only">
           <summary>Rincian komponen &amp; perbandingan</summary>
           <OverviewDetails
             report={report}
@@ -115,16 +117,9 @@ export function InsightsReportView({
         </details>
       </>}
 
-      <InsightsFinancialSuite report={report} currency={currency} exponent={summary.exponent} granularity={granularity} view={view} />
+      <InsightsFinancialSuite report={report} currency={currency} exponent={summary.exponent} granularity={granularity} view={view} thisMonth={periodKind === "current_month"} />
 
-      {shows("rincian") && <ReportSecondarySections
-        report={report}
-        data={data}
-        summary={summary}
-        currency={currency}
-        hasNetWorth={hasNetWorth}
-        hasTrades={Boolean(data.flows && BigInt(data.flows.tradeCount) > 0n)}
-      />}
+      {shows("rincian") && <SpendingDetails expenses={data.expenseItems} accounts={data.accounts} totalMinor={summary.spendingMinor} currency={currency} exponent={summary.exponent} looks={looks} />}
     </div>
   );
 }

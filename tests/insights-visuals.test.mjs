@@ -5,7 +5,7 @@ import {registerHooks} from 'node:module';
 import ts from 'typescript';
 
 registerHooks({resolve(specifier,context,next){
- if(specifier==='react'&&(/\/(insights-visuals|insights-disclosure|insights-detail-pair|use-mobile-viewport)\.tsx?$/.test(context.parentURL??'')||/\/insights\/visuals\/[^/]+\.tsx?$/.test(context.parentURL??'')))return {shortCircuit:true,url:'data:text/javascript,export const useState=(...args)=>globalThis.visualHarness.state(...args);export const useLayoutEffect=(...args)=>globalThis.visualHarness.effect(...args);export const useRef=(...args)=>globalThis.visualHarness.ref(...args);export const useId=()=>globalThis.visualHarness.id();export const useSyncExternalStore=()=>globalThis.visualHarness.mobile;'};
+ if(specifier==='react'&&(/\/(insights-visuals|insights-detail-pair|use-mobile-viewport)\.tsx?$/.test(context.parentURL??'')||/\/insights\/visuals\/[^/]+\.tsx?$/.test(context.parentURL??'')))return {shortCircuit:true,url:'data:text/javascript,export const useState=(...args)=>globalThis.visualHarness.state(...args);export const useLayoutEffect=(...args)=>globalThis.visualHarness.effect(...args);export const useRef=(...args)=>globalThis.visualHarness.ref(...args);export const useId=()=>globalThis.visualHarness.id();export const useSyncExternalStore=()=>globalThis.visualHarness.mobile;'};
  if(specifier.startsWith('@/')){const base=new URL('../src/'+specifier.slice(2),import.meta.url);return next(base.href+(fs.existsSync(new URL(base.href+'.tsx'))?'.tsx':'.ts'),context);}
  if(context.parentURL?.includes('/src/')&&specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier)){const base=new URL(specifier,context.parentURL);return next(base.href+(fs.existsSync(new URL(base.href+'.tsx'))?'.tsx':'.ts'),context);}
  return next(specifier,context);
@@ -14,7 +14,6 @@ const {visualTrend,initialVisualInterval,visualIntervalState,visualIntervalAxis,
 const {reportingPeriod}=await import('../src/lib/analytics/periods.ts');
 const {compactAxisMoney,niceAxisScale}=await import('../src/lib/analytics/presentation.ts');
 const {InsightsVisualTrend}=await import('../src/components/insights/insights-visuals.tsx');
-const {InsightsDisclosure}=await import('../src/components/insights/insights-disclosure.tsx');
 const {InsightsDetailPair}=await import('../src/components/insights/insights-detail-pair.tsx');
 const now=new Date('2026-10-11T08:00:00Z');
 const row=(key,extra={})=>({key,currency:'IDR',exponent:0,incomeMinor:'0',spendingMinor:'0',netMinor:'0',activityCount:'0',...extra});
@@ -87,13 +86,6 @@ test('axis labels retain actual years and do not call a cross-quarter range a qu
  assert.deepEqual(visualIntervalAxis({startDay:'2026-07-01',endDayExclusive:'2026-10-01'},false),{label:'TW3',year:'2026'});
  assert.deepEqual(visualIntervalAxis({startDay:'2026-10-05',endDayExclusive:'2026-10-12'},true),{label:'5 Okt',year:'2026'});
 });
-test('secondary disclosure is closed and deferred on fresh mount, then retains explicit independent state',()=>{
- const h=harness(InsightsDisclosure,[{title:'Biaya',summary:'Rp0',children:'Detailed table'}]);let tree=h.render();assert.equal(tree.props.open,false);assert.equal(nodes(tree,n=>n.props?.className==='insight-disclosure-content').length,0);
- tree.props.onToggle({currentTarget:{open:true}});tree=h.render();assert.equal(tree.props.open,true);assert.equal(nodes(tree,n=>n.props?.className==='insight-disclosure-content')[0].props.children,'Detailed table');assert.equal(h.render().props.open,true);
- tree.props.onToggle({currentTarget:{open:false}});assert.equal(h.render().props.open,false);h.cleanup();
- const fresh=harness(InsightsDisclosure,[{title:'Akun',summary:'1 akun',children:'Accounts'}]);assert.equal(fresh.render().props.open,false);fresh.cleanup();
-});
-
 function pairHarness(label='Group A'){
  const items=[{key:'left',title:'Left',action:'Open left',content:'CHART LEFT',details:'DETAIL LEFT'},{key:'right',title:'Right',action:'Open right',content:'CHART RIGHT',details:'DETAIL RIGHT'}];
  const h=harness(InsightsDetailPair,[{label,items}]),focus=[],reveals=[];let top=400;

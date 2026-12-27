@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import type { AnalyticsGranularity } from "@/lib/analytics/periods";
 import type { AnalyticsReport } from "@/lib/analytics/types";
 import { insightsDraft, insightsQuery, periodText, type InsightsDraft } from "@/lib/analytics/presentation";
+import { FilterChoice, PhoneFilter } from "../shared/list/phone-filter";
 import { PageHeader } from "../shared/layout/page-header";
 import { useInsightsReport } from "./use-insights-report";
 import { InsightsReportView } from "./insights-report";
+import type { InsightsLooks } from "./report/spending-details";
 import { useInsightsMonth } from "./use-insights-month";
 
 const MAIN_PERIODS = [
@@ -70,6 +72,7 @@ export function InsightsWorkspace({
   initialError,
   currencies,
   view: activeTab = "ringkasan",
+  looks,
 }: {
   initial: AnalyticsReport | null;
   /** Enam bulan terakhir, semua mata uang, hanya transaksi rutin. */ trend?: AnalyticsReport | null;
@@ -78,10 +81,13 @@ export function InsightsWorkspace({
   initialError: string;
   currencies: { currency: string; exponent: number }[];
   /** Tampilan dari submenu; kosong berarti Ringkasan. */ view?: string;
+  looks?: InsightsLooks;
 }) {
   const state = useInsightsReport(initial, initialQuery, initialError);
   const [draft, setDraft] = useState(() => insightsDraft(initialQuery));
   const [inputError, setInputError] = useState("");
+  /** Pilihan di lembar Filter ponsel; baru berlaku setelah lembarnya ditutup. */
+  const [phoneDraft, setPhoneDraft] = useState<InsightsDraft | null>(null);
 
   const queryParams = new URLSearchParams(state.query);
   const selected = queryParams.get("currency") ?? state.report?.summary[0]?.currency ?? "";
@@ -145,14 +151,23 @@ export function InsightsWorkspace({
 
   const isCustom = draft.kind === "custom";
   const isTrendMonths = draft.kind === "monthly_trend";
+  const picked = phoneDraft ?? draft, periods = [...MAIN_PERIODS, ...OTHER_PERIODS, ...(picked.kind === "monthly_trend" ? [{ kind: "monthly_trend", label: "Beberapa bulan terakhir" }] : [])];
   const other = !MAIN_PERIODS.some((item) => item.kind === draft.kind);
 
   return (
     <>
-      <PageHeader title="Analitik" />
+      <PageHeader title="Analitik" filter={<PhoneFilter count={draft.kind === "current_month" ? 0 : 1} onReset={() => setPhoneDraft({ ...picked, kind: "current_month" })}
+        onClosed={() => { if (phoneDraft) { setPhoneDraft(null); commitDraft(phoneDraft); } }}>
+        <FilterChoice label="Rentang waktu" value={picked.kind} options={periods.map(({ kind, label }) => ({ value: kind as string, label }))} onChange={(kind) => setPhoneDraft({ ...picked, kind })} />
+        {picked.kind === "custom" && <div className="insight-filter-dates">
+          <label className="field"><span>Dari</span><input type="date" value={picked.start} onChange={(event) => setPhoneDraft({ ...picked, start: event.target.value })} /></label>
+          <label className="field"><span>Sampai</span><input type="date" value={picked.end} onChange={(event) => setPhoneDraft({ ...picked, end: event.target.value })} /></label>
+        </div>}
+        {choices.length > 1 && <FilterChoice label="Mata uang" value={picked.currency || selected} options={choices.map((code) => ({ value: code, label: code }))} onChange={(currency) => setPhoneDraft({ ...picked, currency })} />}
+      </PhoneFilter>} />
 
       <div className="insight-workspace">
-        <section className="insight-toolbar full-only" aria-label="Filter periode dan tampilan grafik">
+        <section className="insight-toolbar wide-only" aria-label="Filter periode dan tampilan grafik">
           <div className="segmented" role="group" aria-label="Rentang waktu">
             {MAIN_PERIODS.map((preset) => (
               <button key={preset.kind} type="button" aria-pressed={draft.kind === preset.kind} onClick={() => commitDraft({ ...draft, kind: preset.kind })}>
@@ -182,9 +197,9 @@ export function InsightsWorkspace({
               {GRANULARITY_CHOICES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </div>
-          {inputError && <p className="insight-input-error" role="alert">{inputError}</p>}
         </section>
-        {state.report && <p className="insight-period phone-only compact-only">{periodText(state.report.period)}{state.report.period.partial && " · berjalan"}</p>}
+        {inputError && <p className="finance-error" role="alert">{inputError}</p>}
+        {state.report && <p className="insight-period phone-only">{periodText(state.report.period)}{state.report.period.partial && " · berjalan"}</p>}
 
         <div aria-busy={state.loading}>
           <InsightsLoadState loading={state.loading} error={state.error} retry={state.retry} />
@@ -198,6 +213,7 @@ export function InsightsWorkspace({
               monthSelection={monthSelection}
               periodKind={activePeriod}
               view={activeTab}
+              looks={looks}
               onIncludeNonRoutine={(includeNonRoutine) => commitDraft({ ...draft, includeNonRoutine })}
             />
           )}

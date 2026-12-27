@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChargeReport, DimensionRow } from "@/lib/analytics/types";
-import { feePartition, percentageLabel, plotPercent } from "@/lib/analytics/presentation";
+import { feePartition, percentageLabel } from "@/lib/analytics/presentation";
 import { compositionShares } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
 import { FinancialAmount } from "../../shared/ui/financial-amount";
@@ -229,33 +229,5 @@ export function InsightsCategoryDetails({
         Persentase dihitung dari total seluruh pengeluaran efektif. Biaya Transfer sudah termasuk dalam total belanja, bukan tambahan lagi. Pokok Transfer antar akun sendiri tidak termasuk.
       </p>
     </>
-  );
-}
-
-export function InsightsCostBars({
-  rows,
-  currency,
-  exponent,
-}: {
-  rows: { key: string; label: string; amount: string }[];
-  currency: string;
-  exponent: number;
-}) {
-  const maximum = rows.reduce((max, row) => (BigInt(row.amount) > max ? BigInt(row.amount) : max), 0n);
-  if (maximum === 0n) return null;
-  return (
-    <ul className="insight-cost-bars">
-      {rows.map((row) => (
-        <li key={row.key}>
-          <div>
-            <span>{row.label}</span>
-            <FinancialAmount value={formatMinor(row.amount, currency, exponent)} />
-          </div>
-          <div className="insight-category-track" aria-hidden="true">
-            <span style={{ width: `${plotPercent(row.amount, maximum)}%` }} />
-          </div>
-        </li>
-      ))}
-    </ul>
   );
 }

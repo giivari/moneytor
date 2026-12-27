@@ -61,7 +61,7 @@ export function InsightsPrimary({
           action: "Tabel semua interval",
           content: <InsightsTrendSummary model={model} />,
           details: <InsightsIntervalDetails model={model} />,
-          full: true,
+          laptop: true,
         },
         {
           key: "categories",

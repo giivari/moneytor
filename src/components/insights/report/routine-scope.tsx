@@ -1,8 +1,7 @@
 "use client";
 
-import { useId, useState, type MouseEvent } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Info } from "@phosphor-icons/react";
 import type { NonRoutineItem } from "@/lib/analytics/types";
 import { ROUTINE_ONLY, type RoutineScope } from "@/lib/analytics/presentation";
@@ -13,7 +12,7 @@ import { CategoryMark } from "../../shared/ui/category-mark";
 import { FinancialAmount } from "../../shared/ui/financial-amount";
 import { FormSheet } from "../../shared/ui/form-sheet";
 import { ICON_SM } from "../../shared/ui/icon-size";
-import { afterBackLayer } from "../../shared/ui/use-back-layer";
+import { useSheetLink } from "./spending-details";
 
 /**
  * Satu baris di bawah angka ringkasan: berapa yang tidak rutin (mengetuknya membuka daftarnya) dan sakelar "Sertakan" untuk semua pola
@@ -42,16 +41,9 @@ export function RoutineRow({ scope, onChange }: { scope: RoutineScope; onChange:
 
 function ShareButton({ scope: { spending, income }, count }: { scope: RoutineScope; count: number }) {
   const [open, setOpen] = useState(false);
-  const router = useRouter();
   const first = (spending.items[0] ?? income.items[0])!, both = spending.items.length > 0 && income.items.length > 0;
   const today = dayKey(new Date()), money = (value: string) => formatMinor(value, first.currency, first.exponent);
-  // Lembarnya ditutup dulu, supaya tombol Kembali dari Transaksi langsung ke Analitik.
-  const go = (href: string) => (event: MouseEvent) => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault();
-    setOpen(false);
-    afterBackLayer(() => router.push(href));
-  };
+  const go = useSheetLink(() => setOpen(false));
   const row = (item: NonRoutineItem) => {
     const name = activityNote(item.note) || item.categoryName || (item.kind === "refund" ? "Refund" : item.kind === "income" ? "Pemasukan" : "Pengeluaran");
     const context = [dayText(dayKey(item.occurredAt), today), item.kind === "refund" && "Refund", item.categoryName !== name && item.categoryName, item.accountName].filter(Boolean).join(" · ");

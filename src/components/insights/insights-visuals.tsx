@@ -3,4 +3,4 @@ export { useInsightsVisualTrend, type VisualTrendModel } from "./visuals/use-vis
 export { InsightsVisualTrend, InsightsTrendSummary } from "./visuals/trend-chart";
 export { InsightsIntervalDetails } from "./visuals/interval-details";
 export { InsightsComposition } from "./visuals/composition-bars";
-export { InsightsCategoryDetails, InsightsCostBars } from "./visuals/category-details";
+export { InsightsCategoryDetails } from "./visuals/category-details";

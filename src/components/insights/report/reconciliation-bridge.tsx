@@ -31,7 +31,7 @@ export function InsightsReconciliationBridge({ summary, flows, currency, exponen
     value={plain ? signedMoney(minor.toString(), currency, exponent).replace("+", "") : signedMoney(minor.toString(), currency, exponent)} />;
   const row = (line: Line) => <div key={line.label}><dt>{line.label}{line.note && <small>{line.note}</small>}</dt><dd>{value(line)}</dd></div>;
   return (
-    <section className="surface insight-panel insight-flows full-only" aria-label="Yang mengubah kekayaan dan yang lewat rekening">
+    <section className="surface insight-panel insight-flows wide-only" aria-label="Yang mengubah kekayaan dan yang lewat rekening">
       {sides.map((side) => (
         <div key={side.title}>
           <header className="insight-card-head"><h2 title={side.about}>{side.title}</h2></header>

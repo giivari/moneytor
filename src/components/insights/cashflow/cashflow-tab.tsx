@@ -1,11 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CashflowMetrics } from "@/lib/analytics/cashflow-metrics";
-import type { FinancialMeasures } from "@/lib/analytics/types";
 import { compactAxisMoney, niceAxisScale, plotPercent, signedMoney } from "@/lib/analytics/presentation";
 import { visualIntervalAxis, type visualTrend } from "@/lib/analytics/visuals";
-import { FinancialAmount } from "../../shared/ui/financial-amount";
 
 type TrendData = ReturnType<typeof visualTrend>;
 type TrendInterval = TrendData["intervals"][number];
@@ -16,8 +13,6 @@ export type CashSeriesItem = TrendInterval & {
 };
 
 type CashflowTabProps = {
-  summary: FinancialMeasures;
-  metrics: CashflowMetrics;
   currency: string;
   exponent: number;
   money: (val: string | bigint) => string;
@@ -30,8 +25,6 @@ type CashflowTabProps = {
 };
 
 export function CashflowTab({
-  summary,
-  metrics,
   currency,
   exponent,
   money,
@@ -42,18 +35,6 @@ export function CashflowTab({
   mobile,
   chartId,
 }: CashflowTabProps) {
-  const {
-    opIncome,
-    rawOpSpending,
-    displayOpSpending: opSpending,
-    invBuy,
-    invSell,
-    invFees,
-    totalInflow,
-    totalOutflow,
-    netCashFlow,
-  } = metrics;
-
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -102,53 +83,7 @@ export function CashflowTab({
 
   return (
     <div className="insight-tab-pane">
-      <div className="figures">
-        <div>
-          <span>Kas Masuk</span>
-          <strong className="insight-positive">
-            <FinancialAmount as="span" value={money(totalInflow)} className="insight-money" />
-          </strong>
-          <small>
-            Pemasukan {money(opIncome)}
-            {invSell > 0n ? ` + Jual instrumen ${money(invSell)}` : ""}
-          </small>
-        </div>
-        <div>
-          <span>Kas Keluar</span>
-          <strong className="insight-negative">
-            <FinancialAmount as="span" value={money(totalOutflow)} className="insight-money" />
-          </strong>
-          <small>
-            Belanja {money(opSpending)}
-            {rawOpSpending < 0n ? ` (bersih ${money(rawOpSpending)})` : ""}
-            {invBuy + invFees > 0n ? ` + Investasi ${money(invBuy + invFees)}` : ""}
-          </small>
-        </div>
-        <div>
-          <span>Arus Kas Bersih</span>
-          <strong className={netCashFlow < 0n ? "insight-negative" : "insight-positive"}>
-            <FinancialAmount
-              as="span"
-              value={signedMoney(netCashFlow.toString(), currency, exponent)}
-              className="insight-money"
-            />
-          </strong>
-          <small>{netCashFlow >= 0n ? "Surplus kas bersih" : "Defisit kas bersih"}</small>
-        </div>
-        <div>
-          <span>Mutasi Transfer</span>
-          <strong>
-            <FinancialAmount as="span" value={money(summary.transferPrincipalMinor)} className="insight-money" />
-          </strong>
-          <small>
-            {summary.transferCount}x perpindahan antar akun
-            {BigInt(summary.debtBorrowedMinor ?? "0") > 0n ? ` · Pinjaman ${money(summary.debtBorrowedMinor ?? "0")}` : ""}
-            {BigInt(summary.debtRepaidMinor ?? "0") > 0n ? ` · Pelunasan pokok ${money(summary.debtRepaidMinor ?? "0")}` : ""}
-          </small>
-        </div>
-      </div>
-
-      {cashSeries.length > 0 && (
+      {cashSeries.length === 0 ? <p className="insight-empty">Belum ada arus kas pada periode ini.</p> : (
         <div className="insight-cashflow-chart-wrap">
           <div className="insight-legend">
             <span>

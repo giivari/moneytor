@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Info } from "@phosphor-icons/react";
 import type { AnalyticsGranularity } from "@/lib/analytics/periods";
 import type { AnalyticsReport } from "@/lib/analytics/types";
 import {
@@ -8,15 +9,16 @@ import {
   computeFinancialHealthRatios,
   elapsedDaysInPeriod,
 } from "@/lib/analytics/cashflow-metrics";
+import { jakartaDay } from "@/lib/analytics/periods";
 import { insightsCurrency } from "@/lib/analytics/presentation";
 import { visualTrend } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
 import { useMobileViewport } from "../../shared/list/use-mobile-viewport";
 import { CashflowTab } from "./cashflow-tab";
-import { BillsObligationsCard, CreditFacilityCard } from "./credit-bills-panel";
+import { ICON_SM } from "../../shared/ui/icon-size";
+import { BillsSummary, CreditCardSummary } from "./credit-bills-panel";
 import { PatternsTab } from "./patterns-tab";
 import { RatiosTab } from "./ratios-tab";
-import { TopExpensesTable } from "./top-expenses-table";
 
 type DeepTab = "cashflow" | "patterns" | "ratios";
 
@@ -26,21 +28,23 @@ export function InsightsFinancialSuite({
   exponent,
   granularity = "auto",
   view,
+  thisMonth = false,
 }: {
   report: AnalyticsReport;
   currency: string;
   exponent: number;
   granularity?: AnalyticsGranularity;
   /** Tampilan Analitik; kosong berarti semuanya. */ view?: string;
+  /** Periodenya bulan berjalan. */ thisMonth?: boolean;
 }) {
   const mobile = useMobileViewport();
   const chartId = useId();
   const [activeTab, setActiveTab] = useState<DeepTab>("cashflow");
+  const [explained, setExplained] = useState(false);
 
   const data = insightsCurrency(report, currency);
   const summary = data.summary;
-  if (!summary || view === "ringkasan") return null;
-  const cash = !view || view === "arus-kas", details = !view || view === "rincian";
+  if (!summary || (view && view !== "arus-kas")) return null;
 
   const money = (val: string | bigint) => formatMinor(val, currency, exponent);
 
@@ -58,7 +62,6 @@ export function InsightsFinancialSuite({
   const nextCycleBills = BigInt(cb?.nextCycleBillsMinor ?? "0");
   const totalCreditUnpaid = BigInt(cb?.totalCreditUnpaidMinor ?? "0");
 
-  const billCatSpend = BigInt(cb?.billCategorySpendingMinor ?? "0");
   const openObs = cb?.obligations ?? [];
   const settledObsCount = cb?.settledInPeriodCount ?? 0;
 
@@ -68,10 +71,7 @@ export function InsightsFinancialSuite({
     creditRepay > 0n ||
     totalCreditUnpaid > 0n;
 
-  const hasBillsCard =
-    openObs.length > 0 ||
-    settledObsCount > 0 ||
-    billCatSpend > 0n;
+  const hasBillsCard = openObs.length > 0 || settledObsCount > 0;
 
   const hasAnyActivity =
     summary.activityCount !== "0" || facilities.length > 0 || openObs.length > 0 || metrics.invBuy + metrics.invSell > 0n;
@@ -123,12 +123,11 @@ export function InsightsFinancialSuite({
 
   return (
     <div className="insight-suite">
-      {cash && (
-        <section className="surface insight-panel insight-deep-dive" aria-label="Analisis arus kas, pola, dan rasio">
+        <section className="surface insight-panel insight-deep-dive" aria-label="Arus kas, pola hari, dan rasio">
           <div className="insight-deep-header">
-            <div>
-              <h2>Arus kas dan pola keuangan</h2>
-              <p className="insight-note">Pergerakan saldo kas kumulatif, distribusi hari belanja, dan rasio ketahanan dana.</p>
+            <div className="insight-title">
+              <h2>Arus kas</h2>
+              <button type="button" className="info-button" aria-label="Penjelasan arus kas" title="Penjelasan arus kas" aria-expanded={explained} aria-controls={`${chartId}-about`} onClick={() => setExplained(!explained)}><Info size={ICON_SM} aria-hidden="true" /></button>
             </div>
             <div className="segmented" role="tablist" aria-label="Modul analisis keuangan">
               <button
@@ -158,10 +157,12 @@ export function InsightsFinancialSuite({
             </div>
           </div>
 
+          <p id={`${chartId}-about`} className="insight-note" hidden={!explained}>
+            Batang: uang masuk dikurangi uang keluar tiap waktu. Garis: jumlah berjalannya sejak awal periode. &ldquo;Pola hari&rdquo; membagi belanja menurut hari, dan &ldquo;Rasio&rdquo; membandingkannya dengan pemasukan dan dana.
+          </p>
+
           {activeTab === "cashflow" && (
             <CashflowTab
-              summary={summary}
-              metrics={metrics}
               currency={currency}
               exponent={exponent}
               money={money}
@@ -197,25 +198,11 @@ export function InsightsFinancialSuite({
             />
           )}
         </section>
-      )}
 
-      <div className="insight-mid-grid">
-        {cash && hasCreditCard && (
-          <CreditFacilityCard
-            cb={cb}
-            opSpending={metrics.displayOpSpending}
-            opIncome={metrics.opIncome}
-            liquidMinor={liquidMinor}
-            ratios={ratios}
-            mobile={mobile}
-            money={money}
-          />
-        )}
-
-        {cash && hasBillsCard && <BillsObligationsCard cb={cb} money={money} />}
-
-        {details && <TopExpensesTable expenseItems={data.expenseItems} mobile={mobile} money={money} />}
-      </div>
+      {(hasCreditCard || hasBillsCard) && <div className="insight-two">
+        {hasCreditCard && <CreditCardSummary cb={cb} spendingMinor={metrics.displayOpSpending} incomeMinor={metrics.opIncome} ratios={ratios} thisMonth={thisMonth} money={money} />}
+        {cb && hasBillsCard && <BillsSummary cb={cb} today={jakartaDay(new Date(report.generatedAt))} money={money} />}
+      </div>}
     </div>
   );
 }
