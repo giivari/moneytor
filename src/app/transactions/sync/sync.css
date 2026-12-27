@@ -234,25 +234,17 @@ ul.sync-draft-list {
   resize: vertical;
 }
 
-.sync-mapping-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sync-mapping-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--line-soft);
-}
-
-.sync-mapping-row:first-child {
-  border-top: 0;
-}
+.sync-mapping { grid-template-columns: var(--row-mark) minmax(0, 1fr) minmax(0, 1fr) auto; }
+.sync-mapping-form { border-top: 1px solid var(--line-soft); }
+.sync-mapping-form > h3 { margin: 0; font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.sync-guide { margin: 0; padding: 0; overflow: clip; }
+.sync-guide > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-4); font-size: var(--text-md); font-weight: var(--weight-semibold); cursor: pointer; list-style: none; }
+.sync-guide > summary::before { display: none; }
+.sync-guide > summary > svg { color: var(--muted); transition: transform var(--duration-fast) ease; }
+.sync-guide[open] > summary > svg { transform: rotate(90deg); }
+.sync-guide[open] > .sync-paste-box { border-top: 1px solid var(--line-soft); }
+.sync-guide .finance-hint { margin: 0; }
+.sync-script-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 
 .sync-script-code {
   margin: 0;
@@ -815,6 +807,8 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
 }
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
+  .sync-mapping { grid-template-columns: auto minmax(0, 1fr) auto; }
+
   .sync-form-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
@@ -822,9 +816,5 @@ html[data-privacy="hidden"] :is(.balance-row, .balance-line-row) .balance-money 
 
   .sync-paste-box {
     padding: var(--space-3);
-  }
-
-  .sync-mapping-row {
-    padding: var(--space-2) var(--space-3);
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CaretRight, Copy, EnvelopeSimple } from "@phosphor-icons/react";
 import { requestJson } from "@/lib/finance/client";
 import type { FinanceAsset } from "@/lib/finance/types";
 import {
@@ -11,6 +12,8 @@ import {
 } from "@/lib/sync/types";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { BusyLabel } from "../shared/ui/busy-label";
+import { Mark } from "../shared/ui/category-mark";
+import { ICON_SM } from "../shared/ui/icon-size";
 import { Card } from "../shared/ui/ui";
 
 const GMAIL_SCRIPT_SNIPPET = `const SYNC_LABEL_NAME = "moneytor/synced";
@@ -93,7 +96,7 @@ export function SyncSettingsPanel({
   const [label, setLabel] = useState("");
   const [accountHint, setAccountHint] = useState("");
   const [assetId, setAssetId] = useState(activeAssets[0]?.id ?? "");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
   const [error, setError] = useState("");
 
   async function reloadWorkspace() {
@@ -123,7 +126,7 @@ export function SyncSettingsPanel({
       setSenderDomain("");
       setLabel("");
       await reloadWorkspace();
-      notify("Pemetaan rekening sumber tersimpan.");
+      notify("Pemetaan tersimpan.");
       refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Gagal menyimpan pemetaan.");
@@ -155,20 +158,36 @@ export function SyncSettingsPanel({
   async function copyScript() {
     try {
       await navigator.clipboard.writeText(GMAIL_SCRIPT_SNIPPET);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      setCopied("done");
+      setTimeout(() => setCopied(null), 2500);
     } catch {
-      setCopied(false);
+      setCopied("failed");
     }
   }
 
   return (
     <div className="sync-workspace">
-      <Card
-        title="Pemetaan Rekening Otomatis"
-        meta="Anda juga bisa mengatur pantauan Gmail langsung di menu Aset saat menambah/mengubah rekening"
-      >
-        <form className="sync-paste-box" onSubmit={saveMapping}>
+      <Card title="Pemetaan akun" meta="Email dari tiap sumber masuk ke akun ini. Bisa juga diatur saat menambah atau mengubah akun di Aset.">
+        {workspace.mappings.length > 0 && (
+          <ul className="list-rows">
+            {workspace.mappings.map((m) => {
+              const name = m.provider === "custom" ? m.label || m.senderDomain || "Bank lain" : SYNC_PROVIDER_LABELS[m.provider];
+              const context = [m.senderDomain, m.accountHint ? `nomor berakhiran ${m.accountHint}` : "semua nomor"].filter(Boolean).join(" · ");
+              return <li className="list-row sync-mapping" key={m.id}>
+                <Mark tint="sync"><EnvelopeSimple size={ICON_SM} /></Mark>
+                <span className="list-copy">
+                  <strong className="list-cut" title={name}>{name}</strong>
+                  <small className="list-cut wide-only">{context}</small>
+                  <small className="list-cut phone-only">{m.assetName}</small>
+                </span>
+                <span className="list-cut wide-only" title={m.assetName}>{m.assetName}</span>
+                <button type="button" className="finance-secondary" aria-label={`Hapus pemetaan ${name}`} disabled={pending || refreshing} onClick={() => void removeMapping(m.id)}>Hapus</button>
+              </li>;
+            })}
+          </ul>
+        )}
+        <form className="sync-paste-box sync-mapping-form" onSubmit={saveMapping}>
+          <h3>Tambah pemetaan</h3>
           <div className="sync-form-grid">
             <label className="field">
               <span>Penyedia email</span>
@@ -186,7 +205,7 @@ export function SyncSettingsPanel({
                 type="text"
                 maxLength={16}
                 value={accountHint}
-                placeholder="Kosongkan untuk bawaan"
+                placeholder="Kosongkan untuk semua"
                 onChange={(e) => setAccountHint(e.target.value)}
               />
             </label>
@@ -227,76 +246,40 @@ export function SyncSettingsPanel({
               </>
             )}
           </div>
-          {error && (
-            <p className="finance-error" role="alert">
-              {error}
-            </p>
-          )}
+          {error && <p className="finance-error" role="alert">{error}</p>}
           <div className="sync-actions">
             <button type="submit" className="finance-secondary" disabled={!assetId || pending || refreshing}>
-              <BusyLabel busy={pending} busyText="Menyimpan…">Simpan Pemetaan</BusyLabel>
+              <BusyLabel busy={pending} busyText="Menyimpan…">Simpan pemetaan</BusyLabel>
             </button>
           </div>
         </form>
-
-        {workspace.mappings.length > 0 && (
-          <ul className="sync-mapping-list">
-            {workspace.mappings.map((m) => (
-              <li className="sync-mapping-row" key={m.id}>
-                <span>
-                  <strong>
-                    {m.provider === "custom" ? m.label || m.senderDomain || "Bank Lain" : SYNC_PROVIDER_LABELS[m.provider]}
-                  </strong>{" "}
-                  <span className="ui-muted">
-                    {m.senderDomain ? `[${m.senderDomain}] ` : ""}
-                    {m.accountHint ? `(akhir *${m.accountHint})` : "(bawaan)"} → {m.assetName}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className="finance-secondary"
-                  disabled={pending || refreshing}
-                  onClick={() => void removeMapping(m.id)}
-                >
-                  Hapus
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
       </Card>
 
-      <Card
-        title="Hubungkan Gmail (Google Apps Script Dinamis)"
-        meta="Skrip menarik daftar domain pantauan langsung dari server Anda sehingga tidak perlu diedit ulang saat rekening berubah"
-        action={
-          <button type="button" className="finance-secondary" onClick={() => void copyScript()}>
-            {copied ? "Tersalin!" : "Salin skrip"}
-          </button>
-        }
-      >
+      <details className="surface sync-guide">
+        <summary><CaretRight size={ICON_SM} aria-hidden="true" />Cara menghubungkan Gmail</summary>
         <div className="sync-paste-box">
+          <p className="finance-hint">Skrip kecil di akun Google Anda membaca email bank tiap 10 menit dan mengirimkannya ke moneytor. Daftar pengirimnya diambil dari pemetaan di atas, jadi skripnya cukup dipasang sekali.</p>
           {workspace.activeDomains && workspace.activeDomains.length > 0 && (
-            <div className="sync-filter-group" aria-label="Domain pengirim aktif">
-              <span className="ui-muted">Domain dipantau Apps Script:</span>
-              {workspace.activeDomains.map((dom) => (
-                <span key={dom} className="ui-chip" data-tone="info">
-                  {dom}
-                </span>
-              ))}
+            <div className="sync-filter-group" aria-label="Pengirim yang dibaca">
+              <span className="ui-muted">Pengirim yang dibaca:</span>
+              {workspace.activeDomains.map((dom) => <span key={dom} className="ui-chip" data-tone="info">{dom}</span>)}
             </div>
           )}
           <ol className="sync-steps">
-            <li>Tambahkan environment variable <code>SYNC_INGEST_SECRET</code> (string acak rahasia) di Vercel &amp; <code>.env.local</code>.</li>
-            <li>Buka <strong>script.google.com</strong> → <em>New Project</em> → tempel kode di bawah (atau salin dari <code>scripts/gmail-sync.gs</code>).</li>
-            <li>Di <em>Project Settings → Script Properties</em>, isi <code>MONEYTOR_SYNC_URL</code> (<code>https://domain-anda/api/sync/ingest</code>) dan <code>SYNC_INGEST_SECRET</code>.</li>
-            <li>Jalankan <code>syncMoneytorEmails</code> sekali untuk izin Gmail, lalu pasang <em>Trigger</em> waktu setiap 10 menit.</li>
+            <li>Buat satu kata sandi acak, lalu simpan sebagai <code>SYNC_INGEST_SECRET</code> di pengaturan Vercel.</li>
+            <li>Buka <strong>script.google.com</strong>, buat proyek baru (<em>New project</em>), lalu tempel skrip di bawah ini.</li>
+            <li>Di <em>Project Settings</em>, bagian <em>Script Properties</em>, isi <code>MONEYTOR_SYNC_URL</code> dengan <code>https://domain-anda/api/sync/ingest</code> dan <code>SYNC_INGEST_SECRET</code> dengan kata sandi tadi.</li>
+            <li>Jalankan <code>syncMoneytorEmails</code> sekali untuk memberi izin Gmail, lalu pasang pemicu (<em>Trigger</em>) tiap 10 menit.</li>
           </ol>
-          <pre className="sync-script-code">
-            <code>{GMAIL_SCRIPT_SNIPPET}</code>
-          </pre>
+          <div className="sync-script-head">
+            <strong>Isi skrip</strong>
+            <button type="button" className="finance-secondary" onClick={() => void copyScript()}><Copy size={ICON_SM} aria-hidden="true" />{copied === "done" ? "Tersalin" : "Salin skrip"}</button>
+          </div>
+          {copied === "failed" && <p className="finance-error" role="alert">Skrip belum tersalin. Pilih teks di bawah ini, lalu salin sendiri.</p>}
+          <pre className="sync-script-code" tabIndex={0} aria-label="Isi skrip"><code>{GMAIL_SCRIPT_SNIPPET}</code></pre>
+          <span className="sr-only" role="status">{copied === "done" ? "Skrip tersalin." : ""}</span>
         </div>
-      </Card>
+      </details>
     </div>
   );
 }
