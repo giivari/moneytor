@@ -25,6 +25,8 @@ export const REQUIRED_PAGES = ["/", "/?view=rincian",
   "/settings", "/settings/sync", "/settings/data", "/settings/activity-log",
   ...["categories", "charges", "asset-types", "asset-groups", "providers", "networks", "instrument-types"].map((name) => `/settings/catalogs/${name}`),
   ...["passkeys", "recovery", "sessions"].map((name) => `/settings/security/${name}`)];
+/** Halaman sebelum masuk: tanpa kepala halaman dan tanpa Catat, jadi hanya elemen, warna, dan tombol utamanya yang diukur. */
+export const AUTH_PAGES = { "/unlock": "Keuangan Anda terkunci", "/recover": "Pulihkan akses", "/enroll": "Siapkan passkey" };
 /** Pilihan di dalam halaman yang isinya berbeda; yang pertama sudah terbuka sendiri. */
 const TABS = { "/insights?view=arus-kas": ["Pola hari", "Rasio"] };
 /** Kartu yang sendirian harus mengisi barisnya: ruang kosong di sampingnya paling banyak sepertiga lebar isi. */
@@ -41,6 +43,8 @@ const DEVICES = { "360x740": "phone", "390x844": "phone", "844x390": "phone", "7
 const FORM_SCREENS = ["390x844", "768x1024", "1366x768"];
 const FORMS = { "/": "Catat", "/assets": "Tambah akun", "/credit": "Tambah Kredit / PayLater", "/assets/investments": "Catat beli / jual", "/planning": "Tambah batas", "/transactions/sync": "Tempel email" };
 
+/** Tidak ditawarkan di ponsel; bila alamatnya dibuka langsung, tombol per barisnya tetap seperti di laptop. */
+const LAPTOP_ONLY = new Set(Object.values(folders).flatMap((folder) => folder.views).filter((view) => view.laptop).map((view) => view.href));
 const CONTRAST_SCREENS = ["390x844", "1366x768"];
 let shotsDark = false;
 
@@ -132,8 +136,9 @@ export function findProblems(samples) {
     if (!phone && sample.openMenu !== shown) report(sample, "aria-expanded ☰ tidak sesuai");
     if (sample.panel[0] && bar && sample.panel[0].top < bar.top + bar.height) report(sample, "submenu menutupi baris judul");
     if (sample.rows.length !== (phone && area?.home !== sample.page && (sample.filter || (area?.views ?? []).filter((view) => !view.laptop || view.href === sample.page).length > 1 || area?.home) ? 1 : 0)) report(sample, `baris pilihan terlihat ${sample.rows.length}`);
-    if (sample.quickAdd.length !== 1) report(sample, `tombol Catat terlihat ${sample.quickAdd.length}`);
-    else if (!form && !sample.quickAdd[0].dark) report(sample, "tombol Catat tidak gelap");
+    // Form penuh di laptop hanya punya tombol simpannya sendiri; di ponsel Catat tetap ada di bilah bawah.
+    if (sample.quickAdd.length !== (form && !phone ? 0 : 1)) report(sample, `tombol Catat terlihat ${sample.quickAdd.length}`);
+    else if (!form && !sample.quickAdd[0]?.dark) report(sample, "tombol Catat tidak gelap");
     const dark = sample.dark.length - (form && phone ? 1 : 0);
     if (dark !== 1) report(sample, `tombol gelap ${sample.dark.length}: ${sample.dark.join(", ") || "tidak ada"}`);
   }
@@ -274,7 +279,7 @@ async function measureView(tab, base, page, shots, forms) {
   // Tanpa transisi, supaya warna tidak terbaca di tengah pergantian tema.
   await tab.run("document.activeElement?.blur(); document.head.appendChild(document.createElement('style')).textContent = '*, ::before, ::after { transition: none !important; animation: none !important }'");
   await sleep(250);
-  const standard = async (screen) => [...standardProblems({ device: DEVICES[screen.name], ...await tab.run(`(${measureStandard})()`) }), ...(screen.phone ? await tab.run(`(${measureTouch})()`) : [])];
+  const standard = async (screen) => [...standardProblems({ device: DEVICES[screen.name], laptopOnly: LAPTOP_ONLY.has(page), ...await tab.run(`(${measureStandard})()`) }), ...(screen.phone ? await tab.run(`(${measureTouch})()`) : [])];
   const samples = [];
   const capture = async (name) => { const { data } = await tab.send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(shots, `${name}${page.replace(/[^a-z]+/gi, "_").slice(0, 60) || "_"}.png`), Buffer.from(data, "base64")); };
   for (const screen of SCREENS) {
@@ -321,6 +326,34 @@ async function measureView(tab, base, page, shots, forms) {
   return samples;
 }
 
+/** Berjalan di halaman masuk. */
+function measureAuth() {
+  const card = document.querySelector(".auth-card"), h1 = [...document.querySelectorAll("h1")], style = getComputedStyle(h1[0]), rect = card.getBoundingClientRect(), buttons = [...card.querySelectorAll("button")];
+  const problems = [], say = (text, wrong) => { if (wrong) problems.push(text); };
+  say(`h1 ${h1.length}, gaya judul ${style.fontSize}/${style.fontWeight}`, h1.length !== 1 || style.fontSize !== "20px" || style.fontWeight !== "600");
+  say(`tombol utama ${buttons.length}`, buttons.length !== 1 || !buttons[0].matches(".button-primary"));
+  say("isi melewati tepi layar", document.documentElement.scrollWidth > innerWidth || rect.left < 0 || rect.right > innerWidth);
+  say("kartu tidak di tengah", Math.abs(rect.left + rect.right - document.documentElement.clientWidth) > 2);
+  return problems;
+}
+
+async function measureAuthPage(tab, base, page, shots) {
+  const errors = [];
+  await tab.resize(SCREENS[1]);
+  await tab.send("Page.navigate", { url: base + page });
+  await until(`halaman ${page}`, () => tab.run(`document.readyState === "complete" && location.pathname === "${page}" && document.querySelector("h1")?.innerText === ${JSON.stringify(AUTH_PAGES[page])}`), 20_000);
+  await tab.run("document.activeElement?.blur(); document.head.appendChild(document.createElement('style')).textContent = '*, ::before, ::after { transition: none !important; animation: none !important }'");
+  for (const screen of SCREENS) for (const theme of ["light", "dark"]) {
+    await tab.resize(screen);
+    await tab.run(`document.documentElement.setAttribute("data-theme", "${theme}");${SETTLE}`);
+    const device = DEVICES[screen.name];
+    if (shots && (theme === "light" || shotsDark) && SHOT_SCREENS.includes(screen.name)) writeFileSync(join(shots, `${screen.width}${theme === "dark" ? "-gelap" : ""}${page.replace("/", "_")}.png`), Buffer.from((await tab.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    const found = [...await tab.run(`(${measureAuth})()`), ...(device ? standardProblems({ device, ...await tab.run(`(${measureStandard})()`) }) : []), ...(screen.phone ? await tab.run(`(${measureTouch})()`) : []), ...await tab.run(`(${measureContrast})()`)];
+    errors.push(...found.map((text) => `${page} ${screen.name} ${theme}: ${text}`));
+  }
+  return errors;
+}
+
 function printReport(samples, problems, shown) {
   const unique = (values) => [...new Set(values.filter((value) => value !== undefined))].sort((a, b) => a - b).join(", ") || "-";
   console.log("\nLayar     y judul            x ☰                x Catat            tepi isi");
@@ -352,10 +385,10 @@ async function main(args) {
     const rule = (await client.query("SELECT id FROM automation_rules WHERE status='active' ORDER BY id LIMIT 1")).rows[0];
     const only = args.find((arg) => arg.startsWith("--only="))?.slice("--only=".length).split(",");
     const pages = [...new Set(["/", "/insights", "/settings", ...catalogSections.map((item) => `/settings/catalogs/${item.slug}`), ...Object.values(folders).flatMap((folder) => folder.views.map((view) => view.href)),
-      "/transactions/automation/new", ...(rule ? [`/transactions/automation/${rule.id}/edit?source=general`] : [])])].filter((page) => !only || only.includes(page));
+      "/transactions/automation/new", ...(rule ? [`/transactions/automation/${rule.id}/edit?source=general`] : [])])].filter((page) => !only || only.includes(page)), authPages = Object.keys(AUTH_PAGES).filter((page) => !only || only.includes(page));
     const missing = only ? [] : REQUIRED_PAGES.filter((page) => !pages.includes(page));
     if (missing.length) throw new Error(`Halaman tidak terukur: ${missing.join(", ")}.`);
-    if (!pages.length) throw new Error("--only tidak cocok dengan tampilan mana pun.");
+    if (!pages.length && !authPages.length) throw new Error("--only tidak cocok dengan tampilan mana pun.");
 
     const port = await freePort(), base = `http://localhost:${port}`;
     const server = spawn(process.execPath, [fileURLToPath(new URL("node_modules/next/dist/bin/next", root)), "start", "-p", String(port)], {
@@ -379,11 +412,17 @@ async function main(args) {
         try { samples.push(...await measureView(tab, base, page, shots, database === SAMPLE_DATABASE)); } catch (error) { errors.push(`${page}: ${error.message}`); }
       }
     }));
+    if (authPages.length) {
+      // Tanpa sesi; halaman pendaftaran hanya memeriksa ada tidaknya cookie pemulihan.
+      const tab = await openBrowser(chrome, cleanup);
+      await tab.send("Network.setCookie", { name: "__Host-moneta-recovery", value: "ukuran-tampilan", url: `https://localhost:${port}/`, secure: true, httpOnly: true, path: "/", sameSite: "Strict" });
+      for (const page of authPages) await measureAuthPage(tab, base, page, shots).then((found) => errors.push(...found), (error) => errors.push(`${page}: ${error.message}`));
+    }
     const ownership = ownershipProblems(), problems = findProblems(samples);
     printReport(samples, problems, args.includes("--all") ? Infinity : 40);
     for (const text of [...ownership, ...errors]) console.log(`- ${text}`);
     const total = problems.length + ownership.length + errors.length;
-    console.log(`\n${total ? "GAGAL" : "LOLOS"}: ${pages.length} tampilan, ${samples.length} pengukuran, ${total} masalah (${Math.round((Date.now() - started) / 1000)} dtk).`);
+    console.log(`\n${total ? "GAGAL" : "LOLOS"}: ${pages.length + authPages.length} tampilan, ${samples.length + authPages.length * SCREENS.length * 2} pengukuran, ${total} masalah (${Math.round((Date.now() - started) / 1000)} dtk).`);
     process.exitCode = total ? 1 : 0;
   } finally {
     for (const step of cleanup) await Promise.resolve().then(step).catch((error) => console.error(`Pembersihan gagal: ${error.message}`));

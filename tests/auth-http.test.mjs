@@ -16,7 +16,7 @@ test("local HTTP private routes and auth endpoints", { skip: !enabled }, async (
     const response = await fetch(base + "/unlock"); assert.equal(response.status, 200);
     const html = await response.text();
     const setup = html.includes("Siapkan moneytor pribadi");
-    const login = html.includes("Keuanganmu terkunci");
+    const login = html.includes("Keuangan Anda terkunci");
     assert.notEqual(setup, login);
     if (login) assert.ok(!html.includes("Secret penyiapan"));
     assert.ok(!html.includes("Dapat digunakan"));

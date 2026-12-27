@@ -252,7 +252,7 @@ textarea { min-height: 76px; padding: var(--space-2) var(--space-3); border-radi
   .finance-actions > .button-primary { order: 1; }
 
   /* Hanya tombol di kaki layar yang 44px. */
-  :is(.detail-foot, .form-sheet-foot, .entry-foot, dialog .finance-actions, .security-confirm-actions) { --button-height: var(--touch-target); }
+  :is(.detail-foot, .form-sheet-foot, .entry-foot, .auth-foot, dialog .finance-actions, .security-confirm-actions) { --button-height: var(--touch-target); }
 
   .kpis { flex-wrap: nowrap; justify-content: space-between; gap: var(--space-4); padding: var(--space-1) 0 var(--space-2); }
   .kpis p { min-width: 0; margin: 0; color: var(--ink); }

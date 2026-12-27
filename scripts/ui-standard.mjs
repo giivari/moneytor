@@ -14,7 +14,7 @@ export function measureStandard() {
       border: px(style.borderTopWidth) > 0 && !clear(style.borderTopColor) ? style.borderTopColor : "", fill: clear(style.backgroundColor) ? "" : style.backgroundColor, ink: style.color };
   };
   /** Bukan tombol berbentuk: baris yang seluruhnya bisa diketuk, tab, dan pilihan kategori. Form Catat dan kepala aplikasi punya ukuran sendiri. */
-  const FOOT = ".detail-foot, .form-sheet-foot, .entry-foot, dialog .finance-actions, .security-confirm-actions";
+  const FOOT = ".detail-foot, .form-sheet-foot, .entry-foot, .auth-foot, dialog .finance-actions, .security-confirm-actions";
   const free = ".page-tab, .info-button, .inspector-row-trigger, .mutasi-open, .mutasi-month, .mutasi-list-mobile button, .assets-group-header, .kpis button, .home-links a, .list-row:is(a, button), .balance-account, .detail-more, .category-page-row, .filter-button, .tool-button, .page-menu-item, .planning-row-trigger, .automation-row-trigger, .insight-toolbar .segmented button, .segmented button, .entry-kinds, .entry-row, .category-panel, .category-page, .notice, summary, .settings-list-row, [role=menuitem], [role=option], [role=switch], [role=tab], svg *";
   const items = all("button, a, input[type=submit]").filter((element) => !element.closest(free)).map((element) => ({ ...read(element), icon: element.matches(".icon-button"), row: !!element.closest("td, li, [data-row]"), foot: !!element.closest(FOOT) }));
   const wrapped = ".entry-kinds, .balance-money, .entry-amount-line, .entry-row, .entry-date-field, .header-search, .category-panel, .category-page, .balance-line-row";
@@ -69,7 +69,7 @@ export function measureStandard() {
   };
 }
 
-/** Yang di luar standar, satu kalimat per ukuran. `sample.device`: "phone", "touch" (tablet), atau "mouse". */
+/** Yang di luar standar, satu kalimat per ukuran. `sample.device`: "phone", "touch" (tablet), atau "mouse". `sample.laptopOnly`: halaman yang tidak ditawarkan di ponsel. */
 export function standardProblems(sample) {
   const phone = sample.device === "phone", touch = sample.device !== "mouse", problems = new Set();
   const say = (kind, item, wanted) => problems.add(`${kind} "${item.text}" (${item.name}) ${item.height}px, huruf ${item.font}px, sudut ${item.radius}px; standar ${wanted}`);
@@ -92,8 +92,9 @@ export function standardProblems(sample) {
   for (const item of sample.kpis) if (item.main !== 24 || item.others.some((size) => size !== 16) || item.labels.some((size) => size !== 12) || item.others.length > (phone ? 1 : 3) || item.border || item.fill) say("angka ringkasan", item, `utama 24, ${phone ? "satu" : "paling banyak tiga"} pendukung 16, label 12, tanpa kotak`);
   if (sample.device === "mouse") for (const item of sample.cut) problems.add(`teks terpotong tanpa tooltip "${item.text}" (${item.name})`);
   for (const item of sample.money) problems.add(`nominal terpotong "${item.text}" (${item.name})`);
-  if (phone) for (const item of sample.crowded ?? []) problems.add(`baris "${item.text}" (${item.name}) punya ${item.taps} tombol di ponsel, paling banyak satu; sisanya di rincian`);
-  if (phone) for (const item of sample.choices ?? []) problems.add(`pilihan "${item.text}" (${item.name}) di atas daftar di ponsel, seharusnya di Filter`);
+  const offered = phone && !sample.laptopOnly;
+  if (offered) for (const item of sample.crowded ?? []) problems.add(`baris "${item.text}" (${item.name}) punya ${item.taps} tombol di ponsel, paling banyak satu; sisanya di rincian`);
+  if (offered) for (const item of sample.choices ?? []) problems.add(`pilihan "${item.text}" (${item.name}) di atas daftar di ponsel, seharusnya di Filter`);
   if (phone && sample.tables) problems.add(`${sample.tables} tabel di ponsel, seharusnya daftar baris`);
   return [...problems];
 }
@@ -137,6 +138,8 @@ export async function measureTouch() {
   /** Area ketuk: kotak elemen ditambah ::after-nya, yang bisa sebesar baris. */
   const areaOf = (element) => {
     const box = element.getBoundingClientRect(), cover = getComputedStyle(element, "::after");
+    // Mengetuk nama kotak pilihan juga membukanya (use-select-labels.ts).
+    if (element.matches("select") && element.closest("label")) return element.closest("label").getBoundingClientRect();
     if (element.matches(".inspector-row-trigger")) return (element.closest(".inspector-row") ?? element).getBoundingClientRect();
     if (cover.content === "none" || cover.position !== "absolute" || cover.pointerEvents === "none") return box;
     let base = element;

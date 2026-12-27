@@ -26,9 +26,6 @@ select { appearance: none; -webkit-appearance: none; background-image: var(--sel
 .finance-dialog .finance-actions { margin-top: 16px; padding-top: 0; border-top: 0; }
 .finance-dialog .finance-hint { line-height: 1.45; }
 .detail-dialog { width: min(500px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); border-radius: var(--radius-lg); }
-.auth-page, .auth-card, .auth-card form, .auth-card label { min-width: 0; }
-.auth-card { max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; }
-.auth-card .recovery-codes { min-width: 0; }
 
 .transaction-dialog .field { margin-top: 16px; gap: 8px; }
 
@@ -36,7 +33,6 @@ select { appearance: none; -webkit-appearance: none; background-image: var(--sel
   .transaction-dialog .field-grid { grid-template-columns: minmax(0, 1fr); }
   .finance-dialog { padding: var(--space-4); }
   .detail-dialog { padding: 16px; }
-  .auth-card { max-height: none; overflow: visible; }
 }
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {

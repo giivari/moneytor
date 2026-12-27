@@ -4,7 +4,6 @@
 .finance-asset-mark[data-tone="blue"] { color: var(--accent-home); background: var(--accent-home-soft); }
 .finance-asset-mark[data-tone="cyan"] { color: var(--accent-sync); background: var(--accent-sync-soft); }
 .finance-asset-mark[data-tone="violet"] { color: var(--accent-assets); background: var(--accent-assets-soft); }
-.auth-card .auth-symbol { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 12px; border-radius: var(--radius-lg); background: var(--surface-sunken); color: var(--primary); }
 .loading-indicator { color: var(--ink-soft); }
 button .loading-indicator { color: inherit; }
 .navigation-progress { position: fixed; inset: 0 0 auto; z-index: 90; pointer-events: none; }

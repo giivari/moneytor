@@ -1,13 +1,17 @@
-.auth-page { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--background, var(--bg)); }
-.auth-card { width: min(100%, 460px); padding: clamp(24px, 5vw, 42px); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); }
-.auth-brand { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; font-size: var(--text-xl); letter-spacing: -.8px; }
-.auth-brand .brand-mark { width: 30px; height: 30px; }
-.auth-card h1 { letter-spacing: -.8px; margin: 16px 0 8px; }
-.auth-card p, .security-panel p { color: var(--muted); line-height: 1.65; }
-.auth-symbol { color: var(--primary); }
-.auth-card form, .security-panel form { display: grid; gap: 16px; margin: 24px 0; }
-.auth-card label, .security-panel label { display: grid; gap: 8px; }
-.auth-card input, .security-panel :where(input) { width: 100%; border: 1px solid var(--control-border); background: var(--surface); color: var(--ink); font-family: inherit; }
+/* Halaman masuk, pemulihan, dan penyiapan: satu kartu di tengah; di ponsel kartunya menyatu dengan layar. Isian dan tombolnya milik controls.css. */
+.auth-page { display: grid; place-items: center; min-width: 0; min-height: 100dvh; padding: var(--space-6) var(--space-4); background: var(--bg); }
+.auth-card { display: grid; gap: var(--space-4); width: min(100%, 400px); min-width: 0; padding: var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); }
+.auth-brand { padding-bottom: var(--space-2); }
+.auth-card h1, .recovery-codes h2 { margin: 0; font-size: var(--type-page); font-weight: var(--weight-semibold); line-height: var(--leading-tight); }
+.auth-card > p, .recovery-codes p { margin: 0; color: var(--muted); font-size: var(--text-md); line-height: var(--leading-normal); }
+.auth-card form { display: grid; gap: var(--space-4); min-width: 0; }
+.auth-card .field { margin: 0; }
+.auth-foot > .button-primary { width: 100%; }
+.auth-other { justify-self: start; }
+.security-panel p { color: var(--muted); line-height: 1.65; }
+.security-panel form { display: grid; gap: 16px; margin: 24px 0; }
+.security-panel label { display: grid; gap: 8px; }
+.security-panel :where(input) { width: 100%; border: 1px solid var(--control-border); background: var(--surface); color: var(--ink); font-family: inherit; }
 .security-panel { margin-top: 24px; }
 .security-intro { margin-bottom: 16px; }
 .security-intro h2 { margin: 8px 0 8px; }
@@ -37,18 +41,17 @@
 .security-confirm-icon.danger { background: var(--negative-light); color: var(--negative); }
 .security-confirm p { margin: 8px 0 24px; color: var(--muted); line-height: 1.6; }
 .security-confirm-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
-.recovery-codes ul { padding: 0; list-style: none; display: grid; gap: 8px; }
-.recovery-codes code { overflow-wrap: anywhere; user-select: all; }
-.recovery-codes { margin-block: 16px; }
+.recovery-codes { display: grid; gap: var(--space-4); min-width: 0; }
+.recovery-codes ul { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-sunken); list-style: none; }
+.recovery-codes code { font-size: var(--text-md); overflow-wrap: anywhere; user-select: all; }
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .security-layout { grid-template-columns: 1fr; }
   .security-passkeys { grid-column: auto; }
 }
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
-  .auth-page { display: block; min-height: 100dvh; padding: max(28px, env(safe-area-inset-top)) 24px max(32px, env(safe-area-inset-bottom)); background: var(--surface); }
-  .auth-card { display: flex; flex-direction: column; width: 100%; min-height: calc(100dvh - 60px); padding: 0; border: 0; border-radius: 0; box-shadow: none; }
-  .auth-brand { margin-bottom: clamp(48px, 10vh, 88px); font-size: var(--text-xl); }
-  .auth-card form { margin-top: 32px; }
+  .auth-page { place-items: start stretch; padding: max(var(--space-6), env(safe-area-inset-top)) var(--space-4) max(var(--space-6), env(safe-area-inset-bottom)); background: var(--surface); }
+  .auth-card { width: min(100%, 480px); margin-inline: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .auth-brand { padding-bottom: var(--space-6); }
   .security-panel { margin-top: 24px; }
   .security-layout { gap: 12px; }
   .security-group { padding: 16px; }
