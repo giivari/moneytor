@@ -19,6 +19,8 @@ export type TransactionPreset = Readonly<{
   kind?: AnyActivityKind;
   accountId?: string;
   destinationId?: string;
+  /** Uang masuk ke atau keluar dari `accountId`: menentukan sisi akun itu pada setiap jenis yang dipilih, dan arah awal penyesuaian. */
+  flow?: "in" | "out";
   amount?: string;
   categoryId?: string;
   occurredAt?: string;
@@ -28,6 +30,13 @@ export type TransactionPreset = Readonly<{
   allowedKinds?: readonly AnyActivityKind[];
   refundOfActivityId?: string;
 }>;
+
+/** Akun awal untuk satu jenis. Dengan `flow`, akun yang menerima uang berada di sisi tujuan transfer dan pinjaman. */
+export function presetAccounts(preset: TransactionPreset | undefined, kind: AnyActivityKind): { accountId: string; destinationId: string } {
+  const accountId = preset?.accountId ?? "";
+  if (preset?.flow && (kind === "borrow" || (kind === "transfer" && preset.flow === "in"))) return { accountId: "", destinationId: accountId };
+  return { accountId, destinationId: preset?.destinationId ?? "" };
+}
 
 export type EditorDraftInput = Readonly<{
   kind: AnyActivityKind;

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { invalidateFinanceOptions } from "./finance-form-hooks";
 import { NoticeCard, type NoticeContent } from "./notice";
 import { noticeHeading, useNoticeHeading } from "./notice-outlet";
+import { restoreBackLayer } from "./use-back-layer";
 import { highlightActivity, highlightRows } from "./row-highlight";
 
 /** Transaksi yang baru dicatat, diubah, atau dibatalkan. */
@@ -103,6 +104,7 @@ export function FinanceFeedbackProvider({ children }: { children: ReactNode }) {
       if (seen) say([content.title, content.text, content.detail].filter(Boolean).join(" ")); else show(content);
     });
   }, [show, say]);
+  useEffect(() => { if (!refreshing) restoreBackLayer(); }, [refreshing]);
   const refresh = useCallback(() => { invalidateFinanceOptions(); startTransition(() => router.refresh()); }, [router]);
   // Stable identities: consumers re-render only when the feedback state itself changes.
   const value = useMemo(() => ({

@@ -41,7 +41,7 @@ globalThis.window = {
     back() { setTimeout(() => { at -= 1; events.dispatchEvent(new Event("popstate")); }, 0); },
   },
 };
-const { useBackLayer: backLayer } = await import("../src/components/shared/ui/use-back-layer.ts");
+const { useBackLayer: backLayer, restoreBackLayer } = await import("../src/components/shared/ui/use-back-layer.ts");
 
 /** Memasang komponen seperti React: di Strict Mode efeknya dijalankan, dibersihkan, lalu dijalankan lagi dengan ref yang sama. */
 function mount(onBack, strict) {
@@ -84,6 +84,47 @@ for (const strict of [false, true]) {
     await wait();
     assert.deepEqual([closed, at], [["biaya"], 0]);
     charges();
+    await wait();
+    assert.equal(at, 0);
+  });
+
+  test(`${name}: menutup lapisan atas tidak menutup lapisan di bawahnya`, async () => {
+    const closed = [];
+    const page = mount(() => closed.push("akun"), strict);
+    await wait();
+    // Penyegaran halaman menghapus isi state yang bukan milik router.
+    window.history.replaceState({ page: "transaksi" });
+    restoreBackLayer();
+    const form = mount(() => closed.push("form"), strict);
+    await wait();
+    window.history.back();
+    await wait();
+    assert.deepEqual([closed, at], [["form"], 1]);
+    form();
+    const again = mount(() => closed.push("form lagi"), strict);
+    await wait();
+    again();
+    await wait();
+    assert.deepEqual([closed, at], [["form"], 1]);
+    window.history.back();
+    await wait();
+    page();
+    assert.deepEqual([closed, at], [["form", "akun"], 0]);
+  });
+
+  test(`${name}: kembali ke halaman yang lapisannya ditinggal terbuka tidak menambah ketukan Kembali`, async () => {
+    const left = mount(() => undefined, strict);
+    await wait();
+    window.history.pushState({ page: "draft" });
+    left();
+    await wait();
+    assert.equal(at, 2);
+    window.history.back();
+    await wait();
+    const reopened = mount(() => undefined, strict);
+    await wait();
+    assert.equal(at, 1);
+    reopened();
     await wait();
     assert.equal(at, 0);
   });

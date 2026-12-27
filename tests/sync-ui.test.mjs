@@ -410,14 +410,15 @@ test("HomeOverview displays pendingSync alert card linking to /transactions/sync
 });
 
 const { WalletRecapPanel } = await import("../src/components/sync/wallet-recap-panel.tsx");
-const { BalanceRow, EMPTY_ENTRY, readBalance } = await import("../src/components/sync/balance-row.tsx");
+const { BalanceRow } = await import("../src/components/sync/balance-row.tsx");
+const { EMPTY_ENTRY, effectOnAccount } = await import("../src/components/sync/balance-session.ts");
 const { createSkipQueue } = await import("../src/components/sync/skip-queue.ts");
 const jakartaDay = (at) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
 
 const balanceAccount = (id, displayName, extra = {}) => ({ id, displayName, assetTypeName: "Rekening bank", currency: "IDR", exponent: 0, isActive: true, assetClass: "asset", note: null, balanceMinor: "5000", ...extra });
 
-test("every account that can be matched is one row, cash first, with no button until there is a difference", () => {
-  const out = render(React.createElement(WalletRecapPanel, { categories: [], assets: [balanceAccount("a1", "Bank Contoh"), balanceAccount("a2", "ShopeePay"), balanceAccount("a3", "Uang saku", { assetTypeName: "Tunai" }),
+test("every account that can be matched is one row, cash first, with no action until there is a difference", () => {
+  const out = render(React.createElement(WalletRecapPanel, { assets: [balanceAccount("a1", "Bank Contoh"), balanceAccount("a2", "ShopeePay"), balanceAccount("a3", "Uang saku", { assetTypeName: "Tunai" }),
     balanceAccount("a4", "Kartu", { assetClass: "liability" }), balanceAccount("a5", "Piutang", { assetClass: "receivable" }), balanceAccount("a6", "Arsip", { isActive: false })] }));
   assert.deepEqual([...out.matchAll(/<form aria-label="([^"]+)"/g)].map((match) => match[1]), ["Uang saku", "Bank Contoh", "ShopeePay"]);
   assert.equal(out.split('inputMode="decimal"').length - 1, 3);
@@ -425,28 +426,40 @@ test("every account that can be matched is one row, cash first, with no button u
   assert.match(out, /Belum ada rekening dengan biaya admin bulanan\. <a[^>]*href="\/assets"[^>]*>Atur di Aset<\/a>/);
 });
 
-test("a row shows its difference at once, and only the open one says what will be recorded", () => {
-  const categories = [{ id: "c1", displayName: "Belanja", appliesTo: "expense", systemKey: null, isBuiltIn: false, isActive: true, parentId: null }];
-  const show = (amount, { open = true, draftCount = 0, error, asset, ...entry } = {}) => render(React.createElement(BalanceRow, { asset: balanceAccount("a1", "Dompet", asset), assets: [], categories, entry: { ...EMPTY_ENTRY, amount, ...entry }, open, draftCount, error, busy: false, disabled: false, onChange() {}, onSubmit() {} })).replaceAll("\u00a0", " ");
-  const button = (out) => out.match(/<button type="submit"[^>]*>.*?<\/button>/)?.[0] ?? "";
+test("a row says what is still unexplained and never decides the kind by itself", () => {
+  const show = (amount, { added = [], ...work } = {}) => render(React.createElement(BalanceRow, { asset: balanceAccount("a1", "Dompet"), entry: { ...EMPTY_ENTRY, amount, added }, draftCount: 0, error: undefined, busy: false, disabled: false,
+    onChange() {}, onAdd() {}, onAdjust() {}, onEdit() {}, onOpenDrafts() {}, ...work })).replaceAll("\u00a0", " ");
   for (const [amount, text] of [["", ""], ["5000", "Cocok"], ["5rb", "Periksa angka"]]) {
-    const out = show(amount); assert.equal(button(out), "", amount); assert.doesNotMatch(out, /balance-details/); if (text) assert.ok(out.includes(text), text);
+    const out = show(amount); assert.doesNotMatch(out, /balance-details|<button/); if (text) assert.ok(out.includes(text), text);
   }
-  const less = show("4000");
-  assert.match(less, /Akan dicatat pengeluaran Rp1\.000 dari Dompet\./); assert.match(button(less), />Catat</); assert.match(less, />Pengeluaran<\/button>/);
-  assert.match(less, /Tanpa kategori/); assert.match(less, /role="combobox"/);
-  assert.match(show("7000"), /Akan dicatat pemasukan Rp2\.000 ke Dompet\./);
-  const adjusted = show("4000", { adjustment: true });
-  assert.match(adjusted, /Saldo Dompet akan dikurangi Rp1\.000 sebagai penyesuaian, bukan pengeluaran\./); assert.doesNotMatch(adjusted, /role="combobox"/);
-  const closed = show("4000", { open: false }); assert.match(button(closed), />Buka</); assert.doesNotMatch(closed, /Akan dicatat/); assert.match(closed, /value="4\.000"/);
-  // Kategori pengeluaran tidak terbawa saat selisihnya menjadi pemasukan.
-  const category = { kind: "expense", id: "c1" };
-  assert.equal(readBalance(balanceAccount("a1", "Dompet"), { ...EMPTY_ENTRY, amount: "4000", category }).categoryId, "c1");
-  for (const entry of [{ amount: "7000" }, { amount: "4000", adjustment: true }]) assert.equal(readBalance(balanceAccount("a1", "Dompet"), { ...EMPTY_ENTRY, category, ...entry }).categoryId, "");
+  const less = show("4000"), more = show("7000");
+  assert.match(less, /Belum terjelaskan: .*−Rp1\.000/); assert.match(less, /lebih kecil dari yang tercatat/);
+  assert.match(more, /Belum terjelaskan: .*\+Rp2\.000/); assert.match(more, /lebih besar dari yang tercatat/);
+  for (const out of [less, more]) {
+    assert.match(out, />Tambah transaksi</); assert.match(out, />Catat sisanya sebagai penyesuaian</); assert.match(out, /tidak dihitung sebagai pemasukan atau pengeluaran/);
+    assert.doesNotMatch(out, /role="combobox"|Tanpa kategori|type="submit"|draft Dompet/);
+  }
+  // Setelah sisanya nol, transaksi yang ditambahkan tetap terlihat tanpa tombol pencatatan.
+  const done = show("5000", { added: ["t1"] });
+  assert.match(done, /Saldo tercatat sudah sama/); assert.match(done, /data-activity-id="t1"/); assert.doesNotMatch(done, /Tambah transaksi|penyesuaian/);
   // Peringatan draft tidak menahan tombol, dan pesan gagal ada di baris itu.
   const warned = show("4000", { draftCount: 2, error: "Gagal dikirim" });
-  assert.match(warned, /Ada 2 draft dari akun ini yang belum dicatat\. Selesaikan dulu supaya tidak tercatat dua kali\. <a[^>]*href="\/transactions\/sync"/);
-  assert.doesNotMatch(button(warned), /disabled/); assert.match(warned, /role="alert">Gagal dikirim</); assert.doesNotMatch(less, /draft dari akun ini/);
+  assert.match(warned, /Ada 2 draft Dompet yang belum dicatat\. Selesaikan dulu supaya tidak tercatat dua kali\./);
+  assert.match(warned, /<a[^>]*href="\/transactions\/sync\?account=a1"[^>]*>Buka draft Dompet</);
+  assert.doesNotMatch(warned, /disabled/); assert.match(warned, /role="alert">Gagal dikirim</);
+});
+
+test("an added transaction shows its effect on the matched account, fees included", () => {
+  const item = { sourceAssetId: "a1", destinationAssetId: "a2", baseAmountMinor: "1000", charges: [{ amountMinor: "50" }] };
+  assert.deepEqual(["a1", "a2", "a3"].map((id) => effectOnAccount(item, id)), [-1050n, 1000n, null]);
+});
+
+test("a chosen difference keeps the account on the side the money moves to", async () => {
+  const { presetAccounts } = await import("../src/lib/domain/transaction-preset.ts");
+  const sides = (flow, kind) => { const { accountId, destinationId } = presetAccounts({ accountId: "a1", flow }, kind); return [accountId, destinationId]; };
+  for (const kind of ["income", "refund", "adjustment", "expense"]) for (const flow of ["in", "out"]) assert.deepEqual(sides(flow, kind), ["a1", ""]);
+  assert.deepEqual(sides("in", "transfer"), ["", "a1"]); assert.deepEqual(sides("out", "transfer"), ["a1", ""]);
+  assert.deepEqual(sides("in", "borrow"), ["", "a1"]); assert.deepEqual(sides(undefined, "transfer"), ["a1", ""]);
 });
 
 test("a recorded admin fee only offers to record again, and unrecorded ones come first", () => {
@@ -525,4 +538,12 @@ test("Lewati is sent only after five seconds; undo and leaving the page cancel i
   t.mock.timers.tick(1); assert.deepEqual(sent, ["a", "c"]); assert.equal(queue.undo("a"), false);
   queue.skip("d"); queue.cancelAll(); t.mock.timers.tick(10_000); assert.deepEqual(sent, ["a", "c"]);
   assert.match(fs.readFileSync(new URL("../src/components/sync/sync-draft-list.tsx", import.meta.url), "utf8"), /useEffect\(\(\) => \(\) => skipQueue\.cancelAll\(\)/);
+});
+
+test("the drafts of one account can be shown alone, with a way back to all of them", () => {
+  globalThis.testQuery = "account=a1";
+  try {
+    const out = render(React.createElement(SyncWorkspace, { view: "drafts", workspace: { ready: true, pendingCount: 2, mappings: [], bankAdminFees: [], drafts: [draftOf({ id: "d1", merchantName: "Warung Satu", suggestedAssetId: "a1" }), draftOf({ id: "d2", merchantName: "Warung Dua", suggestedAssetId: "a2" })] }, assets: draftAssets, categories: draftCategories }));
+    assert.match(out, /Hanya draft BCA Pertama/); assert.match(out, />Tampilkan semua</); assert.match(out, /Warung Satu/); assert.doesNotMatch(out, /Warung Dua/);
+  } finally { globalThis.testQuery = ""; }
 });

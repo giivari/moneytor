@@ -1,35 +1,44 @@
 "use client";
 
-import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { CaretRight } from "@phosphor-icons/react";
+import type { TransactionPreset } from "@/lib/domain/transaction-preset";
 import { requestJson } from "@/lib/finance/client";
-import { inputToMinor } from "@/lib/finance/format";
-import type { CatalogRecord, FinanceAsset } from "@/lib/finance/types";
+import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
+import type { FinanceAsset } from "@/lib/finance/types";
 import type { SyncBankAdminFeeItem, SyncDraftRecord, SyncWorkspaceData } from "@/lib/sync/types";
+import { FormSheet } from "../entry-fields";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
+import { FinancialAmount } from "../shared/ui/financial-amount";
+import { ICON_SM } from "../shared/ui/icon-size";
+import { ActivityEditor, TransactionEditor } from "../transaction-editor";
 import { AdminFeeSection } from "./admin-fee-section";
-import { BalanceRow, EMPTY_ENTRY, readBalance, type BalanceEntry } from "./balance-row";
+import { AccountName, BalancePage, BalanceRow, type BalanceWork } from "./balance-row";
+import { accountToReopen, adjustmentKeys, EMPTY_ENTRY, readBalance, reopenAccount, saveBalances, savedBalances, type BalanceEntries, type BalanceEntry } from "./balance-session";
 
-/** Tombol "Buka" berubah menjadi "Catat" di tempat yang sama: ketukan kedua yang terlalu cepat tidak boleh mencatat. */
-const OPEN_GUARD_MS = 500;
+const ADMIN_FEES = "biaya-admin";
 
-export function WalletRecapPanel({ assets, categories, bankAdminFees = [], drafts = [], onSyncUpdate }: {
+export function WalletRecapPanel({ assets, bankAdminFees = [], drafts = [], onSyncUpdate }: {
   assets: FinanceAsset[];
-  categories: CatalogRecord[];
   bankAdminFees?: SyncBankAdminFeeItem[];
   drafts?: readonly SyncDraftRecord[];
   onSyncUpdate?: Dispatch<SetStateAction<SyncWorkspaceData>>;
 }) {
   const { highlight, refresh, refreshing } = useFinanceFeedback();
   const mutation = useMutationPending();
-  // Isian, pesan, dan kunci anti-ganda milik masing-masing akun.
-  const [entries, setEntries] = useState<Record<string, BalanceEntry>>({});
+  const [entries, setEntries] = useState<BalanceEntries>(() => savedBalances());
+  useEffect(() => saveBalances(entries), [entries]);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const replays = useRef<Record<string, { sig: string; key: string }>>({});
-  const [openId, setOpenId] = useState("");
-  const openedAt = useRef(0);
-  // Akun yang baru saja dicocokkan: barisnya menunjukkan "Cocok" sampai saldonya diisi lagi.
-  const [matched, setMatched] = useState<ReadonlySet<string>>(new Set());
   const [busyId, setBusyId] = useState("");
+  /** Ponsel: halaman yang terbuka, id akun atau biaya admin. */
+  const [page, setPage] = useState(accountToReopen);
+  useEffect(() => reopenAccount(""), []);
+  // Melanjutkan isian tadi: transaksi yang ditambahkan bisa sudah diubah atau dibatalkan di halaman lain.
+  const latestRefresh = useRef(refresh);
+  useEffect(() => { latestRefresh.current = refresh; });
+  useEffect(() => { if (Object.keys(savedBalances()).length) latestRefresh.current(); }, []);
+  const [adding, setAdding] = useState<{ assetId: string; preset: TransactionPreset } | null>(null);
+  const [editingId, setEditingId] = useState("");
 
   const eligibleAssets = useMemo(() => {
     const active = assets.filter((a) => a.isActive && a.assetClass !== "liability" && a.assetClass !== "receivable");
@@ -46,85 +55,107 @@ export function WalletRecapPanel({ assets, categories, bankAdminFees = [], draft
   }, [drafts]);
 
   const setError = (id: string, message: string) => setErrors((previous) => ({ ...previous, [id]: message }));
+  const update = (id: string, change: (entry: BalanceEntry) => Partial<BalanceEntry>) =>
+    setEntries((previous) => { const entry = previous[id] ?? EMPTY_ENTRY; return { ...previous, [id]: { ...entry, ...change(entry), at: Date.now() } }; });
+  const rowsOf = (id: string) => [`balance-${id}`, `balance-phone-${id}`];
 
-  function change(id: string, patch: Partial<BalanceEntry>) {
-    setEntries((previous) => ({ ...previous, [id]: { ...(previous[id] ?? EMPTY_ENTRY), ...patch } }));
-    setError(id, "");
-    setMatched((previous) => { if (!previous.has(id)) return previous; const next = new Set(previous); next.delete(id); return next; });
-    if (openId !== id) setOpenId(id);
+  /** Form Catat dengan akun dan sisa selisih terisi; semuanya masih bisa diganti. */
+  function add(asset: FinanceAsset) {
+    const plan = readBalance(asset, entries[asset.id]?.amount ?? "");
+    if (!plan || plan.status === "balanced" || refreshing || mutation.pending) return;
+    const flow = plan.suggestedKind === "income" ? "in" : "out";
+    setAdding({ assetId: asset.id, preset: { kind: flow === "in" ? "income" : "expense", accountId: asset.id, flow, amount: minorToInput(plan.absDifferenceMinor, asset.exponent) } });
   }
 
-  async function submit(asset: FinanceAsset) {
-    if (openId !== asset.id) {
-      setOpenId(asset.id);
-      openedAt.current = performance.now();
-      requestAnimationFrame(() => document.getElementById(`balance-first-${asset.id}`)?.focus({ preventScroll: true }));
-      return;
-    }
-    if (performance.now() - openedAt.current < OPEN_GUARD_MS) return;
-    const entry = entries[asset.id] ?? EMPTY_ENTRY;
-    const { plan, mode, categoryId } = readBalance(asset, entry);
+  /** Server menghitung ulang sisanya dari saldo tercatat; kunci yang sama membuat kiriman ulang tetap satu penyesuaian. */
+  async function adjust(asset: FinanceAsset) {
+    const amount = entries[asset.id]?.amount ?? "";
+    const plan = readBalance(asset, amount);
     if (!plan || plan.status === "balanced" || refreshing || !mutation.begin()) return;
     setError(asset.id, "");
     setBusyId(asset.id);
     try {
-      const physicalMinor = inputToMinor(entry.amount, asset.exponent);
-      const note = entry.note.trim();
-      const sig = JSON.stringify([physicalMinor, mode, categoryId, note]);
-      if (replays.current[asset.id]?.sig !== sig) replays.current[asset.id] = { sig, key: crypto.randomUUID() };
+      const physicalMinor = inputToMinor(amount, asset.exponent);
+      if (adjustmentKeys.get(asset.id)?.physicalMinor !== physicalMinor) adjustmentKeys.set(asset.id, { physicalMinor, key: crypto.randomUUID() });
       const result = await requestJson<{ balanced: boolean; activityId?: string }>("/api/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "wallet-recap",
-          assetId: asset.id,
-          physicalMinor,
-          mode,
-          categoryId: categoryId || undefined,
-          note: note || undefined,
-          idempotencyKey: replays.current[asset.id].key,
-        }),
+        body: JSON.stringify({ action: "wallet-recap", assetId: asset.id, physicalMinor, mode: "adjustment", idempotencyKey: adjustmentKeys.get(asset.id)?.key }),
         cache: "no-store",
       });
-      delete replays.current[asset.id];
-      setEntries((previous) => {
-        const next = { ...previous };
-        delete next[asset.id];
-        return next;
-      });
-      setMatched((previous) => new Set(previous).add(asset.id));
-      refresh();
-      highlight([`balance-${asset.id}`], result.balanced ? `Saldo ${asset.displayName} sudah cocok.` : `Selisih ${asset.displayName} tercatat. Saldonya sekarang cocok.`);
-      requestAnimationFrame(() => document.getElementById(`balance-input-${asset.id}`)?.focus({ preventScroll: true }));
+      adjustmentKeys.delete(asset.id);
+      const { activityId } = result;
+      if (activityId) update(asset.id, (entry) => ({ added: [...entry.added, activityId] }));
+      highlight(rowsOf(asset.id), result.balanced ? `Saldo ${asset.displayName} sudah cocok.` : `Penyesuaian ${asset.displayName} tercatat. Saldonya sekarang cocok.`);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Selisih gagal dicatat. Coba lagi.";
+      const message = cause instanceof Error ? cause.message : "Penyesuaian gagal dicatat. Coba lagi.";
       if (message.startsWith("Kunci permintaan")) {
-        // Kiriman sebelumnya ternyata berhasil dan saldonya sudah berubah lagi: hitung ulang dari saldo terbaru.
-        delete replays.current[asset.id];
-        refresh();
-        setError(asset.id, "Selisih ini sudah pernah tercatat. Saldo dimuat ulang; periksa selisihnya sebelum mencatat lagi.");
+        // Kiriman sebelumnya ternyata berhasil dan saldonya sudah berubah lagi.
+        adjustmentKeys.delete(asset.id);
+        setError(asset.id, "Penyesuaian sebelumnya ternyata sudah tercatat. Periksa sisanya sebelum mencatat lagi.");
       } else setError(asset.id, message);
     } finally {
+      // Juga setelah gagal: kirimannya bisa saja sudah tercatat, dan sisanya harus mengikuti saldo terbaru.
+      refresh();
       mutation.finish();
       setBusyId("");
     }
   }
 
+  const workOf = (asset: FinanceAsset): BalanceWork => ({
+    asset,
+    entry: entries[asset.id] ?? EMPTY_ENTRY,
+    draftCount: waiting.get(asset.id) ?? 0,
+    error: errors[asset.id],
+    busy: mutation.pending && busyId === asset.id,
+    disabled: mutation.pending || refreshing,
+    onChange: (amount) => { update(asset.id, () => ({ amount })); setError(asset.id, ""); },
+    onAdd: () => add(asset),
+    onAdjust: () => void adjust(asset),
+    onEdit: setEditingId,
+    onOpenDrafts: () => { if (page) reopenAccount(asset.id); },
+  });
+  const opened = eligibleAssets.find((asset) => asset.id === page);
+  const adminFees = (titled: boolean) => <AdminFeeSection titled={titled} items={bankAdminFees} assets={assets} mutation={mutation} onSyncUpdate={onSyncUpdate} />;
+  const unrecorded = bankAdminFees.filter((item) => !item.recordedThisMonth).length;
+
   return (
     <div className="sync-workspace">
-      {!eligibleAssets.length ? <p className="sync-empty">Belum ada akun aktif untuk dicocokkan.</p> : (
-        <div className="balance-list">
-          <div className="balance-head" aria-hidden="true"><span>Akun</span><span>Saldo tercatat</span><span>Saldo sebenarnya</span><span>Selisih</span></div>
+      {!eligibleAssets.length ? <p className="sync-empty">Belum ada akun aktif untuk dicocokkan.</p> : <>
+        <div className="balance-list wide-only">
+          <div className="balance-head" aria-hidden="true"><span>Akun</span><span>Saldo tercatat</span><span>Saldo sebenarnya</span><span>Hasil</span></div>
           <ul aria-label="Akun yang bisa dicocokkan">
-            {eligibleAssets.map((asset) => (
-              <BalanceRow key={asset.id} asset={asset} assets={assets} categories={categories} entry={entries[asset.id] ?? EMPTY_ENTRY} open={openId === asset.id}
-                matched={matched.has(asset.id)} draftCount={waiting.get(asset.id) ?? 0} error={errors[asset.id]} busy={mutation.pending && busyId === asset.id} disabled={mutation.pending || refreshing}
-                onChange={(patch) => change(asset.id, patch)} onSubmit={() => void submit(asset)} />
-            ))}
+            {eligibleAssets.map((asset) => <BalanceRow key={asset.id} {...workOf(asset)} />)}
           </ul>
         </div>
+        <ul className="balance-list phone-only" aria-label="Akun yang bisa dicocokkan">
+          {eligibleAssets.map((asset) => (
+            <li key={asset.id} id={`balance-phone-${asset.id}`} className="balance-item">
+              <button type="button" className="balance-account" aria-haspopup="dialog" onClick={() => setPage(asset.id)}>
+                <AccountName name={asset.displayName} asset={asset} />
+                <FinancialAmount value={formatMinor(asset.balanceMinor, asset.currency, asset.exponent)} className={BigInt(asset.balanceMinor) < 0n ? "pnl-negative" : ""} />
+                <CaretRight size={ICON_SM} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>}
+      {page !== ADMIN_FEES && <div className="wide-only">{adminFees(true)}</div>}
+      <div className="balance-list phone-only">
+        <button type="button" className="balance-account" aria-haspopup="dialog" onClick={() => setPage(ADMIN_FEES)}>
+          <strong>Biaya admin bulanan</strong><span>{unrecorded ? `${unrecorded} belum dicatat` : bankAdminFees.length ? "Sudah dicatat" : "Belum ada"}</span><CaretRight size={ICON_SM} aria-hidden="true" />
+        </button>
+      </div>
+      {opened && <BalancePage key={opened.id} {...workOf(opened)} onClose={() => setPage("")} />}
+      {page === ADMIN_FEES && <FormSheet title="Biaya admin bulanan" full onClose={() => setPage("")}><div className="balance-page">{adminFees(false)}</div></FormSheet>}
+      {adding && (
+        <TransactionEditor layered preset={adding.preset} onClose={() => setAdding(null)}
+          onSaved={({ activityId }) => {
+            update(adding.assetId, (entry) => ({ added: [...entry.added, activityId] }));
+            highlight(rowsOf(adding.assetId), "Transaksi tercatat. Sisa selisih dihitung ulang.");
+          }} />
       )}
-      <AdminFeeSection items={bankAdminFees} assets={assets} mutation={mutation} onSyncUpdate={onSyncUpdate} />
+      {editingId && <ActivityEditor layered activityId={editingId} onClose={() => setEditingId("")} />}
     </div>
   );
 }

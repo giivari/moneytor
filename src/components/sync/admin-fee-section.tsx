@@ -68,10 +68,12 @@ function AdminFeeConfirmation({ request, pending, error, onConfirm, onClose }: {
 }
 
 /** Potongan admin bulanan, satu baris per rekening; yang belum dicatat bulan ini di atas. */
-export function AdminFeeSection({ items, assets, mutation, onSyncUpdate }: {
+export function AdminFeeSection({ items, assets, mutation, titled = true, onSyncUpdate }: {
   items: readonly SyncBankAdminFeeItem[];
   assets: readonly FinanceAsset[];
   mutation: ReturnType<typeof useMutationPending>;
+  /** Halaman ponselnya sudah punya judul sendiri. */
+  titled?: boolean;
   onSyncUpdate?: Dispatch<SetStateAction<SyncWorkspaceData>>;
 }) {
   const { highlight, refresh, refreshing } = useFinanceFeedback();
@@ -142,8 +144,8 @@ export function AdminFeeSection({ items, assets, mutation, onSyncUpdate }: {
   }
 
   const ordered = [...items].sort((a, b) => Number(a.recordedThisMonth) - Number(b.recordedThisMonth));
-  return (
-    <Card title="Biaya admin bulanan">
+  const content = (
+    <>
       {!ordered.length ? (
         <p className="balance-empty">Belum ada rekening dengan biaya admin bulanan. <Link href="/assets" className="text-link">Atur di Aset</Link></p>
       ) : (
@@ -192,6 +194,7 @@ export function AdminFeeSection({ items, assets, mutation, onSyncUpdate }: {
           onClose={closeConfirmation}
         />
       )}
-    </Card>
+    </>
   );
+  return titled ? <Card title="Biaya admin bulanan">{content}</Card> : <div className="ui-card">{content}</div>;
 }

@@ -223,6 +223,19 @@ test("bank admin fees on disposable PostgreSQL", { skip: !/^moneytor_composable_
         assert.deepEqual(await recorded(bank), { balance: physical, kinds: [kind], n: 1 });
       }
     });
+    await t.test("a difference is explained by a refund, then the rest becomes one adjustment outside income and expense", async () => {
+      const bank = await account("Saldo dirinci"), post = async (draft) => { const response = await save("post", { idempotencyKey: randomUUID(), draft: { occurredAt: new Date().toISOString(), ...draft } }); assert.equal(response.status, 200); return response.body.id; };
+      const flows = async () => (await admin.query("SELECT COALESCE(sum(base_amount_minor) FILTER (WHERE kind='income'),0)::text AS income, COALESCE(sum(base_amount_minor) FILTER (WHERE kind='expense'),0)::text AS expense FROM financial_activities WHERE status='posted'")).rows[0];
+      const spent = await post({ kind: "expense", amountMinor: "100000", sourceAssetId: bank, categoryId: other });
+      const target = String(BigInt((await recorded(bank)).balance) + 52000n), before = await flows();
+      await post({ kind: "refund", amountMinor: "35000", destinationAssetId: bank, refundOfActivityId: spent });
+      assert.equal(BigInt(target) - BigInt((await recorded(bank)).balance), 17000n);
+      const extra = { idempotencyKey: randomUUID() };
+      await Promise.all([recap(bank, target, "adjustment", extra), recap(bank, target, "adjustment", extra)]);
+      assert.equal((await recap(bank, target, "adjustment", extra)).status, 200);
+      assert.deepEqual(await recorded(bank), { balance: target, kinds: ["adjustment", "expense", "refund"], n: 3 });
+      assert.deepEqual(await flows(), before);
+    });
     await t.test("the same recap sent twice at once is recorded once", async () => {
       for (let round = 0; round < 6; round += 1) {
         const bank = await account(`Saldo bersamaan ${round}`), extra = { idempotencyKey: randomUUID() };

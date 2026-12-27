@@ -18,7 +18,7 @@ import {
   installmentPurchaseRequest,
   installmentTopUpRequest,
 } from "@/lib/domain/credit-purchase";
-import { buildEditorDraft, type TransactionPreset } from "@/lib/domain/transaction-preset";
+import { buildEditorDraft, presetAccounts, type TransactionPreset } from "@/lib/domain/transaction-preset";
 import { financeRequest, requestJson } from "@/lib/finance/client";
 import { draftRecordError } from "@/lib/sync/draft-form";
 import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
@@ -26,7 +26,7 @@ import type { ActivityDraft, AdjustmentReason, AnyActivityKind, FinanceActivity 
 import { useFinanceFeedback, useMutationPending } from "../../shared/ui/finance-feedback";
 import { FinanceOptionsStatus, invalidateFinanceOptions, useFinanceDialog, useFinanceOptions } from "../../shared/ui/finance-form-hooks";
 import { ICON_SM } from "../../shared/ui/icon-size";
-import { afterBackLayer } from "../../shared/ui/use-back-layer";
+import { afterBackLayer, BackLayer } from "../../shared/ui/use-back-layer";
 import { BusyLabel } from "../../shared/ui/busy-label";
 import { OptionalChargesEditor, type ChargeEditorRow } from "../../shared/ui/optional-charges-editor";
 import { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin, type RequiredAccountChoice } from "./account-selection";
@@ -72,6 +72,7 @@ export function TransactionEditor({
   draftId,
   onSaved,
   onSkip,
+  layered = false,
 }: {
   onClose: () => void;
   initial?: FinanceActivity;
@@ -84,8 +85,10 @@ export function TransactionEditor({
   onSaved?: (saved: SavedEditorActivity) => Promise<void> | void;
   /** Email drafts: "Lewati" on phones, where the list row has no room for it. */
   onSkip?: () => void;
+  /** Dibuka dari halaman ponsel lain (`FormSheet`): tombol Kembali menutup form ini dulu, bukan halaman di bawahnya. */
+  layered?: boolean;
 }) {
-  const { refresh, reportActivity } = useFinanceFeedback();
+  const { refresh: refreshNow, reportActivity } = useFinanceFeedback();
   const dialog = useFinanceDialog(onClose);
   const replay = useRef<{ payload: string; key: string; reminderKey: string } | null>(null);
   // Kunci idempotensi tetap per payload untuk split bill (1 atau banyak teman) dalam satu transaksi atomik.
@@ -108,6 +111,11 @@ export function TransactionEditor({
   // Susunannya saja yang berbeda per lebar layar; isian, aturan, dan cara menyimpannya sama.
   const mode = useFormMode();
   const phone = mode === "phone";
+  const hasBackLayer = layered && phone;
+  /** Naik setiap kali Kembali ditekan tetapi form tetap terbuka: lapisannya dipasang lagi. */
+  const [backs, setBacks] = useState(0);
+  // Penyegaran yang bersamaan dengan penutupan lapisan bisa dibatalkan router.
+  const refresh = () => { if (hasBackLayer) afterBackLayer(refreshNow); else refreshNow(); };
   const [sheet, setSheet] = useState<PhoneSheet | null>(null);
   // Ponsel: setelah Simpan ditekan, baris yang belum diisi berwarna kuning dan membawa pesannya sampai diisi.
   const [checked, setChecked] = useState(false);
@@ -116,8 +124,8 @@ export function TransactionEditor({
   const { pending, begin, finish } = useMutationPending();
   const [kind, setKind] = useState<AnyActivityKind>(initial?.kind ?? preset?.kind ?? "expense");
   const [amount, setAmount] = useState(initial ? minorToInput(initial.baseAmountMinor, initial.exponent) : preset?.amount ?? "");
-  const [accountId, setAccountId] = useState(initial?.sourceAssetId ?? initial?.destinationAssetId ?? preset?.accountId ?? "");
-  const [destinationId, setDestinationId] = useState(initial?.destinationAssetId ?? preset?.destinationId ?? "");
+  const [accountId, setAccountId] = useState(initial ? initial.sourceAssetId ?? initial.destinationAssetId ?? "" : presetAccounts(preset, kind).accountId);
+  const [destinationId, setDestinationId] = useState(initial ? initial.destinationAssetId ?? "" : presetAccounts(preset, kind).destinationId);
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? preset?.categoryId ?? "");
   // Kosong berarti belum dipilih; "Tanpa kategori" harus dipilih dengan sengaja.
   const [withoutCategory, setWithoutCategory] = useState(Boolean(initial && !initial.categoryId));
@@ -126,7 +134,7 @@ export function TransactionEditor({
   const [refundOfActivityId, setRefundOfActivityId] = useState(initial?.refundOfActivityId ?? preset?.refundOfActivityId ?? "");
   const [adjustmentReason, setAdjustmentReason] = useState<AdjustmentReason>(initial?.adjustmentReason ?? "reconciliation");
   const [adjustmentDirection, setAdjustmentDirection] = useState<"increase" | "decrease">(
-    initial?.kind === "adjustment" && initial.sourceAssetId ? "decrease" : "increase",
+    (initial ? initial.kind === "adjustment" && initial.sourceAssetId : preset?.flow === "out") ? "decrease" : "increase",
   );
   const [repayInterest, setRepayInterest] = useState(
     initial?.kind === "repay" && initial.charges[0] ? minorToInput(initial.charges[0].amountMinor, initial.exponent) : "",
@@ -189,7 +197,7 @@ export function TransactionEditor({
       .catch(() => undefined);
     return () => { current = false; };
   }, [assets, kind]);
-  const defaults = usesLastUsed ? lastUsedAccounts(lastUsed, assets ?? [], preset?.destinationId) : null;
+  const defaults = usesLastUsed ? lastUsedAccounts(lastUsed, assets ?? [], presetAccounts(preset, kind).destinationId || undefined) : null;
   const {
     active,
     requiresLiabilityPrimary,
@@ -212,8 +220,9 @@ export function TransactionEditor({
     }
     // Di Catat, setiap jenis dimulai dari akun yang terakhir dipakai untuk jenis itu.
     if (usesLastUsed) {
-      setAccountId(preset?.accountId ?? "");
-      setDestinationId(preset?.destinationId ?? "");
+      const placed = presetAccounts(preset, next);
+      setAccountId(placed.accountId);
+      setDestinationId(placed.destinationId);
     }
     setKind(next);
   }
@@ -863,6 +872,7 @@ export function TransactionEditor({
       event.preventDefault();
       if (leaving) stay(); else requestClose();
     }}>
+    {hasBackLayer && <BackLayer key={backs} onBack={() => { if (pending || asksBeforeClosing) setBacks(backs + 1); requestClose(); }} />}
     <div className="dialog-heading">
       {phone && !initial && <button type="button" className="entry-kind-button" aria-haspopup="dialog" aria-label={`Jenis transaksi: ${KIND_LABELS[kind]}${canChangeKind ? ", ganti" : ""}`}
         disabled={!options || !canChangeKind || pending || unmarked} onClick={() => setSheet("kind")}><strong>{KIND_LABELS[kind]}</strong>{canChangeKind && <CaretDown size={ICON_SM} aria-hidden="true" />}</button>}

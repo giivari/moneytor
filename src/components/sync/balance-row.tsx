@@ -1,30 +1,22 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { CaretRight, Plus } from "@phosphor-icons/react";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
-import { formatMinor, formatSignedMinor, inputToMinor } from "@/lib/finance/format";
-import type { CatalogRecord, FinanceAsset } from "@/lib/finance/types";
-import { planWalletRecap } from "@/lib/sync/merge";
-import type { WalletRecapPlan } from "@/lib/sync/types";
-import { AmountInput, CategoryCombobox, NO_CATEGORY, cachedLastUsed, loadLastUsed, type LastUsed } from "../entry-fields";
+import { activityTitle } from "@/lib/finance/activity-title";
+import { requestJson } from "@/lib/finance/client";
+import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
+import type { FinanceActivity, FinanceAsset } from "@/lib/finance/types";
+import { AmountInput, FormSheet, KIND_LABELS } from "../entry-fields";
 import { AppLink as Link } from "../shared/layout/app-link";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { FinancialAmount } from "../shared/ui/financial-amount";
+import { ICON_SM } from "../shared/ui/icon-size";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
+import { Chip } from "../shared/ui/ui";
+import { effectOnAccount, readBalance, type BalanceEntry } from "./balance-session";
 
-type FlowKind = "expense" | "income";
-/** Isian satu akun. Kategori diingat bersama jenisnya: selisih kurang dan lebih memakai daftar kategori yang berbeda. */
-export type BalanceEntry = Readonly<{ amount: string; adjustment: boolean; category: { kind: FlowKind; id: string } | null; note: string }>;
-export const EMPTY_ENTRY: BalanceEntry = { amount: "", adjustment: false, category: null, note: "" };
-
-export function readBalance(asset: FinanceAsset, entry: BalanceEntry): { plan: WalletRecapPlan | null; mode: FlowKind | "adjustment"; flow: FlowKind; categoryId: string } {
-  let plan: WalletRecapPlan | null = null;
-  try {
-    if (entry.amount.trim()) plan = planWalletRecap(BigInt(asset.balanceMinor), BigInt(inputToMinor(entry.amount, asset.exponent)));
-  } catch { /* belum berupa nominal yang benar */ }
-  const flow: FlowKind = plan?.suggestedKind === "income" ? "income" : "expense";
-  return { plan, flow, mode: entry.adjustment ? "adjustment" : flow, categoryId: !entry.adjustment && entry.category?.kind === flow ? entry.category.id : "" };
-}
+const ADJUSTMENT_NOTE = "Penyesuaian hanya mengubah saldo, tidak dihitung sebagai pemasukan atau pengeluaran.";
 
 export function AccountName({ name, provider, asset }: { name: string; provider?: string | null; asset?: FinanceAsset }) {
   return (
@@ -39,106 +31,176 @@ export function MoneyBox({ currency, children }: { currency: string; children: R
   return <span className="balance-money"><span aria-hidden="true">{currency === "IDR" ? "Rp" : currency}</span>{children}</span>;
 }
 
-/** Satu akun satu baris. Baris yang terbuka menjelaskan akibatnya; hanya dari sana selisih bisa dicatat. */
-export function BalanceRow({ asset, assets, categories, entry, open, matched, draftCount, error, busy, disabled, onChange, onSubmit }: {
+/** Yang dipakai bersama oleh baris laptop dan halaman ponsel satu akun. */
+export type BalanceWork = Readonly<{
   asset: FinanceAsset;
-  assets: readonly FinanceAsset[];
-  categories: readonly CatalogRecord[];
   entry: BalanceEntry;
-  open: boolean;
-  /** Baru saja dicatat dan belum diisi lagi. */
-  matched: boolean;
   /** Draft email akun ini yang masih menunggu. */
   draftCount: number;
   error: string | undefined;
   busy: boolean;
   disabled: boolean;
-  onChange: (patch: Partial<BalanceEntry>) => void;
-  onSubmit: () => void;
-}) {
-  const { plan, flow, mode, categoryId } = readBalance(asset, entry);
-  const hasDifference = plan !== null && plan.status !== "balanced";
-  const expanded = open && hasDifference;
-  const money = (minor: string) => formatMinor(minor, asset.currency, asset.exponent);
+  onChange: (amount: string) => void;
+  onAdd: () => void;
+  onAdjust: () => void;
+  onEdit: (activityId: string) => void;
+  onOpenDrafts: () => void;
+}>;
 
-  const [history, setHistory] = useState<Partial<Record<FlowKind, LastUsed["categoryUses"]>>>({});
-  const needsHistory = expanded && mode !== "adjustment" && !history[flow] && !cachedLastUsed(flow)?.categoryUses.length;
+/** Versi terbaru tiap transaksi yang ditambahkan; dibaca ulang setiap kali saldo disegarkan. `null` berarti belum dapat dimuat. */
+function useAddedActivities(ids: readonly string[], freshness: unknown) {
+  const [items, setItems] = useState<Readonly<Record<string, FinanceActivity | null>>>({});
+  const [loading, setLoading] = useState(false);
+  const list = ids.join();
   useEffect(() => {
-    if (!needsHistory) return;
+    if (!list) return;
     let current = true;
-    loadLastUsed(flow, assets)
-      .then((value) => { if (current) setHistory((previous) => ({ ...previous, [flow]: value.categoryUses })); })
-      // Tanpa riwayat, daftar kategori tetap lengkap; hanya "Sering dipakai" yang tidak ada.
-      .catch(() => undefined);
+    setLoading(true);
+    void Promise.all(list.split(",").map(async (id) => [id, await requestJson<{ item: FinanceActivity }>(`/api/finance/activities/${id}`, { cache: "no-store" }).then(({ item }) => item, () => null)] as const))
+      .then((loaded) => { if (current) { setItems(Object.fromEntries(loaded)); setLoading(false); } });
     return () => { current = false; };
-  }, [needsHistory, flow, assets]);
+  }, [list, freshness]);
+  return { items, loading };
+}
 
-  const amount = plan ? money(plan.absDifferenceMinor) : "";
-  const consequence = mode === "adjustment"
-    ? `Saldo ${asset.displayName} akan ${flow === "income" ? "ditambah" : "dikurangi"} ${amount} sebagai penyesuaian, bukan ${flow === "income" ? "pemasukan" : "pengeluaran"}.`
-    : flow === "income" ? `Akan dicatat pemasukan ${amount} ke ${asset.displayName}.` : `Akan dicatat pengeluaran ${amount} dari ${asset.displayName}.`;
+function AddedTransactions({ asset, entry, disabled, onEdit, phone = false }: Pick<BalanceWork, "asset" | "entry" | "disabled" | "onEdit"> & { phone?: boolean }) {
+  const { items, loading } = useAddedActivities(entry.added, asset);
+  if (!entry.added.length) return null;
+  return (
+    <section className="balance-added" aria-label={`Baru ditambahkan untuk ${asset.displayName}`}>
+      {phone && <h3>Baru ditambahkan</h3>}
+      <ul data-activity-list aria-busy={loading}>
+        {entry.added.map((id) => {
+          const item = items[id];
+          const canceled = item?.status === "voided";
+          const effect = item && effectOnAccount(item, asset.id);
+          const title = item ? activityTitle(item, KIND_LABELS[item.kind]) : item === undefined ? "Memuat transaksi…" : "Rinciannya belum dapat dimuat";
+          const amount = !item ? null : effect === null || effect === undefined
+            ? <span className="balance-other">di akun lain</span>
+            : <FinancialAmount value={formatSignedMinor(effect, item.currency, item.exponent)} className={canceled ? "balance-other" : effect < 0n ? "pnl-negative" : "pnl-positive"} />;
+          const kind = item && (canceled ? "Dibatalkan" : KIND_LABELS[item.kind]);
+          return (
+            <li key={id} data-activity-id={item?.id ?? id}>
+              {phone ? (
+                <button type="button" disabled={disabled || canceled} onClick={() => onEdit(id)}>
+                  <span><strong className="sync-draft-cut">{title}</strong><small>{[kind, !canceled && "ketuk untuk mengubah"].filter(Boolean).join(" · ")}</small></span>
+                  {amount}{!canceled && <CaretRight size={ICON_SM} aria-hidden="true" />}
+                </button>
+              ) : <>
+                {item && <Chip tone={!canceled && (item.kind === "income" || item.kind === "refund") ? "positive" : "neutral"}>{kind}</Chip>}
+                <strong className="sync-draft-cut">{title}</strong>
+                <small>baru ditambahkan</small>
+                {amount}
+                {!canceled && <button type="button" className="finance-secondary" aria-label={`Ubah ${title}`} disabled={disabled} onClick={() => onEdit(id)}>Ubah</button>}
+              </>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
+function DraftWarning({ asset, draftCount, onOpenDrafts }: Pick<BalanceWork, "asset" | "draftCount" | "onOpenDrafts">) {
+  if (!draftCount) return null;
+  return (
+    <div className="balance-warning">
+      <p>{`Ada ${draftCount} draft ${asset.displayName} yang belum dicatat. Selesaikan dulu supaya tidak tercatat dua kali.`}</p>
+      <Link href={`/transactions/sync?account=${asset.id}`} className="finance-secondary" onClick={onOpenDrafts}>Buka draft {asset.displayName}</Link>
+    </div>
+  );
+}
+
+/** Sisa selisih dengan arahnya dalam kalimat, supaya tetap jelas saat tandanya berbalik. */
+function Remainder({ asset, amount }: { asset: FinanceAsset; amount: string }) {
+  const plan = readBalance(asset, amount);
+  if (!plan) return null;
+  if (plan.status === "balanced") return <p className="balance-rest" role="status"><strong className="pnl-positive">Cocok</strong><small>Saldo tercatat sudah sama dengan saldo sebenarnya.</small></p>;
+  const more = plan.suggestedKind === "income";
+  return (
+    <p className="balance-rest" role="status">
+      <span>Belum terjelaskan: <FinancialAmount value={formatSignedMinor(plan.differenceMinor, asset.currency, asset.exponent)} className={more ? "pnl-positive" : "pnl-negative"} /></span>
+      <small>Saldo sebenarnya {more ? "lebih besar" : "lebih kecil"} dari yang tercatat.</small>
+    </p>
+  );
+}
+
+function AdjustButton({ asset, busy, disabled, onAdjust }: Pick<BalanceWork, "asset" | "busy" | "disabled" | "onAdjust">) {
+  return (
+    <button type="button" className="finance-secondary" aria-describedby={`balance-note-${asset.id}`} disabled={disabled} onClick={onAdjust}>
+      <BusyLabel busy={busy} busyText="Mencatat…">Catat sisanya sebagai penyesuaian</BusyLabel>
+    </button>
+  );
+}
+
+/** Laptop: satu akun satu baris; rinciannya terbuka selama ada selisih atau transaksi yang ditambahkan dari sini. */
+export function BalanceRow(work: BalanceWork) {
+  const { asset, entry, error, busy, disabled } = work;
+  const plan = readBalance(asset, entry.amount);
+  const different = plan !== null && plan.status !== "balanced";
+  const expanded = different || entry.added.length > 0;
   return (
     <li id={`balance-${asset.id}`} className="balance-item" data-open={expanded || undefined}>
-      <form aria-label={asset.displayName} aria-busy={busy} onSubmit={(event) => { event.preventDefault(); if (hasDifference) onSubmit(); }}>
-        <fieldset className="balance-fields" disabled={busy}>
-          <div className="balance-row">
-            <AccountName name={asset.displayName} asset={asset} />
-            <span className="balance-recorded"><span className="balance-tag">Tercatat </span><FinancialAmount as="span" value={money(asset.balanceMinor)} /></span>
-            <span className="balance-line" data-wide={entry.amount.length > 8 || undefined}>
-              <MoneyBox currency={asset.currency}>
-                <AmountInput id={`balance-input-${asset.id}`} aria-label={`Saldo sebenarnya ${asset.displayName}`} placeholder="Saldo sebenarnya" exponent={asset.exponent} value={entry.amount} onChange={(value) => onChange({ amount: value })} />
-              </MoneyBox>
-              <span className="balance-result" data-empty={(!entry.amount.trim() && !matched) || undefined}>
-                <span className="balance-difference" aria-live="polite">
-                  {plan && (hasDifference
-                    ? <FinancialAmount value={formatSignedMinor(plan.differenceMinor, asset.currency, asset.exponent)} className={flow === "income" ? "pnl-positive" : "pnl-negative"} />
-                    : <strong className="pnl-positive">Cocok</strong>)}
-                  {!plan && matched && <strong className="pnl-positive">Cocok</strong>}
-                  {!plan && entry.amount.trim() && <span className="balance-invalid">Periksa angka</span>}
-                </span>
-                {hasDifference && (
-                  <button type="submit" className="finance-secondary" aria-label={`${expanded ? "Catat" : "Buka"} selisih ${asset.displayName}`} aria-expanded={expanded} disabled={disabled}>
-                    <BusyLabel busy={busy} busyText="Mencatat…">{expanded ? "Catat" : "Buka"}</BusyLabel>
-                  </button>
-                )}
-              </span>
-            </span>
-          </div>
-          {error && <p className="finance-error balance-error" role="alert">{error}</p>}
-          {expanded && (
-            <div className="balance-details">
-              <p>{consequence}</p>
-              {draftCount > 0 && (
-                <p className="balance-warning">
-                  {`Ada ${draftCount} draft dari akun ini yang belum dicatat. Selesaikan dulu supaya tidak tercatat dua kali. `}
-                  <Link href="/transactions/sync">Buka Draft email</Link>
-                </p>
-              )}
-              <div className="balance-options">
-                <div className="balance-option">
-                  <span id={`balance-mode-${asset.id}`}>Catat sebagai</span>
-                  <div className="entry-kinds" role="group" aria-labelledby={`balance-mode-${asset.id}`}>
-                    <button type="button" id={`balance-first-${asset.id}`} aria-pressed={!entry.adjustment} onClick={() => onChange({ adjustment: false })}>{flow === "income" ? "Pemasukan" : "Pengeluaran"}</button>
-                    <button type="button" aria-pressed={entry.adjustment} onClick={() => onChange({ adjustment: true })}>Penyesuaian saldo</button>
-                  </div>
-                </div>
-                {mode !== "adjustment" && (
-                  <div className="balance-option balance-category">
-                    <CategoryCombobox key={flow} kind={flow} items={categories.filter((item) => item.isActive && item.appliesTo === flow)}
-                      history={history[flow] ?? cachedLastUsed(flow)?.categoryUses ?? []} value={categoryId || NO_CATEGORY}
-                      onCreated={() => undefined} onChange={(value) => onChange({ category: value === NO_CATEGORY ? null : { kind: flow, id: value } })} />
-                  </div>
-                )}
-                <label className="balance-option balance-note">
-                  <span>Catatan</span>
-                  <input type="text" value={entry.note} maxLength={250} placeholder="Boleh kosong" autoComplete="off" onChange={(event) => onChange({ note: event.target.value })} />
-                </label>
-              </div>
+      <form aria-label={asset.displayName} aria-busy={busy} onSubmit={(event) => event.preventDefault()}>
+        <div className="balance-row">
+          <AccountName name={asset.displayName} asset={asset} />
+          <span className="balance-recorded"><FinancialAmount as="span" value={formatMinor(asset.balanceMinor, asset.currency, asset.exponent)} /></span>
+          <MoneyBox currency={asset.currency}>
+            <AmountInput aria-label={`Saldo sebenarnya ${asset.displayName}`} placeholder="Saldo sebenarnya" exponent={asset.exponent} value={entry.amount} disabled={busy} onChange={work.onChange} />
+          </MoneyBox>
+          <span className="balance-result" data-match={plan?.status === "balanced" || undefined}>
+            {plan ? (different ? "Ada selisih" : "Cocok") : entry.amount.trim() && "Periksa angka"}
+          </span>
+        </div>
+        {expanded && (
+          <div className="balance-details">
+            <div className="balance-work">
+              <Remainder asset={asset} amount={entry.amount} />
+              {different && <div className="balance-actions">
+                <button type="button" className="finance-secondary" disabled={disabled} onClick={work.onAdd}><Plus size={ICON_SM} aria-hidden="true" /><span>Tambah transaksi</span></button>
+                <AdjustButton {...work} />
+                <small id={`balance-note-${asset.id}`}>{ADJUSTMENT_NOTE}</small>
+              </div>}
             </div>
-          )}
-        </fieldset>
+            {error && different && <p className="finance-error" role="alert">{error}</p>}
+            <AddedTransactions {...work} />
+            {different && <DraftWarning {...work} />}
+          </div>
+        )}
       </form>
     </li>
+  );
+}
+
+/** Ponsel: satu akun satu halaman. */
+export function BalancePage({ onClose, ...work }: BalanceWork & { onClose: () => void }) {
+  const { asset, entry, error, disabled } = work;
+  const plan = readBalance(asset, entry.amount);
+  const different = plan !== null && plan.status !== "balanced";
+  return (
+    <FormSheet title={asset.displayName} full onClose={onClose}>
+      <div className="balance-page">
+        <div className="balance-line-row"><span>Saldo tercatat</span><FinancialAmount value={formatMinor(asset.balanceMinor, asset.currency, asset.exponent)} /></div>
+        <label className="balance-line-row">
+          <span>Saldo sebenarnya</span>
+          <MoneyBox currency={asset.currency}>
+            <AmountInput enterKeyHint="done" placeholder="0" exponent={asset.exponent} value={entry.amount} disabled={work.busy} onChange={work.onChange}
+              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }} />
+          </MoneyBox>
+        </label>
+        {!plan && <p className="balance-hint">{entry.amount.trim() ? "Periksa angka saldonya." : "Isi saldo yang Anda lihat di aplikasi bank atau dompet."}</p>}
+        <Remainder asset={asset} amount={entry.amount} />
+        {error && different && <p className="finance-error" role="alert">{error}</p>}
+        <AddedTransactions {...work} phone />
+        {different && <DraftWarning {...work} />}
+      </div>
+      {different && (
+        <div className="form-sheet-foot balance-foot">
+          <button type="button" className="button-primary" disabled={disabled} onClick={work.onAdd}>Tambah transaksi</button>
+          <AdjustButton {...work} />
+          <small id={`balance-note-${asset.id}`}>{ADJUSTMENT_NOTE}</small>
+        </div>
+      )}
+    </FormSheet>
   );
 }

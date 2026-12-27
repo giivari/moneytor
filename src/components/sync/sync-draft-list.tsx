@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { requestJson } from "@/lib/finance/client";
 import { inputToMinor } from "@/lib/finance/format";
@@ -62,6 +63,10 @@ export function SyncDraftList({
 }) {
   const { notify, highlight, editActivity, refresh, refreshing } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
+  // "Buka draft" di Cocokkan saldo membawa akunnya: hanya draft akun itu yang ditampilkan.
+  const accountId = useSearchParams()?.get("account") ?? "";
+  const onlyAccount = accountId ? assets.find((asset) => asset.id === accountId) : undefined;
+  const ofAccount = (draft: SyncDraftRecord) => !onlyAccount || draft.suggestedAssetId === onlyAccount.id;
   const [filter, setFilter] = useState<"all" | SyncProvider>("all");
   const [editingDraft, setEditingDraft] = useState<SyncDraftRecord | null>(null);
   const [pasteText, setPasteText] = useState("");
@@ -72,9 +77,9 @@ export function SyncDraftList({
   // Draft yang baru tercatat, dengan transaksinya: barisnya masih di antara yang menunggu selama 5 detik.
   const [recorded, setRecorded] = useState<Record<string, { activityId: string; at: number }>>({});
 
-  const pendingDrafts = workspace.drafts.filter((d) => d.status === "pending");
+  const pendingDrafts = workspace.drafts.filter((d) => d.status === "pending" && ofAccount(d));
   const resolvedDrafts = workspace.drafts.filter((d) => d.status !== "pending" && !recorded[d.id]);
-  const waitingDrafts = workspace.drafts.filter((d) => d.status === "pending" || recorded[d.id]).sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
+  const waitingDrafts = workspace.drafts.filter((d) => (d.status === "pending" || recorded[d.id]) && ofAccount(d)).sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
   const providers = SYNC_PROVIDERS.map((provider) => ({ provider, count: pendingDrafts.filter((d) => d.provider === provider).length })).filter((item) => item.count > 0);
   // Penyedia yang draftnya habis hilang dari pilihan, jadi daftarnya kembali ke semua.
   const activeFilter = providers.length > 1 && providers.some((item) => item.provider === filter) ? filter : "all";
@@ -243,6 +248,12 @@ export function SyncDraftList({
 
   return (
     <div className="sync-workspace">
+      {onlyAccount && (
+        <div className="sync-account-filter">
+          <p>Hanya draft {onlyAccount.displayName}</p>
+          <button type="button" className="finance-secondary" onClick={() => window.history.replaceState(null, "", "/transactions/sync")}>Tampilkan semua</button>
+        </div>
+      )}
       {providers.length > 1 && (
         <div className="sync-toolbar">
           <div className="sync-filter-group" role="group" aria-label="Filter penyedia draft">
@@ -295,7 +306,7 @@ export function SyncDraftList({
       )}
 
       {!waitingDrafts.length ? (
-        <p className="sync-empty">Semua draft sudah diproses</p>
+        <p className="sync-empty">{onlyAccount ? `Semua draft ${onlyAccount.displayName} sudah diproses` : "Semua draft sudah diproses"}</p>
       ) : (
         <ul className="sync-draft-list" aria-label="Draft yang menunggu">
           {visibleWaiting.map((draft) => {
