@@ -20,16 +20,16 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
     steps: [
       {
         badge: "Posisi Keuangan",
-        title: "Pantau Kekayaan Bersih & Dana Siap Pakai",
+        title: "Dana Siap Pakai dan Angka Bulan Ini",
         description:
-          "Strip KPI utama ini merangkum posisi uang nyata Anda secara real-time di seluruh rekening aktif dan investasi.",
+          "Baris ini menjawab berapa uang yang bisa dipakai dan bagaimana bulan ini berjalan. Di ponsel, ketuk Belanja bulan ini untuk melihat angka lainnya.",
         points: [
           "Kekayaan bersih = total aset kas & investasi dikurangi seluruh kewajiban kredit (termasuk cicilan bulan depan).",
           "Dana siap pakai = saldo akun belanja yang tersisa setelah menyisihkan cadangan aktif dan kewajiban 30 hari ke depan.",
           "Buka Rincian kalkulasi di submenu Beranda untuk melihat rumus pembentuk setiap angka.",
         ],
         tip: "Jika semua angka masih 0, buka menu Aset untuk mendaftarkan rekening bank atau dompet tunai pertama Anda.",
-        targetSelector: "[data-tour='home-kpis'], .home-currencies, .home-empty",
+        targetSelector: "[data-tour='home-kpis'], .ui-empty",
       },
       {
         badge: "Navigasi Modul",
@@ -45,14 +45,14 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
       },
       {
         badge: "Grafik & Transaksi",
-        title: "Arus Kas 6 Bulan & 6 Transaksi Terakhir",
+        title: "Transaksi Terakhir, Arus Kas, dan Akun",
         description:
-          "Bagian ini menampilkan tren arus kas 6 bulan terakhir beserta 6 transaksi terbaru. Draft email yang menunggu juga muncul otomatis di panel samping.",
+          "Bagian ini menampilkan 6 transaksi terbaru, arus kas 6 bulan, dan saldo akun. Hal yang menunggu Anda ada di Perlu dikerjakan, tepat di atasnya.",
         points: [
           "Klik judul baris transaksi mana pun untuk membuka panel Rincian di sisi kanan tanpa meninggalkan Beranda.",
-          "Jika muncul kartu Draft email (N), klik Tinjau untuk langsung mengonfirmasi draft dari Gmail.",
+          "Di Perlu dikerjakan setiap hal punya satu tombol, misalnya Tinjau untuk draft dari email.",
         ],
-        targetSelector: "[data-tour='home-activity'], .home-main, .home-grid",
+        targetSelector: "[data-tour='home-activity'], .home-grid",
       },
       {
         badge: "Aksi Cepat",

@@ -10,16 +10,20 @@ import { ACTIVITY_KIND_TONES, ACTIVITY_LABELS, ACTIVITY_STATUS_LABELS, activityA
 
 type ActivityTableProps = {
   items: FinanceActivity[];
-  loading: boolean;
-  pageNumber: number;
-  hasNext: boolean;
+  loading?: boolean;
+  pageNumber?: number;
+  hasNext?: boolean;
   /** Teks saat tidak ada baris dan tidak sedang memuat. */
   emptyText?: string;
   timeMode?: "occurred" | "created";
   /** Dikelompokkan per tanggal transaksi; hanya masuk akal bila urutannya menurut tanggal itu. */
   byDay?: boolean;
-  onPrevious: () => void;
-  onNext: () => void;
+  /** Tanpa kolom kategori, untuk kolom sempit. */
+  compact?: boolean;
+  /** Jumlah baris paling banyak di ponsel. */
+  phoneCount?: number;
+  onPrevious?: () => void;
+  onNext?: () => void;
   onOpenDetails: (item: FinanceActivity, trigger: HTMLElement) => void;
 };
 
@@ -34,18 +38,22 @@ function groupByDay(items: readonly FinanceActivity[]): { day: string; items: Fi
 
 export function ActivityTable({
   items,
-  loading,
-  pageNumber,
-  hasNext,
+  loading = false,
+  pageNumber = 1,
+  hasNext = false,
   emptyText = "Tidak ada transaksi pada filter ini.",
   timeMode = "occurred",
   byDay = false,
+  compact = false,
+  phoneCount,
   onPrevious,
   onNext,
   onOpenDetails,
 }: ActivityTableProps) {
   const today = dayKey(new Date());
-  const groups = byDay ? groupByDay(items) : [{ day: "", items }];
+  const group = (list: FinanceActivity[]) => (byDay ? groupByDay(list) : [{ day: "", items: list }]);
+  const groups = group(items);
+  const columns = ["time", "note", ...(compact ? [] : ["category"]), "route", "total"];
   const heading = (day: string) => nearDay(day, today) || dayText(day, today);
   const full = (at: string) => `${dayText(dayKey(at), today, true)}, ${timeText(at)}`;
   const shownAt = (item: FinanceActivity) => (timeMode === "created" ? item.createdAt ?? item.occurredAt : item.occurredAt);
@@ -65,20 +73,20 @@ export function ActivityTable({
     <div className="mutasi-list">
       <div className="mutasi-table-desktop" data-activity-list aria-busy={loading}>
         {!items.length ? empty : (
-          <table className="mutasi-table" data-by-day={byDay || undefined}>
-            <colgroup>{["time", "note", "category", "route", "total"].map((name) => <col key={name} className={`mutasi-col-${name}`} />)}</colgroup>
+          <table className="mutasi-table" data-by-day={byDay || undefined} data-compact={compact || undefined}>
+            <colgroup>{columns.map((name) => <col key={name} className={`mutasi-col-${name}`} />)}</colgroup>
             <thead className="sr-only">
               <tr>
                 <th scope="col">{byDay ? "Jam" : timeMode === "created" ? "Waktu input" : "Waktu"}</th>
                 <th scope="col">Catatan</th>
-                <th scope="col">Kategori</th>
+                {!compact && <th scope="col">Kategori</th>}
                 <th scope="col">Akun</th>
                 <th scope="col">Total</th>
               </tr>
             </thead>
             {groups.map((group, index) => (
               <tbody key={group.day || index}>
-                {byDay && <tr className="mutasi-day"><th colSpan={5} scope="rowgroup">{heading(group.day)}</th></tr>}
+                {byDay && <tr className="mutasi-day"><th colSpan={columns.length} scope="rowgroup">{heading(group.day)}</th></tr>}
                 {group.items.map((item) => {
                   const { title, kind, status, route, amount, fee, otherTime } = read(item);
                   return (
@@ -92,7 +100,7 @@ export function ActivityTable({
                           {status && <Chip tone="warning">{status}</Chip>}
                         </span>
                       </td>
-                      <td className="mutasi-col-category" title={item.categoryName ?? undefined}>{item.categoryName || "—"}</td>
+                      {!compact && <td className="mutasi-col-category" title={item.categoryName ?? undefined}>{item.categoryName || "—"}</td>}
                       <td className="mutasi-col-route" title={route}>{route}</td>
                       <td className="mutasi-col-total">
                         <FinancialAmount value={amount.text} className={amount.tone} />
@@ -108,7 +116,7 @@ export function ActivityTable({
       </div>
 
       <div className="mutasi-list-mobile" data-activity-list aria-busy={loading}>
-        {!items.length ? empty : groups.map((group, index) => (
+        {!items.length ? empty : group(items.slice(0, phoneCount)).map((group, index) => (
           <Fragment key={group.day || index}>
             {byDay && <h2 className="mutasi-day">{heading(group.day)}</h2>}
             <ul aria-label={byDay ? `Transaksi ${heading(group.day)}` : "Daftar transaksi"}>

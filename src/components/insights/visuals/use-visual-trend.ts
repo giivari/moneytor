@@ -86,7 +86,7 @@ export function useInsightsVisualTrend({
   const step = (plotRight - axisLeft) / Math.max(1, rows.length);
   const money = (amount: string) => formatMinor(amount, currency, exponent);
   return {
-    report, currency, exponent, hydrated, mobile, viewport, data, rows, active, id, select,
+    report, currency, exponent, hydrated, mobile, viewport, data, rows, active, picked: selected !== initialVisualInterval(rows, report, selection?.month), id, select,
     maximum, scale, tickLabels, containerRef, width, height, top, bottom, plotHeight, axisLeft, plotRight, step, money,
   };
 }

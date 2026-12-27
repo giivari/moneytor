@@ -34,41 +34,6 @@
 .ui-muted { color: var(--muted); }
 .page .ui-amount { display: block; line-height: var(--leading-tight); }
 
-/* KPI */
-.ui-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-.ui-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  min-height: 96px;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-1);
-}
-.ui-kpi > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.ui-kpi h2 { margin: 0; color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-medium); letter-spacing: 0; }
-.ui-kpi-icon {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  border-radius: var(--radius-sm);
-  background: var(--neutral-soft);
-  color: var(--ink-soft);
-}
-.ui-kpi[data-tone="info"] .ui-kpi-icon { background: var(--info-light); color: var(--info); }
-.ui-kpi[data-tone="negative"] .ui-kpi-icon { background: var(--negative-light); color: var(--negative); }
-.ui-kpi[data-tone="warning"] .ui-kpi-icon { background: var(--warning-light); color: var(--warning); }
-.ui-kpi[data-tone="positive"] .ui-kpi-icon { background: var(--positive-light); color: var(--positive); }
-.ui-kpi .financial-value.financial-value--summary { font-size: var(--text-xl); font-weight: var(--weight-strong); letter-spacing: -.02em; }
-.ui-kpi-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-normal); }
-.ui-kpi-names { min-width: 0; overflow-wrap: anywhere; }
-.ui-kpi-action { display: none; }
-
 /* Chip: negative by default (due dates); tones for status */
 .ui-chip {
   display: inline-flex;
@@ -82,10 +47,14 @@
   font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
-.ui-chip[data-tone="warning"], .ui-kpi[data-tone="warning"] .ui-chip { background: var(--warning-light); color: var(--warning); }
+.ui-chip[data-tone="warning"] { background: var(--warning-light); color: var(--warning); }
 .ui-chip[data-tone="positive"] { background: var(--positive-light); color: var(--positive); }
 .ui-chip[data-tone="info"] { background: var(--info-light); color: var(--info); }
 .ui-chip[data-tone="neutral"] { background: var(--neutral-soft); color: var(--ink-soft); }
+
+/* Ikon info di samping angka: membuka penjelasannya. */
+.info-button { display: grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); cursor: pointer; }
+.info-button:hover { color: var(--ink); }
 
 /* Notices */
 .ui-notices { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
@@ -119,25 +88,6 @@
 .ui-row-copy strong { font-size: var(--text-md); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .ui-row-copy small { overflow: hidden; color: var(--muted); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
 .ui-row > .ui-amount { flex: none; text-align: right; }
-
-/* Activity kind badge: icon only when narrow, labelled when wide */
-.ui-kind {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  width: var(--control-md);
-  height: var(--control-md);
-  border-radius: var(--radius-sm);
-  background: var(--neutral-soft);
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-}
-.ui-kind > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.ui-kind--income { background: var(--positive-light); color: var(--positive); }
-.ui-kind--expense { background: var(--negative-light); color: var(--negative); }
-.ui-kind--transfer { background: var(--info-light); color: var(--info); }
 
 /* Breakdown (label/value list with subtotal ala Figma Make) */
 .ui-split { display: grid; gap: var(--space-4); }
@@ -186,25 +136,10 @@
 .ui-empty p { margin: 0; }
 
 @container page (min-width: 560px) {
-  .ui-kind { justify-self: start; justify-content: flex-start; width: auto; height: auto; min-height: 24px; padding-inline: var(--space-2); }
-  .ui-kind > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .ui-split { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 
-@container page (min-width: 900px) {
-  .ui-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
-}
-
-@container page (max-width: 420px) {
-  .ui-kpi { padding: var(--space-3); }
-  .ui-kpi .financial-value.financial-value--summary { font-size: var(--text-lg); }
-  .ui-kpi h2 { font-size: var(--text-xs); }
-}
-
 /* Two-KPI rows stay two columns on wide pages */
-@container page (min-width: 900px) {
-  .ui-kpis[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 /* Tables that run edge to edge inside a card keep the card's inner gutter */
 .ui-card .financial-data-table tr > :is(th, td):first-child { padding-left: var(--space-4); }
@@ -212,21 +147,6 @@
 .ui-card .financial-data-table thead th { background: var(--surface-sunken); }
 
 @media (max-width: 767px) {
-  .ui-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-  .ui-kpi {
-    gap: 2px;
-    padding: var(--space-2) var(--space-3);
-  }
-  .ui-kpi-icon {
-    width: var(--space-5);
-    height: var(--space-5);
-  }
-  .ui-kpi-action {
-    display: none;
-  }
   .ui-notices {
     gap: var(--space-1);
   }

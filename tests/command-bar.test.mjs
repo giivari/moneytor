@@ -29,7 +29,7 @@ test("N stays quiet while a dialog, the detail panel, a menu, or a list is open"
 
 test("page actions are never a second dark button", () => {
   for (const file of ["assets/assets-manager", "credit/credit-overview", "credit/credit-facility-card", "investments/investment-manager", "investments/investment-holdings-tab", "investments/investment-market-tab",
-    "investments/pending-orders-section", "planning/planning-manager", "automation/automation-workspace", "automation/automation-confirm-button", "sync/sync-draft-list", "home/home-automation-confirmations",
+    "investments/pending-orders-section", "planning/planning-manager", "automation/automation-workspace", "automation/automation-confirm-button", "sync/sync-draft-list", "home/home-tasks",
     "sync/sync-settings-panel", "home/home-overview", "settings/data-tools-workspace", "settings/activity-log-workspace", "catalogs/catalog-create-form", "catalogs/catalog-flat-list", "catalogs/category-tree-list"])
     assert.doesNotMatch(read(`src/components/${file}.tsx`), /button-primary/, file);
   // Halaman yang tombol utamanya sendiri gelap membuat Catat sekunder.

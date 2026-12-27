@@ -157,7 +157,7 @@ export function AutomationWorkspace({ schedules, income, general }: { schedules:
       {general.categories.length > 0 && <label className="field"><span>Kategori otomatisasi</span><select value={category} onChange={(event) => setCategory(event.target.value)}><option value="">Semua kategori</option>
         {sortNamed(general.categories, item => item.name, item => item.id).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
     </div></ResponsiveDisclosure>
-    <div className="automation-content"><section className="surface automation-occurrences" aria-label="Aktivitas otomatisasi"><SectionHeading title="Aktivitas" />
+    <div className="automation-content"><section id="perlu-konfirmasi" className="surface automation-occurrences" aria-label="Aktivitas otomatisasi"><SectionHeading title="Aktivitas" />
       <ListToolbar label="Tampilan dan urutan aktivitas"><ListFilterControl value={view} onChange={setView} label="Tampilan aktivitas"
         options={[{value:"attention",label:"Perlu perhatian"},{value:"upcoming",label:"Mendatang"},{value:"history",label:"Riwayat"}]} />
         <ListSortControl {...activitySort} mode={view === "upcoming" ? "upcoming" : "history"} /></ListToolbar>

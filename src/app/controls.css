@@ -5,6 +5,8 @@
 button:disabled { cursor: default; }
 button:disabled:has(.busy-label) { cursor: progress; }
 
+button.text-link { padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
+
 /* Text-only actions */
 :is(button, .row-action, .finance-text-button, .text-link, .form-row-add):is(:disabled, [aria-disabled="true"]):not(:has(.busy-label)) {
   color: var(--disabled-ink);

@@ -1,8 +1,6 @@
-import type { ComponentType, ReactNode } from "react";
-import type { IconProps } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { formatMonthLabelId, formatShortDateId } from "@/lib/format/date";
 import { FinancialAmount } from "./financial-amount";
-import { ICON_SM } from "./icon-size";
 
 /** Shared, server-safe page primitives. Styles live in src/app/ui.css. */
 
@@ -27,18 +25,6 @@ export function Card({ title, meta, action, figures, className = "", children, i
       {figures && <div className="ui-card-figures">{figures}</div>}
     </header>
     {children}
-  </section>;
-}
-
-export function Kpi({ title, icon: Icon, tone, value, valueTone = "", note, action }: {
-  title: string; icon: ComponentType<IconProps>; tone: "neutral" | "info" | "negative" | "warning" | "positive";
-  value: string; valueTone?: Tone; note: ReactNode; action?: ReactNode;
-}) {
-  return <section className="ui-kpi" data-tone={tone}>
-    <header><h2>{title}</h2><span className="ui-kpi-icon" aria-hidden="true"><Icon size={ICON_SM} weight="bold" /></span></header>
-    <Amount value={value} level="summary" tone={valueTone} />
-    <div className="ui-kpi-note">{note}</div>
-    {action && <div className="ui-kpi-action">{action}</div>}
   </section>;
 }
 

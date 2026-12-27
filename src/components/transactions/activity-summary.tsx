@@ -47,7 +47,7 @@ export function ActivitySummaryRow(props: SummaryProps) {
       <p>
         <span>Sepanjang waktu{overallOnly}</span>
         {flows.map((flow) => <span key={flow.label}>{flow.label} <FinancialAmount value={flow.value} /></span>)}
-        <button type="button" className="mutasi-info" aria-label="Penjelasan ringkasan" aria-expanded={explained} aria-controls="mutasi-about" onClick={() => setExplained(!explained)}><Info size={ICON_SM} aria-hidden="true" /></button>
+        <button type="button" className="info-button" aria-label="Penjelasan ringkasan" aria-expanded={explained} aria-controls="mutasi-about" onClick={() => setExplained(!explained)}><Info size={ICON_SM} aria-hidden="true" /></button>
       </p>
       <p id="mutasi-about" className="mutasi-about" hidden={!explained}>{about}</p>
     </div>

@@ -103,6 +103,7 @@
   --text-lg: 16px;
   --text-xl: 20px;
   --text-2xl: 24px;
+  --text-3xl: 30px; /* hanya Dana siap pakai di Beranda */
   --text-amount: 36px; /* hanya nominal di form Catat */
   --leading-tight: 1.2;
   --leading-normal: 1.5;

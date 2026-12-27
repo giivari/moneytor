@@ -100,14 +100,12 @@ export function InsightsComposition({
   categoryParents = [],
   natures = [],
   inlineDetails = true,
-  dashboard = false,
 }: {
   rows: DimensionRow[];
   charges?: ChargeReport[];
   categoryParents?: DimensionRow[];
   natures?: DimensionRow[];
   inlineDetails?: boolean;
-  dashboard?: boolean;
 }) {
   const rawByKey = new Map(rows.map((r) => [r.key, r]));
   const shares = compositionShares(clampCategoryRows(rows), charges);
@@ -120,7 +118,7 @@ export function InsightsComposition({
         ? "nature"
         : "top";
   const sorted = shares.rows;
-  const maxLines = dashboard ? 4 : 5;
+  const maxLines = 5;
   const total = BigInt(shares.totalMinor);
   const first = sorted[0];
 
@@ -239,7 +237,7 @@ export function InsightsComposition({
               <FinancialAmount value={formatMinor(total, first.currency, first.exponent)} level="summary" className="insight-money" />
             </div>
           </div>
-          {!dashboard && (categoryParents.length > 0 || natures.length > 0) && (
+          {(categoryParents.length > 0 || natures.length > 0) && (
             <div className="insight-seg-tabs insight-comp-tabs" role="group" aria-label="Pengelompokan komposisi belanja">
               <button
                 type="button"

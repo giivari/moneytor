@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
-import {registerHooks, createRequire} from 'node:module';
+import {registerHooks} from 'node:module';
 import ts from 'typescript';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -41,14 +41,13 @@ registerHooks({
 process.env.MONETA_ORIGIN = 'http://localhost:3000';
 process.env.MONETA_RP_ID = 'localhost';
 const {HomeOverview} = await import('../src/components/home/home-overview.tsx');
+const {homeTasks, dueText} = await import('../src/lib/domain/home-tasks.ts');
 const {FinancialAmount} = await import('../src/components/shared/ui/financial-amount.tsx');
 const {reportingPeriod, previousPeriod, monthKeys} = await import('../src/lib/analytics/periods.ts');
 const {default: HomePage} = await import('../src/app/page.tsx');
 const {GET, POST} = await import('../src/app/api/home/preferences/route.ts');
 const {formatMinor} = await import('../src/lib/finance/format.ts');
 const credit = await import('../src/lib/domain/credit.ts');
-const postcss = createRequire(import.meta.url)('postcss');
-const sheet = postcss.parse(source('src/app/home.css'));
 const css = source('src/app/home.css');
 const html = (snapshot,analytics=null) => readableMoneyMarkup(renderToStaticMarkup(React.createElement(HomeOverview, {snapshot,analytics,date:'Minggu, 11 Oktober 2026'})));
 const section = (output, name) => output.match(new RegExp(`<section[^>]*class="[^"]*${name}[^"]*"[\\s\\S]*?</section>`))?.[0] ?? '';
@@ -80,16 +79,16 @@ test('ordinary Home lifecycle reads once, without preferences or additional reco
  assert.doesNotMatch(source('src/app/page.tsx'),/preferences|refresh\(|fetch\(|use client/);
 });
 
-test('KPIs, warnings and every Beranda module show exact snapshot values and links', () => {
- const output=html(fixture());
- for (const label of ['Kekayaan bersih','Dana siap pakai','Tagihan kredit terdekat','Piutang belum kembali','Arus kas 6 bulan','Transaksi terakhir','Jatuh tempo terdekat','Akun &amp; aset','Investasi','Lihat rincian']) assert.ok(output.includes(label),label);
- for (const value of ['23778769','-1732500','500000']) assert.ok(output.includes(money(value)),value);
- assert.match(output,/1 posisi tanpa harga belum termasuk/);
- assert.match(output,/Kewajiban belum tercakup cadangan/);
- assert.match(output,/Dana siap pakai negatif/);
- for (const target of ['/assets','/assets/investments','/transactions','/credit']) assert.ok(output.includes(`href="${target}"`),target);
- assert.match(section(output,'home-investments'),/posisi berharga/);
- assert.ok(section(output,'home-investments').includes(money('-230000')));
+test('the header answers how much can be used and how this month went, from the snapshot and report', () => {
+ const output=html(fixture(),analyticsFixture()), laptop=output.match(/home-figures wide-only[\s\S]*?<\/ul>/)[0], phone=output.match(/home-figures-phone[\s\S]*?<\/button>/)[0];
+ assert.deepEqual([...laptop.matchAll(/<dt>([^<]+)<\/dt>/g)].map(m=>m[1]),['Dana siap pakai','Belanja bulan ini','Pemasukan bulan ini','Kekayaan bersih']);
+ for (const value of ['-1732500','1232500','1000000','23778769']) assert.ok(laptop.includes(money(value)),value);
+ assert.match(laptop,/1 posisi tanpa harga belum termasuk/); assert.match(laptop,/kewajiban melebihi saldo yang bebas/);
+ assert.match(phone,/Dana siap pakai/); assert.match(phone,/Belanja bulan ini/); assert.doesNotMatch(phone,/Pemasukan|Kekayaan bersih/);
+ for (const target of ['/assets','/assets/investments','/transactions']) assert.ok(output.includes(`href="${target}"`),target);
+ assert.doesNotMatch(output,/ui-kpi|Komposisi belanja/);
+ // Without the report the month's spending still comes from the snapshot, and income is left out instead of guessed.
+ const without=html(fixture()); assert.match(without,/Belanja bulan ini/); assert.ok(without.includes(money('1232500'))); assert.doesNotMatch(without,/Pemasukan bulan ini/);
 });
 
 test('Rincian kalkulasi reconciles net worth and Dana siap pakai from the same snapshot', () => {
@@ -104,35 +103,44 @@ test('Rincian kalkulasi reconciles net worth and Dana siap pakai from the same s
  assert.match(output,/1 posisi tanpa harga tidak terhitung/);
 });
 
-test('credit bills and receivables come from asset_class, sorted by due day', () => {
- const snapshot=fixture(); snapshot.throughDay='2999-12-31';
- snapshot.assets.push(
-  {...snapshot.assets[0],id:'card',displayName:'Kartu Uji',assetClass:'liability',normallyLiquid:false,normallySpendable:false,balanceMinor:'-700000',note:credit.encodeCreditNote('',true,{dueDay:1,cutoffDay:20,limitMinor:0n,carryCurrentMinor:0n,schedule:[]}),creditInstallments:[]},
-  {...snapshot.assets[0],id:'loan',displayName:'Talangan Budi',assetClass:'receivable',balanceMinor:'250000'});
- const output=html(snapshot);
- assert.match(section(output,'home-due'),/Kartu Uji/);
- assert.ok(section(output,'home-due').includes(money('700000')));
- assert.doesNotMatch(output,/Tidak ada tagihan dalam 30 hari/);
- assert.ok(output.includes(money('250000')));
- assert.match(output,/1 akun<\/span> Menunggu pelunasan/);
- assert.doesNotMatch(section(output,'home-accounts'),/Kartu Uji/);
+const NOW=new Date('2026-10-11T03:00:00Z');
+const card={...fixture().assets[0],id:'card',displayName:'Kartu Uji',assetClass:'liability',normallyLiquid:false,normallySpendable:false,balanceMinor:'-700000',note:credit.encodeCreditNote('',true,{dueDay:20,cutoffDay:5,limitMinor:0n,carryCurrentMinor:0n,schedule:[]}),creditInstallments:[]};
+const owes=(id,name,balanceMinor='250000')=>({...fixture().assets[0],id,displayName:`Piutang · ${name}`,assetClass:'receivable',balanceMinor});
+const waiting=n=>({key:`schedule:occ-${n}`,id:`occ-${n}`,storage:'schedule',title:'Token listrik',status:'pending',at:`2026-10-0${n}T01:00:00Z`,amount:null,currency:'IDR',exponent:0});
+
+test('Perlu dikerjakan lists one row and one action per matter, most urgent first', () => {
+ const snapshot=fixture(); snapshot.assets.push(card,owes('villi','kak villi'),owes('paid','Budi','0'));
+ snapshot.pendingAutomations=[waiting(4),waiting(2)]; snapshot.pendingSync={count:9,items:[{occurredAt:'2026-10-09T05:00:00Z'},{occurredAt:'2026-10-08T05:00:00Z'}]};
+ const tasks=homeTasks(snapshot,NOW);
+ assert.deepEqual(tasks.map(t=>t.title),['Tagihan Kartu Uji','Kewajiban belum tercakup','2 transaksi otomatis perlu konfirmasi','9 draft belum dicatat','Piutang belum kembali']);
+ assert.deepEqual(tasks.map(t=>t.amount),[money('700000'),money('500000'),undefined,undefined,money('250000')]);
+ assert.equal(tasks[2].detail,'Token listrik, sejak 2 Okt'); assert.equal(tasks[3].detail,'Dari email, terbaru 9 Okt'); assert.equal(tasks[4].detail,'kak villi');
+ assert.deepEqual(tasks.slice(1,4).map(t=>t.action.href),['/planning?view=cadangan','/transactions/automation#perlu-konfirmasi','/transactions/sync']);
+ assert.equal(tasks[0].action.type,'bill'); assert.deepEqual(tasks[4].action,{type:'settle',assetId:'villi',name:'kak villi'});
+ assert.match(source('src/components/automation/automation-workspace.tsx'),/<section id="perlu-konfirmasi"/);
+ const output=section(html(snapshot),'home-tasks'), count=homeTasks(snapshot).length;
+ assert.equal((output.match(/<li[ >]/g)||[]).length,count); assert.equal((output.match(/class="finance-secondary"/g)||[]).length,count); assert.ok(output.includes(`Lihat semua (${count})`));
 });
 
-test('recent activity shows up to six rows; Expense includes charges once; Transfer keeps principal and fee apart', () => {
- const snapshot=fixture(), before=structuredClone(snapshot), output=section(html(snapshot),'home-recent');
- assert.equal((output.match(/<li[ >]/g)||[]).length,4);
- assert.ok(output.includes(`−${money('82500')}`));
- assert.ok(output.includes(`+${money('1000000')}`));
- assert.ok(output.includes(money('100000'))); assert.ok(output.includes(`Biaya ${money('1000')}`));
- assert.ok(!output.includes(money('101000')));
- assert.match(output,/>BNI · Otomatisasi<\/small>/);
- assert.match(output,/BNI → Tunai/);
- assert.match(output,/data-inspector-trigger/);
+test('several people owing money: their number and a link to the list; nothing to do: one line', () => {
+ const snapshot=fixture(); snapshot.assets.push(owes('a','Ani'),owes('b','Budi','100000'));
+ const last=homeTasks(snapshot,NOW).at(-1);
+ assert.equal(last.detail,'2 orang'); assert.equal(last.amount,money('350000')); assert.deepEqual(last.action,{type:'link',href:'/credit?view=piutang',label:'Lihat piutang',name:'Lihat piutang'});
+ const calm=fixture(); calm.currencies[0].uncoveredMinor='0';
+ assert.deepEqual(homeTasks(calm,NOW),[]); assert.match(section(html(calm),'home-tasks'),/Tidak ada yang perlu dikerjakan/);
+ calm.planningReady=false; calm.currencies[0].uncoveredMinor='5'; assert.deepEqual(homeTasks(calm,NOW),[]);
+ assert.deepEqual(['2026-10-09','2026-10-11','2026-10-12','2026-10-20'].map(d=>dueText(d,'2026-10-11')),[{text:'Lewat 2 hari',tone:'negative'},{text:'Hari ini',tone:'negative'},{text:'Besok',tone:'negative'},{text:'9 hari lagi',tone:'warning'}]);
+});
+
+test('Transaksi terakhir uses the Transaksi list itself: six rows, five on the phone, same signs and day headings', () => {
+ const snapshot=fixture(), before=structuredClone(snapshot);
+ snapshot.recent=[...snapshot.recent,activity('5','expense'),activity('6','expense'),activity('seventh','expense',{note:'Ketujuh'})]; before.recent=structuredClone(snapshot.recent);
+ const output=section(html(snapshot),'home-recent'), [table,phone]=output.split('mutasi-list-mobile');
+ assert.match(output,/class="mutasi-table" data-by-day="true" data-compact="true"/); assert.match(table,/class="mutasi-day"/); assert.doesNotMatch(table,/mutasi-col-category/);
+ assert.equal((table.match(/<tr class="mutasi-row"/g)||[]).length,6); assert.equal((phone.match(/<li[ >]/g)||[]).length,5); assert.doesNotMatch(output,/Ketujuh/);
+ assert.ok(table.includes(`−${money('82500')}`)); assert.ok(table.includes(`+${money('1000000')}`)); assert.match(table,/BNI → Tunai/);
  assert.deepEqual(snapshot,before);
- const many=fixture(); many.recent=[...many.recent,activity('5','expense'),activity('6','expense'),activity('seventh','expense',{note:'Ketujuh'})];
- const capped=section(html(many),'home-recent');
- assert.equal((capped.match(/<li[ >]/g)||[]).length,6);
- assert.doesNotMatch(capped,/Ketujuh/);
+ assert.match(source('src/components/transactions/transactions-view.tsx'),/useActivityDetails\(/); assert.match(source('src/components/transactions/recent-activities.tsx'),/<ActivityTable items=\{items\} byDay compact/);
 });
 
 test('archived accounts and genuine empty states are described accurately', () => {
@@ -144,22 +152,20 @@ test('archived accounts and genuine empty states are described accurately', () =
  assert.doesNotMatch(html(snapshot),/Mulai dari aset pertama/); // investment-only owner
  snapshot.investment={hasHoldings:false,totals:[]}; snapshot.currencies=[];
  assert.match(html(snapshot),/Mulai dari aset pertama/);
- assert.doesNotMatch(html(snapshot),/Rp0|home-recent|ui-kpis/);
+ assert.doesNotMatch(html(snapshot),/Rp0|home-recent|home-figures/);
 });
 
-test('investment zero/unknown price data is never estimated', () => {
- const snapshot=fixture(); snapshot.investment.totals[0].marketMinor='0'; snapshot.investment.totals[0].unrealizedMinor='0';
- const output=html(snapshot), investments=section(output,'home-investments');
- assert.match(investments,/Rp0/); assert.match(investments,/1 posisi belum memiliki harga/);
- assert.doesNotMatch(output,/Investasi \(nilai pasar\)/); // a zero component is not listed as value
- snapshot.investment.totals=[];
- assert.match(section(html(snapshot),'home-investments'),/Catat portofolio/);
+test('investments take one row in Akun, only when there are any, and missing prices are never estimated', () => {
+ const snapshot=fixture(); snapshot.investment.totals[0].marketMinor='0';
+ const accounts=section(html(snapshot),'home-accounts');
+ assert.match(accounts,/Investasi/); assert.match(accounts,/Rp0/); assert.match(accounts,/1 posisi belum ada harga/);
+ snapshot.investment.totals=[]; assert.doesNotMatch(section(html(snapshot),'home-accounts'),/Investasi/);
 });
 
 test('currencies remain separate, deterministic and use their exact exponent', () => {
  const snapshot=fixture(); snapshot.currencies.unshift(entry({currency:'USD',exponent:2,totalMinor:'123456',netWorthMinor:'123456',liquidMinor:'123456',eligibleMinor:'123456',reservedMinor:'0',spendableMinor:'123456',expenseMinor:'0',availableMinor:'123456',dueMinor:'0',uncoveredMinor:'0',unpricedCount:0}));
  const output=html(snapshot);
- assert.ok(output.indexOf('Ringkasan IDR')<output.indexOf('Ringkasan USD'));
+ assert.ok(output.indexOf('Ringkasan IDR')<output.indexOf('Ringkasan USD')); assert.match(output,/Dana siap pakai · USD/);
  assert.ok(output.includes('USD 1.234,56'));
  assert.ok(output.includes(money('23778769')));
  assert.equal((output.match(/aria-label="Ringkasan /g)||[]).length,2);
@@ -171,30 +177,23 @@ test('large negative money keeps exact group tokens, without focusable scroll co
  snapshot.assets[0].balanceMinor=big; snapshot.investment.totals[0].unrealizedMinor=big;
  const output=html(snapshot), amount=money(big);
  assert.ok(output.includes(amount));
- const kpi=section(output,'ui-kpi');
- assert.match(kpi,/data-wide="true"/);
- assert.doesNotMatch(kpi,/tabindex|<input|role="spinbutton"/);
+ const figures=output.match(/home-figures wide-only[\s\S]*?<\/dl>/)[0];
+ assert.match(figures,/data-wide="true"/);
+ assert.doesNotMatch(figures,/tabindex|<input|role="spinbutton"/);
  assert.match(section(output,'home-accounts'),/data-wide="true"/);
  assert.doesNotMatch(output,/text-overflow|title="−Rp/);
 });
 
-test('responsive contracts: container-driven KPI and column grids, no hidden modules, no scrolling amounts', () => {
+test('responsive contracts: container-driven columns, whole-row buttons on the phone, no scrolling amounts', () => {
  const ui=source('src/app/ui.css');
  assert.match(ui,/\.page \{ container: page \/ inline-size; \}/);
- assert.match(ui,/\.ui-kpis \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
- assert.match(ui,/@container page \(min-width: 900px\) \{\s*\.ui-kpis \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
- assert.doesNotMatch(ui,/overflow-x:\s*(auto|scroll|hidden)|user-select/);
- assert.match(css,/\.home-grid \{ grid-template-columns: minmax\(0, 7fr\) minmax\(0, 5fr\)/);
- assert.doesNotMatch(css,/overflow-x:\s*(auto|scroll|hidden)|scale\(|data-density|home-desktop-only|user-select/);
+ for (const sheet of [ui,css]) assert.doesNotMatch(sheet,/overflow-x:\s*(auto|scroll|hidden)|user-select/);
+ assert.match(css,/@container page \(min-width: 1000px\) \{\s*\.home-grid \{ grid-template-columns: minmax\(0, 3fr\) minmax\(0, 2fr\); align-items: stretch/);
+ assert.match(css,/ul:not\(\[data-all\]\) > li:nth-child\(n \+ 4\) \{ display: none/);
  assert.match(source('src/app/typography.css'),/financial-value\.financial-amount[^}]*overflow: visible; overflow-wrap: normal/);
- assert.match(css,/home-recent-copy strong \{[^}]*-webkit-line-clamp: 2/);
- assert.match(css,/home-recent-copy small \{[^}]*text-overflow: ellipsis; white-space: nowrap/);
- assert.match(ui,/\.ui-row-copy small \{[^}]*text-overflow: ellipsis; white-space: nowrap/);
  assert.match(source('src/app/shell-nav.css'),/\.main-content \{ padding: var\(--space-4\) var\(--space-4\) var\(--dock-clearance\)/);
- assert.doesNotMatch(html(fixture()),/home-desktop-only/);
- let hides=false;
- for (const parsed of [sheet, postcss.parse(ui)]) parsed.walkDecls('display', decl => { if (decl.value==='none' && /(home|ui)-(investments|accounts|recent|due|kpi)(?![-\w])/.test(decl.parent.selector)) hides=true; });
- assert.equal(hides,false);
+ const output=html(fixture(),analyticsFixture()); // Arus kas and Akun are one row each on the phone
+ assert.match(output,/home-side wide-only/); assert.match(output,/home-links phone-only"[^>]*>(?:<a [\s\S]*?<\/a>){2}<\/nav>/);
 });
 
 test('retired authenticated GET/POST never loads storage, financial readers or reconciliation', async () => {
@@ -239,11 +238,10 @@ test('shared amount preserves exact text with wrapping only between complete gro
  }
 });
 
-test('Home reuses real P6A trend/category report with visible scope and exact, isolated category denominator', () => {
+test('Home reuses the real P6A trend report', () => {
  const snapshot=fixture(), report=analyticsFixture(), before=structuredClone({snapshot,report});
  const output=html(snapshot,report);
- assert.match(output,/Pemasukan &amp; belanja/); assert.match(output,/Komposisi belanja/);
- assert.match(output,/Periode berjalan/); assert.match(output,/Tanpa kategori/);
+ assert.match(output,/Pemasukan &amp; belanja/);
  assert.match(output,/Tren IDR/); assert.match(output,/viewBox="0 0 340 140"/); // narrow-first on the server
  assert.match(output,/class="home-chart-bar"/);
  assert.match(output,/class="home-chart-period"[^>]*>Okt 2026 · Berjalan</);
@@ -252,10 +250,8 @@ test('Home reuses real P6A trend/category report with visible scope and exact, i
  assert.match(output,/class="insight-zero-marker"/);
  assert.match(output,/Rp1,5 jt/);
  assert.match(output,/pemasukan Rp1\.000\.000, belanja Rp1\.232\.500, net −Rp232\.500/i);
- assert.match(output,/total Rp1\.232\.500/); assert.match(output,/Biaya admin pada transaksi Transfer/);
- assert.match(output,/class="insight-comp-bar"/);
  assert.match(output,/role="button" tabindex="0"/); // only chart selection is interactive
- assert.doesNotMatch(output,/home-mobile-access|insight-interval-picker|<table/);
+ assert.doesNotMatch(output,/home-mobile-access|insight-interval-picker|home-chart-selection/);
  assert.deepEqual({snapshot,report},before);
 });
 
@@ -270,66 +266,12 @@ test('shared foundations retain readable type and control targets without maskin
  assert.match(tokens,/--type-copy: var\(--text-md\)/);
  assert.match(typography,/financial-amount-group \{ white-space: nowrap/);
  assert.doesNotMatch(source('src/components/shared/ui/financial-amount.tsx'),/useEffect|useState|tabIndex|scrollIntoView|<input|Number\(/);
- const emptyOutput = html(fixture());
- assert.doesNotMatch(emptyOutput, /Konfirmasi transaksi otomatis/);
- const withPending = fixture();
- withPending.pendingAutomations = [{
-  key: 'schedule:occ-1', id: 'occ-1', storage: 'schedule', title: 'Parkir Stasiun',
-  status: 'pending', latestResultStatus: null, triggerSource: 'time', categoryId: null,
-  at: '2026-10-11T01:00:00Z', amount: '10000', currency: 'IDR', exponent: 0,
-  context: 'E-Money · Pengeluaran', needsAmount: false, canPost: true, canSkip: true,
-  resultId: null, rootId: null, failure: null, actionMeaning: 'Pengeluaran Rp10.000 dari E-Money'
- }];
- const pendingOutput = html(withPending);
- assert.match(pendingOutput, /Konfirmasi transaksi otomatis \(1\)/);
- assert.match(pendingOutput, /Parkir Stasiun/);
- assert.match(pendingOutput, /Konfirmasi/);
- assert.match(pendingOutput, /Lewati/);
- assert.ok(pendingOutput.indexOf('home-automation-alert') < pendingOutput.indexOf('home-due'));
- const crowded = fixture();
- crowded.pendingAutomations = [1,2,3,4,5].map(n => ({...withPending.pendingAutomations[0], key:`schedule:occ-${n}`, id:`occ-${n}`, title:`Rutin ${n}`}));
- const crowdedOutput = html(crowded);
- assert.match(crowdedOutput, /Konfirmasi transaksi otomatis \(5\)/);
- assert.match(crowdedOutput, /Rutin 3/); assert.doesNotMatch(crowdedOutput, /Rutin 4/);
- assert.match(crowdedOutput, /2 lainnya di Otomatisasi/);
 });
 
-test('trend card header shows Belanja bulan ini and its difference with income from the same report', () => {
- const withReport=section(html(fixture(),analyticsFixture()),'home-trend');
- assert.match(withReport,/Belanja bulan ini/);
- assert.ok(withReport.includes(money('1232500')));
- assert.match(withReport,/Selisih dengan pemasukan/);
- assert.ok(withReport.includes(money('-232500')));
- const withoutReport=section(html(fixture()),'home-trend');
- assert.match(withoutReport,/Belanja bulan ini/);
- assert.ok(withoutReport.includes(money('1232500'))); // snapshot expenseMinor
- assert.doesNotMatch(withoutReport,/Selisih dengan pemasukan/);
- assert.doesNotMatch(html(fixture()),/ui-kpi" data-tone="[a-z]+"><header><h2>Belanja/); // not a fifth KPI
-});
-
-test('recent activity title falls back to the automation rule name when the note is empty or blank', () => {
- const snapshot=fixture();
- snapshot.recent=[activity('r1','expense',{note:null,recurringRuleName:'KRL Sore · Transportasi Umum'}),activity('r2','expense',{note:'   ',recurringRuleName:'Langganan Musik'}),activity('r3','expense',{note:'Makan',recurringRuleName:'Makan Harian'}),activity('r4','expense',{note:null,recurringRuleName:null})];
- const output=section(html(snapshot),'home-recent');
- assert.match(output,/<strong>KRL Sore · Transportasi Umum<\/strong>/);
- assert.match(output,/<strong>Langganan Musik<\/strong>/);
- assert.match(output,/<strong>Makan<\/strong>/);
- assert.doesNotMatch(output,/<strong>Makan Harian<\/strong>/);
-});
-
-test('recent activity title uses the (sub)category when there is no note or automation name, else the kind label', () => {
- const snapshot=fixture();
- snapshot.recent=[activity('c1','expense',{note:null,recurringRuleName:null,categoryName:'Listrik'}),activity('c2','expense',{note:'  ',recurringRuleName:null,categoryName:'Bensin'}),
-  activity('c3','expense',{note:'Makan siang',recurringRuleName:null,categoryName:'Makanan'}),activity('c4','expense',{note:null,recurringRuleName:'Langganan Musik',categoryName:'Hiburan'}),
-  activity('c5','expense',{note:null,recurringRuleName:null,categoryName:null})];
- const output=section(html(snapshot),'home-recent');
- assert.match(output,/<strong>Listrik<\/strong>/);
- assert.match(output,/<strong>Bensin<\/strong>/);
- assert.match(output,/<strong>Makan siang<\/strong>/);
- assert.match(output,/<strong>Langganan Musik<\/strong>/);
- assert.doesNotMatch(output,/<strong>Hiburan<\/strong>/);
- assert.match(output,/<strong>Pengeluaran<\/strong>/); // no note, rule or category: kind label
- // A category already used as the title is not repeated in the context line; a note keeps showing its category there.
- assert.doesNotMatch(output,/<small>[^<]*Listrik[^<]*<\/small>/);
- assert.match(output,/<small>[^<]*Makanan[^<]*<\/small>/);
+test('recent rows are titled by note, then automation rule, then category, then kind', () => {
+ const snapshot=fixture(), bare={note:null,recurringRuleName:null,categoryName:null};
+ snapshot.recent=[activity('1','expense',{...bare,recurringRuleName:'KRL Sore',categoryName:'Transportasi'}),activity('2','expense',{...bare,note:'Makan siang',recurringRuleName:'Makan Harian'}),activity('3','expense',{...bare,note:'  ',categoryName:'Listrik'}),activity('4','expense',bare)];
+ const phone=section(html(snapshot),'home-recent').split('mutasi-list-mobile')[1];
+ assert.deepEqual([...phone.matchAll(/<strong>([^<]+)<\/strong>/g)].map(m=>m[1]),['KRL Sore','Makan siang','Listrik','Pengeluaran']);
+ assert.doesNotMatch(phone,/<small>[^<]*Listrik[^<]*<\/small>/); assert.match(phone,/<small>[^<]*Transportasi[^<]*<\/small>/);
 });

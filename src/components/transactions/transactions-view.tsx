@@ -4,25 +4,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { FileCsv, Funnel } from "@phosphor-icons/react";
 import type { ActivityTotals } from "@/lib/domain/activity-totals";
-import type { TransactionPreset } from "@/lib/domain/transaction-preset";
-import { formatMinor, minorToInput } from "@/lib/finance/format";
 import type { FinanceActivity } from "@/lib/finance/types";
 import { useActivityPage } from "../activity-page";
 import { useFinanceFeedback } from "../shared/ui/finance-feedback";
-import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
+import { useInspector, useInspectorSync } from "../shared/ui/inspector";
 import { PageHeader } from "../shared/layout/page-header";
 import { DropdownMenu } from "../shared/ui/dropdown-menu";
-import { SettleReceivableDialog } from "../settle-receivable-dialog";
-import { TransactionEditor } from "../transaction-editor";
 import { forgetDetail, showSearch, useSearchLocation } from "../shared/list/use-search-location";
 import { useListSort } from "../shared/list/use-list-sort";
 import { afterBackLayer } from "../shared/ui/use-back-layer";
 import { ICON_SM } from "../shared/ui/icon-size";
 import { activeFilterCount, ActivityFilterSheet, ActivityRibbon, ALL_ACCOUNTS, type ActivityFilterState, type KindFilter, type SortBy } from "./activity-filters";
-import { ActivityInspector } from "./activity-inspector";
 import { ActivitySummaryBar, ActivitySummaryRow } from "./activity-summary";
 import { ACTIVITY_LABELS, feeMinor, totalMinor } from "./activity-meta";
 import { ActivityTable } from "./activity-table";
+import { useActivityDetails } from "./use-activity-details";
 
 const VOIDED_ROW_MS = 2500;
 
@@ -35,7 +31,7 @@ export function TransactionsView(props: {
   totals: ActivityTotals;
 }) {
   const { activities, detail = null, monthly, totals } = props;
-  const { refresh, refreshing, notify, reportActivity } = useFinanceFeedback();
+  const { notify } = useFinanceFeedback();
   const { entry, open, close } = useInspector();
   const search = useSearchLocation();
   const detailParam = useSearchParams().get("detail");
@@ -53,9 +49,6 @@ export function TransactionsView(props: {
   const [filtering, setFiltering] = useState(false);
   const [detailMissing, setDetailMissing] = useState(false);
 
-  const [editing, setEditing] = useState<FinanceActivity | null>(null);
-  const [refundPreset, setRefundPreset] = useState<TransactionPreset | null>(null);
-  const [settlingReceivableId, setSettlingReceivableId] = useState<string | null>(null);
   const sort = useListSort("transactions");
   // Baris yang baru dibatalkan tetap di tempatnya selama disorot, lalu hilang.
   const [voided, setVoided] = useState<{ item: FinanceActivity; index: number } | null>(null);
@@ -113,13 +106,10 @@ export function TransactionsView(props: {
     return list;
   }, [rawItems, accountFilter, sortBy, sort.direction, voided]);
 
-  function showVoidedRow(item: FinanceActivity) {
+  const { openDetails, dialogs } = useActivityDetails((item) => {
     const index = latest.current.items.findIndex((entry) => entry.id === item.id);
     if (index >= 0) setVoided({ item: { ...item, status: "voided" }, index });
-    refresh();
-    reportActivity({ id: item.id, title: item.categoryName ?? ACTIVITY_LABELS[item.kind], amount: formatMinor(item.baseAmountMinor, item.currency, item.exponent), result: "dibatalkan", editable: false });
-  }
-
+  });
   function downloadCsv() {
     const headers =
       "Tanggal,Waktu,Waktu Input,Jenis,Akun Sumber,Akun Tujuan,Kategori,Keterangan,Nominal Pokok,Biaya,Total\n";
@@ -146,42 +136,6 @@ export function TransactionsView(props: {
     a.click();
     URL.revokeObjectURL(url);
     notify(`${filteredItems.length} transaksi diunduh.`);
-  }
-
-  function openRefund(item: FinanceActivity) {
-    setRefundPreset({
-      kind: "refund",
-      refundOfActivityId: item.id,
-      accountId: item.sourceAssetId ?? undefined,
-      amount: minorToInput(item.netMinor ?? item.baseAmountMinor, item.exponent),
-      note: item.note ? `Refund ${item.note}` : "Refund pengeluaran",
-    });
-  }
-
-  function openDetails(
-    item: FinanceActivity,
-    trigger?: HTMLElement | null,
-    emit: (entry: InspectorEntry, trigger?: HTMLElement | null) => void = open,
-  ) {
-    if (refreshing && emit === open) return;
-    emit(
-      {
-        id: `activity:${item.id}`,
-        title: "Rincian transaksi",
-        subtitle: ACTIVITY_LABELS[item.kind],
-        body: (
-          <ActivityInspector
-            key={item.id}
-            item={item}
-            onEdit={setEditing}
-            onRefund={openRefund}
-            onSettle={setSettlingReceivableId}
-            onVoided={showVoidedRow}
-          />
-        ),
-      },
-      trigger ?? (document.activeElement as HTMLElement | null)
-    );
   }
 
   // Alamat dan panel rincian saling mengikuti: ?detail= membuka panel, Kembali menutupnya, dan menutup panel menghapus ?detail=.
@@ -297,29 +251,7 @@ export function TransactionsView(props: {
       {semuaPanel}
       {filtering && <ActivityFilterSheet {...filters} onClose={() => setFiltering(false)} />}
 
-      {editing && (
-        <TransactionEditor
-          key={editing.id}
-          initial={editing}
-          onClose={() => setEditing(null)}
-        />
-      )}
-
-      {refundPreset && (
-        <TransactionEditor
-          key={`refund:${refundPreset.refundOfActivityId}`}
-          preset={refundPreset}
-          onClose={() => setRefundPreset(null)}
-        />
-      )}
-
-      {settlingReceivableId && (
-        <SettleReceivableDialog
-          key={`settle:${settlingReceivableId}`}
-          receivableAssetId={settlingReceivableId}
-          onClose={() => setSettlingReceivableId(null)}
-        />
-      )}
+      {dialogs}
     </div>
   );
 }

@@ -18,7 +18,7 @@ export function InsightsTrendSummary({ model, inlineDetails = false }: { model: 
 
 function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, dashboard = false) {
   const {
-    report, hydrated, mobile, viewport, data, rows, active, id, select,
+    report, hydrated, mobile, viewport, data, rows, active, picked, id, select,
     maximum, scale, tickLabels, containerRef, width, height, top, bottom, plotHeight, axisLeft, plotRight, step, money,
   } = model;
   if (!active) return <p className="insight-empty">Belum ada interval untuk mata uang ini.</p>;
@@ -188,7 +188,7 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
       <div className={dashboard ? "home-chart-plot" : "insight-chart-plot"} ref={containerRef}>
         {chartSvg}
       </div>
-      {dashboard ? (
+      {dashboard ? picked && (
         <div className="home-chart-selection" aria-live="polite">
           <dl>
             <div>
@@ -198,7 +198,7 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
               </dd>
             </div>
             <div>
-              <dt>Belanja bulan ini</dt>
+              <dt>Belanja</dt>
               <dd className={BigInt(clampSpendingMinor(active.spendingMinor)) === 0n ? "insight-zero-muted" : undefined}>
                 <FinancialAmount
                   value={money(clampSpendingMinor(active.spendingMinor))}
@@ -209,7 +209,7 @@ function renderTrendSummary(model: VisualTrendModel, inlineDetails: boolean, das
               </dd>
             </div>
             <div>
-              <dt>Selisih dengan pemasukan</dt>
+              <dt>Selisih</dt>
               <dd className={BigInt(active.netMinor) === 0n ? "insight-zero-muted" : undefined}>
                 <FinancialAmount
                   value={money(active.netMinor)}

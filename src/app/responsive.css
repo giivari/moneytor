@@ -64,74 +64,8 @@ select { appearance: none; -webkit-appearance: none; padding-right: 38px; backgr
   .auth-card { max-height: none; overflow: visible; }
   .auth-card .auth-primary { min-height: 52px; }
 }
-.home-kpi-pagination {
-  display: none;
-}
 
 @media (max-width: 767px) {
-  .home-currency {
-    gap: var(--space-1);
-  }
-  .home-kpi-carousel-wrap {
-    width: 100%;
-    min-width: 0;
-  }
-  .ui-kpis {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 100%;
-    grid-template-columns: none;
-    gap: var(--space-2);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    padding-bottom: 0;
-  }
-  .ui-kpis::-webkit-scrollbar {
-    display: none;
-  }
-  .ui-kpis > .ui-kpi {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-    min-height: 0;
-    padding: var(--space-3);
-    box-sizing: border-box;
-    width: 100%;
-  }
-  .home-kpi-pagination {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--space-2);
-    margin: var(--space-1) 0;
-    padding: 0;
-    line-height: 1;
-  }
-  .home-kpi-dot {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 14px;
-    height: 14px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-  }
-  .home-kpi-dot span {
-    display: block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--line-strong);
-    transition: background-color var(--duration-fast) ease, outline-color var(--duration-fast) ease;
-  }
-  .home-kpi-dot[aria-current="true"] span {
-    background: var(--accent);
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-  }
   .ui-notices {
     display: grid;
     grid-auto-flow: column;

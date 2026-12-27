@@ -344,7 +344,7 @@ test("a draft row names its category and marks only the part that is missing", (
   assert.match(out, />Lengkapi<\/button>/);
 });
 
-test("HomeOverview displays pendingSync alert card linking to /transactions/sync when drafts wait", () => {
+test("Beranda: draft yang menunggu satu baris dan membuka /transactions/sync", () => {
   const snapshot = {
     throughDay: "2027-01-06",
     planningReady: true,
@@ -403,9 +403,7 @@ test("HomeOverview displays pendingSync alert card linking to /transactions/sync
     },
   };
   const out = render(React.createElement(HomeOverview, { snapshot, date: "Senin, 7 Desember 2026" }));
-  assert.match(out, /Draft email \(2\)/);
-  assert.match(out, /Toko Roti Contoh/);
-  assert.match(out, /Rp80\.000/);
+  assert.match(out, /2 draft belum dicatat/);
   assert.match(out, /href="\/transactions\/sync"/);
 });
 

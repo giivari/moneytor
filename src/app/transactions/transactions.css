@@ -33,8 +33,6 @@
 .mutasi-summary .financial-value { font-size: inherit; font-weight: var(--weight-semibold); }
 .mutasi-summary > p:first-child .financial-value { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
 .mutasi-summary > .mutasi-about { flex: 1 0 100%; color: var(--ink-soft); }
-.mutasi-info { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); cursor: pointer; }
-.mutasi-info:hover { color: var(--ink); }
 
 /* Satu baris filter dan urutan; pilihannya menyempit dulu sebelum turun baris. */
 .mutasi-ribbon { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
@@ -59,103 +57,6 @@
 .mutasi-sort > .mutasi-select { max-width: 180px; }
 .mutasi-sort > .finance-secondary { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-lg); padding-block: 0; white-space: nowrap; }
 
-.mutasi-list {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-1);
-}
-.mutasi-table-desktop { container: mutasi / inline-size; }
-.mutasi-table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-  line-height: var(--leading-tight);
-}
-.mutasi-table th { font-weight: inherit; text-align: left; }
-.mutasi-table > tbody + tbody { border-top: 1px solid var(--line); }
-.mutasi-table tr.mutasi-day > th,
-h2.mutasi-day {
-  height: 38px;
-  padding: 0 var(--space-4);
-  border-bottom: 1px solid var(--line-soft);
-  background: var(--surface-sunken);
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-.mutasi-table td {
-  height: 46px;
-  padding: 0 var(--space-3);
-  overflow: hidden;
-  color: var(--ink-soft);
-  text-overflow: ellipsis;
-  vertical-align: middle;
-  white-space: nowrap;
-}
-.mutasi-table td:first-child { padding-inline-start: var(--space-4); }
-.mutasi-table td:last-child { padding-inline-end: var(--space-4); }
-.mutasi-row { cursor: pointer; transition: background-color var(--duration-fast) ease; }
-.mutasi-row + .mutasi-row { border-top: 1px solid var(--line-soft); }
-.mutasi-row:hover { background: var(--surface-hover); }
-.mutasi-row[data-voided="true"] :is(.mutasi-open, .financial-value),
-.mutasi-list-mobile li[data-voided="true"] :is(strong, .financial-value) { color: var(--muted); text-decoration: line-through; }
-
-/* Baris pertama tabel adalah judul tanggal yang membentang, jadi lebar kolom ditentukan oleh <colgroup>. */
-.mutasi-col-time { width: 152px; font-variant-numeric: tabular-nums; }
-.mutasi-table[data-by-day] .mutasi-col-time { width: 68px; }
-.mutasi-col-category { width: 22%; }
-.mutasi-col-route { width: 26%; }
-.mutasi-col-total { width: 156px; text-align: right; }
-.mutasi-col-total > small { display: block; margin-top: 2px; overflow: hidden; font-size: var(--text-xs); text-overflow: ellipsis; }
-.mutasi-note { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.mutasi-note > .ui-chip { flex: none; }
-.mutasi-open {
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.mutasi-open:focus-visible { outline: 0; }
-.mutasi-row:has(.mutasi-open:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-.mutasi-list .financial-value { font-size: var(--text-md); font-weight: var(--weight-semibold); }
-
-@container mutasi (max-width: 760px) {
-  .mutasi-col-category { width: 18%; }
-  .mutasi-col-route { width: 22%; }
-  .mutasi-col-total { width: 142px; }
-  .mutasi-table td { padding-inline: var(--space-2); }
-}
-
-.mutasi-pager {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--line);
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-.mutasi-pager > span { margin-inline-end: auto; }
-
-.mutasi-empty-state {
-  margin: 0;
-  padding: var(--space-6) var(--space-4);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  text-align: center;
-}
 .mutasi-scope { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); }
 
 .transactions-page .automation-page,
@@ -166,13 +67,7 @@ h2.mutasi-day {
   min-width: 0;
 }
 
-@media (min-width: 768px) {
-  .mutasi-list-mobile { display: none; }
-}
-
 @media (max-width: 767px) {
-  .mutasi-table-desktop { display: none; }
-
   .mutasi-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; }
   .mutasi-month { display: grid; gap: 2px; min-width: 0; min-height: var(--touch-target); padding: 0; border: 0; background: none; color: var(--ink-soft); font-family: inherit; font-size: var(--text-xs); text-align: start; cursor: pointer; }
   .mutasi-month > span:last-child { display: flex; align-items: center; gap: var(--space-2); }
@@ -180,19 +75,6 @@ h2.mutasi-day {
   .mutasi-filter-button { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--touch-target); }
   .mutasi-filter-button > .nav-count { position: static; }
 
-  .mutasi-list-mobile > ul { margin: 0; padding: 0; list-style: none; }
-  h2.mutasi-day { display: flex; align-items: center; margin: 0; }
-  .mutasi-list-mobile > ul + .mutasi-day { border-top: 1px solid var(--line); }
-  .mutasi-list-mobile li + li { border-top: 1px solid var(--line-soft); }
-  .mutasi-list-mobile li > button { display: grid; align-content: center; gap: 2px; width: 100%; min-height: 58px; padding: var(--space-2) var(--space-4); border: 0; background: none; color: var(--ink); font-family: inherit; text-align: start; cursor: pointer; }
-  .mutasi-list-mobile li > button:active { background: var(--surface-hover); }
-  .mutasi-list-mobile li > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-  .mutasi-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; }
-  .mutasi-line > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mutasi-line > :last-child:not(:first-child) { flex: none; }
-  .mutasi-line > strong:first-child { font-size: var(--text-md); font-weight: var(--weight-semibold); }
-  .mutasi-line > small { color: var(--ink-soft); font-size: var(--text-xs); }
-  .mutasi-pager > .finance-secondary { min-height: var(--touch-target); }
 
   .transactions-page .automation-page,
   .transactions-page .import-page { gap: var(--space-2); }
