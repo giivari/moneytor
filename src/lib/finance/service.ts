@@ -396,14 +396,16 @@ export async function countActivities(): Promise<number> {
   return (await database().query<{ count: number }>("SELECT count(*)::int AS count FROM financial_activities")).rows[0]!.count;
 }
 
-/** Baris yang ikut terbaca. `words` berasal dari `parseActivitySearch`; `id` untuk membuka satu transaksi. */
-export type ActivityFilter = { words?: SearchWord[]; id?: string };
+/** Baris yang ikut terbaca. `words` berasal dari `parseActivitySearch`; `id` untuk membuka satu transaksi; `nonRoutine` hanya yang bertanda "Tidak rutin". */
+export type ActivityFilter = { words?: SearchWord[]; id?: string; nonRoutine?: boolean };
 
 /** strpos mencocokkan teks apa adanya, jadi % dan _ bukan pola. Nominal yang cocok: pokok, atau pokok ditambah biaya. */
 function activityFilterSql(filter: ActivityFilter, params: unknown[]): string {
   const bind = (value: unknown) => `$${params.push(value)}`;
   let sql = "";
   if (filter.id !== undefined) { assertUuid(filter.id); sql += ` AND f.id=${bind(filter.id)}::uuid`; }
+  // Refund mengikuti tanda pengeluaran asalnya, sama seperti `nonRoutine` pada tiap baris.
+  if (filter.nonRoutine) sql += " AND (f.non_routine OR (f.kind='refund' AND f.id IN (SELECT e.id FROM financial_activities_effective e WHERE e.kind='refund' AND e.non_routine)))";
   for (const word of filter.words ?? []) {
     const text = bind(word.text);
     const matches = ["f.note", "cat.display_name", "s.display_name", "d.display_name"].map((column) => `strpos(lower(${column}),lower(${text}::text))>0`);
@@ -441,12 +443,12 @@ async function queryWithoutJit<T extends QueryResultRow>(sql: string, params: un
 }
 
 /** Satu halaman hasil pencarian beserta jumlah seluruh hasilnya. */
-export async function searchActivities(words: SearchWord[], includeHistory: boolean, limit: number, options: ActivityReadOrder = {}): Promise<{ rows: FinanceActivity[]; total: number }> {
+export async function searchActivities(words: SearchWord[], includeHistory: boolean, limit: number, options: ActivityReadOrder = {}, nonRoutine = false): Promise<{ rows: FinanceActivity[]; total: number }> {
   await requireOwnerSession();
   const params: unknown[] = [includeHistory, activityReadOrder(options).kind];
-  const where = activityFilterSql({ words }, params);
+  const filter: ActivityFilter = { words, nonRoutine }, where = activityFilterSql(filter, params);
   const [rows, count] = await Promise.all([
-    listActivities(includeHistory, limit, options, { words }),
+    listActivities(includeHistory, limit, options, filter),
     database().query<{ total: number }>(`SELECT count(*)::int AS total FROM financial_activities f ${ACTIVITY_JOINS}
       WHERE ($1::boolean OR f.status='posted') AND ($2::text IS NULL OR f.kind=$2)${where}`, params),
   ]);

@@ -9,7 +9,7 @@ import { useListRequest } from './shared/list/use-list-request';
 
 type Boundary={at:string;id:string};
 type Page={items:FinanceActivity[];next:Boundary|null;/** Hanya ada pada hasil pencarian. */total?:number};
-/** Query keys isolate direction/filter/orderBy changes; obsolete responses never replace the current page. */
+/** `kind` "all", satu jenis transaksi, atau "non_routine" (yang bertanda "Tidak rutin"). Query keys isolate direction/filter/orderBy changes; obsolete responses never replace the current page. */
 export function useActivityPage(initial:FinanceActivity[],kind:string,history:boolean,direction:SortDirection,orderBy:ActivityOrderBy="occurred",search="") {
   const queryKey=JSON.stringify([kind,history,direction,orderBy,search]);
   const [navigation,setNavigation]=useState<{key:string;trail:(Boundary|null)[]}>({key:queryKey,trail:[null]});
@@ -20,9 +20,10 @@ export function useActivityPage(initial:FinanceActivity[],kind:string,history:bo
   const load=useCallback((signal:AbortSignal)=>{
     // Kata pencarian dikirim di isi permintaan, bukan di alamat, supaya tidak masuk log server.
     if(search)return requestJson<Page>("/api/finance/search",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",signal,
-      body:JSON.stringify({query:search,history,direction,orderBy,...(kind==="all"?{}:{kind}),...(after?{after}:{})})});
-    const params=new URLSearchParams({kind:kind==="all"?"":kind,history:String(history),direction});
+      body:JSON.stringify({query:search,history,direction,orderBy,...(kind==="all"?{}:kind==="non_routine"?{nonRoutine:true}:{kind}),...(after?{after}:{})})});
+    const params=new URLSearchParams({kind:kind==="all"||kind==="non_routine"?"":kind,history:String(history),direction});
     if(orderBy!=="occurred")params.set("orderBy",orderBy);
+    if(kind==="non_routine")params.set("nonRoutine","true");
     if(after)params.set("after",JSON.stringify(after));
     return requestJson<Page>("/api/finance/activities?"+params,{cache:"no-store",signal});
   },[kind,history,direction,orderBy,after,search]);

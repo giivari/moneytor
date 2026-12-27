@@ -153,6 +153,28 @@ test("tanda tidak rutin di PostgreSQL sekali pakai", { skip: !/^moneytor_composa
       const copy = JSON.stringify((await exportFullSnapshotJson()).payload); assert.match(copy, /"nonRoutine":true/);
     });
 
+    await t.test("saringan Tidak rutin di server mencakup seluruh riwayat, juga saat mencari dan berpindah halaman", async () => {
+      const { GET } = await import("../src/app/api/finance/activities/route.ts"), { POST: search } = await import("../src/app/api/finance/search/route.ts");
+      const list = async (query) => { const response = await GET(new NextRequest(`http://localhost/api/finance/activities?${new URLSearchParams(query)}`)); return { status: response.status, body: await response.json() }; };
+      const find = async (body) => { const response = await search(new NextRequest("http://localhost/api/finance/search", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })); return { status: response.status, body: await response.json() }; };
+      // Lima puluh satu catatan rutin yang lebih baru: halaman pertama tanpa saringan tidak memuat satu pun yang bertanda.
+      for (let index = 0; index < 51; index++) await post(expense("1000", { occurredAt: `2026-10-06T05:00:${String(index).padStart(2, "0")}.000Z`, note: "Laptop rutin" }));
+      assert.equal((await list({})).body.items.some((item) => item.nonRoutine), false);
+      const ids = (rows) => rows.map((item) => item.id).sort(), all = await finance.listActivities(true), marked = all.filter((item) => item.nonRoutine), posted = marked.filter((item) => item.status === "posted");
+      assert.ok(posted.some((item) => item.kind === "refund") && posted.some((item) => item.kind === "income") && marked.length > posted.length);
+      const shown = await list({ nonRoutine: "true" }); assert.deepEqual(ids(shown.body.items), ids(posted)); assert.equal(shown.body.next, null);
+      assert.deepEqual(ids((await list({ nonRoutine: "true", history: "true" })).body.items), ids(marked));
+      assert.deepEqual(ids((await list({ nonRoutine: "true", kind: "income" })).body.items), ids(posted.filter((item) => item.kind === "income")));
+      assert.deepEqual((await list({ nonRoutine: "false" })).body, (await list({})).body);
+      assert.equal((await list({ nonRoutine: "ya" })).status, 400); assert.equal((await find({ query: "laptop", nonRoutine: "true" })).status, 400);
+      const first = await find({ query: "laptop", nonRoutine: true, limit: 1 }), notes = posted.filter((item) => /laptop/i.test(item.note ?? ""));
+      assert.equal(first.body.total, notes.length); assert.deepEqual(ids(first.body.items), ids(notes.slice(0, 1))); assert.ok((await find({ query: "laptop" })).body.total > 51);
+      // Halaman demi halaman menghasilkan semuanya, tanpa ulangan.
+      const paged = []; let after;
+      do { const rows = await finance.listActivities(true, 2, { after }, { nonRoutine: true }); paged.push(...rows); after = rows.length === 2 ? { at: rows[1].cursorTime, id: rows[1].id } : null; } while (after);
+      assert.deepEqual(paged.map((item) => item.id), marked.map((item) => item.id));
+    });
+
     await t.test("pembatalan mengembalikan saldo dan mengeluarkannya dari laporan", async () => {
       const start = await balances(), id = await post(expense("321000", { nonRoutine: true })); assert.equal((await read()).nonRoutineItems.some((item) => item.id === id), true);
       await finance.voidActivity(id, randomUUID()); assert.deepEqual(await balances(), start); assert.equal((await read()).nonRoutineItems.some((item) => item.id === id), false);

@@ -9,7 +9,7 @@ import { ICON_SM } from "../shared/ui/icon-size";
 import { ACTIVITY_LABELS } from "./activity-meta";
 import { SelectRow } from "../shared/ui/select-row";
 
-/** "non_routine" disaring di browser, hanya untuk baris yang sudah dimuat; jenis lainnya disaring server. */
+/** Semuanya disaring server, jadi mencakup seluruh riwayat. "non_routine": yang bertanda "Tidak rutin", apa pun jenisnya. */
 export type KindFilter = "all" | "non_routine" | FinanceActivity["kind"];
 export type SortBy = "occurred" | "created" | "amount";
 export const ALL_ACCOUNTS = "ALL";
@@ -35,7 +35,7 @@ const directionLabels = (sortBy: SortBy): Record<SortDirection, string> =>
 const kindOptions = <>
   <option value="all">Semua jenis</option>
   {KINDS.map((kind) => <option key={kind} value={kind}>{ACTIVITY_LABELS[kind]}</option>)}
-  <option value="non_routine">{NON_ROUTINE_LABEL} (di halaman ini)</option>
+  <option value="non_routine">{NON_ROUTINE_LABEL}</option>
 </>;
 
 /** Laptop dan tablet: semua filter dan urutan dalam satu baris di atas daftar. */
@@ -89,7 +89,7 @@ export function ActivityFilterSheet({ onClose, ...filters }: ActivityFilterState
             <option value="asc">{directions.asc}</option>
           </SelectRow>
         </div>
-        {(account !== ALL_ACCOUNTS || filters.kind === "non_routine") && <p className="mutasi-scope">{account !== ALL_ACCOUNTS ? "Akun" : NON_ROUTINE_LABEL} hanya disaring di halaman ini.</p>}
+        {account !== ALL_ACCOUNTS && <p className="mutasi-scope">Akun hanya disaring di halaman ini.</p>}
       </div>
       <div className="form-sheet-foot mutasi-filter-foot">
         <button type="button" className="button-primary" onClick={onClose}>Tampilkan</button>

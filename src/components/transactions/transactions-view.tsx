@@ -62,7 +62,7 @@ export function TransactionsView(props: {
 
   const orderBy = sortBy === "created" ? "created" : "occurred";
   const markedOnly = kindFilter === "non_routine";
-  const activityPage = useActivityPage(activities, markedOnly ? "all" : kindFilter, showVoided, sort.direction, orderBy, search);
+  const activityPage = useActivityPage(activities, kindFilter, showVoided, sort.direction, orderBy, search);
   const rawItems = activityPage.items;
 
   const accountNames = useMemo(() => {
@@ -86,7 +86,7 @@ export function TransactionsView(props: {
   }
 
   const filteredItems = useMemo(() => {
-    let list = markedOnly ? rawItems.filter((item) => item.nonRoutine) : rawItems;
+    let list = rawItems;
     if (accountFilter !== ALL_ACCOUNTS) {
       const q = accountFilter.toLowerCase();
       list = list.filter(
@@ -107,7 +107,7 @@ export function TransactionsView(props: {
       list = [...list.slice(0, voided.index), voided.item, ...list.slice(voided.index)];
     }
     return list;
-  }, [rawItems, markedOnly, accountFilter, sortBy, sort.direction, voided]);
+  }, [rawItems, accountFilter, sortBy, sort.direction, voided]);
 
   const { openDetails, dialogs } = useActivityDetails((item) => {
     const index = latest.current.items.findIndex((entry) => entry.id === item.id);
@@ -169,7 +169,7 @@ export function TransactionsView(props: {
   }, [entry, detailParam]);
 
   // Total uang hanya untuk seluruh catatan, dihitung server. Saat disaring, menjumlahkan baris yang dimuat akan tampak seperti total semuanya.
-  const pageOnly = accountFilter !== ALL_ACCOUNTS || showVoided || kindFilter === "non_routine";
+  const pageOnly = accountFilter !== ALL_ACCOUNTS || showVoided;
   const filters: ActivityFilterState = {
     kind: kindFilter, onKind: setKindFilter,
     account: accountFilter, accountNames, onAccount: setAccountFilter,
@@ -179,7 +179,7 @@ export function TransactionsView(props: {
   };
   const counted = pageOnly
     ? activityPage.loading ? "Memuat…" : <><strong>{filteredItems.length} baris</strong> di halaman ini</>
-    : kindFilter !== "all" && !search ? <><strong>{totals.counts[kindFilter] ?? 0}</strong> {ACTIVITY_LABELS[kindFilter].toLowerCase()}</> : null;
+    : kindFilter !== "all" && !markedOnly && !search ? <><strong>{totals.counts[kindFilter] ?? 0}</strong> {ACTIVITY_LABELS[kindFilter].toLowerCase()}</> : null;
 
   const semuaPanel = (
     <div className="mutasi-workspace" data-tour="transactions-table">
@@ -207,7 +207,7 @@ export function TransactionsView(props: {
         </div>
       )}
       <ActivityTable
-        emptyText={activityPage.error ? "Daftar belum dimuat." : search ? "Tidak ada transaksi yang cocok." : markedOnly ? "Tidak ada transaksi tidak rutin di halaman ini." : undefined}
+        emptyText={activityPage.error ? "Daftar belum dimuat." : search ? "Tidak ada transaksi yang cocok." : markedOnly ? "Belum ada transaksi yang ditandai tidak rutin." : undefined}
         items={filteredItems}
         loading={activityPage.loading}
         pageNumber={activityPage.pageNumber}

@@ -58,8 +58,14 @@ Semua route: respons `Cache-Control: no-store`; tanpa sesi pemilik -> `401 {"err
 
 ### GET `/api/finance/activities`
 
-Query: `history=true|false` (sertakan void/superseded), `direction=desc|asc` (default `desc`), `orderBy=occurred|created` (default `occurred`; mengurutkan berdasar `occurred_at` vs `created_at` input sistem), `kind=income|expense|transfer|borrow|repay|refund|adjustment` (opsional), `after=<JSON {"at": timestamp, "id": uuid}>` (kursor, maks 200 karakter).
+Query: `history=true|false` (sertakan void/superseded), `direction=desc|asc` (default `desc`), `orderBy=occurred|created` (default `occurred`; mengurutkan berdasar `occurred_at` vs `created_at` input sistem), `kind=income|expense|transfer|borrow|repay|refund|adjustment` (opsional), `nonRoutine=true|false` (default `false`; `true` hanya transaksi bertanda "Tidak rutin" di seluruh riwayat, termasuk refund dari pengeluaran bertanda), `after=<JSON {"at": timestamp, "id": uuid}>` (kursor, maks 200 karakter).
 Respons: `{ items: FinanceActivity[] (maks 50), next: { at: string, id: string } | null }`. Parameter salah -> `400 {"error":"Urutan transaksi tidak valid"}`; gagal baca -> `500`.
+
+`GET /api/finance/activities?nonRoutine=true&direction=desc`
+```json
+{ "items": [{ "id": "7d15a316-4b94-42a8-8ef3-dcff420b2285", "kind": "expense", "status": "posted", "baseAmountMinor": "2400000", "currency": "IDR", "exponent": 0, "note": "Laptop", "sourceName": "Rekening Contoh", "occurredAt": "2026-01-05T03:00:00.000Z", "nonRoutine": true, "charges": [] }], "next": null }
+```
+(Isi `items` disingkat; bentuk responsnya tidak berubah.)
 
 ### GET `/api/finance/activities/[id]`
 
@@ -75,7 +81,7 @@ Respons: `{ item: FinanceActivity }`; `item.status` `posted` atau `voided` (diba
 
 Mencari di semua transaksi. Memakai POST supaya kata pencarian ada di isi permintaan, bukan di URL yang bisa tercatat di log.
 
-Body: `query` (wajib, 2-80 karakter, maks 5 kata), `history` (boolean, default `false`; `true` menyertakan void/superseded), `limit` (1-50, default 50), serta `direction`, `orderBy`, `kind`, dan `after` seperti `GET /activities` (`after` berupa objek).
+Body: `query` (wajib, 2-80 karakter, maks 5 kata), `history` (boolean, default `false`; `true` menyertakan void/superseded), `limit` (1-50, default 50), serta `direction`, `orderBy`, `kind`, `nonRoutine`, dan `after` seperti `GET /activities` (`after` berupa objek, `nonRoutine` berupa boolean).
 
 - Semua kata harus cocok, urutannya bebas. Tiap kata, termasuk angka, dicocokkan sebagai teks biasa (tanpa membedakan huruf besar) ke catatan, kategori, akun asal, atau akun tujuan. `%` dan `_` tidak punya arti khusus.
 - Kata berupa nominal juga cocok bila **persis sama** dengan nominal pokok atau pokok ditambah biaya, dibaca menurut `minor_unit_exponent` mata uangnya: `23.000`, `23000`, `Rp23.000`; untuk USD `12,50` dan `12.50`.

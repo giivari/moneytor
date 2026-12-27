@@ -114,6 +114,6 @@ test("voided and corrected rows show their status in the table and in the phone 
 
 test("controls that only cover the loaded page say so", () => {
   const view = read("src/components/transactions/transactions-view.tsx") + read("src/components/transactions/activity-filters.tsx");
-  for (const text of ["Akun di halaman ini", "hanya disaring di halaman ini.", "(di halaman ini)", "Nominal di halaman ini", "Ekspor halaman ini"]) assert.ok(view.includes(text), text);
+  for (const text of ["Akun di halaman ini", "hanya disaring di halaman ini.", "Nominal di halaman ini", "Ekspor halaman ini"]) assert.ok(view.includes(text), text);
   assert.doesNotMatch(view, /Ekspor \.CSV/);
 });
