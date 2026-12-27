@@ -40,6 +40,11 @@
 .assets-group > ul { margin: 0; padding: 0; list-style: none; }
 .assets-group-empty { margin: 0; padding: var(--space-4); border-top: 1px solid var(--line-soft); color: var(--muted); font-size: var(--text-sm); }
 
+.assets-settled { display: flex; align-items: center; gap: var(--space-3); min-height: 46px; padding: 0 var(--space-4); font-size: var(--text-md); }
+.assets-group > * + .assets-settled { border-top: 1px solid var(--line-soft); }
+.assets-settled > span { font-weight: var(--weight-semibold); }
+.assets-settled > .text-link { min-height: inherit; padding: 0; border: 0; background: none; font-family: inherit; font-size: var(--text-sm); cursor: pointer; }
+
 /* Lebar kolom tetap, supaya tombol tidak menggeser biaya atau saldo di baris mana pun. */
 .assets-row {
   position: relative;
@@ -189,6 +194,7 @@
   .assets-group-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .assets-group-title > small { white-space: inherit; }
   .assets-row { grid-template-areas: "mark name balance"; grid-template-columns: 48px minmax(0, 1fr) auto; min-height: 54px; padding-block: 0; }
+  .assets-settled { min-height: 52px; }
   .assets-name > button { width: 100%; min-height: 53px; padding-block: var(--space-1); }
 
   .assets-terms-summary-strip {

@@ -8,6 +8,7 @@ import { BusyLabel } from "./shared/ui/busy-label";
 import { LoadingIndicator } from "./shared/ui/loading-indicator";
 import { ModalDialog } from "./shared/ui/modal-dialog";
 import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
+import { receivablePerson } from "@/lib/domain/receivables";
 import { planReceivableSettlement, type SettlementMode } from "@/lib/domain/receivable-settlement";
 import { financeRequest } from "@/lib/finance/client";
 import { formatMinor, inputToMinor, minorToInput } from "@/lib/finance/format";
@@ -33,7 +34,7 @@ export function SettleReceivableDialog({ receivableAssetId, assets, onClose }: {
 }
 
 function SettleForm({ receivable, assets, onClose }: { receivable: FinanceAsset; assets: FinanceAsset[]; onClose: () => void }) {
-  const { refresh, reportActivity } = useFinanceFeedback();
+  const { refresh, reportActivity, notify } = useFinanceFeedback();
   const { pending, begin, finish } = useMutationPending();
   const replay = useRef<{ payload: string; key: string; at: string } | null>(null);
   const destinations = assets.filter((item) => item.isActive && item.id !== receivable.id && item.currency === receivable.currency
@@ -65,7 +66,9 @@ function SettleForm({ receivable, assets, onClose }: { receivable: FinanceAsset;
       if (replay.current?.payload !== payload) replay.current = { payload, key: crypto.randomUUID(), at: new Date().toISOString() };
       const { transferActivityId } = await financeRequest<{ transferActivityId: string }>("settle-receivable", { ...body, occurredAt: replay.current.at, idempotencyKey: replay.current.key });
       refresh();
-      reportActivity({ id: transferActivityId, title: `Pelunasan ${receivable.displayName}`, amount: money(receivedMinor), result: "tercatat", editable: false });
+      // Yang lunas hilang dari daftar, jadi hasilnya selalu berupa pesan.
+      if (plan?.remainingAfterMinor === 0n) notify(`${receivablePerson(receivable)} sudah lunas`);
+      else reportActivity({ id: transferActivityId, title: `Pelunasan ${receivable.displayName}`, amount: money(receivedMinor), result: "tercatat", editable: false });
       onClose();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Pelunasan gagal disimpan.");

@@ -18,6 +18,7 @@ import {
   isCreditAsset,
   isReceivableAsset,
 } from "@/lib/domain/credit";
+import { accountTypeText } from "@/lib/domain/receivables";
 import { installmentContracts } from "@/lib/domain/credit-overview";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
 import { requestJson } from "@/lib/finance/client";
@@ -147,7 +148,7 @@ export function AssetDetailDialog({
   const headerSubtitle = [
     ASSET_CLASS_LABEL[asset.assetClass],
     asset.providerName,
-    asset.assetTypeName,
+    isReceivable ? null : asset.assetTypeName,
     asset.safeSuffix ? `•••• ${asset.safeSuffix}` : null,
   ]
     .filter(Boolean)
@@ -244,8 +245,8 @@ export function AssetDetailDialog({
                   <strong>Klasifikasi</strong>
                 </th>
                 <td>
-                  {asset.assetTypeName}
-                  {asset.assetGroupName ? ` · ${asset.assetGroupName}` : ""}
+                  {accountTypeText(asset)}
+                  {asset.assetGroupName && !isReceivable ? ` · ${asset.assetGroupName}` : ""}
                 </td>
               </tr>
               {(asset.providerName || detail?.paymentNetworkName || asset.safeSuffix) && (

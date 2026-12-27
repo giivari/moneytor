@@ -59,7 +59,6 @@ test("an unfinished import asks before it is lost, and only then", async () => {
 
 test("Aset: receivables have their own group and settling one is given every account", () => {
   const view = read("src/components/assets/assets-manager.tsx"), rows = read("src/components/assets/account-groups.tsx"), panel = read("src/components/assets/asset-inspector.tsx");
-  assert.match(view, /const receivables = active\.filter\(isReceivableAsset\)/);
   assert.match(view, /summarizeAssetCarry\(regularActive, pCurr\)/);
   // SettleReceivableDialog mencari piutangnya di daftar ini; daftar tanpa piutang membuatnya memuat terus.
   assert.match(view, /<SettleReceivableDialog[^>]*assets=\{assets\}/);

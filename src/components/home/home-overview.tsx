@@ -5,7 +5,8 @@ import type { AnalyticsReport } from "@/lib/analytics/types";
 import type { FinanceActivity, FinanceAsset } from "@/lib/finance/types";
 import { formatMinor } from "@/lib/finance/format";
 import { sortNamed } from "@/lib/list-order";
-import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
+import { isCreditAsset } from "@/lib/domain/credit";
+import { accountTypeText, isSettledReceivable } from "@/lib/domain/receivables";
 import { creditBillsDue, netWorthComponents, receivablesSummary } from "@/lib/domain/home-briefing";
 import { HomeComposition, HomeTrend } from "./home-analytics";
 import { HomeAutomationConfirmations } from "./home-automation-confirmations";
@@ -62,12 +63,12 @@ function DueBills({ snapshot, entry, horizon }: { snapshot: Snapshot; entry: Cur
 }
 
 function Accounts({ assets }: { assets: FinanceAsset[] }) {
-  const accounts = assets.filter((asset) => asset.isActive && !isCreditAsset(asset)).slice(0, 5);
+  const accounts = assets.filter((asset) => asset.isActive && !isCreditAsset(asset) && !isSettledReceivable(asset)).slice(0, 5);
   return <Card className="home-accounts" title="Akun &amp; aset" action={<Link href="/assets" className="text-link">Lihat semua <ArrowRight size={ICON_SM} aria-hidden="true" /></Link>}>
     {!accounts.length ? <p className="ui-muted ui-card-body">{assets.some((asset) => !isCreditAsset(asset)) ? "Belum ada akun aktif. Akun yang diarsipkan tetap terhitung di Aset." : "Belum ada akun atau aset tercatat."}</p> : <ul className="ui-rows">{accounts.map((asset) => {
       const balance = formatMinor(asset.balanceMinor, asset.currency, asset.exponent);
       return <InspectorRow key={asset.id} id={`asset:${asset.id}`} title={asset.displayName} subtitle="Rincian rekening" detail={<AssetDetail asset={asset} />} className="ui-row">
-        <div className="ui-row-copy"><InspectorRowButton><strong>{asset.displayName}</strong></InspectorRowButton><small>{[asset.providerName ?? asset.assetTypeName, isReceivableAsset(asset) ? "Piutang" : null].filter(Boolean).join(" · ")}</small></div>
+        <div className="ui-row-copy"><InspectorRowButton><strong>{asset.displayName}</strong></InspectorRowButton><small>{asset.providerName ?? accountTypeText(asset)}</small></div>
         <Amount value={balance} tone={toneOf(BigInt(asset.balanceMinor))} />
       </InspectorRow>;
     })}</ul>}

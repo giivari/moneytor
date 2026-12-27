@@ -1,4 +1,5 @@
 import { isReceivableAsset } from "@/lib/domain/credit";
+import { isSettledReceivable } from "@/lib/domain/receivables";
 import type { AdjustmentReason, AnyActivityKind, FinanceAsset } from "@/lib/finance/types";
 
 /** Set for email drafts: only accounts in the draft's currency are offered, and amounts use that currency until one is chosen. */
@@ -33,13 +34,15 @@ export function resolveEditorAccounts({
   accountId: string;
   destinationId: string;
   requireAccountChoice?: RequiredAccountChoice;
-  /** Akun transaksi yang sedang diubah: tetap ditawarkan walau piutang. */
+  /** Akun transaksi yang sedang diubah: tetap ditawarkan walau piutang atau sudah lunas. */
   savedAccountId?: string | null;
   accountUses?: AccountUses;
   destinationUses?: AccountUses;
 }) {
   const active = required ? assets.filter((item) => item.isActive && item.currency === required.currency) : [...assets];
-  const offered = hidesReceivables(kind) ? active.filter((item) => !isReceivableAsset(item) || item.id === savedAccountId) : active;
+  // Piutang yang lunas tidak punya uang untuk dipindahkan, tetapi tetap bisa menjadi tujuan.
+  const hidden = hidesReceivables(kind) ? isReceivableAsset : kind === "transfer" ? isSettledReceivable : null;
+  const offered = hidden ? active.filter((item) => !hidden(item) || item.id === savedAccountId) : active;
   const requiresLiabilityPrimary = kind === "borrow" || (kind === "adjustment" && adjustmentReason === "opening_debt");
   const primaryPool = requiresLiabilityPrimary
     ? offered.filter((item) => item.assetClass === "liability")

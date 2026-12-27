@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, type ComponentPropsWithoutRef, type ReactNode, type Ref } from "react";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
 import { isReceivableAsset } from "@/lib/domain/credit";
+import { receivablePerson } from "@/lib/domain/receivables";
 import type { FinanceAsset } from "@/lib/finance/types";
 import { ProviderBrandMark } from "../../shared/ui/provider-brand-mark";
 import { groupAmount, pastedAmount, ungroupAmount } from "./amount-text";
@@ -93,7 +94,7 @@ export function AccountRow({ label, account, options, emptyReason, needed, messa
       )}>
         {!receivables.length ? optionsOf(options) : <>
           <optgroup label="Rekening & dompet">{optionsOf(options.filter((item) => !isReceivableAsset(item)))}</optgroup>
-          <optgroup label="Piutang">{optionsOf(receivables)}</optgroup>
+          <optgroup label="Piutang">{optionsOf(receivables.map((item) => ({ ...item, displayName: receivablePerson(item) })))}</optgroup>
         </>}
       </SelectRow>
       {emptyReason && <small className="finance-hint entry-note" role="status">{emptyReason}</small>}

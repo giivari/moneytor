@@ -11,6 +11,7 @@ import {
   summarizeAssetCarry,
 } from "@/lib/domain/asset-terms";
 import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
+import { accountTypeText, isSettledReceivable } from "@/lib/domain/receivables";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
 import { financeRequest } from "@/lib/finance/client";
 import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
@@ -124,20 +125,21 @@ export function AssetsManager({
     return {
       id: `asset:${asset.id}`,
       title: asset.displayName,
-      subtitle: asset.providerName || asset.assetTypeName,
+      subtitle: asset.providerName || accountTypeText(asset),
       body: <AssetInspector asset={asset} onEdit={setEditing} onHistory={setViewingAsset} onCorrect={setCorrecting} onTopUp={setToppingUp} onSettle={setSettlingReceivable} />,
     };
   }
 
   // Piutang di luar total tercatat dan dana likuid, jadi kelompoknya terpisah dan hanya ada bila ada piutang.
-  const receivables = active.filter(isReceivableAsset);
+  const receivables = active.filter((item) => isReceivableAsset(item) && !isSettledReceivable(item));
+  const settled = assets.filter(isSettledReceivable);
   const groups: AccountGroup[] = [
     ...(regularActive.length ? [
       { id: "kas", title: "Kas, Bank Operasional & E-Wallet", items: kasBankAccounts },
       { id: "tabungan", title: "Tabungan Bunga Tinggi & Deposito", items: tabunganDepositoAccounts },
       { id: "emoney", title: "Kartu Prabayar E-Money", items: emoneyAccounts },
     ] : []),
-    ...(receivables.length ? [{ id: "piutang", title: "Piutang", note: "di luar total tercatat", items: receivables }] : []),
+    ...(receivables.length || settled.length ? [{ id: "piutang", title: "Piutang", note: "di luar total tercatat", items: receivables, settled }] : []),
   ];
 
   // Tab 1: Daftar akun dan saldonya
@@ -158,7 +160,7 @@ export function AssetsManager({
         </section>
       )}
       <AccountGroups groups={groups} currency={pCurr} exponent={pExp}
-        onOpen={(asset, trigger) => open(accountEntry(asset), trigger)} onTopUp={setToppingUp} onSettle={setSettlingReceivable} />
+        onOpen={(asset, trigger) => (asset.isActive ? open(accountEntry(asset), trigger) : setViewingAsset(asset))} onTopUp={setToppingUp} onSettle={setSettlingReceivable} />
     </div>
   );
 

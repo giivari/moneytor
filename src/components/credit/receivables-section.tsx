@@ -4,25 +4,32 @@ import type { FinanceAsset } from "@/lib/finance/types";
 import { formatMinor } from "@/lib/finance/format";
 import { receivablesSummary } from "@/lib/domain/home-briefing";
 import { receivableAccounts } from "@/lib/domain/credit-overview";
-import { resolveProviderMark } from "@/lib/domain/provider-marks";
+import { isSettledReceivable, receivableMark, receivablePerson } from "@/lib/domain/receivables";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
+import { AppLink } from "../shared/layout/app-link";
 import { AssetDetail } from "../shared/ui/entity-details";
 import { Amount, Card, Chip, toneOf } from "../shared/ui/ui";
 import { InspectorRow, InspectorRowButton } from "../shared/ui/inspector";
 import { SettleReceivableButton } from "../pay-bill-button";
 
-const provider = (asset: FinanceAsset) => asset.providerName ?? asset.assetTypeName;
-
+/** Hanya yang belum lunas; yang lunas ada di Aset. */
 export function Receivables({ assets, currencies }: { assets: FinanceAsset[]; currencies: string[] }) {
   const lists = currencies
     .map((currency) => ({
       currency,
-      items: receivableAccounts(assets, currency),
+      items: receivableAccounts(assets, currency).filter((item) => item.status === "terbuka"),
       summary: receivablesSummary(assets, currency),
     }))
     .filter((list) => list.items.length);
 
   if (!lists.length) {
+    if (assets.some(isSettledReceivable)) return (
+      <section className="ui-card ui-empty">
+        <h2>Semua piutang sudah lunas</h2>
+        <p>Rincian dan riwayatnya ada di kelompok Piutang di halaman Aset.</p>
+        <AppLink className="finance-secondary" href="/assets">Buka Aset</AppLink>
+      </section>
+    );
     return (
       <section className="ui-card ui-empty">
         <h2>Belum ada piutang</h2>
@@ -48,8 +55,9 @@ export function Receivables({ assets, currencies }: { assets: FinanceAsset[]; cu
             )}`}
           >
             <ul className="ui-rows">
-              {items.map(({ asset, status }) => {
-                const mark = resolveProviderMark(asset.providerName, asset.displayName, "teal");
+              {items.map(({ asset }) => {
+                const person = receivablePerson(asset);
+                const context = [asset.providerName, asset.isActive ? null : "Diarsipkan"].filter(Boolean).join(" · ");
                 return (
                   <InspectorRow
                     key={asset.id}
@@ -60,21 +68,15 @@ export function Receivables({ assets, currencies }: { assets: FinanceAsset[]; cu
                     className="ui-row credit-receivable-row"
                   >
                     <div className="credit-facility-identity">
-                      <ProviderBrandMark mark={mark} size="sm" />
+                      <ProviderBrandMark mark={receivableMark(asset)} size="sm" />
                       <div className="ui-row-copy">
                         <InspectorRowButton>
-                          <strong>{asset.displayName}</strong>
+                          <strong>{person}</strong>
                         </InspectorRowButton>
-                        <small>
-                          {[provider(asset), asset.isActive ? null : "Diarsipkan"]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </small>
+                        {context && <small>{context}</small>}
                       </div>
                     </div>
-                    <Chip tone={status === "lunas" ? "positive" : "warning"}>
-                      {status === "lunas" ? "Lunas" : "Menunggu"}
-                    </Chip>
+                    <Chip tone="warning">Menunggu</Chip>
                     <Amount
                       value={formatMinor(asset.balanceMinor, asset.currency, asset.exponent)}
                       tone={toneOf(BigInt(asset.balanceMinor))}

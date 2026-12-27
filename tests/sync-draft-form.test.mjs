@@ -113,6 +113,11 @@ test("Ubah: selama akun kosong, mata uang dan exponent mengikuti draft", () => {
     assert.equal(empty.exponent, 2, kind);
     assert.deepEqual(empty.effectivePrimaryPool.map((item) => item.id), ["usd"], kind);
   }
+  const paid = { ...bca, id: "villi", displayName: "Piutang · kak villi", assetClass: "receivable", balanceMinor: "0" }, owing = { ...paid, id: "budi", balanceMinor: "5000" };
+  const move = (input) => resolveEditorAccounts({ assets: [bca, mandiri, paid, owing], kind: "transfer", adjustmentReason: "reconciliation", accountId: "", destinationId: "", ...input });
+  assert.deepEqual(move({}).effectivePrimaryPool.map((item) => item.id), ["bca", "mandiri", "budi"], "piutang lunas tidak ditawarkan sebagai asal");
+  assert.ok(move({ accountId: "bca" }).effectiveDestinationOptions.some((item) => item.id === "villi"), "tetapi tetap bisa menjadi tujuan");
+  assert.ok(move({ savedAccountId: "villi", accountId: "villi" }).account, "transaksi lama yang diubah tetap memakai akunnya");
   const plain = resolveEditorAccounts({ assets: [], kind: "expense", adjustmentReason: "reconciliation", accountId: "", destinationId: "" });
   assert.deepEqual([plain.currency, plain.exponent], ["IDR", 0]);
 });

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import * as credit from "../src/lib/domain/credit.ts";
 import { summarizeBalances } from "../src/lib/domain/net-worth.ts";
 import { horizonDay } from "../src/lib/domain/planning.ts";
+import { accountTypeText, isSettledReceivable, receivableMark, receivablePerson } from "../src/lib/domain/receivables.ts";
 import { creditFacilities, creditTotals, installmentContracts, receivableAccounts } from "../src/lib/domain/credit-overview.ts";
 
 const NOW = new Date("2026-11-25T05:00:00Z");
@@ -61,6 +62,17 @@ test("totals match summarizeBalances liabilities and planning credit debt, and s
   assert.equal(totals.availableLimitMinor, 1500000n);
   assert.equal(totals.limitKnownCount, 1);
   assert.equal(totals.facilityCount, 3);
+});
+
+test("settled receivables are recognised by balance, and people are read by name", () => {
+  const person = (overrides) => asset({ assetClass: "receivable", displayName: "Piutang · kak villi", assetTypeName: "Akun investasi", ...overrides });
+  assert.deepEqual([person({ balanceMinor: "0" }), person({ balanceMinor: "1" }), person({ balanceMinor: "-1" }), asset({ balanceMinor: "0" })].map(isSettledReceivable), [true, false, false, false]);
+  assert.equal(receivablePerson(person({})), "kak villi");
+  assert.equal(receivablePerson(person({ displayName: "Piutang & Talangan" })), "Piutang & Talangan");
+  assert.equal(accountTypeText(person({})), "Piutang");
+  assert.equal(accountTypeText(asset({ assetTypeName: "Rekening bank" })), "Rekening bank");
+  assert.equal(receivableMark(person({})).monogram, "KV");
+  assert.equal(receivableMark(person({ displayName: "Piutang · Dana" })).matchedKey, null);
 });
 
 test("receivables list open balances first and never clamps negatives", () => {

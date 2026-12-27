@@ -350,7 +350,7 @@ export function AssetForm({
             )}
 
             <div className="field-grid">
-              <InlineCatalogSelect
+              {initial?.assetClass === "receivable" ? <label className="field"><span>Jenis</span><input readOnly value="Piutang" /></label> : <InlineCatalogSelect
                 label="Jenis aset"
                 catalog="assetTypes"
                 createLabel="jenis aset"
@@ -365,7 +365,7 @@ export function AssetForm({
                 }
                 onCreated={() => void reload()}
                 onChange={setTypeId}
-              />
+              />}
               <InlineCatalogSelect
                 label="Penyedia / Bank"
                 catalog="providers"

@@ -82,6 +82,15 @@ test('empty book explains where credit and receivable accounts come from', () =>
  assert.doesNotMatch(output,/aria-label="Ringkasan kredit IDR"/);
 });
 
+test('settled receivables leave the Kredit list; open ones show the person only', () => {
+ const list=overrides=>asset({assetClass:'receivable',assetTypeName:'Akun investasi',...overrides});
+ const output=html(snapshotOf([list({displayName:'Piutang · kak villi',balanceMinor:'0'}),list({displayName:'Piutang · Budi',balanceMinor:'9000'})]));
+ assert.doesNotMatch(output,/kak villi|Akun investasi/);
+ assert.match(output,/<strong>Budi<\/strong>/);
+ const settled=html(snapshotOf([list({displayName:'Piutang · kak villi',balanceMinor:'0'})]));
+ assert.match(settled,/Semua piutang sudah lunas/); assert.doesNotMatch(settled,/kak villi|aria-label="Ringkasan kredit IDR"/);
+});
+
 test('archived facilities stay listed with their remaining debt', () => {
  const output=html(snapshotOf([card({displayName:'Kartu Lama',balanceMinor:'-120000',isActive:false})]));
  assert.match(output,/Diarsipkan/);

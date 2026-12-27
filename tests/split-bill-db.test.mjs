@@ -158,6 +158,28 @@ test("(c) split bill atomik (PostgreSQL terisolasi)", { skip: !enabled }, async 
       assert.deepEqual(await counts(), beforeFail);
       await admin.query("DROP TRIGGER fail_second_split ON financial_activities");
     });
+
+    await t.test("piutang dilunasi sebagian, lalu penuh, lalu split bill lagi dengan orang yang sama: akunnya tetap satu", async () => {
+      const { postReceivableSettlement } = await import("../src/lib/finance/receivable-settlement-service.ts");
+      const { summarizeBalances } = await import("../src/lib/domain/net-worth.ts");
+      const { isSettledReceivable, receivablePerson } = await import("../src/lib/domain/receivables.ts");
+      const mine = async () => (await listAssets()).filter((item) => /kak villi/i.test(item.displayName));
+      const worth = async () => summarizeBalances(await listAssets(true), [], "2026-12-31").get("IDR").netWorth;
+      const split = () => postSplitBill({ sourceAssetId: wallet, totalMinor: "50000", occurredAt: "2026-03-05T05:00:00.000Z", splits: [{ person: "kak villi", reimbursedMinor: "50000" }] }, randomUUID());
+      const settle = (receivedAmountMinor) => mine().then(([{ id }]) => postReceivableSettlement({ receivableAssetId: id, destinationAssetId: wallet, receivedAmountMinor, settlementMode: "partial", occurredAt: "2026-03-06T05:00:00.000Z" }, randomUUID()));
+      const start = await worth();
+      assert.equal((await split()).receivableCreated, true);
+      const [created] = await mine();
+      assert.deepEqual([created.displayName, receivablePerson(created), created.balanceMinor, isSettledReceivable(created)], ["Piutang · kak villi", "kak villi", "50000", false]);
+      await settle("20000");
+      assert.deepEqual((await mine()).map((item) => [item.balanceMinor, isSettledReceivable(item)]), [["30000", false]]);
+      await settle("30000");
+      // Lunas: hanya tampilannya yang disembunyikan, akunnya tetap aktif sehingga ditemukan lagi menurut nama.
+      assert.deepEqual((await mine()).map((item) => [item.balanceMinor, item.isActive, isSettledReceivable(item)]), [["0", true, true]]);
+      assert.equal((await split()).receivableCreated, false);
+      assert.deepEqual((await mine()).map((item) => [item.id, item.balanceMinor, isSettledReceivable(item)]), [[created.id, "50000", false]]);
+      assert.equal(await worth(), start);
+    });
     hooks.deregister();
   } finally {
     globalThis.__splitTestAuthorized = false;

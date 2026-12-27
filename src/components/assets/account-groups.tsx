@@ -4,7 +4,9 @@ import { useState } from "react";
 import { CaretDown, CaretRight } from "@phosphor-icons/react";
 import { isEmoneyAccount } from "@/lib/domain/asset-classification";
 import { estimateAssetMonthlyYield, formatBpsRate, parseAssetTerms } from "@/lib/domain/asset-terms";
+import { isReceivableAsset } from "@/lib/domain/credit";
 import { resolveProviderMark } from "@/lib/domain/provider-marks";
+import { receivableMark, receivablePerson } from "@/lib/domain/receivables";
 import { formatMinor } from "@/lib/finance/format";
 import type { FinanceAsset } from "@/lib/finance/types";
 import { FinancialAmount } from "../shared/ui/financial-amount";
@@ -24,21 +26,23 @@ function termLines(asset: FinanceAsset): string[] {
   ];
 }
 
-export type AccountGroup = Readonly<{ id: string; title: string; /** Keterangan kecil di samping judul. */ note?: string; items: readonly FinanceAsset[] }>;
+export type AccountGroup = Readonly<{ id: string; title: string; /** Keterangan kecil di samping judul. */ note?: string; items: readonly FinanceAsset[]; /** Piutang yang sudah lunas, di balik tautannya. */ settled?: readonly FinanceAsset[] }>;
 type RowProps = { onOpen: (asset: FinanceAsset, trigger: HTMLElement) => void; onTopUp: (asset: FinanceAsset) => void; onSettle: (asset: FinanceAsset) => void };
 
 function AccountRow({ asset, onOpen, onTopUp, onSettle }: RowProps & { asset: FinanceAsset }) {
   const { entry } = useInspector();
   const lines = termLines(asset);
+  const receivable = isReceivableAsset(asset);
+  const context = [asset.providerName, receivable ? null : asset.assetTypeName, asset.isActive ? null : "Diarsipkan"].filter(Boolean).join(" · ");
   const action = isEmoneyAccount(asset) ? { label: "Top-Up", run: onTopUp } : canSettle(asset) ? { label: "Terima pelunasan", run: onSettle } : null;
   return (
     <li className="assets-row" data-selected={entry?.id === `asset:${asset.id}`}>
-      <ProviderBrandMark mark={resolveProviderMark(asset.providerName, asset.displayName, asset.normallySpendable ? "blue" : asset.normallyLiquid ? "cyan" : "violet")} />
+      <ProviderBrandMark mark={receivable ? receivableMark(asset) : resolveProviderMark(asset.providerName, asset.displayName, asset.normallySpendable ? "blue" : asset.normallyLiquid ? "cyan" : "violet")} />
       <div className="assets-name">
         {/* Tombolnya membentang ke seluruh baris (CSS). */}
-        <button type="button" aria-haspopup="dialog" onClick={(event) => onOpen(asset, event.currentTarget)}>{asset.displayName}</button>
+        <button type="button" aria-haspopup="dialog" onClick={(event) => onOpen(asset, event.currentTarget)}>{receivable ? receivablePerson(asset) : asset.displayName}</button>
         {asset.safeSuffix && <span className="wide-only">•••• {asset.safeSuffix}</span>}
-        <small className="wide-only">{[asset.providerName, asset.assetTypeName].filter(Boolean).join(" · ")}</small>
+        {context && <small className="wide-only">{context}</small>}
       </div>
       {lines.length > 0 && <p className="assets-terms wide-only">{lines.map((line) => <span key={line}>{line}</span>)}</p>}
       {action && <button type="button" className="finance-secondary assets-row-action wide-only" aria-label={`${action.label} ${asset.displayName}`} onClick={() => action.run(asset)}>{action.label}</button>}
@@ -47,10 +51,24 @@ function AccountRow({ asset, onOpen, onTopUp, onSettle }: RowProps & { asset: Fi
   );
 }
 
+/** Piutang bersaldo nol: tidak tampil di daftar, tetapi rincian dan riwayatnya tetap bisa dibuka. */
+function SettledAccounts({ title, items, ...row }: RowProps & { /** Judul kelompok bila hanya ini isinya. */ title?: string; items: readonly FinanceAsset[] }) {
+  const [shown, setShown] = useState(false);
+  return <>
+    <div className="assets-settled">
+      {title && <span>{title}</span>}
+      <button type="button" className="text-link" aria-expanded={shown} onClick={() => setShown(!shown)}>Sudah lunas ({items.length})</button>
+    </div>
+    {shown && <ul>{items.map((asset) => <AccountRow key={asset.id} asset={asset} {...row} />)}</ul>}
+  </>;
+}
+
 /** Kelompok akun yang bisa dilipat. Kolom biaya, tombol, dan saldo sejajar di semua kelompok. */
 export function AccountGroups({ groups, currency, exponent, ...row }: RowProps & { groups: readonly AccountGroup[]; currency: string; exponent: number }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   return groups.map((group) => {
+    const settled = group.settled?.length ? group.settled : null;
+    if (settled && !group.items.length) return <section className="assets-group" key={group.id} aria-label={group.title}><SettledAccounts title={group.title} items={settled} {...row} /></section>;
     const closed = Boolean(collapsed[group.id]), Caret = closed ? CaretRight : CaretDown;
     return (
       <section className="assets-group" key={group.id}>
@@ -62,6 +80,7 @@ export function AccountGroups({ groups, currency, exponent, ...row }: RowProps &
         {!closed && (group.items.length
           ? <ul>{group.items.map((asset) => <AccountRow key={asset.id} asset={asset} {...row} />)}</ul>
           : <p className="assets-group-empty">Belum ada akun pada kelompok ini.</p>)}
+        {!closed && settled && <SettledAccounts items={settled} {...row} />}
       </section>
     );
   });

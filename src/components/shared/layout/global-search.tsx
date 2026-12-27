@@ -9,6 +9,7 @@ import { activityTitle } from "@/lib/finance/activity-title";
 import { loadFinanceOptions } from "@/lib/finance/client";
 import { formatMinor } from "@/lib/finance/format";
 import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
+import { isSettledReceivable } from "@/lib/domain/receivables";
 import type { FinanceAsset } from "@/lib/finance/types";
 import { activityHref, showSearch } from "../list/use-search-location";
 import { confirmLeave } from "../ui/use-leave-guard";
@@ -89,6 +90,7 @@ export function GlobalSearch() {
     ? assets.filter(
         (a) =>
           (isCreditAsset(a) || isReceivableAsset(a)) &&
+          !isSettledReceivable(a) &&
           `${a.displayName} ${a.providerName ?? ""} ${a.note ?? ""}`.toLowerCase().includes(q),
       )
     : [];

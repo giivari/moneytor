@@ -4,6 +4,7 @@ import type { FinanceActivity, FinanceAsset } from "@/lib/finance/types";
 import { formatMinor, shortRefCode } from "@/lib/finance/format";
 import { activityGrossTotalMinor, isFlowActivityKind } from "@/lib/domain/activity-totals";
 import { computeCreditBills, isReceivableAsset } from "@/lib/domain/credit";
+import { accountTypeText } from "@/lib/domain/receivables";
 import { installmentContracts, type CreditStatus } from "@/lib/domain/credit-overview";
 import { formatBpsRate, parseAssetTerms } from "@/lib/domain/asset-terms";
 import { InspectorFacts } from "./inspector-facts";
@@ -247,7 +248,7 @@ export function AssetDetail({ asset, link = "/assets" }: { asset: FinanceAsset; 
   const money = (value: string) => formatMinor(value, asset.currency, asset.exponent);
   const classLabel = asset.assetClass === "liability" ? "Kewajiban" : isReceivableAsset(asset) ? "Piutang" : "Aset";
   const terms = parseAssetTerms(asset.note);
-  const typeAndProvider = [asset.assetTypeName, asset.providerName].filter(Boolean).join(" · ");
+  const typeAndProvider = [accountTypeText(asset), asset.providerName].filter(Boolean).join(" · ");
 
   return (
     <div className="inspector-cards">

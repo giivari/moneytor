@@ -11,6 +11,7 @@ import {
   stripAssetMetaTags,
 } from "@/lib/domain/asset-terms";
 import { isReceivableAsset } from "@/lib/domain/credit";
+import { accountTypeText } from "@/lib/domain/receivables";
 import type { TransactionPreset } from "@/lib/domain/transaction-preset";
 import { formatMinor, formatSignedMinor, shortRefCode } from "@/lib/finance/format";
 import type { FinanceAsset } from "@/lib/finance/types";
@@ -84,7 +85,7 @@ export function AssetInspector({ asset, onEdit, onHistory, onCorrect, onTopUp, o
       tone={BigInt(asset.balanceMinor) < 0n ? "pnl-negative" : ""}
       link={receivable ? undefined : <BalanceLink />}
       facts={[
-        { label: "Jenis", value: asset.assetTypeName },
+        { label: "Jenis", value: accountTypeText(asset) },
         ...(asset.safeSuffix ? [{ label: "Nomor", value: `•••• ${asset.safeSuffix}` }] : []),
         ...(terms.adminFeeMinor > 0n ? [{ label: "Biaya admin", value: `${money(terms.adminFeeMinor)}/bln` }] : []),
         { label: "Bisa dipakai belanja", value: asset.normallySpendable && !receivable ? "Ya" : "Tidak" },

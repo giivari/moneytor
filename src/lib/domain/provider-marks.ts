@@ -267,7 +267,7 @@ export type ResolvedProviderMark = Readonly<{
   inferredProviderName: string | null;
 }>;
 
-function fallbackMonogram(label: string): string {
+export function fallbackMonogram(label: string): string {
   const cleaned = label.replace(/[^a-zA-Z0-9\s]/g, " ").trim();
   if (!cleaned) return "•";
   const words = cleaned.split(/\s+/).filter(Boolean);

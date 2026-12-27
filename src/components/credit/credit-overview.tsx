@@ -7,6 +7,8 @@ import { formatMinor } from "@/lib/finance/format";
 import { sortNamed } from "@/lib/list-order";
 import { creditBillsDue, receivablesSummary } from "@/lib/domain/home-briefing";
 import { creditFacilities, creditTotals } from "@/lib/domain/credit-overview";
+import { isReceivableAsset } from "@/lib/domain/credit";
+import { isSettledReceivable } from "@/lib/domain/receivables";
 import { shortDate } from "../shared/ui/ui";
 import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
@@ -30,8 +32,7 @@ export function CreditOverview({ snapshot }: { snapshot: Snapshot }) {
   ).filter(
     (entry) =>
       facilities.some((item) => item.asset.currency === entry.currency) ||
-      receivablesSummary(assets, entry.currency).totalMinor !== 0n ||
-      assets.some((asset) => asset.currency === entry.currency && asset.assetClass === "receivable")
+      assets.some((asset) => asset.currency === entry.currency && isReceivableAsset(asset) && !isSettledReceivable(asset))
   );
 
   const heading: PageHeaderProps = {
