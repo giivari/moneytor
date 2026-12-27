@@ -71,9 +71,18 @@
 .import-section > .finance-empty-inline { padding: 0; } /* kartunya sudah berjarak */
 .import-file-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: end; }
 .import-file-grid--split { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
-.import-file-field > .import-file-input.import-file-input { display: flex; align-items: center; padding: 8px 8px; height: auto; min-height: var(--control-height, 46px); cursor: pointer; }
-.import-file-input::file-selector-button { margin-right: 12px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--neutral-soft); color: var(--ink); font-family: inherit; font-weight: var(--weight-medium); cursor: pointer; transition: background-color var(--duration-fast) ease; }
-.import-file-input::file-selector-button:hover { background: var(--track); }
+.import-drop-field { display: grid; gap: var(--space-2); min-width: 0; }
+.import-drop { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: 88px; padding: var(--space-4); border: 1px dashed var(--control-border); border-radius: var(--radius-lg); background: var(--bg); color: var(--muted); cursor: pointer; }
+.import-drop:is(:hover, [data-over]) { border-color: var(--accent); background: var(--accent-soft); }
+.import-drop[data-over] { border-style: solid; }
+.import-drop[data-disabled] { cursor: default; }
+.import-drop:has(> input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.import-drop > svg, .import-drop > .finance-secondary { flex: none; }
+.import-drop > .finance-secondary { pointer-events: none; }
+.import-drop-copy { display: grid; flex: 1 1 auto; min-width: 0; }
+.import-drop-copy > strong { color: var(--ink); font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.import-drop-copy > small { font-size: var(--text-xs); }
+.import-drop-field > .finance-error { margin: 0; }
 .import-mapping-block { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .import-mapping-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px; }
 .import-mapping-header > div:first-child { flex: 1 1 260px; min-width: 0; }

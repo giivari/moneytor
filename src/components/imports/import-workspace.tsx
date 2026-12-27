@@ -45,7 +45,7 @@ export function ImportWorkspace({ assets, categories, initialBatches }: Props) {
   const [page, setPage] = useState(1);
   const [batches, setBatches] = useState<ImportBatchSummary[]>(initialBatches);
   // Pemetaan hanya bisa diubah setelah file dipilih, jadi file yang dipilih sudah mencakup keduanya.
-  useLeaveGuard(fileState !== null, "Impor belum selesai. Pindah halaman? File dan pemetaan yang sudah Anda atur akan hilang.");
+  useLeaveGuard(fileState !== null, "Impor belum selesai. Pindah halaman? Berkas dan pemetaan yang sudah Anda atur akan hilang.");
   const commitReplay = useRef<{ payload: string; key: string } | null>(null);
 
   function applyPreviewSelection(
@@ -113,9 +113,7 @@ export function ImportWorkspace({ assets, categories, initialBatches }: Props) {
     }
   }
 
-  async function onFileSelected(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  async function onFile(file: File) {
     setError("");
     try {
       const buffer = await file.arrayBuffer();
@@ -135,7 +133,7 @@ export function ImportWorkspace({ assets, categories, initialBatches }: Props) {
         autoCreateCategories,
       });
     } catch {
-      setError("File tidak dapat dibaca.");
+      setError("Berkas tidak dapat dibaca. Coba pilih lagi.");
     }
   }
 
@@ -311,7 +309,8 @@ export function ImportWorkspace({ assets, categories, initialBatches }: Props) {
         preview={preview}
         sheetName={sheetName}
         disabled={pending || refreshing}
-        onFileSelected={(e) => void onFileSelected(e)}
+        fileName={fileState?.fileName ?? null}
+        onFile={(file) => void onFile(file)}
         onSheetChange={(nextSheet) => {
           setSheetName(nextSheet);
           setPage(1);

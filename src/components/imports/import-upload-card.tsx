@@ -1,8 +1,8 @@
 "use client";
 
-import type { ChangeEvent } from "react";
 import type { ImportPreviewResult } from "@/lib/imports/types";
 import { SectionHeading } from "../shared/ui/section-heading";
+import { ImportFileDrop } from "./import-file-drop";
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
@@ -15,37 +15,30 @@ export function arrayBufferToBase64(buffer: ArrayBuffer): string {
 }
 
 type ImportUploadCardProps = {
+  fileName: string | null;
   preview: ImportPreviewResult | null;
   sheetName: string;
   disabled: boolean;
-  onFileSelected: (event: ChangeEvent<HTMLInputElement>) => void;
+  onFile: (file: File) => void;
   onSheetChange: (sheetName: string) => void;
 };
 
 export function ImportUploadCard({
+  fileName,
   preview,
   sheetName,
   disabled,
-  onFileSelected,
+  onFile,
   onSheetChange,
 }: ImportUploadCardProps) {
   return (
     <section className="surface import-section">
       <SectionHeading title="1. Pilih berkas" />
       <div className={preview && preview.sheets.length > 1 ? "import-file-grid import-file-grid--split" : "import-file-grid"}>
-        <label className="field import-file-field">
-          <span>File sumber (.xlsx atau .csv)</span>
-          <input
-            type="file"
-            className="import-file-input"
-            accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            disabled={disabled}
-            onChange={onFileSelected}
-          />
-        </label>
+        <ImportFileDrop fileName={fileName} disabled={disabled} onFile={onFile} />
         {preview && preview.sheets.length > 1 && (
           <label className="field">
-            <span>Sheet Excel</span>
+            <span>Lembar Excel</span>
             <select
               value={sheetName}
               disabled={disabled}
@@ -61,7 +54,7 @@ export function ImportUploadCard({
         )}
       </div>
       <p className="finance-hint import-section-hint">
-        Sheet <code>Transactions</code> dikenali otomatis. Tidak ada yang dicatat sebelum Anda menekan <strong>Impor transaksi</strong>.
+        Lembar <code>Transactions</code> dikenali otomatis. Tidak ada yang dicatat sebelum Anda menekan <strong>Impor transaksi</strong>.
       </p>
     </section>
   );
