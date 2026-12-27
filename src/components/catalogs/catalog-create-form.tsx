@@ -5,18 +5,10 @@ import type { CURATED_PROVIDERS } from "@/lib/domain/provider-marks";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 
-export type CreationContext = {
-  parentId?: string;
-  parentName?: string;
-  appliesTo: "income" | "expense";
-  isAlias?: boolean;
-} | null;
-
 type CuratedPreset = Pick<(typeof CURATED_PROVIDERS)[number], "key" | "displayName" | "monogram" | "tone">;
 
 type CatalogCreateFormProps = {
   isCategory: boolean;
-  creationContext: CreationContext;
   isCreatingRoot: boolean;
   rootScope: "income" | "expense";
   scopeFilter: "all" | "expense" | "income";
@@ -34,7 +26,6 @@ type CatalogCreateFormProps = {
 
 export function CatalogCreateForm({
   isCategory,
-  creationContext,
   isCreatingRoot,
   rootScope,
   scopeFilter,
@@ -51,48 +42,7 @@ export function CatalogCreateForm({
 }: CatalogCreateFormProps) {
   return (
     <>
-      {/* Form: Tambah Anak / Alias Kategori */}
-      {creationContext && (
-        <form
-          className="settings-catalog-new compact-management-body"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onCreate({
-              displayName: name,
-              appliesTo: creationContext.appliesTo,
-              parentId: creationContext.parentId,
-            });
-          }}
-        >
-          <div className="settings-catalog-banner">
-            <span>
-              {creationContext.isAlias ? "Tambah alias" : "Tambah subkategori"} di bawah induk:{" "}
-              <strong>{creationContext.parentName}</strong> ({creationContext.appliesTo === "expense" ? "Pengeluaran" : "Pemasukan"})
-            </span>
-          </div>
-          <label className="field">
-            <span>Nama {creationContext.isAlias ? "alias" : "subkategori"} baru</span>
-            <input
-              autoFocus
-              required
-              maxLength={120}
-              value={name}
-              placeholder={creationContext.isAlias ? "Mis. Kopi susu / Warung Bu Siti" : "Nama subkategori"}
-              onChange={(event) => onNameChange(event.target.value)}
-            />
-          </label>
-          <div className="settings-catalog-editor-actions">
-            <button type="button" className="finance-secondary" onClick={onStopEditing}>
-              Batal
-            </button>
-            <button type="submit" className="finance-secondary" aria-busy={pending}>
-              <BusyLabel busy={pending && operationPending === "catalog-create"} busyText="Menyimpan…">{`Simpan ${creationContext.isAlias ? "alias" : "subkategori"}`}</BusyLabel>
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Form: Tambah Kategori Induk Baru (atau item baru untuk non-kategori) */}
+      {/* Form: tambah kategori utama (atau item baru untuk non-kategori) */}
       {isCreatingRoot ? (
         <form
           className="settings-catalog-new compact-management-body"
@@ -105,7 +55,7 @@ export function CatalogCreateForm({
           }}
         >
           <label className="field">
-            <span>Nama {isCategory ? "kategori induk baru" : "pilihan baru"}</span>
+            <span>Nama {isCategory ? "kategori utama baru" : "pilihan baru"}</span>
             <input autoFocus required maxLength={120} value={name} onChange={(event) => onNameChange(event.target.value)} />
           </label>
           {isCategory && (
@@ -127,15 +77,9 @@ export function CatalogCreateForm({
           </div>
         </form>
       ) : (
-        !creationContext && (
-          <button
-            type="button"
-            className="finance-secondary"
-            onClick={() => onStartNewRoot(scopeFilter === "income" ? "income" : "expense")}
-          >
-            <Plus size={18} aria-hidden="true" /> {isCategory ? "Tambah kategori induk" : "Tambah pilihan"}
-          </button>
-        )
+        <button type="button" className="finance-secondary" onClick={() => onStartNewRoot(scopeFilter === "income" ? "income" : "expense")}>
+          <Plus size={18} aria-hidden="true" /> {isCategory ? "Tambah kategori utama" : "Tambah pilihan"}
+        </button>
       )}
 
       {availablePresets.length > 0 && (

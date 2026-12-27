@@ -8,7 +8,7 @@ import {
   computeFinancialHealthRatios,
   elapsedDaysInPeriod,
 } from "@/lib/analytics/cashflow-metrics";
-import { insightsCurrency, ROUTINE_ONLY } from "@/lib/analytics/presentation";
+import { insightsCurrency } from "@/lib/analytics/presentation";
 import { visualTrend } from "@/lib/analytics/visuals";
 import { formatMinor } from "@/lib/finance/format";
 import { useMobileViewport } from "../../shared/list/use-mobile-viewport";
@@ -26,14 +26,12 @@ export function InsightsFinancialSuite({
   exponent,
   granularity = "auto",
   view,
-  routineOnly = false,
 }: {
   report: AnalyticsReport;
   currency: string;
   exponent: number;
   granularity?: AnalyticsGranularity;
   /** Tampilan Analitik; kosong berarti semuanya. */ view?: string;
-  /** Pola dan rata-ratanya tanpa transaksi tidak rutin. */ routineOnly?: boolean;
 }) {
   const mobile = useMobileViewport();
   const chartId = useId();
@@ -169,7 +167,7 @@ export function InsightsFinancialSuite({
               money={money}
               cashSeries={cashSeries}
               maxAbsFlow={maxAbsFlow}
-              granularityLabel={`${granularityLabel}${routineOnly ? `, ${ROUTINE_ONLY}` : ""}`}
+              granularityLabel={granularityLabel}
               trendData={trendData}
               mobile={mobile}
               chartId={chartId}
@@ -181,7 +179,6 @@ export function InsightsFinancialSuite({
               weekdays={data.weekdays}
               incomeCategories={data.incomeCategories}
               opIncome={pace.opIncome}
-              routineOnly={routineOnly}
               money={money}
             />
           )}
@@ -190,7 +187,6 @@ export function InsightsFinancialSuite({
             <RatiosTab
               metrics={metrics}
               pace={pace}
-              routineOnly={routineOnly}
               ratios={ratios}
               daysElapsed={daysElapsed}
               liquidMinor={liquidMinor}

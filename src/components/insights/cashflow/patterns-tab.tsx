@@ -1,7 +1,7 @@
 "use client";
 
 import type { insightsCurrency } from "@/lib/analytics/presentation";
-import { percentageLabel, plotPercent, ROUTINE_ONLY } from "@/lib/analytics/presentation";
+import { percentageLabel, plotPercent } from "@/lib/analytics/presentation";
 import { incomeShares } from "@/lib/analytics/visuals";
 import { FinancialAmount } from "../../shared/ui/financial-amount";
 import { clampSpendingMinor } from "../insights-visuals";
@@ -22,12 +22,10 @@ type PatternsTabProps = {
   weekdays: CurrencyInsightsData["weekdays"];
   incomeCategories: CurrencyInsightsData["incomeCategories"];
   opIncome: bigint;
-  routineOnly: boolean;
   money: (val: string | bigint) => string;
 };
 
-export function PatternsTab({ weekdays, incomeCategories, opIncome, routineOnly, money }: PatternsTabProps) {
-  const only = routineOnly ? `, ${ROUTINE_ONLY}` : "";
+export function PatternsTab({ weekdays, incomeCategories, opIncome, money }: PatternsTabProps) {
   const incomeBreakdown = incomeShares(incomeCategories)
     .rows.filter((row) => BigInt(row.incomeMinor) > 0n)
     .sort((a, b) =>
@@ -63,7 +61,7 @@ export function PatternsTab({ weekdays, incomeCategories, opIncome, routineOnly,
   return (
     <div className="insight-tab-pane u-subgrid">
       <div className="u-table-section">
-        <h4 className="u-table-title">Pola belanja menurut hari{only}</h4>
+        <h4 className="u-table-title">Pola belanja menurut hari</h4>
         {maxWeekdaySpend === 0n ? (
           <p className="insight-empty">Belum ada pengeluaran pada periode ini.</p>
         ) : (
@@ -113,7 +111,7 @@ export function PatternsTab({ weekdays, incomeCategories, opIncome, routineOnly,
       </div>
 
       <div className="u-table-section">
-        <h4 className="u-table-title">Sumber pemasukan{only}</h4>
+        <h4 className="u-table-title">Sumber pemasukan</h4>
         {opIncome === 0n || incomeBreakdown.length === 0 ? (
           <p className="insight-empty">Belum ada pemasukan tercatat pada periode ini.</p>
         ) : (

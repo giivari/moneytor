@@ -17,14 +17,20 @@
 .settings-catalog-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6); min-height: 48px; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--line-soft); }
 .settings-catalog-toolbar .finance-history-toggle { margin: 0; }
 .settings-catalog-row { grid-template-columns: var(--row-mark) minmax(0, 1fr) auto; }
-.settings-catalog-row[data-child] { padding-inline-start: calc(var(--space-4) + var(--space-6)); }
-.settings-catalog-branch { display: grid; place-items: center; width: var(--row-mark); color: var(--subtle); }
-.settings-catalog-actions, .settings-catalog-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+/* Kategori: seluruh baris membuka isinya atau rinciannya; "Rincian" tetap di atasnya. */
+.settings-category-row { grid-template-columns: var(--row-mark) minmax(0, 1fr) auto auto; cursor: pointer; }
+.settings-category-row:hover { background: var(--surface-hover); }
+.settings-category-row > svg { grid-column: 4; }
+.settings-category-open { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.settings-category-open::after { position: absolute; inset: 0; content: ""; }
+.settings-category-detail { z-index: 1; }
+.settings-category-children .settings-category-row { padding-inline-start: calc(var(--space-4) + var(--space-6)); }
+.settings-catalog-tree > div + div > .settings-category-row::before { position: absolute; inset: 0 0 auto; height: 1px; background: var(--line-soft); content: ""; }
+.settings-category-children { border-top: 1px solid var(--line-soft); }
+.settings-catalog-actions, .settings-catalog-editor-actions { display: flex; align-items: center; gap: var(--space-2) var(--space-4); }
 .settings-catalog-editor-actions { gap: var(--space-2); }
 .settings-catalog-editor, .settings-catalog-new { display: grid; gap: var(--space-3); max-width: 560px; padding: var(--space-3) var(--space-4) var(--space-4); }
 .settings-catalog-editor .field, .settings-catalog-new .field { margin: 0; }
-.settings-catalog-banner { color: var(--ink-soft); font-size: var(--text-sm); }
-.settings-catalog-banner strong { color: var(--ink); }
 .settings-detail-surface :is(.settings-catalog-empty, .finance-hint, .finance-error) { margin: 0; padding: var(--space-3) var(--space-4); }
 .settings-detail-surface .finance-fieldset > .finance-secondary { margin: var(--space-3) var(--space-4) var(--space-4); }
 .settings-detail-surface .investment-optional { margin: 0 var(--space-4) var(--space-4); }
@@ -40,8 +46,6 @@
 
 @media (max-width: 767px), (max-width: 959px) and (max-height: 500px) {
   .settings-detail-surface { margin-inline: calc(-1 * var(--space-4)); border-inline: 0; border-radius: 0; box-shadow: none; }
-  .settings-catalog-row { grid-template-columns: auto minmax(0, 1fr); }
-  .settings-catalog-actions { grid-column: 2; min-height: 44px; padding-bottom: var(--space-2); }
   .settings-security-detail .security-group { padding: 16px; }
 }
 /* Ekspor data */

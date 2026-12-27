@@ -258,6 +258,7 @@ export function GlobalSearch() {
                                 year: "numeric",
                                 timeZone: "Asia/Jakarta",
                               })}
+                              {act.nonRoutine && " · Tidak rutin"}
                             </small>
                           </span>
                         </span>

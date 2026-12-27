@@ -157,14 +157,14 @@ test('Fase 4: ringkasan piutang & utang menampilkan alur pelunasan (repay & teri
 test('Fase 6: katalog menampilkan pohon induk & anak, tambah anak & alias, nonaktifkan bawaan, ganti sifat category-nature, dan entri bawaan terkunci', () => {
  const catalogsDir=new URL('src/components/catalogs/',root);
  const manager=fs.readdirSync(catalogsDir).filter((f)=>/\.tsx?$/.test(f)).map((f)=>fs.readFileSync(new URL(f,catalogsDir),'utf8')).join('\n');
- assert.match(manager,/renderCategoryTree/);
+ assert.match(manager,/<CategoryTreeList/);assert.match(manager,/<CategoryDetails/);
  assert.match(manager,/settings-catalog-tree/);
- assert.match(manager,/data-child=\{Boolean\(item\.parentId\)/);
- assert.match(manager,/startNewChild/);
- assert.match(manager,/startNewAlias/);
+ assert.match(manager,/aria-expanded=\{shown\}/);
+ assert.match(manager,/"Tambah alias" : "Tambah subkategori"/);
+ assert.match(manager,/parentId: item\.parentId \?\? item\.id/);
  assert.match(manager,/category-nature/);
  assert.match(manager,/catalog-archive/);
- assert.match(manager,/item\.isBuiltIn \? \"Bawaan\"/); assert.match(manager,/const editable = !item\.isBuiltIn/);
+ assert.match(manager,/item\.isBuiltIn \? "Bawaan/); assert.match(manager,/const editable = !item\.isBuiltIn/);
  assert.match(manager,/CATEGORY_NATURE_LABELS\[.*effectiveNature/);
  assert.doesNotMatch(manager,/natureOverride \?\? nature \?\? parent/);
  const catalogsRepo=fs.readFileSync(new URL('src/lib/repositories/catalogs.ts',root),'utf8');

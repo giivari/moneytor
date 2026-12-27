@@ -130,6 +130,9 @@
 .detail-facts dd { min-width: 0; margin: 0; color: var(--ink); font-size: inherit; font-weight: var(--weight-semibold); text-align: right; overflow-wrap: anywhere; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .detail-actions > button { flex: 1 1 0; white-space: nowrap; }
+.detail-form { display: grid; gap: var(--space-3); }
+.detail-form .field { margin: 0; }
+.detail-quiet[data-tone="danger"] { color: var(--negative); }
 .detail-panel .finance-confirm { margin: 0; }
 .detail-panel .finance-confirm button + button { margin: 0; }
 .detail-fold { border-block: 1px solid var(--line-soft); }
@@ -152,6 +155,7 @@
   .inspector:has(.detail-panel) .inspector-header > .icon-button { width: var(--touch-target); border-color: transparent; background: transparent; }
   .detail-panel { display: flex; flex: 1 0 auto; flex-direction: column; gap: 0; }
   .detail-facts { margin-top: var(--space-3); border-top: 0; }
+  .detail-facts ~ :is(.detail-actions, .detail-form, .detail-quiet) { margin-top: var(--space-4); }
   .detail-facts > div,
   .detail-more { min-height: 52px; }
   .detail-more { width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--line-soft); background: none; color: var(--ink-soft); font-family: inherit; font-weight: var(--weight-regular); }

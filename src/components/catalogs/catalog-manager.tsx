@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { CURATED_PAYMENT_NETWORKS, CURATED_PROVIDERS, resolveProviderMark } from "@/lib/domain/provider-marks";
 import { financeRequest } from "@/lib/finance/client";
-import type { Catalog, CatalogRecord, CategoryNature } from "@/lib/finance/types";
+import type { Catalog, CatalogRecord } from "@/lib/finance/types";
 import { sortNamed } from "@/lib/list-order";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 import { LifecycleConfirmation } from "../shared/ui/lifecycle-confirmation";
-import { CatalogCreateForm, type CreationContext } from "./catalog-create-form";
+import { CatalogCreateForm } from "./catalog-create-form";
 import { CatalogFlatList } from "./catalog-flat-list";
 import { CategoryTreeList } from "./category-tree-list";
 
@@ -19,9 +19,6 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
   const [archived, setArchived] = useState(false);
   const [scopeFilter, setScopeFilter] = useState<"all" | "expense" | "income">("all");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingNatureId, setEditingNatureId] = useState<string | null>(null);
-  const [natureValue, setNatureValue] = useState<string>("");
-  const [creationContext, setCreationContext] = useState<CreationContext>(null);
   const [isCreatingRoot, setIsCreatingRoot] = useState(false);
   const [rootScope, setRootScope] = useState<"income" | "expense">("expense");
   const [name, setName] = useState("");
@@ -32,11 +29,8 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
 
   function stopEditing() {
     setEditingId(null);
-    setEditingNatureId(null);
-    setCreationContext(null);
     setIsCreatingRoot(false);
     setName("");
-    setNatureValue("");
     setError("");
   }
 
@@ -67,72 +61,9 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
     }
   }
 
-  async function submitNature(item: CatalogRecord) {
-    if (refreshing || !begin()) return;
-    setOperationPending("category-nature");
-    setPendingId(item.id);
-    setError("");
-    const nextNature = (natureValue || null) as CategoryNature | null;
-    try {
-      await financeRequest<{ ok: boolean }>("category-nature", {
-        id: item.id,
-        nature: nextNature,
-      });
-      stopEditing();
-      refresh();
-      notify(`Sifat ${item.displayName} diperbarui.`);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Gagal memperbarui sifat kategori.");
-    } finally {
-      finish();
-    }
-  }
-
   function startRename(item: CatalogRecord) {
     setEditingId(item.id);
     setName(item.displayName);
-    setEditingNatureId(null);
-    setCreationContext(null);
-    setIsCreatingRoot(false);
-    setConfirmation(null);
-    setError("");
-  }
-
-  function startNatureChange(item: CatalogRecord) {
-    setEditingNatureId(item.id);
-    setNatureValue(item.natureOverride ?? "");
-    setEditingId(null);
-    setCreationContext(null);
-    setIsCreatingRoot(false);
-    setConfirmation(null);
-    setError("");
-  }
-
-  function startNewChild(parent: CatalogRecord) {
-    setCreationContext({
-      parentId: parent.id,
-      parentName: parent.displayName,
-      appliesTo: parent.appliesTo ?? "expense",
-      isAlias: false,
-    });
-    setName("");
-    setEditingId(null);
-    setEditingNatureId(null);
-    setIsCreatingRoot(false);
-    setConfirmation(null);
-    setError("");
-  }
-
-  function startNewAlias(parent: CatalogRecord | undefined, child: CatalogRecord) {
-    setCreationContext({
-      parentId: parent?.id ?? child.parentId ?? undefined,
-      parentName: parent?.displayName ?? "kategori induk",
-      appliesTo: child.appliesTo ?? "expense",
-      isAlias: true,
-    });
-    setName("");
-    setEditingId(null);
-    setEditingNatureId(null);
     setIsCreatingRoot(false);
     setConfirmation(null);
     setError("");
@@ -142,9 +73,7 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
     setIsCreatingRoot(true);
     setRootScope(scope);
     setName("");
-    setCreationContext(null);
     setEditingId(null);
-    setEditingNatureId(null);
     setConfirmation(null);
     setError("");
   }
@@ -166,6 +95,8 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
     (item) => item.displayName,
     (item) => item.id
   );
+
+  const shownItems = isCategory && scopeFilter !== "all" ? visibleItems.filter((item) => item.appliesTo === scopeFilter) : visibleItems;
 
   return (
     <section className="settings-detail-surface" aria-label="Daftar pilihan">
@@ -195,24 +126,6 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
           <CategoryTreeList
             visibleItems={visibleItems}
             scopeFilter={scopeFilter}
-            editingId={editingId}
-            editingNatureId={editingNatureId}
-            name={name}
-            natureValue={natureValue}
-            pending={pending}
-            pendingId={pendingId}
-            operationPending={operationPending}
-            onNameChange={setName}
-            onNatureValueChange={setNatureValue}
-            onStartNewChild={startNewChild}
-            onStartNewAlias={startNewAlias}
-            onStartNatureChange={startNatureChange}
-            onStartRename={startRename}
-            onStopEditing={stopEditing}
-            onConfirm={(item, operation) => setConfirmation({ id: item.id, name: item.displayName, operation })}
-            onRename={(id, displayName) => void run("catalog-rename", { id, displayName })}
-            onRestore={(id) => void run("catalog-restore", { id })}
-            onSubmitNature={(item) => void submitNature(item)}
           />
         ) : (
           <CatalogFlatList
@@ -232,7 +145,7 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
           />
         )}
 
-        {!visibleItems.length && (
+        {!shownItems.length && (
           <p className="settings-catalog-empty">
             {archived ? "Belum ada pilihan yang dinonaktifkan." : "Belum ada pilihan aktif."}
           </p>
@@ -244,7 +157,6 @@ export function CatalogManager({ catalog, items }: { catalog: Catalog; items: Ca
 
         <CatalogCreateForm
           isCategory={isCategory}
-          creationContext={creationContext}
           isCreatingRoot={isCreatingRoot}
           rootScope={rootScope}
           scopeFilter={scopeFilter}

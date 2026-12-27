@@ -69,6 +69,7 @@
 .import-section { display: grid; gap: var(--space-md, 16px); }
 .import-section > .section-heading { margin-bottom: 0; }
 .import-section-hint { margin: 0; }
+.import-section > .finance-empty-inline { padding: 0; } /* kartunya sudah berjarak */
 .import-file-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: end; }
 .import-file-grid--split { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 .import-file-field > .import-file-input.import-file-input { display: flex; align-items: center; padding: 8px 8px; height: auto; min-height: var(--control-height, 46px); cursor: pointer; }

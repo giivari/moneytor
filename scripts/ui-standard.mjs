@@ -20,7 +20,27 @@ export function measureStandard() {
   const wrapped = ".entry-kinds, .balance-money, .entry-amount-line, .entry-row, .entry-date-field, .header-search, .category-panel, .category-page, .balance-line-row";
   // Baris tabel berkolom banyak menjadi beberapa baris di ponsel; hanya ada di versi lengkap.
   const rowsOf = all(".list-row, .page table tbody > tr:not(.mutasi-day)").filter((row) => !(row.tagName === "TR" && getComputedStyle(row).display === "grid" && row.children.length > 2)).filter((row) => !row.querySelector("input:not([type=checkbox]), select, .finance-error, .import-reason, .automation-row-actions, .export-formats, .settings-catalog-actions"));
+  /** Baris berisi tepat dua baris teks, apa pun nama kelasnya: nama di atas, keterangan di bawah. Yang memuat isian, tombol sendiri di bawahnya, atau pesan gagal bukan baris daftar. */
+  const linesOf = (element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT), tops = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.nodeValue.trim() || !seen(node.parentElement) || node.parentElement.closest(".sr-only")) continue;
+      const range = document.createRange(); range.selectNodeContents(node);
+      for (const box of range.getClientRects()) if (box.width > 1) { const middle = (box.top + box.bottom) / 2; if (!tops.some((top) => Math.abs(top - middle) < 7)) tops.push(middle); }
+    }
+    return tops.length;
+  };
+  const LIST = "li, tr, [data-row], .list-row, .inspector-row, .settings-list-row";
+  const pairs = all(LIST).filter((row) => !row.closest(".entry-list, .entry-rows, .kpis, .kpi-about, .notice, .category-panel, .category-page, thead, tfoot, .automation-timeline, .insight-legend") && !row.querySelector(`:is(${LIST}, input:not([type=checkbox], [role=switch]), select, textarea, .finance-error, .import-reason, details)`))
+    .filter((row) => row.querySelector("small, .u-cell-sub, .list-copy") && linesOf(row) === 2);
   return {
+    pairs: pairs.map(read),
+    /** Keadaan kosong: teksnya tidak menempel ke tepi kartunya. */
+    empties: all("[class*=empty], .finance-hint, .insight-note").filter((element) => element.innerText?.trim() && !element.querySelector("[class*=empty]")).map((element) => {
+      const card = element.closest(".ui-card, .surface, .insight-panel, .settings-detail-surface, .security-group, .mutasi-list, .assets-group, .sync-draft-list, .balance-list, .inspector, dialog");
+      const range = document.createRange(); range.selectNodeContents(element);
+      return card ? { ...read(element), gap: px(range.getBoundingClientRect().left - card.getBoundingClientRect().left) } : null;
+    }).filter(Boolean),
     rows: rowsOf.map(read),
     bands: all(".list-band, tr.mutasi-day, h2.mutasi-day").map(read),
     kpis: all(".kpis").map((group) => ({ ...read(group), main: px(getComputedStyle(group.querySelector("[data-main] > *")).fontSize),
@@ -56,6 +76,8 @@ export function standardProblems(sample) {
   for (const item of sample.heads) if (!near(item.height, 38) || item.font !== 13 || item.upper) say("kepala tabel", item, "38/13, bukan huruf besar");
   for (const item of sample.titles) if (item.font !== (item.card ? 14 : 16) || item.weight !== "600") say("judul", item, `${item.card ? 14 : 16} tebal`);
   for (const item of sample.rows) if (!near(item.height, phone ? 56 : 48) && !near(item.height, phone ? 57 : 49)) say("baris", item, phone ? "56" : "48");
+  for (const item of sample.pairs) if (!near(item.height, phone ? 56 : 48) && !near(item.height, phone ? 57 : 49)) say("baris dua teks", item, phone ? "56" : "48");
+  for (const item of sample.empties) if (item.gap < 12) problems.add(`keadaan kosong "${item.text}" (${item.name}) ${item.gap}px dari tepi, minimal 12`);
   for (const item of sample.bands) if (!near(item.height, phone ? 32 : 36) || item.font !== 13) say("pita", item, phone ? "32/13" : "36/13");
   for (const item of sample.kpis) if (item.main !== 24 || item.others.some((size) => size !== 16) || item.labels.some((size) => size !== 12) || item.others.length > (phone ? 1 : 3) || item.border || item.fill) say("angka ringkasan", item, `utama 24, ${phone ? "satu" : "paling banyak tiga"} pendukung 16, label 12, tanpa kotak`);
   if (sample.device === "mouse") for (const item of sample.cut) problems.add(`teks terpotong tanpa tooltip "${item.text}" (${item.name})`);

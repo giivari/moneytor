@@ -4,12 +4,13 @@ import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import type { FinanceActivity } from "@/lib/finance/types";
 import type { SortDirection } from "@/lib/list-order";
 import { FormSheet } from "../shared/ui/form-sheet";
-import { SwitchRow } from "../shared/ui/switch-row";
+import { NON_ROUTINE_LABEL, SwitchRow } from "../shared/ui/switch-row";
 import { ICON_SM } from "../shared/ui/icon-size";
 import { ACTIVITY_LABELS } from "./activity-meta";
 import { SelectRow } from "./editor/entry-rows";
 
-export type KindFilter = "all" | FinanceActivity["kind"];
+/** "non_routine" disaring di browser, hanya untuk baris yang sudah dimuat; jenis lainnya disaring server. */
+export type KindFilter = "all" | "non_routine" | FinanceActivity["kind"];
 export type SortBy = "occurred" | "created" | "amount";
 export const ALL_ACCOUNTS = "ALL";
 
@@ -34,6 +35,7 @@ const directionLabels = (sortBy: SortBy): Record<SortDirection, string> =>
 const kindOptions = <>
   <option value="all">Semua jenis</option>
   {KINDS.map((kind) => <option key={kind} value={kind}>{ACTIVITY_LABELS[kind]}</option>)}
+  <option value="non_routine">{NON_ROUTINE_LABEL} (di halaman ini)</option>
 </>;
 
 /** Laptop dan tablet: semua filter dan urutan dalam satu baris di atas daftar. */
@@ -73,7 +75,7 @@ export function ActivityFilterSheet({ onClose, ...filters }: ActivityFilterState
       <div className="mutasi-filter-page">
         <div className="entry-rows entry-list">
           <SelectRow label="Jenis" value={filters.kind} placeholder="Semua jenis" onChange={(value) => filters.onKind(value as KindFilter)}
-            shown={<strong>{filters.kind === "all" ? "Semua" : ACTIVITY_LABELS[filters.kind]}</strong>}>{kindOptions}</SelectRow>
+            shown={<strong>{filters.kind === "all" ? "Semua" : filters.kind === "non_routine" ? NON_ROUTINE_LABEL : ACTIVITY_LABELS[filters.kind]}</strong>}>{kindOptions}</SelectRow>
           <SelectRow label="Akun di halaman ini" value={account} placeholder="Semua" onChange={filters.onAccount} shown={<strong>{account === ALL_ACCOUNTS ? "Semua" : account}</strong>}>
             <option value={ALL_ACCOUNTS}>Semua</option>
             {filters.accountNames.map((name) => <option key={name} value={name}>{name}</option>)}
@@ -87,7 +89,7 @@ export function ActivityFilterSheet({ onClose, ...filters }: ActivityFilterState
             <option value="asc">{directions.asc}</option>
           </SelectRow>
         </div>
-        {account !== ALL_ACCOUNTS && <p className="mutasi-scope">Akun hanya disaring di halaman ini.</p>}
+        {(account !== ALL_ACCOUNTS || filters.kind === "non_routine") && <p className="mutasi-scope">{account !== ALL_ACCOUNTS ? "Akun" : NON_ROUTINE_LABEL} hanya disaring di halaman ini.</p>}
       </div>
       <div className="form-sheet-foot mutasi-filter-foot">
         <button type="button" className="button-primary" onClick={onClose}>Tampilkan</button>

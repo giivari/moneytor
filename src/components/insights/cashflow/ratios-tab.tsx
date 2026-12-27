@@ -1,13 +1,12 @@
 "use client";
 
 import type { CashflowMetrics, FinancialHealthRatios } from "@/lib/analytics/cashflow-metrics";
-import { percentageLabel, ROUTINE_ONLY } from "@/lib/analytics/presentation";
+import { percentageLabel } from "@/lib/analytics/presentation";
 import { FinancialAmount } from "../../shared/ui/financial-amount";
 
 type RatiosTabProps = {
   metrics: CashflowMetrics;
-  /** Rata-rata dan laju belanja; tanpa transaksi tidak rutin bila `routineOnly`. */ pace: CashflowMetrics;
-  routineOnly: boolean;
+  /** Rata-rata dan laju belanja; mengikuti pilihan "Sertakan tidak rutin". */ pace: CashflowMetrics;
   ratios: FinancialHealthRatios;
   daysElapsed: bigint;
   liquidMinor: bigint | null;
@@ -17,10 +16,12 @@ type RatiosTabProps = {
   money: (val: string | bigint) => string;
 };
 
+/** Keterangan di bawah nama rasio; lengkapnya di tooltip bila tidak muat. */
+const Sub = ({ text }: { text: string }) => <small className="u-cell-sub" title={text}>{text}</small>;
+
 export function RatiosTab({
   metrics,
   pace,
-  routineOnly,
   ratios,
   daysElapsed,
   liquidMinor,
@@ -31,7 +32,6 @@ export function RatiosTab({
 }: RatiosTabProps) {
   const { opIncome, savingsRateBps, expenseRatioBps } = metrics;
   const { dailyBurnMinor, projectedMonthlyBurn, expenseCount, avgExpenseMinor } = pace;
-  const only = routineOnly ? `, ${ROUTINE_ONLY}` : "";
   const { runwayDays, totalDebt, debtToIncomeBps, debtToLiquidBps, cashCoverageBps } = ratios;
 
   return (
@@ -50,15 +50,13 @@ export function RatiosTab({
               <tr>
                 <th scope="row">
                   <strong>Rasio Tabungan (Savings Rate)</strong>
-                  <small className="u-cell-sub">
-                    {savingsRateBps === null
+                  <Sub text={savingsRateBps === null
                       ? "Belum ada pemasukan periode ini"
                       : BigInt(savingsRateBps) >= 2000n
                         ? "Sehat (≥ 20% pemasukan tersimpan)"
                         : BigInt(savingsRateBps) >= 0n
                           ? "Positif (< 20% dari pemasukan)"
-                          : "Pengeluaran melampaui pemasukan"}
-                  </small>
+                          : "Pengeluaran melampaui pemasukan"} />
                 </th>
                 <td
                   className={
@@ -82,13 +80,11 @@ export function RatiosTab({
               <tr>
                 <th scope="row">
                   <strong>Rasio Beban Utang (Debt-to-Income / DTI)</strong>
-                  <small className="u-cell-sub">
-                    {totalDebt > 0n
+                  <Sub text={totalDebt > 0n
                       ? opIncome > 0n
                         ? `Kewajiban kredit ${money(totalDebt)} thd pemasukan (Aman < 30%)`
                         : "Belum ada pemasukan periode ini"
-                      : "Tidak ada kewajiban kredit aktif"}
-                  </small>
+                      : "Tidak ada kewajiban kredit aktif"} />
                 </th>
                 <td
                   className={
@@ -106,7 +102,7 @@ export function RatiosTab({
                 <th scope="row">
                   <strong>Burn Rate Harian ({daysElapsed.toString()} hr)</strong>
                   <small className="u-cell-sub">
-                    Estimasi 30 hari: <FinancialAmount as="span" value={money(projectedMonthlyBurn)} />{only}
+                    Estimasi 30 hari: <FinancialAmount as="span" value={money(projectedMonthlyBurn)} />
                   </small>
                 </th>
                 <td>
@@ -132,7 +128,7 @@ export function RatiosTab({
               <tr>
                 <th scope="row">
                   <strong>Rata-rata per Transaksi Belanja</strong>
-                  <small className="u-cell-sub">{expenseCount.toString()} transaksi pengeluaran{only}</small>
+                  <small className="u-cell-sub">{expenseCount.toString()} transaksi pengeluaran</small>
                 </th>
                 <td className={expenseCount === 0n ? "insight-zero-muted" : ""}>
                   {expenseCount > 0n ? <FinancialAmount as="span" value={money(avgExpenseMinor)} /> : "—"}
@@ -141,13 +137,11 @@ export function RatiosTab({
               <tr>
                 <th scope="row">
                   <strong>Rasio Utang thd Dana Kas Likuid</strong>
-                  <small className="u-cell-sub">
-                    {totalDebt > 0n
+                  <Sub text={totalDebt > 0n
                       ? liquidMinor !== null && liquidMinor > 0n
                         ? `Kas likuid ${money(liquidMinor)} menutup ${percentageLabel(cashCoverageBps?.toString() ?? "0")} utang`
                         : "Saldo kas likuid belum tersedia"
-                      : "Bebas utang kredit"}
-                  </small>
+                      : "Bebas utang kredit"} />
                 </th>
                 <td
                   className={
@@ -164,9 +158,7 @@ export function RatiosTab({
               <tr>
                 <th scope="row">
                   <strong>Ketahanan Dana Likuid (Runway)</strong>
-                  <small className="u-cell-sub">
-                    {liquidMinor !== null ? `Dari dana likuid ${money(liquidMinor)}${only}` : "Data saldo likuid belum tersedia"}
-                  </small>
+                  <Sub text={liquidMinor !== null ? `Dari dana likuid ${money(liquidMinor)}` : "Data saldo likuid belum tersedia"} />
                 </th>
                 <td>
                   {runwayDays !== null
@@ -181,13 +173,11 @@ export function RatiosTab({
               <tr>
                 <th scope="row">
                   <strong>Kekayaan Bersih Diketahui</strong>
-                  <small className="u-cell-sub">
-                    {totalAssetsMinor !== null
+                  <Sub text={totalAssetsMinor !== null
                       ? creditDebtMinor > 0n
                         ? `Aset ${money(totalAssetsMinor)} − kewajiban kredit ${money(creditDebtMinor)}`
                         : `Total aset ${money(totalAssetsMinor)}`
-                      : "Snapshot aset belum tersedia"}
-                  </small>
+                      : "Snapshot aset belum tersedia"} />
                 </th>
                 <td className={netWorthMinor !== null && netWorthMinor < 0n ? "insight-negative" : ""}>
                   {netWorthMinor !== null ? <FinancialAmount as="span" value={money(netWorthMinor)} /> : "—"}

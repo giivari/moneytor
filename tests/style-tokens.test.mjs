@@ -187,14 +187,14 @@ test("rail labels are never cut: one width on every size, at least 12px, no elli
 test("a button, field, label, table head, or title outside the standard is reported, on the phone and on the laptop", () => {
   const item = (height, font, radius, extra = {}) => ({ name: "x", text: "Contoh", height, font, radius, weight: "600", upper: false, ...extra });
   const kpi = (others, extra = {}) => item(48, 14, 0, { main: 24, others, labels: [12, 12], border: "", fill: "", ...extra });
-  const page = (device, button, field, extra = {}) => ({ device, buttons: [button], fields: [field], chips: [item(20, 12, 4), item(18, 12, 9, { count: true })], heads: device === "phone" ? [] : [item(38, 13, 0)], tables: device === "phone" ? 0 : 1, titles: [item(20, 14, 0, { card: true }), item(24, 16, 0)], rows: [item(device === "phone" ? 56 : 48, 14, 0)], bands: [item(device === "phone" ? 32 : 36, 13, 0)], kpis: [kpi(device === "phone" ? [16] : [16, 16, 16])], cut: [], money: [], ...extra });
+  const page = (device, button, field, extra = {}) => ({ device, buttons: [button], fields: [field], chips: [item(20, 12, 4), item(18, 12, 9, { count: true })], heads: device === "phone" ? [] : [item(38, 13, 0)], tables: device === "phone" ? 0 : 1, titles: [item(20, 14, 0, { card: true }), item(24, 16, 0)], rows: [item(device === "phone" ? 56 : 48, 14, 0)], pairs: [item(device === "phone" ? 56 : 48, 14, 0)], empties: [item(20, 14, 0, { gap: 16 })], bands: [item(device === "phone" ? 32 : 36, 13, 0)], kpis: [kpi(device === "phone" ? [16] : [16, 16, 16])], cut: [], money: [], ...extra });
   const phone = (extra) => page("phone", item(36, 14, 6), item(44, 16, 6), extra), touch = (extra) => page("touch", item(36, 13, 6), item(44, 14, 6), extra), mouse = (extra) => page("mouse", item(34, 13, 6), item(34, 14, 6), extra);
   for (const good of [phone(), touch(), mouse(), mouse({ buttons: [item(30, 13, 6, { row: true })] }), phone({ buttons: [item(30, 14, 6, { row: true }), item(44, 14, 6, { foot: true })] })]) assert.deepEqual(standardProblems(good), []);
   for (const make of [phone, touch, mouse]) for (const bad of [
     { buttons: [item(38, 13, 6)] }, { buttons: [item(make().buttons[0].height, 12, 6)] }, { buttons: [item(make().buttons[0].height, make().buttons[0].font, 8)] },
     { fields: [item(40, 14, 6)] }, { fields: [item(make().fields[0].height, 13, 6)] }, { chips: [item(24, 12, 4)] }, { chips: [item(20, 12, 10)] },
     { heads: [item(38, 12, 0, { upper: true })] }, { titles: [item(20, 15, 0, { card: true })] },
-    { rows: [item(64, 14, 0)] }, { bands: [item(40, 13, 0)] }, { money: [item(20, 14, 0)] },
+    { rows: [item(64, 14, 0)] }, { pairs: [item(64, 14, 0)] }, { empties: [item(20, 14, 0, { gap: 0 })] }, { bands: [item(40, 13, 0)] }, { money: [item(20, 14, 0)] },
     { kpis: [kpi([16], { main: 20 })] }, { kpis: [kpi([14])] }, { kpis: [kpi([16, 16, 16, 16])] }, { kpis: [kpi([16], { labels: [13] })] }, { kpis: [kpi([16], { border: "rgb(0, 0, 0)" })] },
   ]) assert.equal(standardProblems(make(bad)).length, 1, JSON.stringify(bad));
   assert.equal(standardProblems(mouse({ cut: [item(20, 14, 0)] })).length, 1); assert.equal(standardProblems(phone({ cut: [item(20, 14, 0)] })).length, 0);

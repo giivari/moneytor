@@ -16,6 +16,19 @@ import { measureContrast, measureStandard, measureTouch, standardProblems } from
 
 const root = new URL("../", import.meta.url);
 const SAMPLE_DATABASE = "moneytor_ui_audit";
+/** Semua halaman yang wajib diukur. Halaman yang hilang dari daftar tampilan membuat tes ini gagal, bukan terlewat. */
+export const REQUIRED_PAGES = ["/", "/?view=rincian",
+  "/transactions", "/transactions/automation", "/transactions/automation/new", "/transactions/imports", "/transactions/sync", "/transactions/balance",
+  "/assets", "/assets?view=biaya", "/credit", "/credit?view=cicilan", "/credit?view=piutang",
+  "/assets/investments", "/assets/investments?view=riwayat", "/assets/investments?view=instrumen",
+  "/planning", "/planning?view=cadangan", "/planning?view=tagihan", "/insights", "/insights?view=arus-kas", "/insights?view=rincian",
+  "/settings", "/settings/sync", "/settings/data", "/settings/activity-log",
+  ...["categories", "charges", "asset-types", "asset-groups", "providers", "networks", "instrument-types"].map((name) => `/settings/catalogs/${name}`),
+  ...["passkeys", "recovery", "sessions"].map((name) => `/settings/security/${name}`)];
+/** Pilihan di dalam halaman yang isinya berbeda; yang pertama sudah terbuka sendiri. */
+const TABS = { "/insights?view=arus-kas": ["Pola hari", "Rasio"] };
+/** Kartu yang sendirian harus mengisi barisnya: ruang kosong di sampingnya paling banyak sepertiga lebar isi. */
+const LONE_FREE = 1 / 3;
 /** Lebar dan tinggi layar yang diuji. 844x390 adalah ponsel yang diputar. */
 const SCREENS = [[360, 740], [390, 844], [844, 390], [768, 1024], [1024, 768], [1366, 768], [1536, 826], [1920, 1080], [2560, 1440]].map(([width, height]) => ({ width, height, name: `${width}x${height}`, phone: width <= 767 || (width <= 959 && height <= 500) }));
 const PANEL_FROM = 1280, FOLDER_WIDTH = 200, BROWSERS = 4, TOLERANCE = 0.6;
@@ -63,6 +76,21 @@ function measurePage() {
   const scrolls = (element) => { for (let node = element.parentElement; node && node !== main; node = node.parentElement) if (getComputedStyle(node).overflowX !== "visible") return true; return false; };
   const ids = [...document.querySelectorAll("[id]")].filter((element) => !element.closest("svg")).map((element) => element.id);
   const edge = main.getBoundingClientRect().right;
+  /** Kartu yang tidak punya tetangga: bagian lebar isi yang kosong di sampingnya, diukur setinggi kartu itu. */
+  function loneCards(blocks) {
+    if (!blocks.length) return [];
+    const from = Math.min(...blocks.map((block) => block.getBoundingClientRect().left)), to = Math.max(...blocks.map((block) => block.getBoundingClientRect().right));
+    const CARD = ".ui-card, .surface, .insight-panel, .settings-detail-surface, .security-group, .mutasi-list, .assets-group, .sync-draft-list, .balance-list";
+    const cards = all(CARD, page).filter((card) => !card.parentElement.closest(CARD) && !card.closest("dialog"));
+    const others = [...cards, ...all("p, h2, h3, form, button, table", page).filter((item) => !item.closest(CARD) && !item.closest(".page-header, .folder-panel, dialog"))];
+    return cards.flatMap((card) => {
+      const rect = card.getBoundingClientRect(), near = others.map((item) => item.getBoundingClientRect()).filter((item) => Math.min(item.bottom, rect.bottom) - Math.max(item.top, rect.top) > 8).sort((a, b) => a.left - b.left);
+      let end = from, free = 0;
+      for (const item of near) { free += Math.max(0, item.left - end); end = Math.max(end, item.right); }
+      free += Math.max(0, to - end);
+      return [{ name: `${card.tagName.toLowerCase()}.${[...card.classList].slice(0, 2).join(".")}`, text: card.innerText.trim().replace(/\s+/g, " ").slice(0, 28), free: Math.round(free), share: free / (to - from) }];
+    });
+  }
   return {
     nav, main: box(main).left,
     titles: all("h1", main).map((h1) => { const style = getComputedStyle(h1); return { ...box(h1), text: h1.innerText, size: style.fontSize, weight: style.fontWeight, cut: h1.scrollWidth > h1.clientWidth + 1, lines: Math.round(h1.getBoundingClientRect().height / parseFloat(style.lineHeight) || 1) }; }),
@@ -76,6 +104,7 @@ function measurePage() {
     more: all(".command-more > button", main).map(box),
     dark: all("button, a, summary, input[type=submit]").filter((element) => !element.closest("dialog, .inspector") && isDark(element)).map((element) => element.innerText.trim() || element.ariaLabel),
     scrollX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    lone: loneCards(content),
     clipped: all("*", main).filter((element) => element.getBoundingClientRect().right > edge + 1 && !scrolls(element)).slice(0, 3).map((element) => `${element.tagName.toLowerCase()}.${String(element.className).split(" ")[0]}`),
     duplicateIds: [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))],
   };
@@ -84,7 +113,7 @@ function measurePage() {
 /** Aturan yang berlaku di satu halaman, lalu perbandingan antarhalaman di lebar yang sama. */
 export function findProblems(samples) {
   const problems = [];
-  const report = (sample, text) => problems.push({ page: sample.page, at: `${sample.screen} ${sample.menuState}`, theme: sample.theme, text });
+  const report = (sample, text) => problems.push({ page: sample.tab ? `${sample.page} (${sample.tab})` : sample.page, at: `${sample.screen} ${sample.menuState}`, theme: sample.theme, text });
   for (const sample of samples) {
     for (const text of sample.standard ?? []) report(sample, text);
     const phone = sample.phone, title = sample.titles[0], form = FULL_FORM.test(sample.page);
@@ -96,6 +125,7 @@ export function findProblems(samples) {
     if (sample.sides && Math.abs(sample.sides[0] - docked - sample.sides[1]) > TOLERANCE) report(sample, `jarak kiri isi ${sample.sides[0] - docked}px, kanan ${sample.sides[1]}px`);
     if (sample.scrollX > 0) report(sample, `scroll horizontal ${sample.scrollX}px`);
     if (sample.clipped.length) report(sample, `isi melewati tepi kanan: ${sample.clipped.join(", ")}`);
+    if (!phone) for (const card of sample.lone ?? []) if (card.share > LONE_FREE) report(sample, `kartu sendirian "${card.text}" (${card.name}) menyisakan ruang kosong ${card.free}px, lebih dari sepertiga lebar`);
     if (sample.duplicateIds.length) report(sample, `id ganda: ${sample.duplicateIds.join(", ")}`);
     const area = folders[activeArea(sample.page.split("?")[0])], shown = sample.menuState !== "tertutup", bar = sample.menu[0];
     if (sample.menu.length !== (phone ? 0 : 1)) report(sample, `tombol ☰ terlihat ${sample.menu.length}`);
@@ -169,12 +199,12 @@ function chromePath() {
   return found;
 }
 
-function sampleDatabaseUrl() {
+function sampleDatabaseUrl(database) {
   const file = new URL(".env.local", root);
   const raw = existsSync(file) ? readFileSync(file, "utf8").match(/^DATABASE_URL=(.*)$/m)?.[1].replace(/["'\r]/g, "").trim() : undefined;
   if (!raw) throw new Error("DATABASE_URL lokal tidak ada di .env.local.");
   const url = assertLocal(raw, "55433");
-  url.pathname = `/${SAMPLE_DATABASE}`;
+  url.pathname = `/${database}`;
   return url.href;
 }
 
@@ -234,7 +264,7 @@ async function openBrowser(path, cleanup) {
 const SETTLE = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 40))))";
 const READY = "document.readyState === 'complete' && !!document.querySelector('#main-content .page h1') && !document.querySelector('.page.route-loading, .automation-editor .finance-options-status') && !document.documentElement.hasAttribute('data-privacy-cover')";
 
-async function measureView(tab, base, page, shots) {
+async function measureView(tab, base, page, shots, forms) {
   await tab.resize(SCREENS[1]);
   let state;
   const load = async () => {
@@ -274,7 +304,21 @@ async function measureView(tab, base, page, shots) {
       samples.push({ page, screen: screen.name, width, phone, full, menuState, theme, ...layout, standard: checked });
     }
   }
-  if (FORMS[page]) for (const screen of SCREENS.filter((item) => FORM_SCREENS.includes(item.name))) {
+  // Tanpa akun, Arus kas hanya menampilkan satu kalimat; di database contoh pilihannya wajib ada.
+  const bare = !forms && await tab.run(`!document.querySelector("#main-content [role=tablist]")`);
+  for (const name of bare ? [] : TABS[page] ?? []) for (const screen of SCREENS) {
+    await tab.resize(screen);
+    const button = `[...document.querySelectorAll("#main-content button")].find((item) => item.checkVisibility() && item.innerText.trim() === ${JSON.stringify(name)})`;
+    await tab.run(`document.documentElement.toggleAttribute("data-folder-panel", false);document.documentElement.toggleAttribute("data-full", ${screen.phone});document.documentElement.setAttribute("data-theme", "light");${button}.click();scrollTo({ top: 0, behavior: "instant" });${SETTLE}`);
+    for (const theme of ["light", "dark"]) {
+      await tab.run(`document.documentElement.setAttribute("data-theme", "${theme}");${SETTLE}`);
+      if (shots && theme === "light" && SHOT_SCREENS.includes(screen.name)) await capture(`${screen.width}-${name.toLowerCase().replace(" ", "-")}`);
+      samples.push({ page, tab: name, screen: screen.name, width: screen.width, phone: screen.phone, full: screen.phone, menuState: screen.width >= PANEL_FROM ? "terbuka" : "tertutup", theme, ...await tab.run(`(${measurePage})()`),
+        standard: [...(theme === "light" && DEVICES[screen.name] ? await standard(screen) : []), ...(CONTRAST_SCREENS.includes(screen.name) ? await tab.run(`(${measureContrast})()`) : [])] });
+    }
+  }
+  // Form dan isiannya sama di database mana pun, dan sebagian memang tidak bisa dibuka saat kosong; cukup diukur di database contoh.
+  if (FORMS[page] && forms) for (const screen of SCREENS.filter((item) => FORM_SCREENS.includes(item.name))) {
     await tab.resize(screen);
     await load();
     // Di ponsel tindakan yang jarang dipakai ada di "⋯", sebagian hanya di versi lengkap.
@@ -307,8 +351,10 @@ async function main(args) {
   shotsDark = args.includes("--dark");
   if (shots) mkdirSync(shots, { recursive: true });
   checkBuild();
-  const chrome = chromePath(), databaseUrl = sampleDatabaseUrl(), client = new pg.Client({ connectionString: databaseUrl });
-  await client.connect().catch((error) => { throw new Error(`Database ${SAMPLE_DATABASE} tidak bisa dibuka (${error.code ?? "gagal"}). Pastikan Docker berjalan.`); });
+  const chrome = chromePath(), database = args.find((arg) => arg.startsWith("--database="))?.slice("--database=".length) ?? SAMPLE_DATABASE;
+  if (!/^moneytor_ui_[a-z_]+$/.test(database)) throw new Error("--database hanya untuk database contoh moneytor_ui_*.");
+  const databaseUrl = sampleDatabaseUrl(database), client = new pg.Client({ connectionString: databaseUrl });
+  await client.connect().catch((error) => { throw new Error(`Database ${database} tidak bisa dibuka (${error.code ?? "gagal"}). Pastikan Docker berjalan.`); });
   const cleanup = [() => client.end()];
   try {
     const session = await openSession(client);
@@ -317,6 +363,8 @@ async function main(args) {
     const only = args.find((arg) => arg.startsWith("--only="))?.slice("--only=".length).split(",");
     const pages = [...new Set(["/", "/insights", "/settings", ...catalogSections.map((item) => `/settings/catalogs/${item.slug}`), ...Object.values(folders).flatMap((folder) => folder.views.map((view) => view.href)),
       "/transactions/automation/new", ...(rule ? [`/transactions/automation/${rule.id}/edit?source=general`] : [])])].filter((page) => !only || only.includes(page));
+    const missing = only ? [] : REQUIRED_PAGES.filter((page) => !pages.includes(page));
+    if (missing.length) throw new Error(`Halaman tidak terukur: ${missing.join(", ")}.`);
     if (!pages.length) throw new Error("--only tidak cocok dengan tampilan mana pun.");
 
     const port = await freePort(), base = `http://localhost:${port}`;
@@ -327,8 +375,9 @@ async function main(args) {
 
     // Server yang baru menyala memuat kode tiap halaman saat pertama diminta. Diminta berurutan dulu, supaya Chrome mengukur halaman, bukan menunggu server.
     for (const page of pages) {
-      const { status } = await fetch(base + page, { headers: { cookie: `__Host-moneta-session=${session.token}` }, signal: AbortSignal.timeout(15_000) }).then(async (response) => { await response.text(); return response; });
+      const { status, body } = await fetch(base + page, { headers: { cookie: `__Host-moneta-session=${session.token}` }, signal: AbortSignal.timeout(15_000) }).then(async (response) => ({ status: response.status, body: await response.text() }));
       if (status !== 200) throw new Error(`${page} menjawab ${status}.`);
+      if (/NEXT_REDIRECT[^"]*\/unlock/.test(body)) throw new Error(`${page} dialihkan ke /unlock: sesi contoh tidak berlaku di database ini.`);
     }
 
     const queue = [...pages], samples = [], errors = [];
@@ -337,7 +386,7 @@ async function main(args) {
       // Server produksi memakai cookie aman; Chrome tetap mengirimkannya ke http://localhost.
       await tab.send("Network.setCookie", { name: "__Host-moneta-session", value: session.token, url: `https://localhost:${port}/`, secure: true, httpOnly: true, path: "/", sameSite: "Strict" });
       for (let page = queue.shift(); page; page = queue.shift()) {
-        try { samples.push(...await measureView(tab, base, page, shots)); } catch (error) { errors.push(`${page}: ${error.message}`); }
+        try { samples.push(...await measureView(tab, base, page, shots, database === SAMPLE_DATABASE)); } catch (error) { errors.push(`${page}: ${error.message}`); }
       }
     }));
     const ownership = ownershipProblems(), problems = findProblems(samples);

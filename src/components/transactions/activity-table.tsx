@@ -6,6 +6,7 @@ import { dayKey, dayText, nearDay, timeText } from "@/lib/finance/day-label";
 import type { FinanceActivity } from "@/lib/finance/types";
 import { FinancialAmount } from "../shared/ui/financial-amount";
 import { ActivityMark } from "../shared/ui/category-mark";
+import { NON_ROUTINE_LABEL } from "../shared/ui/switch-row";
 import { Chip } from "../shared/ui/ui";
 import { ACTIVITY_KIND_TONES, ACTIVITY_LABELS, ACTIVITY_STATUS_LABELS, activityAmount, activityFeeText, activityRoute } from "./activity-meta";
 
@@ -99,6 +100,7 @@ export function ActivityTable({
                           <ActivityMark item={item} />
                           <button type="button" className="mutasi-open" aria-haspopup="dialog" title={title}>{title}</button>
                           {kind && item.kind !== "expense" && <Chip tone={ACTIVITY_KIND_TONES[item.kind]}>{kind}</Chip>}
+                          {item.nonRoutine && <Chip tone="neutral">{NON_ROUTINE_LABEL}</Chip>}
                           {status && <Chip tone="warning">{status}</Chip>}
                         </span>
                       </td>
@@ -132,7 +134,7 @@ export function ActivityTable({
                       <span className="list-copy">
                         <span className="list-line"><strong>{title}</strong><FinancialAmount value={amount.text} className={amount.tone} /></span>
                         <span className="list-line">
-                          <small>{[status, !byDay && `${timeMode === "created" ? "Input " : ""}${dayText(dayKey(at), today)}`, kind, item.categoryName?.trim() !== title && item.categoryName, route].filter(Boolean).join(" · ")}</small>
+                          <small>{[status, !byDay && `${timeMode === "created" ? "Input " : ""}${dayText(dayKey(at), today)}`, item.nonRoutine && NON_ROUTINE_LABEL, kind, item.categoryName?.trim() !== title && item.categoryName, route].filter(Boolean).join(" · ")}</small>
                           {fee && <small>{fee}</small>}
                         </span>
                       </span>
