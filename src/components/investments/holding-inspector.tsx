@@ -1,17 +1,24 @@
 "use client";
 
 import { formatDateId } from "@/lib/format/date";
+import { investmentCashMinor } from "@/lib/record-values";
 import { formatMinor } from "@/lib/finance/format";
-import { formatInvestmentPrice, formatQuantity } from "@/lib/investments/display";
+import { formatInvestmentPrice, formatQuantity, percentText, unitName } from "@/lib/investments/display";
 import { decimal } from "@/lib/investments/math";
-import { priceSourceDetailLabel } from "@/lib/investments/trade-form";
-import type { Holding, InvestmentSnapshot } from "@/lib/investments/types";
+import { priceSourceShortLabel } from "@/lib/investments/trade-form";
+import type { Holding, InvestmentSnapshot, InvestmentTrade } from "@/lib/investments/types";
+import { sortTemporal } from "@/lib/list-order";
 import type { InspectorEntry } from "../shared/ui/inspector";
 import { DetailPanel } from "../shared/ui/detail-panel";
 import { InspectorFacts } from "../shared/ui/inspector-facts";
 import { Amount } from "../shared/ui/ui";
 import { OpeningHistory } from "./opening-history";
 import { Pnl, type FormState, type Workspace } from "./investment-shared";
+
+type Emit = (entry: InspectorEntry, trigger?: HTMLElement | null) => void;
+const focused = () => document.activeElement as HTMLElement | null;
+const signed = (value: string | bigint) => (BigInt(value) > 0n ? "+" : "");
+const toneOf = (value: string | bigint) => (BigInt(value) < 0n ? "pnl-negative" : BigInt(value) > 0n ? "pnl-positive" : "");
 
 export interface HoldingInspectorContext {
   workspace: Workspace;
@@ -26,112 +33,81 @@ export interface HoldingInspectorContext {
   refreshing: boolean;
 }
 
-export function openHoldingInspectorEntry(
-  holding: Holding,
-  ctx: HoldingInspectorContext,
-  emit: (entry: InspectorEntry, trigger?: HTMLElement | null) => void,
-  trigger?: HTMLElement | null,
-) {
-  const { workspace, identity, close, setForm, refreshPrice, pending, refreshing } = ctx;
-  const { snapshot } = workspace;
-    const { portfolio, instrument } = identity(holding);
-    const money = (v: string) => formatMinor(v, instrument.currency, instrument.exponent);
-    const canTradeInstrument =
-      portfolio.isActive &&
-      instrument.isActive &&
-      workspace.assets.some((a) => a.currency === instrument.currency);
-    const canSellInstrument = canTradeInstrument && decimal(holding.availableQuantity ?? holding.quantity, true) > 0n;
-    const hasPendingSell = (holding.pendingSellQuantity ?? "0") !== "0";
-    const pnlBig = holding.unrealizedMinor !== null ? BigInt(holding.unrealizedMinor) : null;
-    const pnlSign = pnlBig !== null ? (pnlBig > 0n ? "+" : pnlBig < 0n ? "−" : "") : "";
-    const pnlAbs =
-      pnlBig !== null ? (pnlBig < 0n ? (-pnlBig).toString() : pnlBig.toString()) : null;
+export function openHoldingInspectorEntry(holding: Holding, ctx: HoldingInspectorContext, emit: Emit, trigger?: HTMLElement | null) {
+  const { workspace, identity, close, setForm, refreshPrice, pending, refreshing } = ctx, { snapshot } = workspace;
+  const { portfolio, instrument } = identity(holding), unit = unitName(instrument);
+  const money = (value: string) => formatMinor(value, instrument.currency, instrument.exponent);
+  const price = (value: string) => formatInvestmentPrice(value, instrument.currency, instrument.exponent);
+  const live = portfolio.isActive && instrument.isActive;
+  const canTrade = live && workspace.assets.some((asset) => asset.currency === instrument.currency);
+  const locked = decimal(holding.pendingSellQuantity ?? "0", true) > 0n, pnl = holding.unrealizedMinor;
+  const leave = (form: FormState) => () => { close(); setForm(form); };
+  const pair = { portfolioId: portfolio.id, instrumentId: instrument.id };
+  const trades = sortTemporal(snapshot.trades.filter((trade) => trade.status === "posted" && trade.portfolioId === portfolio.id && trade.instrumentId === instrument.id), "desc", (trade) => trade.occurredAt, (trade) => trade.id);
 
-    const leave = (form: FormState) => () => { close(); setForm(form); };
+  emit({
+    id: `holding:${portfolio.id}:${instrument.id}`,
+    title: instrument.displayName,
+    subtitle: `${instrument.typeName} · ${portfolio.displayName}`,
+    body: (
+      <DetailPanel
+        caption="Nilai sekarang"
+        amount={holding.marketMinor === null ? "Belum ada harga" : money(holding.marketMinor)}
+        link={pnl !== null && <small className={toneOf(pnl)}>{signed(pnl)}{money(pnl)}{holding.unrealizedPercent !== null && ` (${percentText(holding.unrealizedPercent)})`}</small>}
+        facts={[
+          { label: "Jumlah", value: `${formatQuantity(holding.quantity)} ${unit}` },
+          ...(locked ? [{ label: "Bisa dijual", value: `${formatQuantity(holding.availableQuantity)} ${unit}, ${formatQuantity(holding.pendingSellQuantity)} menunggu proses` }] : []),
+          { label: "Modal", value: <Amount value={money(holding.costBasisMinor)} /> },
+          { label: "Harga rata-rata", value: price(holding.averageCost) },
+          { label: "Harga sekarang", value: holding.price ? price(holding.price.price) : "Belum diisi" },
+          ...(holding.price ? [{ label: "Harga diperbarui", value: `${formatDateId(holding.price.asOf)} · ${priceSourceShortLabel(holding.price)}` }] : []),
+          { label: "Untung dari penjualan", value: <Pnl value={holding.realizedMinor} currency={instrument.currency} exponent={instrument.exponent} /> },
+        ]}
+        primary={{ label: "Catat beli / jual", disabled: !canTrade || refreshing, onClick: leave({ mode: "trade", ...pair }) }}
+        secondary={[{ label: holding.price ? "Perbarui harga" : "Isi harga", disabled: !instrument.isActive || refreshing, onClick: leave({ mode: "price", instrumentId: instrument.id }) }]}
+        quiet={[
+          ...(snapshot.providerConfigured && instrument.isActive && Boolean(instrument.priceSymbol || instrument.symbol)
+            ? [{ label: "Ambil harga otomatis", disabled: pending || refreshing, onClick: () => { close(); void refreshPrice(instrument.id); } }] : []),
+          ...(holding.price?.sourceType === "manual" && instrument.isActive ? [{ label: "Koreksi harga terakhir", disabled: refreshing, onClick: leave({ mode: "price-correct", instrumentId: instrument.id, price: holding.price }) }] : []),
+          ...(holding.opening ? [{ label: "Koreksi posisi awal", disabled: !live || refreshing, onClick: leave({ mode: "opening-correct", ...pair, opening: holding.opening }) }] : []),
+        ]}
+        fold={{ label: "Riwayat posisi ini", content: <>
+          {trades.length > 0 && <InspectorFacts items={trades.map((trade) => ({
+            label: `${trade.kind === "buy" ? "Beli" : "Jual"} ${formatQuantity(trade.quantity)} ${unit} · ${formatDateId(trade.occurredAt)}`,
+            value: <Amount value={`${trade.kind === "buy" ? "−" : "+"}${money(investmentCashMinor(trade))}`} />,
+          }))} />}
+          {holding.opening ? <OpeningHistory opening={holding.opening} currency={instrument.currency} exponent={instrument.exponent} />
+            : !trades.length && <p className="inspector-note">Belum ada transaksi.</p>}
+        </> }}
+      />
+    ),
+  }, trigger ?? focused());
+}
 
-    emit(
-      {
-        id: `holding:${portfolio.id}:${instrument.id}`,
-        title: "Rincian Portofolio",
-        subtitle: `${instrument.displayName} · ${portfolio.displayName}`,
-        body: (
-          <DetailPanel
-            caption="Nilai pasar"
-            amount={holding.marketMinor === null ? "Belum ada harga" : money(holding.marketMinor)}
-            facts={[
-              { label: "Jenis", value: instrument.typeName },
-              { label: "Portofolio", value: portfolio.displayName },
-              { label: "Kepemilikan", value: `${formatQuantity(holding.quantity)} unit` },
-              ...(hasPendingSell ? [{ label: "Tersedia dijual", value: `${formatQuantity(holding.availableQuantity)} unit (${formatQuantity(holding.pendingSellQuantity)} terkunci)` }] : []),
-              ...(pnlAbs !== null ? [{ label: "Laba/rugi belum terealisasi", value: <span className={pnlBig! < 0n ? "pnl-negative" : pnlBig! > 0n ? "pnl-positive" : ""}>{pnlSign}{money(pnlAbs)}{holding.unrealizedPercent !== null ? ` (${pnlBig! > 0n ? "+" : ""}${holding.unrealizedPercent}%)` : ""}</span> }] : []),
-            ]}
-            primary={{ label: "Beli", disabled: !canTradeInstrument || refreshing, onClick: leave({ mode: "trade", kind: "buy", portfolioId: portfolio.id, instrumentId: instrument.id }) }}
-            secondary={[
-              { label: "Jual", disabled: !canSellInstrument || refreshing, onClick: leave({ mode: "trade", kind: "sell", portfolioId: portfolio.id, instrumentId: instrument.id }) },
-              { label: holding.price ? "Ubah harga" : "Tambah harga", disabled: !instrument.isActive || refreshing, onClick: leave({ mode: "price", instrumentId: instrument.id }) },
-            ]}
-            quiet={[
-              ...(holding.price?.sourceType === "manual" && instrument.isActive ? [{ label: "Koreksi NAB manual", disabled: refreshing, onClick: leave({ mode: "price-correct", instrumentId: instrument.id, price: holding.price }) }] : []),
-              ...(snapshot.providerConfigured && instrument.isActive && Boolean(instrument.priceSymbol || instrument.symbol)
-                ? [{ label: "Ambil harga otomatis", disabled: pending || refreshing, onClick: () => { close(); void refreshPrice(instrument.id); } }] : []),
-              ...(holding.opening ? [{ label: "Koreksi posisi awal", disabled: !portfolio.isActive || !instrument.isActive || refreshing, onClick: leave({ mode: "opening-correct", portfolioId: portfolio.id, instrumentId: instrument.id, opening: holding.opening }) }] : []),
-            ]}
-            fold={{ label: "Modal, harga, dan posisi awal", content: <>
-              <InspectorFacts
-                items={[
-                  {
-                    label: "Biaya perolehan tersisa (Modal Pokok)",
-                    value: <Amount value={money(holding.costBasisMinor)} />,
-                  },
-                  {
-                    label: "Harga beli rata-rata / unit",
-                    value: formatInvestmentPrice(
-                      holding.averageCost,
-                      instrument.currency,
-                      instrument.exponent
-                    ),
-                  },
-                  {
-                    label: "Harga pasar terakhir / unit",
-                    value: holding.price
-                      ? formatInvestmentPrice(
-                          holding.price.price,
-                          instrument.currency,
-                          instrument.exponent
-                        )
-                      : "Belum diatur",
-                  },
-                  ...(holding.price
-                    ? [
-                        {
-                          label: "Sumber & tanggal NAB / harga",
-                          value: `${priceSourceDetailLabel(holding.price)} · ${formatDateId(holding.price.asOf)}`,
-                        },
-                      ]
-                    : []),
-                  {
-                    label: "Laba/rugi terealisasi",
-                    value: (
-                      <Pnl
-                        value={holding.realizedMinor}
-                        currency={instrument.currency}
-                        exponent={instrument.exponent}
-                      />
-                    ),
-                  },
-                ]}
-              />
-              {holding.opening && (
-                <OpeningHistory
-                  opening={holding.opening}
-                  currency={instrument.currency}
-                  exponent={instrument.exponent}
-                />
-              )}
-            </> }}
-          />
-        ),
-      },
-      trigger ?? (document.activeElement as HTMLElement | null)
-    );
-  }
+/** Rincian satu transaksi beli atau jual. Koreksi dan pembatalan ada di sini, bukan di barisnya. */
+export function openTradeEntry(trade: InvestmentTrade, { workspace, refreshing, onCorrect, onVoid }: {
+  workspace: Workspace; refreshing: boolean; onCorrect: (trade: InvestmentTrade) => void; onVoid: (trade: InvestmentTrade) => void;
+}, emit: Emit, trigger?: HTMLElement | null) {
+  const instrument = workspace.snapshot.instruments.find((item) => item.id === trade.instrumentId)!, buy = trade.kind === "buy";
+  const money = (value: string) => formatMinor(value, trade.currency, instrument.exponent), posted = trade.status === "posted";
+  const portfolio = workspace.snapshot.portfolios.find((item) => item.id === trade.portfolioId)?.displayName ?? "Portofolio tersimpan";
+  emit({
+    id: `trade:${trade.id}`, title: `${buy ? "Beli" : "Jual"} ${instrument.displayName}`, subtitle: `${instrument.typeName} · ${portfolio}`,
+    body: <DetailPanel caption={buy ? "Uang keluar" : "Uang masuk"} amount={money(investmentCashMinor(trade))}
+      notice={!posted && <p className="ui-notice" data-tone="warning">{trade.status === "voided" ? "Transaksi ini sudah dibatalkan." : "Catatan ini sudah diganti oleh koreksi."}</p>}
+      facts={[
+        { label: "Tanggal", value: `${new Date(trade.occurredAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" })} WIB` },
+        { label: buy ? "Dari akun" : "Ke akun", value: workspace.assets.find((asset) => asset.id === trade.cashAssetId)?.displayName ?? "Akun tersimpan" },
+        { label: "Jumlah", value: `${formatQuantity(trade.quantity)} ${unitName(instrument)}` },
+        { label: "Harga satuan", value: formatInvestmentPrice(trade.unitPrice, trade.currency, instrument.exponent) },
+        { label: "Nilai transaksi", value: <Amount value={money(trade.grossMinor)} /> },
+        { label: "Biaya", value: <Amount value={money(trade.feeMinor)} /> },
+        ...(trade.realizedMinor !== null ? [{ label: "Untung dari penjualan", value: <Pnl value={trade.realizedMinor} currency={trade.currency} exponent={instrument.exponent} /> }] : []),
+        ...(trade.removedMinor !== null ? [{ label: "Modal yang dilepas", value: <Amount value={money(trade.removedMinor)} /> }] : []),
+        ...(trade.note ? [{ label: "Catatan", value: trade.note }] : []),
+        ...(trade.replacesId ? [{ label: "Koreksi", value: "Mengganti catatan sebelumnya" }] : []),
+      ]}
+      primary={posted ? { label: "Koreksi", disabled: refreshing, onClick: () => onCorrect(trade) } : undefined}
+      quiet={posted ? [{ label: "Batalkan transaksi", disabled: refreshing, onClick: () => onVoid(trade) }] : []} />,
+  }, trigger ?? focused());
+}

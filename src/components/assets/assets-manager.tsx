@@ -21,7 +21,7 @@ import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews } from "../shared/layout/page-views";
 import { TransactionEditor } from "../transaction-editor";
 import { SettleReceivableDialog } from "../settle-receivable-dialog";
-import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
+import { useInspectorActions, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
 import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 import { ICON_MD } from "../shared/ui/icon-size";
 import { Kpis } from "../shared/ui/kpis";
@@ -56,7 +56,7 @@ export function AssetsManager({
   }[];
   investmentTotals?: InvestmentTotal[];
 }) {
-  const { open } = useInspector();
+  const { open } = useInspectorActions();
   useInspectorSync("asset:", assets, (id) => assets.find((item) => `asset:${item.id}` === id),
     (asset, update) => update(accountEntry(asset)));
   const [viewingAsset, setViewingAsset] = useState<FinanceAsset | null>(null);

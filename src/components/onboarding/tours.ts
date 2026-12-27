@@ -248,7 +248,7 @@ export const FEATURE_TOURS: Record<string, FeatureTourDefinition> = {
           "Pembelian dari order yang belum settlement dapat dicatat lewat Order Pending lalu di-settle saat unit/harga final terbit.",
           "Perbarui Harga Pasar secara manual atau lewat sinkronisasi cron harga agar nilai pasar & unrealized P/L akurat.",
         ],
-        targetSelector: ".investment-onboarding, [data-tour='investment-summary'], .investment-page .command-bar",
+        targetSelector: ".inv-start, [data-tour='investment-summary'], .investment-page .command-bar",
       },
       {
         badge: "Transaksi & Laporan",

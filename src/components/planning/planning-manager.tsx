@@ -20,7 +20,7 @@ import { ICON_SM } from "../shared/ui/icon-size";
 import { Kpis, type KpiSet } from "../shared/ui/kpis";
 import type { PageHeaderProps } from "../shared/layout/page-header";
 import { PageViews, useFolderView } from "../shared/layout/page-views";
-import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
+import { useInspectorActions, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
 import { useFinanceFeedback } from "../shared/ui/finance-feedback";
 import { errorMessage, usePlanningRequest, type CardBill, type Position, type Source } from "./planning-shared";
 import { ConfirmAction, PlanningForm } from "./planning-form-dialog";
@@ -51,7 +51,7 @@ export function PlanningManager({
   /** Kategori utama tiap kategori, untuk ikon. */
   categoryRoots: Record<string, string>;
 }) {
-  const { open, close } = useInspector();
+  const { open, close } = useInspectorActions();
   useInspectorSync("plan:", data, (id) => [...data.budgets, ...data.goals, ...data.reserves, ...data.obligations]
     .find((item) => `plan:${item.kind}:${item.id}` === id), (item, update) => openPlanInspector(item, null, update));
   useInspectorSync("bill:", cardBills, (id) => cardBills.find((bill) => `bill:${bill.id}` === id), (bill, update) => openCardBillEntry(bill, today, null, update));

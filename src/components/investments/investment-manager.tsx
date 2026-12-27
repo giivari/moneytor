@@ -2,16 +2,20 @@
 
 import { Plus } from "@phosphor-icons/react";
 import { formatMinor } from "@/lib/finance/format";
+import { temporalSortOptions } from "@/lib/list-order";
+import { signedPercent } from "@/lib/investments/display";
 import type { InvestmentSnapshot } from "@/lib/investments/types";
 import { ICON_MD } from "../shared/ui/icon-size";
 import { Kpis, type KpiSet } from "../shared/ui/kpis";
 import type { PageHeaderProps } from "../shared/layout/page-header";
-import { PageViews } from "../shared/layout/page-views";
+import { PageViews, useFolderView } from "../shared/layout/page-views";
+import { FilterChoice, PhoneFilter } from "../shared/list/phone-filter";
+import { SwitchRow } from "../shared/ui/switch-row";
 import { InvestmentForm } from "./investment-form-dialog";
 import { InvestmentHoldingsTab } from "./investment-holdings-tab";
 import { InvestmentMarketTab } from "./investment-market-tab";
 import type { Workspace } from "./investment-shared";
-import { InvestmentConfirmation, InvestmentTradeDetails } from "./investment-trade-details-dialog";
+import { InvestmentConfirmation } from "./investment-trade-details-dialog";
 import { InvestmentTradesTab } from "./investment-trades-tab";
 import { SettlePendingOrderDialog } from "./settle-pending-order-dialog";
 import { useInvestmentWorkspace } from "./use-investment-workspace";
@@ -20,7 +24,7 @@ export function InvestmentManager(workspace: Workspace) {
   const { snapshot } = workspace;
   const ws = useInvestmentWorkspace(workspace);
 
-  const { canTrade } = ws.workflow, start = !snapshot.portfolios.length ? "portfolio" : !snapshot.instruments.length ? "instrument" : "opening";
+  const { canTrade, recorded } = ws.workflow, { selected } = useFolderView();
   const signed = (value: string, total: InvestmentSnapshot["totals"][number]) => `${BigInt(value) > 0n ? "+" : ""}${formatMinor(value, total.currency, total.exponent)}`;
   const toneOf = (value: string | null) => (value === null || BigInt(value) === 0n ? undefined : BigInt(value) < 0n ? "negative" as const : "positive" as const);
   const sets: KpiSet[] = snapshot.totals.map((total) => {
@@ -28,32 +32,41 @@ export function InvestmentManager(workspace: Workspace) {
     return {
       id: total.currency, name: `Ringkasan investasi ${total.currency}`, suffix: snapshot.totals.length > 1 ? ` · ${total.currency}` : "",
       figures: [
-        { label: "Nilai pasar", value: money(total.marketMinor), note: `${snapshot.holdings.length} posisi`, about: `Menurut harga terakhir yang tercatat.${pending > 0n ? ` ${money(total.pendingBuyMinor)} masih dalam proses dan belum termasuk.` : ""}` },
+        { label: "Nilai sekarang", value: money(total.marketMinor), note: `${snapshot.holdings.filter((holding) => ws.identity(holding).instrument.currency === total.currency).length} posisi`,
+          about: `Menurut harga terakhir yang tercatat.${pending > 0n ? ` ${money(total.pendingBuyMinor)} masih dalam proses dan belum termasuk.` : ""}` },
+        total.unrealizedMinor === null ? { label: "Untung/rugi", value: "Belum ada harga", plain: true }
+          : { label: "Untung/rugi", value: signed(total.unrealizedMinor, total), tone: toneOf(total.unrealizedMinor), note: signedPercent(total.unrealizedMinor, total.pricedCostBasisMinor), about: "Selisih nilai sekarang dan modal; belum dijual." },
         { label: "Modal", value: money(total.costBasisMinor), about: "Biaya beli unit yang masih dimiliki, dengan harga rata-rata." },
-        total.unrealizedMinor === null ? { label: "Untung rugi berjalan", value: "Belum ada harga", plain: true }
-          : { label: "Untung rugi berjalan", value: signed(total.unrealizedMinor, total), tone: toneOf(total.unrealizedMinor), about: "Selisih nilai pasar dan modal; belum dijual." },
-        total.realizedMinor === null ? { label: "Untung rugi terjual", value: "—", plain: true }
-          : { label: "Untung rugi terjual", value: signed(total.realizedMinor, total), tone: toneOf(total.realizedMinor), about: "Hasil semua penjualan yang tercatat." },
       ],
+      more: [total.realizedMinor === null ? { label: "Untung dari penjualan", value: "—", plain: true }
+        : { label: "Untung dari penjualan", value: signed(total.realizedMinor, total), tone: toneOf(total.realizedMinor), about: "Hasil semua penjualan yang tercatat." }],
     };
   });
   const unpriced = snapshot.totals.reduce((sum, total) => sum + total.unpricedCount, 0);
+  const plus = <Plus size={ICON_MD} aria-hidden="true" />;
   const heading: PageHeaderProps = {
     title: "Investasi",
-    summary: sets.length > 0 && <Kpis tour="investment-summary" sets={sets} />,
+    summary: recorded && sets.length > 0 && <Kpis tour="investment-summary" sets={sets} />,
+    // Sebelum ada catatan, satu-satunya tombol adalah "Mulai investasi" di badan halaman.
     actions: [
-      { label: canTrade ? "Catat beli / jual" : "Mulai investasi", icon: <Plus size={ICON_MD} aria-hidden="true" />, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: canTrade ? "trade" : start }) },
-      { label: "Posisi awal", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, laptop: true, disabled: !ws.hasPair || ws.refreshing, detail: "Unit yang sudah dimiliki sebelum dicatat di sini.", onClick: () => ws.setForm({ mode: "opening" }) },
-      { label: "Tambah instrumen", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, laptop: true, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: "instrument" }) },
-      { label: "Tambah portofolio", icon: <Plus size={ICON_MD} aria-hidden="true" />, more: true, laptop: true, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: "portfolio" }) },
+      ...(recorded && canTrade ? [{ label: "Catat beli / jual", icon: plus, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: "trade" }) }] : []),
+      ...(ws.hasPair ? [{ label: "Posisi awal", icon: plus, more: true, laptop: true, disabled: ws.refreshing, detail: "Unit yang sudah dimiliki sebelum dicatat di sini.", onClick: () => ws.setForm({ mode: "opening" }) }] : []),
+      { label: "Tambah instrumen", icon: plus, more: true, laptop: true, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: "instrument" }) },
+      { label: "Tambah portofolio", icon: plus, more: true, laptop: true, disabled: ws.refreshing, onClick: () => ws.setForm({ mode: "portfolio" }) },
     ],
+    filter: selected === 1 && <PhoneFilter count={ws.history ? 1 : 0} onReset={() => ws.setHistory(false)}>
+      <FilterChoice label="Urutan" value={ws.tradeSort.direction} options={temporalSortOptions.history} onChange={ws.tradeSort.setDirection} />
+      <SwitchRow label="Tampilkan yang diubah dan dibatalkan" checked={ws.history} onChange={ws.setHistory} />
+    </PhoneFilter>,
     exports: { dataset: "investments", label: "Ekspor investasi" },
   };
 
   const holdingsPanel = (
     <InvestmentHoldingsTab
       workspace={workspace}
-      workflow={ws.workflow}
+      fresh={!recorded}
+      canTrade={canTrade}
+      onStart={ws.start}
       sortedHoldings={ws.sortedHoldings}
       refreshing={ws.refreshing}
       identity={ws.identity}
@@ -106,37 +119,13 @@ export function InvestmentManager(workspace: Workspace) {
         </p>
       )}
 
-      {ws.selectedTrade && (
-        <InvestmentTradeDetails
-          workspace={workspace}
-          trade={ws.selectedTrade}
-          refreshing={ws.refreshing}
-          onClose={() => ws.setSelectedTrade(null)}
-          onCorrect={() => {
-            const target = ws.selectedTrade!;
-            ws.setSelectedTrade(null);
-            ws.setForm({ mode: "trade", trade: target });
-          }}
-          onVoid={() => {
-            const target = ws.selectedTrade!;
-            ws.setSelectedTrade(null);
-            ws.setConfirmation({
-              operation: "void",
-              id: target.id,
-              title: "Batalkan transaksi investasi?",
-              description:
-                "Pergerakan kas akan dibalik dan riwayat posisi dihitung ulang. Pembatalan ditolak bila penjualan berikutnya akan kekurangan unit.",
-            });
-          }}
-        />
-      )}
-
       {ws.form && (
         <InvestmentForm
           key={JSON.stringify(ws.form)}
           workspace={workspace}
           state={ws.form}
-          onClose={() => ws.setForm(null)}
+          onClose={ws.closeForm}
+          onSwitch={ws.setForm}
         />
       )}
 

@@ -11,7 +11,7 @@ import { afterBackLayer } from "./use-back-layer";
 export type Kpi = {
   label: string; value: string; /** Bukan uang: jumlah atau persen. */ plain?: boolean;
   /** Hanya bila warnanya berarti: nilai negatif, atau selisih yang memang untung atau rugi. */ tone?: "positive" | "negative";
-  /** Satu teks pendek di samping angka utama, misalnya "+52% dari November". */ note?: ReactNode;
+  /** Satu teks pendek di samping angkanya, misalnya "+52% dari November". */ note?: ReactNode;
   /** Penjelasan lengkap, di balik ikon info. */ about?: string;
 };
 /** Angka utama lebih dulu, lalu paling banyak tiga pendukung. `more` hanya tampil di rinciannya. */
@@ -37,7 +37,7 @@ function KpiRow({ set, footer }: { set: KpiSet; footer?: { label: string; href: 
     <div className="kpis wide-only" role="group" aria-label={name}>
       <dl>{[main, ...support].map((item, index) => <div key={item.label}>
         <dt>{item.label}{index === 0 && suffix}</dt>
-        <dd data-main={index === 0 || undefined}><Value {...item} />{index === 0 && item.note && <small>{item.note}</small>}</dd>
+        <dd data-main={index === 0 || undefined}><Value {...item} />{item.note && <small>{item.note}</small>}</dd>
       </div>)}</dl>
       {explain && <button type="button" className="info-button" aria-label="Penjelasan angka" title="Penjelasan angka" aria-expanded={explained} aria-controls={id} onClick={() => setExplained(!explained)}><Info size={ICON_SM} aria-hidden="true" /></button>}
       {explain && <ul id={id} className="kpi-about" hidden={!explained}>
@@ -48,7 +48,7 @@ function KpiRow({ set, footer }: { set: KpiSet; footer?: { label: string; href: 
     <div className="kpis phone-only" role="group" aria-label={name}>
       <div><p><span className="kpi-label">{main.label}{suffix}</span><span className="kpi-value" data-main><Value {...main} /></span></p></div>
       {second && <div><button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <span className="kpi-label">{second.label}</span>
+        <span className="kpi-label">{second.label}{second.note && <> {second.note}</>}</span>
         <span className="kpi-value"><Value {...second} /><CaretRight size={ICON_SM} aria-hidden="true" /></span>
       </button></div>}
       {open && <FormSheet full title={`Ringkasan angka${suffix}`} onClose={() => setOpen(false)}>

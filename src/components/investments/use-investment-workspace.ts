@@ -7,10 +7,10 @@ import { formatQuantity } from "@/lib/investments/display";
 import { investmentWorkflow } from "@/lib/investments/workflow";
 import type { Holding, InvestmentPendingOrder, InvestmentTrade } from "@/lib/investments/types";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { useInspector, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
+import { useInspectorActions, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
 import { useListSort } from "../shared/list/use-list-sort";
 import { useMobileViewport } from "../shared/list/use-mobile-viewport";
-import { openHoldingInspectorEntry } from "./holding-inspector";
+import { openHoldingInspectorEntry, openTradeEntry } from "./holding-inspector";
 import {
   investmentRequest as request,
   type Confirmation,
@@ -20,10 +20,11 @@ import {
 
 export function useInvestmentWorkspace(workspace: Workspace) {
   const { snapshot } = workspace;
-  const { open, close } = useInspector();
+  const { open, close } = useInspectorActions();
   const [form, setForm] = useState<FormState | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const [selectedTrade, setSelectedTrade] = useState<InvestmentTrade | null>(null);
+  /** "Mulai investasi": form berikutnya mengikuti apa yang masih kurang, sampai posisi pertama tercatat. */
+  const [guiding, setGuiding] = useState(false);
   const [settlingOrder, setSettlingOrder] = useState<InvestmentPendingOrder | null>(null);
   const [history, setHistory] = useState(false);
   const tradeSort = useListSort("investments.history");
@@ -92,9 +93,15 @@ export function useInvestmentWorkspace(workspace: Workspace) {
     }
   }
 
-  function openTradeDetails(trade: InvestmentTrade) {
-    if (!refreshing) setSelectedTrade(trade);
+  function openTradeDetails(trade: InvestmentTrade, trigger?: HTMLElement | null, emit: (entry: InspectorEntry, trigger?: HTMLElement | null) => void = open) {
+    openTradeEntry(trade, {
+      workspace, refreshing,
+      onCorrect: (target) => { close(); setForm({ mode: "trade", trade: target }); },
+      onVoid: (target) => { close(); setConfirmation({ operation: "void", id: target.id, title: "Batalkan transaksi investasi?",
+        description: "Uangnya dikembalikan dan riwayat posisi dihitung ulang. Pembatalan ditolak bila penjualan berikutnya akan kekurangan unit." }); },
+    }, emit, trigger);
   }
+  useInspectorSync("trade:", snapshot, (id) => snapshot.trades.find((item) => `trade:${item.id}` === id), (trade, update) => openTradeDetails(trade, null, update));
 
   function confirmCancelOrder(order: InvestmentPendingOrder) {
     const inst = snapshot.instruments.find((i) => i.id === order.instrumentId);
@@ -134,17 +141,29 @@ export function useInvestmentWorkspace(workspace: Workspace) {
   );
   const tradeLimit = mobile ? 8 : 15;
   const visibleTrades = showMoreTrades ? trades : trades.slice(0, tradeLimit);
-  const sortedHoldings = sortNamed(
+  /** Nilai terbesar di atas, per mata uang; yang belum punya harga di bawah. */
+  const byValue = (a: Holding, b: Holding) => {
+    const left = identity(a).instrument.currency, right = identity(b).instrument.currency;
+    if (left !== right) return left < right ? -1 : 1;
+    const gap = BigInt(b.marketMinor ?? "-1") - BigInt(a.marketMinor ?? "-1");
+    return gap > 0n ? 1 : gap < 0n ? -1 : 0;
+  };
+  const sortedHoldings = [...sortNamed(
     snapshot.holdings,
     (holding) =>
       `${snapshot.portfolios.find((p) => p.id === holding.portfolioId)?.displayName ?? ""} ${
         snapshot.instruments.find((i) => i.id === holding.instrumentId)?.displayName ?? ""
       }`,
     (holding) => `${holding.portfolioId}/${holding.instrumentId}`,
-  );
+  )].sort(byValue);
+  const { stage, portfolio, instrument, canTrade } = workflow;
+  const guided: FormState | null = !guiding ? null
+    : stage === "portfolio" ? { mode: "portfolio", guide: 1 }
+    : stage === "instrument" ? { mode: "instrument", guide: 2, portfolioId: portfolio?.id }
+    : stage === "ownership" ? { mode: canTrade ? "trade" : "opening", kind: "buy", guide: 3, portfolioId: portfolio?.id, instrumentId: instrument?.id } : null;
 
   return {
-    form, setForm, confirmation, setConfirmation, selectedTrade, setSelectedTrade,
+    form: form ?? guided, setForm, closeForm: () => { setForm(null); setGuiding(false); }, start: () => { setForm(null); setGuiding(true); }, confirmation, setConfirmation,
     settlingOrder, setSettlingOrder, history, setHistory, tradeSort,
     showMoreTrades, setShowMoreTrades, showArchived, setShowArchived,
     pendingTarget, pending, refreshing, error,

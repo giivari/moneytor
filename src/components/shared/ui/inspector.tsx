@@ -27,7 +27,12 @@ type InspectorState = {
 };
 const InspectorContext = createContext<InspectorState>({ entry: null, open: () => {}, update: () => {}, release: () => {}, close: () => {} });
 
+type InspectorActions = Omit<InspectorState, "entry"> & { /** Isi panel saat ini, untuk dibaca di dalam efek. */ current: () => InspectorEntry | null };
+const ActionsContext = createContext<InspectorActions>({ current: () => null, open: () => {}, update: () => {}, release: () => {}, close: () => {} });
+
 export function useInspector() { return useContext(InspectorContext); }
+/** Hanya tindakannya, tanpa ikut dirender ulang saat isi panel berubah. Wajib untuk komponen yang isinya `InspectorRow`: isi panel yang dibangun ulang tiap render akan memperbarui panel tanpa henti. */
+export function useInspectorActions() { return useContext(ActionsContext); }
 
 export function InspectorProvider({ children }: { children: ReactNode }) {
   const [entry, setEntry] = useState<InspectorEntry | null>(null);
@@ -46,7 +51,11 @@ export function InspectorProvider({ children }: { children: ReactNode }) {
   // Pindah halaman menutup panel, kecuali halaman baru itu sendiri yang baru saja membukanya (?detail=).
   useEffect(() => { if (openedAt.current !== pathname) setEntry(null); }, [pathname]);
   const value = useMemo(() => ({ entry, open, update, release, close }), [entry, open, update, release, close]);
-  return <InspectorContext.Provider value={value}>{children}</InspectorContext.Provider>;
+  const shown = useRef<InspectorEntry | null>(null);
+  useEffect(() => { shown.current = entry; });
+  const current = useCallback(() => shown.current, []);
+  const actions = useMemo(() => ({ current, open, update, release, close }), [current, open, update, release, close]);
+  return <ActionsContext.Provider value={actions}><InspectorContext.Provider value={value}>{children}</InspectorContext.Provider></ActionsContext.Provider>;
 }
 
 /**
@@ -56,16 +65,16 @@ export function InspectorProvider({ children }: { children: ReactNode }) {
  */
 export function useInspectorSync<T>(prefix: string, source: unknown, find: (entryId: string) => T | undefined,
   apply: (item: T, update: (entry: InspectorEntry) => void) => void, keepWhenMissing = false) {
-  const { entry, update, close } = useInspector();
-  const latest = useRef({ entry, find, apply, update, close });
-  useEffect(() => { latest.current = { entry, find, apply, update, close }; });
+  const { current, update, close } = useInspectorActions();
+  const latest = useRef({ find, apply });
+  useEffect(() => { latest.current = { find, apply }; });
   useEffect(() => {
-    const current = latest.current;
-    if (!current.entry?.id.startsWith(prefix)) return;
-    const item = current.find(current.entry.id);
-    if (item !== undefined) current.apply(item, current.update);
-    else if (!keepWhenMissing) current.close();
-  }, [source, prefix, keepWhenMissing]);
+    const entry = current();
+    if (!entry?.id.startsWith(prefix)) return;
+    const item = latest.current.find(entry.id);
+    if (item !== undefined) latest.current.apply(item, update);
+    else if (!keepWhenMissing) close();
+  }, [source, prefix, keepWhenMissing, current, update, close]);
 }
 
 const overlayQuery = "(max-width: 1279px)";

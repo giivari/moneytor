@@ -9,7 +9,6 @@ small { font-size: var(--type-meta); font-weight: var(--weight-regular); }
 
 /* Shared SectionHeading and all equivalent section/dialog titles. */
 .section-heading h2, .security-group-heading h3 { font-size: var(--type-section); }
-.investment-onboarding h2 { font-size: var(--type-section); font-weight: var(--weight-semibold); line-height: 1.25; }
 .dialog-heading h2, .finance-dialog h2, .detail-dialog h2,
 .planning-dialog-heading h2, .security-confirm h2 { font-size: var(--type-dialog); }
 .auth-card h1 { font-size: var(--text-2xl); }
@@ -57,8 +56,6 @@ small { font-size: var(--type-meta); font-weight: var(--weight-regular); }
 .financial-value.financial-amount { min-width: 0; max-width: 100%; flex-shrink: 1; white-space: normal; overflow: visible; overflow-wrap: normal; word-break: normal; }
 .financial-value.financial-amount[data-wide="false"] { white-space: nowrap; flex-shrink: 0; }
 .financial-amount-group { white-space: nowrap; }
-.investment-onboarding .investment-steps li { font-size: var(--type-copy); font-weight: var(--weight-regular); line-height: 1.4; }
-.investment-onboarding .investment-steps li > span { font-size: var(--type-meta); font-weight: var(--weight-medium); }
 dt {
   font-size: var(--type-label);
   font-weight: var(--weight-regular);
@@ -70,7 +67,7 @@ dt {
 }
 
 /* Explanations are calm; contextual color still carries warnings and status. */
-.auth-card > p, .security-confirm p, .investment-onboarding > p, .planning-first-run p {
+.auth-card > p, .security-confirm p, .planning-first-run p {
   font-size: var(--type-copy);
   font-weight: var(--weight-regular);
 }
@@ -94,11 +91,6 @@ button { font-weight: var(--weight-medium); }
   font-weight: var(--weight-medium);
 }
 details > summary > span, .investment-optional summary span { font-size: var(--type-meta); font-weight: var(--weight-regular); }
-.investment-steps li, .investment-steps li > span {
-  font-size: var(--type-meta);
-  font-weight: var(--weight-medium);
-}
-.investment-steps li[aria-current="step"] { font-weight: var(--weight-semibold); }
 .finance-asset-mark { font-size: var(--text-xs); font-weight: var(--weight-semibold); }
 
 /* OptionalChargesEditor and OptionalFormSection use the same form type as other routes. */

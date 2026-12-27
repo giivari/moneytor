@@ -33,7 +33,7 @@ export function InvestmentTradesTab({
   showMoreTrades: boolean;
   onHistoryChange: (checked: boolean) => void;
   onToggleShowMore: () => void;
-  onOpenTradeDetails: (trade: InvestmentTrade) => void;
+  onOpenTradeDetails: (trade: InvestmentTrade, trigger?: HTMLElement | null) => void;
 }) {
   const setHistory = onHistoryChange;
   const setShowMoreTrades = (val: boolean | ((prev: boolean) => boolean)) => {
@@ -43,7 +43,7 @@ export function InvestmentTradesTab({
 
   return (
     <div className="inv-workspace">
-      <div className="inv-toolbar">
+      <div className="inv-toolbar wide-only">
         <label className="finance-history-toggle">
           <input
             type="checkbox"
@@ -61,10 +61,10 @@ export function InvestmentTradesTab({
       {!trades.length ? (
         <section className="surface finance-empty">
           <h2>Belum ada riwayat transaksi investasi</h2>
-          <p>Transaksi pembelian dan penjualan instrumen akan tercatat secara kronologis di sini.</p>
+          <p>Pembelian dan penjualan yang Anda catat tampil di sini.</p>
         </section>
       ) : (
-        <section className="mutasi-list" aria-label="Riwayat transaksi investasi">
+        <section className="surface inv-list" aria-label="Riwayat transaksi investasi">
           <div className="list-head inv-trade wide-only" aria-hidden="true">
             <span>Instrumen</span><span>Tanggal</span><span>Unit</span><span className="inv-secondary">Harga per unit</span><span>Uang masuk atau keluar</span>
           </div>
@@ -76,7 +76,7 @@ export function InvestmentTradesTab({
               const status = trade.status === "posted" ? "" : trade.status === "voided" ? "Dibatalkan" : "Diubah";
               const cash = `${buy ? "−" : "+"}${formatMinor(investmentCashMinor(trade), trade.currency, instrument.exponent)}`;
               return (
-                <li key={trade.id} className="list-row inspector-row inv-trade" onClick={() => openTradeDetails(trade)}>
+                <li key={trade.id} className="list-row inspector-row inv-trade" onClick={(event) => openTradeDetails(trade, event.currentTarget.querySelector("button"))}>
                   <Mark>{buy ? <ArrowDownLeft size={ICON_SM} /> : <ArrowUpRight size={ICON_SM} />}</Mark>
                   <span className="list-copy">
                     <button type="button" className="inspector-row-trigger list-cut" aria-haspopup="dialog" title={instrument.displayName}><strong>{buy ? "Beli" : "Jual"} {instrument.displayName}</strong></button>

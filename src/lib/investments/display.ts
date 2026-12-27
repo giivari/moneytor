@@ -24,3 +24,17 @@ export function formatInvestmentPrice(raw: string, currency: string, exponent: n
   const formattedFraction = (rounded % 10n ** BigInt(precision)).toString().padStart(precision, "0");
   return `${currency === "IDR" ? "Rp" : `${currency} `}${formattedWhole},${formattedFraction}`;
 }
+
+/** Satuan jumlah: gram untuk emas yang harganya diambil per gram, selain itu unit. */
+export const unitName = (instrument: { priceSymbol: string | null }) => (instrument.priceSymbol?.startsWith("gold:") ? "gram" : "unit");
+
+/** "+5,32%" dari modal yang sudah punya harga; kosong bila modalnya nol. */
+export function signedPercent(gainMinor: string, basisMinor: string): string {
+  const gain = BigInt(gainMinor), basis = BigInt(basisMinor);
+  if (basis <= 0n || gain === 0n) return "";
+  const bps = ((gain < 0n ? -gain : gain) * 100000n / basis + 5n) / 10n;
+  return `${gain < 0n ? "−" : "+"}${bps / 100n},${(bps % 100n).toString().padStart(2, "0")}%`;
+}
+
+/** "-4.21" dari server menjadi "−4,21%", "7.35" menjadi "+7,35%". */
+export const percentText = (raw: string) => `${raw.startsWith("-") ? "−" : /[1-9]/.test(raw) ? "+" : ""}${raw.replace("-", "").replace(".", ",")}%`;
