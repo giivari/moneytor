@@ -82,7 +82,7 @@ test("every view has a real page, a unique address, and its own browser title", 
 
 test("pages with ?view= pass one panel per view, in the same order", () => {
   for (const [file, area, order] of [
-    ["credit/credit-overview", "credit", ["<Facilities", "<Installments", "<Receivables"]], ["assets/assets-manager", "assets", ["daftarRekeningPanel", "rekonsiliasiPanel"]],
+    ["credit/credit-overview", "credit", ["<Facilities", "<Installments", "<Receivables"]], ["assets/assets-manager", "assets", ["daftarRekeningPanel", "<TermsTable"]],
     ["home/home-overview", "home", ["summary", "details"]], ["investments/investment-manager", "investments", ["holdingsPanel", "historyPanel", "marketPanel"]], ["planning/planning-manager", "planning", ['key="budgets"', 'key="reserves"', 'key="obligations"']],
   ]) {
     const source = read(`src/components/${file}.tsx`), start = source.search(/const panels = \[|panels=\{\[/), at = order.map((name) => source.indexOf(name, start));

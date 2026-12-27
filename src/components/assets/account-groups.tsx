@@ -93,3 +93,38 @@ export function AccountGroups({ groups, ...row }: RowProps & { groups: readonly 
     );
   });
 }
+
+/** Nominal per bulan: nol ditulis "Rp0" tanpa tanda dan warna. */
+export function monthlyAmount(value: bigint, currency: string, exponent: number): { value: string; tone?: "positive" | "negative" } {
+  if (value === 0n) return { value: formatMinor(0n, currency, exponent) };
+  return { value: `${value > 0n ? "+" : "−"}${formatMinor(value < 0n ? -value : value, currency, exponent)}`, tone: value > 0n ? "positive" : "negative" };
+}
+
+function TermRow({ asset, onOpen }: Pick<RowProps, "onOpen"> & { asset: FinanceAsset }) {
+  const { entry } = useInspector();
+  const terms = parseAssetTerms(asset.note), interest = terms.interestRateBps > 0 ? estimateAssetMonthlyYield(BigInt(asset.balanceMinor), terms).netInterestMonthlyMinor : 0n;
+  const show = (amount: bigint) => { const { value, tone } = monthlyAmount(amount, asset.currency, asset.exponent); return <FinancialAmount value={value} className={tone ? `pnl-${tone}` : ""} />; };
+  const rate = terms.interestRateBps > 0 ? `${formatBpsRate(terms.interestRateBps)} per tahun` : "Tanpa bunga", tax = terms.interestRateBps > 0 ? `Pajak ${formatBpsRate(terms.interestTaxBps)}` : "";
+  const context = [asset.providerName, asset.assetTypeName].filter(Boolean).join(" · ");
+  return <li className="list-row inspector-row assets-term" data-selected={entry?.id === `asset:${asset.id}`} onClick={(event) => onOpen(asset, event.currentTarget.querySelector("button")!)}>
+    <ProviderBrandMark mark={resolveProviderMark(asset.providerName, asset.displayName, asset.normallySpendable ? "blue" : asset.normallyLiquid ? "cyan" : "violet")} />
+    <span className="list-copy">
+      <button type="button" className="inspector-row-trigger list-cut" aria-haspopup="dialog" title={asset.displayName}><strong>{asset.displayName}</strong></button>
+      <small className="list-cut wide-only" title={context}>{context}</small>
+      <small className="list-cut phone-only">{rate}{terms.adminFeeMinor > 0n && ` · admin ${formatMinor(terms.adminFeeMinor, asset.currency, asset.exponent)}`}</small>
+    </span>
+    <span className="list-copy wide-only"><span className="list-cut">{rate}</span>{tax && <small className="list-cut">{tax}</small>}</span>
+    <span className="wide-only">{show(interest)}</span>
+    <span className="wide-only">{show(-terms.adminFeeMinor)}</span>
+    <span className="wide-only assets-term-opening"><FinancialAmount value={formatMinor(asset.openingMinor, asset.currency, asset.exponent)} /></span>
+    <FinancialAmount value={formatMinor(asset.balanceMinor, asset.currency, asset.exponent)} className={BigInt(asset.balanceMinor) < 0n ? "pnl-negative" : ""} />
+  </li>;
+}
+
+/** Bunga dan biaya admin tiap akun. Mengaturnya, dan mengoreksi saldo awal, ada di rincian akunnya. */
+export function TermsTable({ items, onOpen }: Pick<RowProps, "onOpen"> & { items: readonly FinanceAsset[] }) {
+  return <section className="surface assets-terms-card" aria-label="Bunga dan biaya admin per akun">
+    <div className="list-head assets-term wide-only" aria-hidden="true"><span>Akun</span><span>Bunga</span><span>Bunga per bulan</span><span>Admin per bulan</span><span className="assets-term-opening">Saldo awal</span><span>Saldo sekarang</span></div>
+    <ul className="list-rows">{items.map((asset) => <TermRow key={asset.id} asset={asset} onOpen={onOpen} />)}</ul>
+  </section>;
+}

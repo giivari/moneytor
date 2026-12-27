@@ -2,42 +2,29 @@
 
 import "../../app/assets/assets.css";
 import { useState } from "react";
-import { Plus } from "@phosphor-icons/react";
+import { Archive, Plus } from "@phosphor-icons/react";
 import { isEmoneyAccount, isSavingsOrDepositAccount } from "@/lib/domain/asset-classification";
-import {
-  estimateAssetMonthlyYield,
-  formatBpsRate,
-  parseAssetTerms,
-  summarizeAssetCarry,
-} from "@/lib/domain/asset-terms";
+import { summarizeAssetCarry } from "@/lib/domain/asset-terms";
 import { isCreditAsset, isReceivableAsset } from "@/lib/domain/credit";
 import { accountTypeText, isSettledReceivable } from "@/lib/domain/receivables";
-import { resolveProviderMark } from "@/lib/domain/provider-marks";
 import { financeRequest } from "@/lib/finance/client";
-import { formatMinor, formatSignedMinor } from "@/lib/finance/format";
+import { formatMinor } from "@/lib/finance/format";
 import type { FinanceAsset } from "@/lib/finance/types";
 import type { InvestmentTotal } from "@/lib/investments/types";
 import type { PageHeaderProps } from "../shared/layout/page-header";
-import { PageViews } from "../shared/layout/page-views";
+import { PageViews, useFolderView } from "../shared/layout/page-views";
 import { TransactionEditor } from "../transaction-editor";
 import { SettleReceivableDialog } from "../settle-receivable-dialog";
 import { useInspectorActions, useInspectorSync, type InspectorEntry } from "../shared/ui/inspector";
-import { ProviderBrandMark } from "../shared/ui/provider-brand-mark";
 import { ICON_MD } from "../shared/ui/icon-size";
 import { Kpis } from "../shared/ui/kpis";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
-import { BusyLabel } from "../shared/ui/busy-label";
-import { SectionHeading } from "../shared/ui/section-heading";
 import { AssetForm } from "./asset-form-dialog";
-import { ASSET_CLASS_LABEL, AssetDetailDialog } from "./asset-detail-dialog";
+import { AssetDetailDialog } from "./asset-detail-dialog";
 import { PayCreditBillDialog } from "./pay-credit-bill-dialog";
 import { AssetOpeningCorrection } from "./asset-opening-correction-dialog";
-import { AccountGroups, type AccountGroup } from "./account-groups";
+import { AccountGroups, monthlyAmount, TermsTable, type AccountGroup } from "./account-groups";
 import { AssetInspector, topUpPreset } from "./asset-inspector";
-
-function shouldIgnoreRowClick(target: EventTarget | null): boolean {
-  return target instanceof Element && Boolean(target.closest("button, a, input, select, textarea, label, summary"));
-}
 
 export function AssetsManager({
   assets,
@@ -60,20 +47,19 @@ export function AssetsManager({
   useInspectorSync("asset:", assets, (id) => assets.find((item) => `asset:${item.id}` === id),
     (asset, update) => update(accountEntry(asset)));
   const [viewingAsset, setViewingAsset] = useState<FinanceAsset | null>(null);
-  const [editing, setEditing] = useState<FinanceAsset | "new" | null>(null);
+  const [editing, setEditing] = useState<FinanceAsset | "new" | null>(null), [editingTerms, setEditingTerms] = useState(false);
   const [payingCredit, setPayingCredit] = useState<FinanceAsset | null>(null);
   const [settlingReceivable, setSettlingReceivable] = useState<FinanceAsset | null>(null);
   const [correcting, setCorrecting] = useState<FinanceAsset | null>(null);
   const [toppingUp, setToppingUp] = useState<FinanceAsset | null>(null);
-  const { pending, begin, finish } = useMutationPending();
+  const { begin, finish } = useMutationPending();
   const { refresh, notify, refreshing } = useFinanceFeedback();
-  const [restoringId, setRestoringId] = useState("");
+  const onTerms = useFolderView().selected === 1;
   const [showArchived, setShowArchived] = useState(false);
   const [error, setError] = useState("");
 
   async function restore(id: string) {
     if (refreshing || !begin()) return;
-    setRestoringId(id);
     setError("");
     try {
       await financeRequest("asset-restore", { id });
@@ -127,7 +113,7 @@ export function AssetsManager({
       id: `asset:${asset.id}`,
       title: asset.displayName,
       subtitle: asset.providerName || accountTypeText(asset),
-      body: <AssetInspector asset={asset} onEdit={setEditing} onHistory={setViewingAsset} onCorrect={setCorrecting} onTopUp={setToppingUp} onSettle={setSettlingReceivable} />,
+      body: <AssetInspector asset={asset} onEdit={setEditing} onTerms={(item) => { setEditingTerms(true); setEditing(item); }} onRestore={(item) => void restore(item.id)} onHistory={setViewingAsset} onCorrect={setCorrecting} onTopUp={setToppingUp} onSettle={setSettlingReceivable} />,
     };
   }
 
@@ -159,233 +145,42 @@ export function AssetsManager({
         </section>
       )}
       <AccountGroups groups={groups}
-        onOpen={(asset, trigger) => (asset.isActive ? open(accountEntry(asset), trigger) : setViewingAsset(asset))} onTopUp={setToppingUp} onSettle={setSettlingReceivable} />
+        onOpen={(asset, trigger) => open(accountEntry(asset), trigger)} onTopUp={setToppingUp} onSettle={setSettlingReceivable} />
+      {archived.length > 0 && <label className="finance-history-toggle wide-only">
+        <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
+        Tampilkan akun yang diarsipkan ({archived.length})
+      </label>}
+      {showArchived && <AccountGroups groups={[{ id: "arsip", title: "Akun diarsipkan", items: archived }]}
+        onOpen={(asset, trigger) => open(accountEntry(asset), trigger)} onTopUp={setToppingUp} onSettle={setSettlingReceivable} />}
     </div>
   );
 
-  // Tab 2: Bunga, Biaya Admin & Rekonsiliasi Saldo Awal (Functional Audit & Yield Comparison Tab)
-  const rekonsiliasiPanel = (
-    <div className="assets-workspace">
-      <div className="figures">
-        <div>
-          <span>Estimasi Bunga Bersih / Bulan</span>
-          <strong className="pnl-positive">
-            +{formatMinor(totalEstInterestBig.toString(), pCurr, pExp)}
-          </strong>
-        </div>
-        <div>
-          <span>Total Potongan Admin Bank / Bulan</span>
-          <strong className="pnl-negative">
-            −{formatMinor(totalAdminBig.toString(), pCurr, pExp)}
-          </strong>
-        </div>
-        <div>
-          <span>Dampak Bersih (Bunga − Admin) / Bulan</span>
-          <strong
-            className={`${
-              netMonthlyCarryBig >= 0n ? "pnl-positive" : "pnl-negative"
-            }`}
-          >
-            {formatSignedMinor(netMonthlyCarryBig, pCurr, pExp)}
-          </strong>
-        </div>
-      </div>
-
-      {/* Desktop Evaluation & Reconciliation Table */}
-      <div className="assets-reconcile-table-wrap">
-        <table className="assets-reconcile-table">
-          <thead>
-            <tr>
-              <th>Akun &amp; institusi</th>
-              <th>Bunga Simpanan</th>
-              <th>Est. Bunga Bersih / Bln</th>
-              <th>Biaya Admin / Bln</th>
-              <th>Saldo Awal → Saat Ini</th>
-              <th style={{ textAlign: "right" }}>Rekonsiliasi &amp; Ketentuan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {regularActive.map((asset) => {
-              const terms = parseAssetTerms(asset.note);
-              const yieldEst = estimateAssetMonthlyYield(BigInt(asset.balanceMinor), terms);
-              const money = (v: string | bigint) => formatMinor(v, asset.currency, asset.exponent);
-              return (
-                <tr key={asset.id}>
-                  <td>
-                    <strong className="list-cut" title={asset.displayName}>{asset.displayName}</strong>
-                    <div className="assets-account-sub list-cut" title={[asset.providerName, asset.assetTypeName].filter(Boolean).join(" · ")}>
-                      {[asset.providerName, asset.assetTypeName].filter(Boolean).join(" · ")}
-                    </div>
-                  </td>
-                  <td>
-                    {terms.interestRateBps > 0
-                      ? `${formatBpsRate(terms.interestRateBps)} p.a. (Pajak ${formatBpsRate(
-                          terms.interestTaxBps
-                        )})`
-                      : "0%"}
-                  </td>
-                  <td className={yieldEst.netInterestMonthlyMinor > 0n ? "pnl-positive" : ""}>
-                    {yieldEst.netInterestMonthlyMinor > 0n
-                      ? `+${money(yieldEst.netInterestMonthlyMinor)}`
-                      : "—"}
-                  </td>
-                  <td className={terms.adminFeeMinor > 0n ? "pnl-negative" : ""}>
-                    {terms.adminFeeMinor > 0n ? `−${money(terms.adminFeeMinor)}` : "Gratis"}
-                  </td>
-                  <td>
-                    {money(asset.openingMinor)} → <strong>{money(asset.balanceMinor)}</strong>
-                  </td>
-                  <td style={{ textAlign: "right" }}>
-                    <div className="assets-reconcile-actions">
-                      <button
-                        type="button"
-                        className="row-action"
-                        onClick={() => setCorrecting(asset)}
-                      >
-                        Koreksi Saldo
-                      </button>
-                      <button
-                        type="button"
-                        className="row-action"
-                        onClick={() => setEditing(asset)}
-                      >
-                        Atur Bunga/Admin
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Mobile Evaluation & Reconciliation List */}
-      <div className="assets-reconcile-mobile-list">
-        {regularActive.map((asset) => {
-          const terms = parseAssetTerms(asset.note);
-          const yieldEst = estimateAssetMonthlyYield(BigInt(asset.balanceMinor), terms);
-          const money = (v: string | bigint) => formatMinor(v, asset.currency, asset.exponent);
-          return (
-            <div key={asset.id} className="assets-reconcile-mobile-item">
-              <div className="assets-reconcile-mobile-top">
-                <strong>{asset.displayName}</strong>
-                <span>{money(asset.balanceMinor)}</span>
-              </div>
-              <div className="assets-account-sub">
-                Bunga:{" "}
-                {terms.interestRateBps > 0
-                  ? `${formatBpsRate(terms.interestRateBps)} (+${money(
-                      yieldEst.netInterestMonthlyMinor
-                    )}/bln)`
-                  : "0%"}{" "}
-                · Admin: {terms.adminFeeMinor > 0n ? `−${money(terms.adminFeeMinor)}/bln` : "Gratis"}
-              </div>
-              <div className="assets-reconcile-actions">
-                <button type="button" className="row-action" onClick={() => setCorrecting(asset)}>
-                  Koreksi Saldo
-                </button>
-                <button type="button" className="row-action" onClick={() => setEditing(asset)}>
-                  Atur Bunga/Admin
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-
+  const openAccount = (asset: FinanceAsset, trigger: HTMLElement) => open(accountEntry(asset), trigger);
   const money = (minor: string | bigint) => formatMinor(minor, pCurr, pExp);
+  const monthly = (minor: bigint) => monthlyAmount(minor, pCurr, pExp);
   const heading: PageHeaderProps = {
     title: "Aset",
-    summary: <Kpis sets={[{
+    summary: onTerms ? <Kpis sets={[{
+      id: pCurr, name: "Bunga dan biaya admin", suffix: totals.length > 1 ? ` · ${pCurr}` : "", figures: [
+        { label: "Perkiraan bunga per bulan", ...monthly(totalEstInterestBig), about: "Perkiraan setelah pajak, dari saldo sekarang dan bunga yang diatur di tiap akun." },
+        { label: "Biaya admin per bulan", ...monthly(-totalAdminBig), about: "Jumlah biaya admin yang diatur di tiap akun." },
+        { label: "Selisih per bulan", ...monthly(netMonthlyCarryBig), about: "Perkiraan bunga dikurangi biaya admin." },
+      ],
+    }]} /> : <Kpis sets={[{
       id: pCurr, name: "Ringkasan aset", suffix: totals.length > 1 ? ` · ${pCurr}` : "", figures: [
         { label: "Total tercatat", value: money(totalBalanceBig), tone: totalBalanceBig < 0n ? "negative" : undefined, note: `${regularActive.length} akun`, about: "Saldo semua akun yang aktif. Kredit, piutang, dan investasi punya halamannya sendiri." },
         ...(primaryTotal?.readyMinor ? [{ label: "Dana siap pakai", value: money(primaryTotal.readyMinor), tone: BigInt(primaryTotal.readyMinor) < 0n ? "negative" as const : undefined, about: "Saldo yang bisa dipakai, setelah dikurangi cadangan dan kewajiban. Sama dengan di Beranda." }] : []),
         ...(primaryTotal?.liquidMinor ? [{ label: "Dana likuid", value: money(primaryTotal.liquidMinor), about: "Saldo akun yang bertanda mudah dicairkan." }] : []),
       ],
     }]} />,
-    actions: [{ label: "Tambah akun", icon: <Plus size={ICON_MD} aria-hidden="true" />, onClick: openNewAsset, tour: "assets-add" }],
+    actions: [{ label: "Tambah akun", icon: <Plus size={ICON_MD} aria-hidden="true" />, onClick: openNewAsset, tour: "assets-add" },
+      ...(archived.length && !onTerms ? [{ label: showArchived ? "Sembunyikan akun diarsipkan" : "Akun yang diarsipkan", icon: <Archive size={ICON_MD} aria-hidden="true" />, onClick: () => setShowArchived(!showArchived), phone: true }] : [])],
     exports: { dataset: "assets", label: "Ekspor Aset" },
   };
 
   return (
     <div className="page finance-assets-page">
-      <PageViews heading={heading} panels={[daftarRekeningPanel, rekonsiliasiPanel]} />
-
-      {archived.length > 0 && (
-        <>
-          <label className="finance-history-toggle">
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(event) => setShowArchived(event.target.checked)}
-            />{" "}
-            Tampilkan akun yang diarsipkan ({archived.length})
-          </label>
-          {showArchived && (
-            <section className="surface finance-archived">
-              <SectionHeading title="Akun diarsipkan" />
-              <div className="asset-list">
-                {archived.map((asset) => {
-                  const mark = resolveProviderMark(
-                    asset.providerName,
-                    asset.displayName,
-                    asset.normallySpendable ? "blue" : asset.normallyLiquid ? "cyan" : "violet"
-                  );
-                  return (
-                    <div
-                      className="asset-row asset-row--interactive data-list-row data-list-row--entity"
-                      key={asset.id}
-                      onClick={(event) => {
-                        if (!shouldIgnoreRowClick(event.target)) setViewingAsset(asset);
-                      }}
-                    >
-                      <div className="data-list-identity">
-                        <ProviderBrandMark mark={mark} />
-                        <div className="asset-copy">
-                          <button
-                            type="button"
-                            className="asset-title-trigger"
-                            onClick={() => setViewingAsset(asset)}
-                          >
-                            <strong>{asset.displayName}</strong>
-                          </button>
-                          <small>{ASSET_CLASS_LABEL[asset.assetClass]} · Diarsipkan</small>
-                        </div>
-                      </div>
-                      <div className="data-list-management">
-                        <strong className="asset-amount financial-value financial-value--entity">
-                          {formatMinor(asset.balanceMinor, asset.currency, asset.exponent)}
-                        </strong>
-                        <div className="data-list-actions">
-                          <button
-                            type="button"
-                            className="row-action"
-                            onClick={() => setCorrecting(asset)}
-                          >
-                            Riwayat saldo awal
-                          </button>
-                          <button
-                            type="button"
-                            className="row-action"
-                            disabled={pending || refreshing}
-                            aria-busy={pending && restoringId === asset.id}
-                            onClick={() => void restore(asset.id)}
-                          >
-                            <BusyLabel busy={pending && restoringId === asset.id} busyText="Memulihkan...">Pulihkan</BusyLabel>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-        </>
-      )}
+      <PageViews heading={heading} panels={[daftarRekeningPanel, <TermsTable key="biaya" items={regularActive} onOpen={openAccount} />]} />
 
       {error && (
         <p className="finance-error" role="alert">
@@ -408,7 +203,8 @@ export function AssetsManager({
         <AssetForm
           key={editing === "new" ? "new" : editing.id}
           initial={editing === "new" ? undefined : editing}
-          onClose={() => setEditing(null)}
+          atTerms={editingTerms}
+          onClose={() => { setEditing(null); setEditingTerms(false); }}
         />
       )}
       {payingCredit && (

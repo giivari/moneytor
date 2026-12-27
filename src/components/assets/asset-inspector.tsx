@@ -20,6 +20,7 @@ import { DetailPanel } from "../shared/ui/detail-panel";
 import { useInspector } from "../shared/ui/inspector";
 import { InspectorFacts } from "../shared/ui/inspector-facts";
 import { Amount } from "../shared/ui/ui";
+import { useFormMode } from "../shared/ui/use-form-mode";
 import { afterBackLayer, usesBackLayer } from "../shared/ui/use-back-layer";
 
 const BALANCE_PAGE = "/transactions/balance";
@@ -69,34 +70,42 @@ function BalanceLink() {
   );
 }
 
-export type AssetActions = Readonly<Record<"onEdit" | "onHistory" | "onCorrect" | "onTopUp" | "onSettle", (asset: FinanceAsset) => void>>;
+export type AssetActions = Readonly<Record<"onEdit" | "onTerms" | "onHistory" | "onCorrect" | "onTopUp" | "onSettle" | "onRestore", (asset: FinanceAsset) => void>>;
 
 /** Isi panel rincian satu akun, susunannya sama dengan rincian transaksi. */
-export function AssetInspector({ asset, onEdit, onHistory, onCorrect, onTopUp, onSettle }: AssetActions & { asset: FinanceAsset }) {
+export function AssetInspector({ asset, onEdit, onTerms, onHistory, onCorrect, onTopUp, onSettle, onRestore }: AssetActions & { asset: FinanceAsset }) {
   const { close } = useInspector();
+  const phone = useFormMode() === "phone";
   const terms = parseAssetTerms(asset.note);
   const money = (value: string | bigint) => formatMinor(value, asset.currency, asset.exponent);
   const leave = (next: (asset: FinanceAsset) => void) => () => { close(); next(asset); };
-  const receivable = isReceivableAsset(asset);
+  const receivable = isReceivableAsset(asset), history = { label: "Riwayat transaksi", onClick: leave(onHistory) };
   return (
     <DetailPanel
+      notice={!asset.isActive && <p className="ui-notice" data-tone="neutral">Akun ini diarsipkan. Riwayatnya tetap tersimpan.</p>}
       caption={receivable ? "Sisa piutang" : "Saldo tercatat"}
       amount={money(asset.balanceMinor)}
       tone={BigInt(asset.balanceMinor) < 0n ? "pnl-negative" : ""}
-      link={receivable ? undefined : <BalanceLink />}
+      link={receivable || !asset.isActive ? undefined : <BalanceLink />}
       facts={[
         { label: "Jenis", value: accountTypeText(asset) },
         ...(asset.safeSuffix ? [{ label: "Nomor", value: `•••• ${asset.safeSuffix}` }] : []),
         ...(terms.adminFeeMinor > 0n ? [{ label: "Biaya admin", value: `${money(terms.adminFeeMinor)}/bln` }] : []),
         { label: "Bisa dipakai belanja", value: asset.normallySpendable && !receivable ? "Ya" : "Tidak" },
       ]}
-      primary={{ label: "Ubah akun", onClick: leave(onEdit) }}
-      secondary={[
-        ...(isEmoneyAccount(asset) ? [{ label: "Top-Up", onClick: leave(onTopUp) }] : []),
-        ...(canSettle(asset) ? [{ label: "Terima pelunasan", onClick: leave(onSettle) }] : []),
-        { label: "Riwayat transaksi", onClick: leave(onHistory) },
-      ]}
-      quiet={[{ label: "Koreksi saldo awal", onClick: leave(onCorrect) }]}
+      {...(asset.isActive ? {
+        primary: { label: "Ubah akun", onClick: leave(onEdit) },
+        secondary: [
+          ...(isEmoneyAccount(asset) ? [{ label: "Top-Up", onClick: leave(onTopUp) }] : []),
+          ...(canSettle(asset) ? [{ label: "Terima pelunasan", onClick: leave(onSettle) }] : []),
+          history,
+        ],
+        quiet: [{ label: "Koreksi saldo awal", onClick: leave(onCorrect) }, ...(receivable || phone ? [] : [{ label: "Atur bunga dan admin", onClick: leave(onTerms) }])],
+      } : {
+        primary: { label: "Pulihkan akun", onClick: leave(onRestore) },
+        secondary: [history],
+        quiet: [{ label: "Riwayat saldo awal", onClick: leave(onCorrect) }],
+      })}
       fold={{ label: "Saldo awal, bunga, dan rincian lain", content: <AccountDetails asset={asset} /> }}
     />
   );

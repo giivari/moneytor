@@ -32,10 +32,12 @@ export function AssetForm({
   initial,
   onClose,
   defaultAssetClass,
+  atTerms = false,
 }: {
   initial?: FinanceAsset;
   onClose: () => void;
   defaultAssetClass?: AssetClass;
+  /** Langsung ke isian biaya admin dan bunga. */ atTerms?: boolean;
 }) {
   const { refresh, notify } = useFinanceFeedback();
   const dialog = useFinanceDialog(onClose);
@@ -417,6 +419,7 @@ export function AssetForm({
                 <label className="field">
                   <span>Biaya admin/bln ({currency})</span>
                   <input
+                    autoFocus={atTerms}
                     inputMode="decimal"
                     value={adminFee}
                     onChange={(event) => setAdminFee(event.target.value)}
