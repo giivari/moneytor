@@ -29,7 +29,19 @@ type ActivityTableProps = {
   onOpenDetails: (item: FinanceActivity, trigger: HTMLElement) => void;
 };
 
-function groupByDay(items: readonly FinanceActivity[]): { day: string; items: FinanceActivity[] }[] {
+/** Isi satu `list-row` transaksi: ikon, judul dan nominal, lalu keterangan. Dipakai daftar ponsel dan pemilih pengeluaran asal refund. */
+export function ActivityLine({ item, context, aside }: { item: FinanceActivity; context: string; /** Teks kecil di bawah nominal. */ aside?: string }) {
+  const amount = activityAmount(item);
+  return <>
+    <ActivityMark item={item} />
+    <span className="list-copy">
+      <span className="list-line"><strong>{activityTitle(item, ACTIVITY_LABELS[item.kind])}</strong><FinancialAmount value={amount.text} className={amount.tone} /></span>
+      <span className="list-line"><small>{context}</small>{aside && <small>{aside}</small>}</span>
+    </span>
+  </>;
+}
+
+export function groupByDay(items: readonly FinanceActivity[]): { day: string; items: FinanceActivity[] }[] {
   const groups: { day: string; items: FinanceActivity[] }[] = [];
   for (const item of items) {
     const day = dayKey(item.occurredAt);
@@ -125,19 +137,12 @@ export function ActivityTable({
             {byDay && <h2 className="mutasi-day">{heading(group.day)}</h2>}
             <ul className="list-rows" aria-label={byDay ? `Transaksi ${heading(group.day)}` : "Daftar transaksi"}>
               {group.items.map((item) => {
-                const { title, kind, status, route, amount, fee } = read(item);
+                const { title, kind, status, route, fee } = read(item);
                 const at = shownAt(item);
                 return (
                   <li key={item.id} data-activity-id={item.id} data-voided={item.status === "voided"}>
                     <button type="button" className="list-row" aria-haspopup="dialog" onClick={(event) => onOpenDetails(item, event.currentTarget)}>
-                      <ActivityMark item={item} />
-                      <span className="list-copy">
-                        <span className="list-line"><strong>{title}</strong><FinancialAmount value={amount.text} className={amount.tone} /></span>
-                        <span className="list-line">
-                          <small>{[status, !byDay && `${timeMode === "created" ? "Input " : ""}${dayText(dayKey(at), today)}`, item.nonRoutine && NON_ROUTINE_LABEL, kind, item.categoryName?.trim() !== title && item.categoryName, route].filter(Boolean).join(" · ")}</small>
-                          {fee && <small>{fee}</small>}
-                        </span>
-                      </span>
+                      <ActivityLine item={item} aside={fee} context={[status, !byDay && `${timeMode === "created" ? "Input " : ""}${dayText(dayKey(at), today)}`, item.nonRoutine && NON_ROUTINE_LABEL, kind, item.categoryName?.trim() !== title && item.categoryName, route].filter(Boolean).join(" · ")} />
                     </button>
                   </li>
                 );

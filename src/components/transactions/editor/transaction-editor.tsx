@@ -30,7 +30,7 @@ import { afterBackLayer, BackLayer } from "../../shared/ui/use-back-layer";
 import { BusyLabel } from "../../shared/ui/busy-label";
 import { NON_ROUTINE_HINT, NON_ROUTINE_LABEL, SwitchRow } from "../../shared/ui/switch-row";
 import { OptionalChargesEditor, type ChargeEditorRow } from "../../shared/ui/optional-charges-editor";
-import { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin, type RequiredAccountChoice } from "./account-selection";
+import { keepsAccountRole, resolveEditorAccounts, type RequiredAccountChoice } from "./account-selection";
 import { CategoryCombobox, NO_CATEGORY } from "./category-combobox";
 import { CreditInstallmentFields } from "./credit-installment-fields";
 import { describeEntryDate } from "./entry-date";
@@ -48,6 +48,8 @@ import {
   type TransferFeeMode,
 } from "./payload-builders";
 import { DateSheet, ExtraSheet, KindSheet, MoreSheet, SheetRow, type PhoneExtra, type PhoneSheet } from "./phone-tools";
+import { RefundOriginPicker } from "./refund-origin-picker";
+import { originProblem, refundableMinor, type OwnRefund } from "./refund-origin-rules";
 import { SplitBillFields } from "./split-bill-fields";
 import { TransferFeeFields } from "./transfer-fee-fields";
 import { useFormMode } from "../../shared/ui/use-form-mode";
@@ -78,7 +80,7 @@ export function TransactionEditor({
   onClose: () => void;
   initial?: FinanceActivity;
   preset?: TransactionPreset;
-  /** Email drafts: accounts and the refunded expense must be chosen, never prefilled by a guess. */
+  /** Email drafts: accounts must be chosen, never prefilled by a guess. The refunded expense is always chosen, in every form. */
   requireAccountChoice?: RequiredAccountChoice;
   /** Email drafts: the idempotency key of every posting, the same key "Catat" uses, so one draft is recorded once. */
   draftId?: string;
@@ -139,8 +141,10 @@ export function TransactionEditor({
     initial?.kind === "repay" && initial.charges[0] ? minorToInput(initial.charges[0].amountMinor, initial.exponent) : "",
   );
   const [interestShown, setInterestShown] = useState(Boolean(repayInterest));
-  const [refundExpenses, setRefundExpenses] = useState<FinanceActivity[]>([]);
-  const [refundExpensesLoading, setRefundExpensesLoading] = useState(false);
+  const [refundOrigin, setRefundOrigin] = useState<FinanceActivity | null>(null);
+  const [ownRefund, setOwnRefund] = useState<OwnRefund>(null);
+  // Nominal yang diisikan dari sisa asalnya, bukan diketik: tidak menyaring daftar, dan ikut berganti bila asalnya diganti.
+  const [filledAmount, setFilledAmount] = useState(preset?.refundOfActivityId ? preset.amount ?? "" : "");
 
   // Correcting an installment purchase or top-up starts from its stored tenor and monthly interest.
   const initialInstallment = initial?.kind === "expense" || initial?.kind === "transfer" ? installmentEditDefaults(initial.creditInstallments) : initial?.creditInstallments ? installmentEditDefaults(initial.creditInstallments) : null;
@@ -255,33 +259,47 @@ export function TransactionEditor({
     setCharges([{ id: "preset-fee", typeId: adminCharge.id, amount: preset.fee }]);
   }, [chargeTypes, initial, preset?.fee, preset?.kind]);
 
+  // Asal yang sudah ditentukan (koreksi, tombol "Catat refund"): rinciannya dari versi terakhir pengeluaran itu, setua apa pun.
+  const givenOrigin = initial?.refundOfActivityId ?? preset?.refundOfActivityId;
+  const refundedBefore = initial?.kind === "refund" ? initial.baseAmountMinor : null;
   useEffect(() => {
-    if (kind !== "refund") return;
-    let activeRequest = true;
-    setRefundExpensesLoading(true);
-    requestJson<{ items: FinanceActivity[] }>("/api/finance/activities?kind=expense", { cache: "no-store" })
-      .catch(() => null)
-      .then((activitiesPage) => {
-        if (!activeRequest) return;
-        const items = activitiesPage?.items ?? [];
-        const list = items.filter(
-          (item) =>
-            item.currency === currency &&
-            (item.id === initial?.refundOfActivityId ||
-              item.id === preset?.refundOfActivityId ||
-              BigInt(item.netMinor ?? item.baseAmountMinor) > 0n),
-        );
-        setRefundExpenses(list);
-        // Asal yang sudah ditentukan (koreksi, tombol "Catat refund") tetap dipakai walau lebih lama dari daftar ini.
-        const given = initial?.refundOfActivityId ?? preset?.refundOfActivityId;
-        const older = given && !items.some((item) => item.id === given) ? [given] : [];
-        setRefundOfActivityId((prev) => resolveRefundOrigin(prev, [...list.map((item) => item.id), ...older]));
-        setRefundExpensesLoading(false);
-      });
-    return () => { activeRequest = false; };
-  }, [kind, currency, initial?.refundOfActivityId, preset?.refundOfActivityId, round]);
-
-  const selectedRefundOrigin = refundExpenses.find((item) => item.id === refundOfActivityId);
+    if (!givenOrigin) return;
+    let current = true;
+    requestJson<{ item: FinanceActivity }>(`/api/finance/activities/${givenOrigin}`, { cache: "no-store" })
+      .then(({ item }) => {
+        if (!current) return;
+        setRefundOrigin((picked) => picked ?? item);
+        if (refundedBefore) setOwnRefund({ originId: item.id, amountMinor: refundedBefore });
+      })
+      // Tanpa rinciannya, pilihan tetap tersimpan dan server yang memeriksa sisanya.
+      .catch(() => undefined);
+    return () => { current = false; };
+  }, [givenOrigin, refundedBefore]);
+  const amountMinor = (() => { try { return amount.trim() ? BigInt(inputToMinor(amount, exponent)) : null; } catch { return null; } })();
+  const refundProblem = kind === "refund" && refundOrigin ? originProblem(refundOrigin, currency, amountMinor, ownRefund, (minor) => formatMinor(minor, currency, exponent)) : null;
+  function pickRefundOrigin(item: FinanceActivity) {
+    touch();
+    setRefundOrigin(item);
+    setRefundOfActivityId(item.id);
+    if (!amount.trim() || amount === filledAmount) {
+      const left = minorToInput(refundableMinor(item, ownRefund).toString(), item.exponent);
+      setAmount(left);
+      setFilledAmount(left);
+    }
+  }
+  /** Pengeluaran asalnya tidak ada di catatan: uangnya tetap masuk ke akun yang sama, sebagai pemasukan. */
+  function recordRefundAsIncome() {
+    touch();
+    setChecked(false);
+    setAccountId(account?.id ?? "");
+    setKind("income");
+    setCategoryId("");
+    setWithoutCategory(false);
+    setRefundOrigin(null);
+    setRefundOfActivityId("");
+    if (amount === filledAmount) setAmount("");
+    if (!phone) requestAnimationFrame(() => amountRef.current?.focus());
+  }
 
   const isDebtScheduleApplicable =
     kind === "borrow" || (kind === "adjustment" && adjustmentReason === "opening_debt");
@@ -403,6 +421,8 @@ export function TransactionEditor({
     setWithoutCategory(false);
     setNote("");
     setRefundOfActivityId("");
+    setRefundOrigin(null);
+    setFilledAmount("");
     setCharges([]);
     setChargesEnabled(false);
     setFee("");
@@ -430,7 +450,7 @@ export function TransactionEditor({
     if (!ready || pending || focusedRound.current === round) return;
     focusedRound.current = round;
     // Draft yang belum lengkap langsung ke bagian yang kurang.
-    ((draftId && formRef.current?.querySelector<HTMLElement>('[data-needed="true"] :is(select, input)')) || amountRef.current)?.focus();
+    ((draftId && formRef.current?.querySelector<HTMLElement>('button[data-needed="true"], [data-needed="true"] :is(select, input)')) || amountRef.current)?.focus();
   }, [ready, pending, round, draftId]);
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
@@ -456,6 +476,7 @@ export function TransactionEditor({
       if (kind === "refund" && !refundOfActivityId) {
         throw new Error("Pilih pengeluaran asal yang di-refund.");
       }
+      if (refundProblem) throw new Error(refundProblem);
       if ((kind === "expense" || kind === "income") && !categoryId && !withoutCategory) throw new Error("Pilih kategori dulu.");
       const rawPrincipalMinor = inputToMinor(amount, exponent);
       const parsedPercent =
@@ -716,6 +737,7 @@ export function TransactionEditor({
     ...(!account && { account: "Pilih akun dulu." }),
     ...(isPair && !destination && { destination: "Pilih akun dulu." }),
     ...(kind === "refund" && !refundOfActivityId && { refund: "Pilih pengeluaran asal dulu." }),
+    ...(refundProblem && { refund: refundProblem }),
     ...(!safeOccurredAtIso(occurredAt) && { date: "Pilih tanggal dulu." }),
     ...(incompleteCharges && { charges: "Lengkapi jenis dan nominal biayanya." }),
     ...(incompleteSplit && { split: "Isi nominal setiap teman." }),
@@ -734,6 +756,10 @@ export function TransactionEditor({
     value={categoryId || (withoutCategory ? NO_CATEGORY : "")} savedName={initial?.categoryId === categoryId ? initial?.categoryName : null}
     needed={(Boolean(draftId) || Boolean(missing.category)) && !categoryId && !withoutCategory} onCreated={() => void reload()}
     onChange={(value) => { touch(); setWithoutCategory(value === NO_CATEGORY); setCategoryId(value === NO_CATEGORY ? "" : value); }} />;
+  const refundRow = kind === "refund" && <RefundOriginPicker key={round} layout={mode === "wide" ? "pane" : phone ? "page" : "over"} value={refundOfActivityId} origin={refundOrigin} own={ownRefund}
+    currency={currency} exponent={exponent} accountId={account?.id} needMinor={amount === filledAmount || !amountMinor ? null : amountMinor}
+    needed={(Boolean(draftId) || Boolean(missing.refund)) && !refundOfActivityId} message={missing.refund} onPick={pickRefundOrigin} onPickedByKeyboard={() => submitRef.current?.focus()}
+    onRecordAsIncome={allowedKindsOf(preset?.allowedKinds).includes("income") ? recordRefundAsIncome : undefined} />;
   const reasonRows = <>
     {kind === "adjustment" && <SelectRow label="Alasan" value={adjustmentReason} placeholder="Pilih alasan" onChange={(value) => setAdjustmentReason(value as AdjustmentReason)}
       shown={<strong>{ADJUSTMENT_REASONS[adjustmentReason] ?? adjustmentReason}</strong>}>
@@ -751,20 +777,7 @@ export function TransactionEditor({
   const otherSideRows = <>
     {isPair && <AccountRow label={kind === "repay" ? "Utang" : kind === "borrow" ? "Masuk ke" : "Ke"} account={destination} options={effectiveDestinationOptions} needed={(Boolean(draftId) && !destination) || Boolean(missing.destination)} message={missing.destination}
       onChange={setDestinationId} emptyReason={destinationEmptyReason} />}
-    {kind === "refund" && <SelectRow label="Refund dari" value={refundOfActivityId} disabled={refundExpensesLoading} needed={(Boolean(draftId) && !refundOfActivityId) || Boolean(missing.refund)} message={missing.refund} onChange={setRefundOfActivityId}
-      placeholder={refundExpensesLoading ? "Memuat pengeluaran…" : "Pilih pengeluaran asal"}
-      shown={!selectedRefundOrigin ? (refundOfActivityId && !refundExpensesLoading ? <strong>Pengeluaran asal tersimpan</strong> : null) : <span className="entry-copy">
-        <strong>{selectedRefundOrigin.note || selectedRefundOrigin.categoryName || "Pengeluaran"}</strong>
-        <small className="entry-always">
-          Sisa {formatMinor(selectedRefundOrigin.netMinor ?? selectedRefundOrigin.baseAmountMinor, selectedRefundOrigin.currency, selectedRefundOrigin.exponent)}
-          {" · "}sudah di-refund {formatMinor(selectedRefundOrigin.refundedMinor ?? "0", selectedRefundOrigin.currency, selectedRefundOrigin.exponent)}
-        </small>
-      </span>}>
-      {refundOfActivityId && !selectedRefundOrigin && <option value={refundOfActivityId}>Pengeluaran asal tersimpan</option>}
-      {refundExpenses.map((item) => <option key={item.id} value={item.id}>
-        {(item.note || item.categoryName || "Pengeluaran")} · {item.sourceName} · Sisa {formatMinor(item.netMinor ?? item.baseAmountMinor, item.currency, item.exponent)}
-      </option>)}
-    </SelectRow>}
+    {mode !== "wide" && refundRow}
   </>;
   const extras: Record<PhoneExtra, React.ReactNode> = {
     credit: (isCreditPurchase || isDebtScheduleApplicable) && (
@@ -887,7 +900,7 @@ export function TransactionEditor({
         onClick={() => setExplained(!explained)}><Info size={ICON_SM} /></button>}
       <button className="icon-button" type="button" onClick={requestClose} aria-label="Tutup" disabled={pending}><X size={ICON_SM} /></button></div>
     {!options ? <FinanceOptionsStatus error={optionsError} retry={retry} /> : <form ref={formRef} noValidate={phone} onSubmit={save} onChange={touch} aria-busy={pending}><fieldset className="finance-fieldset" disabled={pending}>
-      <div className="entry-panels" data-two={(mode === "wide" && isCategorized) || undefined} inert={unmarked}>
+      <div className="entry-panels" data-two={(mode === "wide" && (isCategorized || kind === "refund")) || undefined} inert={unmarked}>
         <div className="entry-body">
           {initial && <p id="transaction-editor-about" className="finance-hint" hidden={!explained}>Catatan lama dibalik, lalu penggantinya disimpan. Riwayat lama tetap tersedia.</p>}
           {!initial && preset?.sourceLabel && <p className="finance-hint">{preset.sourceLabel}</p>}
@@ -929,7 +942,7 @@ export function TransactionEditor({
             {isCategorized && !nonRoutine && <button type="button" className="entry-chip" title={NON_ROUTINE_HINT} onClick={() => { touch(); setNonRoutine(true); }}>+ {NON_ROUTINE_LABEL}</button>}
           </div>}
         </div>
-        {mode === "wide" && category}
+        {mode === "wide" && (category || refundRow)}
       </div>
       {phone && sheet === "kind" && <KindSheet kind={kind} allowedKinds={preset?.allowedKinds} onClose={() => setSheet(null)} onPick={(next) => { setSheet(null); selectKind(next); }} />}
       {phone && sheet === "more" && <MoreSheet onClose={() => setSheet(null)}>

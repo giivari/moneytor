@@ -86,11 +86,6 @@ export function resolveEditorAccounts({
   };
 }
 
-/** The expense a refund belongs to: the current choice while it is still listed, else empty. It is never guessed. */
-export function resolveRefundOrigin(current: string, expenseIds: readonly string[]): string {
-  return expenseIds.includes(current) ? current : "";
-}
-
 /** Whether the main account keeps its role after a kind change; money in and money out use it on opposite sides. */
 export function keepsAccountRole(from: AnyActivityKind, to: AnyActivityKind): boolean {
   const receives = (kind: AnyActivityKind) => kind === "income" || kind === "refund";

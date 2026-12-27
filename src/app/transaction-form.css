@@ -46,7 +46,9 @@
 .entry-copy > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-copy small { color: var(--muted); font-size: var(--text-xs); }
 .entry-placeholder { color: var(--muted); }
-.entry-row:is(label, .entry-date):hover { background-color: var(--surface-hover); }
+.entry-row:is(label, button, .entry-date):hover { background-color: var(--surface-hover); }
+.entry-rows > button.entry-row { flex-wrap: wrap; width: 100%; border-width: 0; background-color: transparent; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; }
+.entry-rows > * + button.entry-row { border-top: 1px solid var(--line-soft); }
 /* Draft email: bagian yang belum terisi. */
 .entry-rows .entry-row[data-needed="true"], .entry-rows .entry-row[data-needed="true"]:hover { background-color: var(--warning-light); }
 .entry-row[data-needed="true"] :is(.entry-label, .entry-placeholder), .entry-row[data-needed="true"] > .entry-text::placeholder { color: var(--warning); }
@@ -115,6 +117,23 @@
 .category-empty { margin: 0; padding: var(--space-3) 8px var(--space-1); color: var(--muted); font-size: var(--text-md); }
 .category-similar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border-radius: var(--radius-md); background: var(--neutral-soft); font-size: var(--text-md); }
 .category-similar:empty { display: none; }
+
+/* Pemilih pengeluaran asal refund: kotaknya sama dengan pemilih kategori, barisnya sama dengan daftar transaksi. */
+.origin-panel[data-layout] > .origin-list { flex: 1 1 0; }
+.origin-panel[data-layout="pane"] { padding-bottom: 0; }
+.origin-panel[data-layout="pane"] > .origin-list { margin: var(--space-2) calc(-1 * var(--space-4)) 0; }
+.origin-panel[data-layout="over"] > .origin-list { margin: var(--space-2) calc(-1 * var(--space-3)) calc(-1 * var(--space-3)); }
+.origin-chosen { flex-wrap: wrap; row-gap: 0; }
+.category-chosen.origin-chosen[data-needed="true"] { padding-block: var(--space-1); }
+.origin-chosen > strong { flex: 0 1 auto; min-width: 0; }
+.origin-list { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.origin-list .list-row { cursor: pointer; }
+.origin-list .list-row:is(:hover, [aria-selected="true"]) { background: var(--surface-hover); }
+.origin-panel:focus-within .list-row[data-active="true"], .form-sheet:has(.category-search:focus) .origin-list .list-row[data-active="true"] { background: var(--surface-hover); outline: 1px solid var(--line-strong); outline-offset: -1px; }
+.origin-list .list-row[aria-disabled="true"] { cursor: default; }
+.origin-list .list-row[aria-disabled="true"] :is(strong, .financial-value.financial-amount) { color: var(--muted); font-weight: var(--weight-regular); }
+.origin-end { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); }
+.origin-end > p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 
 .category-columns { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.15fr); }
 .category-list[data-zone="main"] { padding-right: var(--space-1); }
@@ -197,6 +216,7 @@
   .entry-list .entry-value { flex: 1 1 0; justify-content: flex-end; }
   .entry-list .entry-value > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .entry-list .entry-value .entry-copy small:not(.entry-always) { display: none; }
+  .entry-list button .entry-copy { justify-items: end; }
   .entry-list .entry-text { flex: 1 1 0; width: 0; min-height: var(--touch-target); text-align: right; }
   .entry-list .entry-parent { display: none; }
   .entry-list .entry-note { padding: 0 0 var(--space-2); }

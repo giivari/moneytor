@@ -40,7 +40,7 @@ test("one screen: no steps, every kind reachable, and the extra fields open from
   assert.doesNotMatch(editor, /step === \d|stepTitles|transaction-steps/);
   const kinds = part("kind-picker.tsx");
   for (const kind of ["expense", "income", "transfer", "borrow", "repay", "refund", "adjustment"]) assert.match(kinds, new RegExp(`"${kind}"`));
-  for (const text of [/KindPicker/, /AmountField/, /AccountRow/, /CategoryCombobox/, /DateRow/, />Catatan</, /CreditInstallmentFields/, /TransferFeeFields/, /OptionalChargesEditor/, /SplitBillFields/, /Bunga pinjaman/, /Refund dari/, /Alasan/, /Arah/]) assert.match(editor, text);
+  for (const text of [/KindPicker/, /AmountField/, /AccountRow/, /CategoryCombobox/, /DateRow/, />Catatan</, /CreditInstallmentFields/, /TransferFeeFields/, /OptionalChargesEditor/, /SplitBillFields/, /Bunga pinjaman/, /RefundOriginPicker/, /Alasan/, /Arah/]) assert.match(editor, text);
   for (const label of ["Biaya transfer", "Biaya tambahan", "Bunga pinjaman", "Split bill"]) assert.ok(editor.includes(`label: "${label}", open:`), label);
   // Laptop: tombol di bawah form. Ponsel: di balik "Opsi lain".
   assert.equal(editor.match(/extraActions\.map\(/g).length, 2);
@@ -306,7 +306,7 @@ test("preset supports sync draft filtering (allowedKinds), Split Bill, and onSav
 
 test("only email drafts require an explicit account choice, and the save path guards it", () => {
   assert.match(editor, /resolveEditorAccounts\(\{[^}]*requireAccountChoice \}\)/);
-  assert.match(editor, /resolveRefundOrigin\(prev, /);
+  assert.match(editor, /if \(refundProblem\) throw new Error\(refundProblem\)/);
   assert.match(editor, /if \(!account\) throw new Error\(accountChoiceRequired \? "Pilih akun dulu\."/);
   assert.match(editor, /if \(kind === "refund" && !refundOfActivityId\)/);
   assert.match(read("src/components/sync/sync-draft-list.tsx"), /requireAccountChoice=\{\{ currency: draft\.currency, exponent: draft\.exponent \}\}/);

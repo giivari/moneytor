@@ -27,7 +27,8 @@ registerHooks({
 const { draftAccountIssue, draftAccountOptions, draftCategory, draftRecordError, initialDraftState } = await import("../src/lib/sync/draft-form.ts");
 const { ACTIVITY_LABELS, activityAmount } = await import("../src/components/transactions/activity-meta.ts");
 const { activityTitle } = await import("../src/lib/finance/activity-title.ts");
-const { keepsAccountRole, resolveEditorAccounts, resolveRefundOrigin } = await import("../src/components/transactions/editor/account-selection.ts");
+const { canCover, likelyOrigins, originProblem, refundableMinor } = await import("../src/components/transactions/editor/refund-origin-rules.ts");
+const { keepsAccountRole, resolveEditorAccounts } = await import("../src/components/transactions/editor/account-selection.ts");
 const { lastUsedAccounts, lastUsedFrom, NOTHING_USED, withLatest } = await import("../src/components/transactions/editor/last-used.ts");
 
 const asset = (id, extra = {}) => ({ id, displayName: id, currency: "IDR", exponent: 0, isActive: true, assetClass: "asset",
@@ -169,11 +170,23 @@ test("Ubah: daftar kosong disertai alasan; akun yang tidak cocok jenisnya tidak 
   assert.equal(editor({ kind: "expense", requireAccountChoice: required }).accountEmptyReason, null);
 });
 
-test("refund wajib memilih pengeluaran asal, di draft maupun di Catat", () => {
-  assert.equal(resolveRefundOrigin("", ["a", "b"]), "");
-  assert.equal(resolveRefundOrigin("hilang", ["a", "b"]), "");
-  assert.equal(resolveRefundOrigin("b", ["a", "b"]), "b");
-  assert.equal(resolveRefundOrigin("", []), "");
+const spent = (id, net, extra = {}) => ({ id, kind: "expense", status: "posted", currency: "IDR", baseAmountMinor: "100000", netMinor: String(net), sourceAssetId: "bca", occurredAt: "2026-12-01T05:00:00.000Z", ...extra });
+test("Refund: kemungkinan besar diurutkan dari nominal terdekat, lalu akun yang sama, lalu terbaru, paling banyak lima", () => {
+  const items = [spent("jauh", 90000), spent("kurang", 49999), spent("lain", 50000, { sourceAssetId: "gopay", occurredAt: "2026-12-20T05:00:00.000Z" }), spent("lama", 50000), spent("baru", 50000, { occurredAt: "2026-12-10T05:00:00.000Z" }),
+    spent("usd", 50000, { currency: "USD" }), spent("batal", 50000, { status: "voided" }), spent("dekat", 51000), spent("baru", 50000, { occurredAt: "2026-12-10T05:00:00.000Z" }), spent("terjauh", 99000)];
+  const at = { currency: "IDR", needMinor: 50000n, accountId: "bca" };
+  assert.deepEqual(likelyOrigins(items, at).map((item) => item.id), ["baru", "lama", "lain", "dekat", "jauh"]);
+  assert.deepEqual(likelyOrigins(items, { ...at, needMinor: null }), [], "nominal kosong: yang terbaru dulu, tanpa tebakan");
+});
+test("Refund: sisa yang tidak cukup tidak ditawarkan, dan asal yang sudah dipilih diberi alasan tanpa diganti", () => {
+  const money = (minor) => `Rp${minor}`, partly = spent("a", 30000);
+  assert.equal(canCover(partly, "IDR", 30000n), true); assert.equal(canCover(partly, "IDR", 30001n), false); assert.equal(canCover(spent("b", 0), "IDR", null), false);
+  assert.equal(originProblem(partly, "IDR", 30000n, null, money), null); assert.equal(originProblem(partly, "IDR", null, null, money), null);
+  assert.equal(originProblem(partly, "IDR", 30001n, null, money), "Nominal melebihi sisanya, Rp30000.");
+  assert.match(originProblem(partly, "USD", 1n, null, money), /memakai IDR/); assert.match(originProblem(spent("b", 0), "IDR", null, null, money), /seluruhnya/);
+  const own = { originId: "a", amountMinor: "20000" };
+  assert.equal(refundableMinor(partly, own), 50000n, "refund yang diubah boleh memakai lagi nominal lamanya"); assert.equal(refundableMinor(spent("c", 30000), own), 30000n);
+  assert.equal(originProblem(partly, "IDR", 50000n, own, money), null); assert.notEqual(originProblem(partly, "IDR", 50001n, own, money), null);
 });
 
 test("Ubah: ganti jenis tidak membalik akun penerima menjadi akun pembayar", () => {
