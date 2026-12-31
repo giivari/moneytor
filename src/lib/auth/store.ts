@@ -2,9 +2,10 @@ import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { PoolClient } from "pg";
 import { database, inDatabaseTransaction } from "../db/pool.ts";
+import { tablesReady } from "../db/readiness.ts";
 import { hashToken, validToken, sessionIsValid, randomToken, recoveryCodes, recoveryHash, SESSION_SECONDS } from "./primitives.ts";
 
-export type OwnerSession = { tokenHash: string; credentialId: string; createdAt: Date };
+export type OwnerSession = { tokenHash: string; credentialId: string; createdAt: Date; /** Layar terkunci: hanya boleh dibuka, bukan dipakai membaca data. */ locked: boolean };
 export class AuthFailure extends Error {}
 export function deny(): never { throw new AuthFailure("Access denied"); }
 
@@ -24,10 +25,12 @@ export async function ownerState() {
 export async function resolveSession(token: string | undefined): Promise<OwnerSession | null> {
   if (!validToken(token)) return null;
   const tokenHash = hashToken(token);
+  const locks = await tablesReady(database(), "owner_session_locks");
   const result = await database().query<{
-    credential_id: string; created_at: Date; expires_at: Date; last_seen_at: Date;
+    locked: boolean; credential_id: string; created_at: Date; expires_at: Date; last_seen_at: Date;
     revoked_at: Date | null; credential_revoked_at: Date | null;
-  }>(`SELECT s.*, c.revoked_at AS credential_revoked_at FROM owner_sessions s
+  }>(`SELECT s.*, c.revoked_at AS credential_revoked_at,
+      ${locks ? "EXISTS (SELECT 1 FROM owner_session_locks l WHERE l.token_hash=s.token_hash AND l.locked_at IS NOT NULL)" : "false"} AS locked FROM owner_sessions s
       JOIN webauthn_credentials c ON c.id=s.credential_id
       WHERE s.token_hash=$1 AND EXISTS (SELECT 1 FROM app_owner_state WHERE initialized_at IS NOT NULL)`, [tokenHash]);
   const row = result.rows[0];
@@ -35,14 +38,14 @@ export async function resolveSession(token: string | undefined): Promise<OwnerSe
   // Avoid disk write on every page navigation if last_seen_at was updated within the last 5 minutes.
   const ageMs = Date.now() - new Date(row.last_seen_at).getTime();
   if (ageMs < 5 * 60 * 1000) {
-    return { tokenHash, credentialId: row.credential_id, createdAt: row.created_at };
+    return { tokenHash, credentialId: row.credential_id, createdAt: row.created_at, locked: row.locked };
   }
   const touched = await database().query(`UPDATE owner_sessions SET last_seen_at=now()
     WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>now()
     AND last_seen_at>now()-interval '24 hours'
     AND EXISTS (SELECT 1 FROM webauthn_credentials c WHERE c.id=owner_sessions.credential_id AND c.revoked_at IS NULL)
     RETURNING token_hash`, [tokenHash]);
-  return touched.rowCount ? { tokenHash, credentialId: row.credential_id, createdAt: row.created_at } : null;
+  return touched.rowCount ? { tokenHash, credentialId: row.credential_id, createdAt: row.created_at, locked: row.locked } : null;
 }
 export async function assertSession(client: PoolClient, session: OwnerSession, fresh = false) {
   const result = await client.query(`SELECT s.token_hash FROM owner_sessions s JOIN webauthn_credentials c ON c.id=s.credential_id

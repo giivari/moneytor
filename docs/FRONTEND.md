@@ -128,3 +128,10 @@ Kode: `shared/layout/privacy-mask.ts` (aturan), `privacy-toggle.tsx` (tombol), `
 - **Pengecualian, isian formulir:** nilai di dalam `input` dan `textarea` tidak disamarkan, termasuk biaya admin di Cocokkan saldo dan form koreksi. "Saldo sebenarnya" di Cocokkan saldo ditutup lewat CSS selama tidak sedang diisi. Isian yang disamarkan tidak bisa diperiksa sebelum disimpan. Jumlah unit investasi dan persentase juga tetap terlihat.
 - **Jika skrip lain gagal dimuat,** halaman tetap tertutup. **Jika JavaScript dimatikan,** pilihan di localStorage tidak bisa dibaca, jadi penutup tidak berjalan. Saat ini isi halaman memang tidak tampil tanpa JavaScript karena dikirim bertahap (hanya kerangka muat yang terlihat), tetapi itu perilaku Next.js, bukan jaminan mode privasi.
 - **Batas:** mode ini melindungi layar. Nominal asli tetap ada di data yang dikirim server ke browser.
+
+## Kunci layar
+
+- Kode: `components/auth/screen-lock.tsx` (penyedia, lapisan, tombol; diimpor lewat `components/screen-lock.tsx`), `lock-flag.ts` (tanda bersama antartab), `pin-forms.tsx`, `pin-settings.tsx`, `lock-page.tsx` (`/lock`).
+- Tombolnya di kepala laptop dan di "⋯" ponsel. Layar langsung kabur, baru server diberi tahu; bila jaringan putus tetap tertutup dan dicoba lagi.
+- Lapisannya `<dialog>` selebar layar di atas semua dialog. Esc, Kembali, pintasan, dan dialog yang terbuka belakangan tidak boleh menembusnya. Halaman di bawahnya tetap terpasang supaya isian tidak hilang, jadi jangan memuat ulang atau `router.refresh()` saat membuka kunci.
+- API atau halaman baru cukup memakai `currentOwnerSession`/`requireOwnerSession`. `heldOwnerSession` hanya untuk `/lock` dan route auth.

@@ -7,6 +7,7 @@ import { Fingerprint } from "@phosphor-icons/react";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { useMutationPending } from "../shared/ui/finance-feedback";
 import { ICON_MD } from "../shared/ui/icon-size";
+import { setLockFlag } from "./lock-flag";
 
 export async function authRequest(operation: string, body: object = {}) {
   let response: Response;
@@ -17,6 +18,14 @@ export async function authRequest(operation: string, body: object = {}) {
   catch { throw new Error("Respons belum dapat diproses. Coba lagi."); }
   if (!response.ok) throw new Error(data.error ?? "Permintaan gagal.");
   return data;
+}
+/** Masuk dengan passkey: sesi baru yang tidak terkunci menggantikan sesi browser ini. */
+export async function loginWithPasskey() {
+  const { options } = await authRequest("login-options");
+  let response;
+  try { response = await startAuthentication({ optionsJSON: options }); }
+  catch (error) { await authRequest("cancel", { purpose: "login" }).catch(() => {}); throw error; }
+  await authRequest("login-finish", { response });
 }
 export async function registerPasskey(label: string) {
   const { options, purpose } = await authRequest("register-options");
@@ -39,16 +48,12 @@ export function AuthPanel({ mode }: { mode: "unlock" | "recover" | "enroll" }) {
     let leaving = false;
     try {
       if (mode === "unlock") {
-        const { options } = await authRequest("login-options");
-        let response;
-        try { response = await startAuthentication({ optionsJSON: options }); }
-        catch (error) { await authRequest("cancel", { purpose: "login" }).catch(() => {}); throw error; }
-        await authRequest("login-finish", { response });
+        await loginWithPasskey(); setLockFlag(false);
         setNavigating(true); window.location.assign("/"); leaving = true;
       } else if (mode === "recover") {
         await authRequest("recover", { code: value }); setValue(""); setNavigating(true); window.location.assign("/enroll"); leaving = true;
       } else {
-        const result = await registerPasskey(value);
+        const result = await registerPasskey(value); setLockFlag(false);
         if (result.codes) setCodes(result.codes); else { setNavigating(true); window.location.assign("/settings"); leaving = true; }
       }
     } catch {

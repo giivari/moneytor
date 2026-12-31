@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Co
 import { ArrowsClockwise, CalendarCheck, ChartBar, CreditCard, DotsThree, GearSix, House, Rows, TrendUp, Wallet, type IconProps } from "@phosphor-icons/react";
 import { BrandIdentity } from "./brand-identity";
 import { FeatureOnboarding } from "../../feature-onboarding";
+import { ScreenLockButton, ScreenLockProvider } from "../../screen-lock";
 import { FolderMenuProvider, FolderPanel, useFolderMenu } from "./folder-panel";
 import { GlobalSearch } from "./global-search";
 import { PrivacyAmountToggle } from "./privacy-toggle";
@@ -96,7 +97,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <header className="app-header" data-loading={loading}>
       <Link href="/" className="brand" aria-label="moneytor, ke Beranda"><BrandIdentity /></Link>
       <GlobalSearch />
-      <div className="header-actions"><PrivacyAmountToggle /><ThemeToggle /><FeatureOnboarding /></div>
+      <div className="header-actions"><ScreenLockButton /><PrivacyAmountToggle /><ThemeToggle /><FeatureOnboarding /></div>
     </header>
 
     <nav className="app-rail" data-tour="nav-rail" aria-label="Navigasi utama">
@@ -128,9 +129,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   </div></FolderMenuProvider>;
 }
 
-export function AppShell({ children, draftCount }: { children: React.ReactNode; draftCount?: Promise<number> }) {
+export function AppShell({ children, draftCount, screenLock }: { children: React.ReactNode; draftCount?: Promise<number>; screenLock?: Promise<boolean> }) {
   useSelectLabels();
   const pathname = usePathname();
-  if (["/unlock", "/recover", "/enroll"].includes(pathname)) return <>{children}</>;
-  return <DraftCountProvider count={draftCount}><InspectorProvider><Shell>{children}</Shell></InspectorProvider></DraftCountProvider>;
+  if (["/unlock", "/recover", "/enroll", "/lock"].includes(pathname)) return <>{children}</>;
+  return <DraftCountProvider count={draftCount}><ScreenLockProvider offered={screenLock}><InspectorProvider><Shell>{children}</Shell></InspectorProvider></ScreenLockProvider></DraftCountProvider>;
 }

@@ -75,7 +75,7 @@ test("nothing in the page changes before it is ready; then it is masked before t
 
 test("every page inside the app shell reports when it is ready", () => {
   const pages = fs.readdirSync(path.join(ROOT, "src/app"), { recursive: true }).map((file) => String(file).replaceAll("\\", "/"))
-    .filter((file) => /(^|\/)page\.tsx$/.test(file) && !/^(unlock|recover|enroll)\//.test(file));
+    .filter((file) => /(^|\/)page\.tsx$/.test(file) && !/^(unlock|recover|enroll|lock)\//.test(file));
   assert.ok(pages.length >= 17);
   for (const file of pages) {
     const source = read(`src/app/${file}`).split("export default")[1];

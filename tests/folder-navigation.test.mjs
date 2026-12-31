@@ -39,7 +39,7 @@ test("every module has its own submenu and no view belongs to two of them", () =
 test("Setelan lists every choice in three groups, each named exactly like its page", () => {
   assert.deepEqual(folderGroups(folders.settings).map(({ title, views }) => [title, views.map((item) => item.label)]), [
     ["Katalog", ["Kategori", "Biaya tambahan", "Jenis aset", "Grup aset", "Penyedia", "Jaringan kartu", "Jenis instrumen"]],
-    ["Data", ["Ekspor data", "Log aktivitas"]], ["Keamanan", ["Passkey", "Kode pemulihan", "Sesi"]],
+    ["Data", ["Ekspor data", "Log aktivitas"]], ["Keamanan", ["Passkey", "Kunci layar", "Kode pemulihan", "Sesi"]],
   ]);
   assert.deepEqual(folderGroups(folders.transactions).map((group) => group.title), [undefined]);
   for (const { slug, title } of catalogSections) assert.equal(activeFolder(`/settings/catalogs/${slug}`).active.title, title);

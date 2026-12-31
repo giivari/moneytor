@@ -74,6 +74,7 @@ export const folders: Partial<Record<ModuleArea, Folder>> = {
     { href: "/settings/data", label: "Ekspor data", title: "Ekspor data", group: "Data", laptop: true },
     { href: "/settings/activity-log", label: "Log aktivitas", title: "Log aktivitas", group: "Data", laptop: true },
     { href: "/settings/security/passkeys", label: "Passkey", title: "Passkey", group: "Keamanan" },
+    { href: "/settings/security/pin", label: "Kunci layar", title: "Kunci layar", group: "Keamanan" },
     { href: "/settings/security/recovery", label: "Kode pemulihan", title: "Kode pemulihan", group: "Keamanan" },
     { href: "/settings/security/sessions", label: "Sesi", title: "Sesi", group: "Keamanan" },
   ] },

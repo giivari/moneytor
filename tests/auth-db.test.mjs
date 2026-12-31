@@ -18,6 +18,7 @@ test("P2 disposable PostgreSQL auth lifecycle and constraints", { skip: !enabled
   await admin.query(`SET search_path TO ${schema}`);
   await admin.query(await readFile(new URL("../db/migrations/003_owner_security.sql", import.meta.url), "utf8"));
   await admin.query(await readFile(new URL("../db/migrations/022_auth_rate_limit_scope.sql", import.meta.url), "utf8"));
+  await admin.query(await readFile(new URL("../db/migrations/032_screen_lock.sql", import.meta.url), "utf8"));
   target.searchParams.set("options", `-c search_path=${schema}`);
   process.env.DATABASE_URL = target.toString();
   process.env.MONETA_ORIGIN = "http://localhost:3000"; process.env.MONETA_RP_ID = "localhost";
@@ -157,6 +158,56 @@ test("P2 disposable PostgreSQL auth lifecycle and constraints", { skip: !enabled
       const failures = await store.clientBucket("login", new Headers({ "x-forwarded-for": "203.0.113.50" }));
       assert.equal((await admin.query("SELECT 1 FROM auth_rate_limits WHERE bucket=$1", [failures])).rowCount, 0);
       assert.equal((await call("198.51.100.50")).status, 200);
+    });
+    await t.test("screen lock: PIN is hashed, a locked session reads nothing, five wrong tries leave only the passkey", async () => {
+      const { NextRequest } = await import("next/server.js");
+      const { POST } = await import("../src/app/api/auth/[operation]/route.ts");
+      const { currentOwnerSession } = await import("../src/lib/auth/session.ts");
+      const call = async (operation, body = {}) => {
+        const response = await POST(new NextRequest(`http://localhost:3000/api/auth/${operation}`, { method: "POST", body: JSON.stringify(body),
+          headers: { origin: "http://localhost:3000", "content-type": "application/json", "x-forwarded-for": "198.51.100.77" } }), { params: Promise.resolve({ operation }) });
+        return response.status === 200 ? response.json() : response.status;
+      };
+      const login = async () => { browserToken = await store.ownerTransaction((client) => store.createSession(client, "synthetic-one")); return browserToken; };
+      const age = () => admin.query("UPDATE owner_sessions SET created_at=now()-interval '11 minutes' WHERE token_hash=$1", [crypto.hashToken(browserToken)]);
+      browserToken = undefined;
+      assert.equal(await call("screen-lock"), 400, "tanpa sesi ditolak");
+      const first = await login();
+      assert.deepEqual(await call("screen-lock"), { ok: false, reason: "no-pin" });
+      for (const pin of ["12345", "1234567", "12a456", 123456, undefined]) assert.equal(await call("screen-pin-save", { pin }), 400);
+      assert.deepEqual(await call("screen-pin-save", { pin: "123456" }), { ok: true });
+      const stored = (await admin.query("SELECT pin_salt,pin_hash FROM owner_screen_pin")).rows[0];
+      assert.equal(stored.pin_hash.length, 32); assert.ok(!stored.pin_hash.toString().includes("123456"));
+
+      assert.deepEqual(await call("screen-lock"), { ok: true });
+      assert.equal(await currentOwnerSession(), null, "semua API memakai fungsi ini dan menjawab 401");
+      await assert.rejects(requireOwnerSession(), /REDIRECT \/lock/);
+      for (const operation of ["overview", "screen-pin-save", "screen-pin-delete", "recovery-codes", "revoke-sessions", "register-options"]) assert.equal(await call(operation, { pin: "000000" }), 400, operation);
+      const second = await login();
+      assert.ok(await currentOwnerSession(), "browser lain tidak ikut terkunci");
+      browserToken = first;
+      assert.deepEqual(await call("screen-unlock", { pin: "111111" }), { ok: false, reason: "pin", remaining: 4 });
+      assert.deepEqual(await call("screen-lock"), { ok: true }, "mengunci lagi tidak mengembalikan jatah");
+      assert.deepEqual(await call("screen-unlock", { pin: "111111" }), { ok: false, reason: "pin", remaining: 3 });
+      assert.deepEqual(await call("screen-unlock", { pin: "123456" }), { ok: true });
+      assert.ok(await currentOwnerSession());
+
+      await call("screen-lock");
+      const tries = await Promise.all(Array.from({ length: 8 }, () => call("screen-unlock", { pin: "222222" })));
+      assert.equal(tries.filter((reply) => reply.reason === "pin").length, 4, "permintaan serentak tetap berbagi lima percobaan");
+      assert.deepEqual(await call("screen-unlock", { pin: "123456" }), { ok: false, reason: "passkey" });
+      assert.equal(await currentOwnerSession(), null);
+      assert.ok((await call("login-options")).options, "passkey tetap bisa dipakai selama terkunci");
+
+      browserToken = second; await age();
+      assert.deepEqual(await call("screen-pin-save", { pin: "654321" }), { ok: false, reason: "current" });
+      assert.deepEqual(await call("screen-pin-save", { pin: "654321", current: "000000" }), { ok: false, reason: "pin", remaining: 4 });
+      assert.deepEqual(await call("screen-pin-save", { pin: "654321", current: "123456" }), { ok: true });
+      assert.deepEqual(await call("screen-pin-delete"), { ok: false, reason: "current" });
+      assert.deepEqual(await call("screen-pin-delete", { current: "654321" }), { ok: true });
+      assert.equal((await admin.query("SELECT 1 FROM owner_screen_pin")).rowCount, 0);
+      await admin.query("DELETE FROM owner_sessions WHERE token_hash=$1", [crypto.hashToken(first)]);
+      assert.equal((await admin.query("SELECT 1 FROM owner_session_locks")).rowCount, 0, "status kunci ikut terhapus bersama sesinya");
     });
     await t.test("origin, cross-site, method and body-size rejection", async () => {
       assertRequestOrigin(new Request("http://localhost:3000/api/auth/logout", { method: "POST", headers: { origin: "http://localhost:3000" } }));

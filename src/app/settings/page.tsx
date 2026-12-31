@@ -1,6 +1,7 @@
 import { AppLink as Link } from "@/components/shared/layout/app-link";
 import { requireOwnerSession } from "@/lib/auth/session";
 import { securityOverview } from "@/lib/auth/service";
+import { readScreenLock } from "@/lib/auth/screen-lock";
 import { listCatalog } from "@/lib/repositories/catalogs";
 import { folderGroups, folders } from "@/components/shared/layout/navigation";
 import { SettingsCategories } from "@/components/settings/settings-categories";
@@ -13,9 +14,10 @@ export const metadata = { title: "Setelan" };
 /** Mulai 768px halaman ini menampilkan Kategori; di ponsel daftar semua pilihan (folder-panel.css). */
 export default async function SettingsPage() {
   const session = await requireOwnerSession();
-  const [security, categories] = await Promise.all([securityOverview(session), listCatalog("transactionCategories", true)]);
+  const [security, categories, screenLock] = await Promise.all([securityOverview(session), listCatalog("transactionCategories", true), readScreenLock()]);
   const notes: Record<string, string> = {
     "/settings/security/passkeys": `${security.credentials.length} aktif`,
+    "/settings/security/pin": screenLock.hasPin ? "Aktif" : "Belum dibuat",
     "/settings/security/recovery": `${security.recoveryRemaining} tersisa`,
   };
   return <div className="page settings-page"><PageReady />

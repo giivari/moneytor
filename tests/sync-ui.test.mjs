@@ -93,7 +93,7 @@ test("the layout reads the draft count only for a signed-in owner and never bloc
   assert.match(layout, /catch \{\s*return 0;/);
   assert.doesNotMatch(layout, /await pendingDraftCount\(\)/);
   const shell = fs.readFileSync(new URL("../src/components/shared/layout/app-shell.tsx", import.meta.url), "utf8");
-  assert.match(shell, /\["\/unlock", "\/recover", "\/enroll"\]\.includes\(pathname\)\) return <>\{children\}<\/>;[\s\S]*DraftCountProvider/);
+  assert.match(shell, /\["\/unlock", "\/recover", "\/enroll", "\/lock"\]\.includes\(pathname\)\) return <>\{children\}<\/>;[\s\S]*DraftCountProvider/);
 });
 
 test("Draft email, Cocokkan saldo and Sumber email are pages of their own, each with its heading and only its content", () => {

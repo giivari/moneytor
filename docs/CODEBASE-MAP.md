@@ -34,7 +34,7 @@ Panduan cepat lokasi file per fitur tanpa detail fungsi/nomor baris agar tahan l
 - **Barrel / Entry Lintas Fitur (root `src/components/`):** `assets-manager`, `investment-manager`, `planning-manager`, `credit-overview`, `catalog-manager`, `import-workspace`, `sync-workspace`, `transaction-editor`, `transactions-{view,tabs}`, `activity-page`, `automation-workspace`, `allocation-review`, `automation-confirm-button`, `insights-visuals`, `feature-onboarding`, `pay-bill-button`, `settle-receivable-dialog`.
 - **Design Tokens & Stylesheet Global:** `src/app/tokens.css` (satu-satunya `:root`), `globals.css`, `shell-nav.css`, `inspector.css`, `page-header.css`, `ui.css`, `forms.css`, `typography.css`, `density.css`, `responsive.css`, `data-presentation.css`, `visual.css`, `interaction.css`, `onboarding.css`, `controls.css` (dimuat terakhir: tombol nonaktif, menyimpan, dan hapus final).
 - **Uang (`bigint`) & Format:** `src/lib/domain/money.ts`, `src/lib/finance/format.ts`, `src/lib/format/date.ts`, `src/lib/list-order.ts`.
-- **HTTP, DB & Skrip CLI:** `src/lib/http/{bounded-text,public-error}.ts`, `src/lib/db/*`, `db/migrations/001..031_*.sql`, `scripts/{migrate,vercel-db-setup,backup-drill,contract-examples,user-migrate,user-migrate-core,test-db-all,test-layout,gmail-sync.gs}`.
+- **HTTP, DB & Skrip CLI:** `src/lib/http/{bounded-text,public-error}.ts`, `src/lib/db/*`, `db/migrations/001..032_*.sql`, `scripts/{migrate,vercel-db-setup,backup-drill,contract-examples,user-migrate,user-migrate-core,test-db-all,test-layout,gmail-sync.gs}`.
 
 ---
 

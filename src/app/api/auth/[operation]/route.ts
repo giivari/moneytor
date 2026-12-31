@@ -3,14 +3,17 @@ import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simp
 import { authConfig, cookieName, cookieOptions } from "@/lib/auth/config";
 import { assertRequestOrigin, boundedBody } from "@/lib/auth/http";
 import { assertFailureBudget, clearAttempts, clientBucket, consumeChallengeBudget, consumeSessionBudget, deny, discardChallenge, pruneAuthData, recordFailure, type RateKind } from "@/lib/auth/store";
-import { currentOwnerSession } from "@/lib/auth/session";
+import { heldOwnerSession } from "@/lib/auth/session";
+import { assertPin, deletePin, lockScreen, savePin, unlockScreen, type ScreenLockResult } from "@/lib/auth/screen-lock";
 import { authenticate, authenticationOptions, bootstrap, recover, registrationOptions, finishRegistration, securityAction, securityOverview } from "@/lib/auth/service";
 import { CHALLENGE_SECONDS, RECOVERY_SECONDS, SESSION_SECONDS } from "@/lib/auth/primitives";
 import { recordAuditLog } from "@/lib/audit/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const operations = new Set(["bootstrap", "recover", "login-options", "login-finish", "register-options", "register-finish", "cancel", "overview", "logout", "rename", "revoke", "recovery-codes", "revoke-sessions"]);
+const operations = new Set(["bootstrap", "recover", "login-options", "login-finish", "register-options", "register-finish", "cancel", "overview", "logout", "rename", "revoke", "recovery-codes", "revoke-sessions", "screen-lock", "screen-unlock", "screen-pin-save", "screen-pin-delete"]);
+/** Yang tetap boleh selama layar terkunci: membuka kunci, masuk ulang dengan passkey, dan keluar. */
+const whileLocked = new Set(["screen-lock", "screen-unlock", "login-options", "login-finish", "cancel", "logout"]);
 function json(data: unknown) { return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } }); }
 function setCookie(response: NextResponse, kind: "session" | "ceremony" | "recovery", token: string, duration: number) {
   response.cookies.set(cookieName(kind), token, cookieOptions(duration));
@@ -26,7 +29,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     assertRequestOrigin(request);
     const kind: RateKind = isBootstrap ? "bootstrap" : operation === "recover" ? "recovery" : operation.startsWith("login") ? "login" : "security";
     // Hanya kegagalan yang dihitung, per klien (HMAC IP berganti harian); sesi aktif punya bucket sendiri.
-    const session = isBootstrap ? null : await currentOwnerSession();
+    const held = isBootstrap ? null : await heldOwnerSession();
+    const session = held && (!held.locked || whileLocked.has(operation)) ? held : null;
     if (session) await consumeSessionBudget(session);
     else {
       const failureBucket = await clientBucket(kind, request.headers);
@@ -96,6 +100,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       setCookie(response, "ceremony", "", 0); setCookie(response, "recovery", "", 0); return response;
     }
     if (!session) deny();
+    if (operation.startsWith("screen-")) {
+      const current = body.current === undefined ? undefined : assertPin(body.current);
+      const result: ScreenLockResult = operation === "screen-lock" ? await lockScreen(session)
+        : operation === "screen-unlock" ? await unlockScreen(session, assertPin(body.pin))
+        : operation === "screen-pin-save" ? await savePin(session, assertPin(body.pin), current) : await deletePin(session, current);
+      if (result.ok && operation.startsWith("screen-pin-")) await recordAuditLog({ domain: "security", action: operation.replace(/-/g, "_"),
+        summary: operation === "screen-pin-save" ? "Menyimpan PIN kunci layar" : "Menghapus PIN kunci layar" });
+      return json(result);
+    }
     if (operation === "overview") return json(await securityOverview(session));
     if (body.id !== undefined && (typeof body.id !== "string" || body.id.length > 2048)) deny();
     const result = await securityAction(operation, session, body.id, body.label);

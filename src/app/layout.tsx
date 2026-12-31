@@ -5,6 +5,7 @@ import { FOLDER_SCRIPT } from "@/components/shared/layout/folder-preference";
 import { TITLE_SUFFIX } from "@/components/shared/layout/navigation";
 import { PRIVACY_SCRIPT } from "@/components/shared/layout/privacy-mask";
 import { FinanceFeedbackProvider } from "@/components/shared/ui/finance-feedback";
+import { readScreenLock } from "@/lib/auth/screen-lock";
 import { currentOwnerSession } from "@/lib/auth/session";
 import { readPendingSyncSummary } from "@/lib/sync/service";
 import "./tokens.css";
@@ -65,8 +66,16 @@ async function pendingDraftCount(): Promise<number> {
   }
 }
 
+/** Tombol kunci layar. Tanpa sesi, sebelum migrasinya terpasang, atau bila gagal dibaca, tombolnya tidak ditawarkan. */
+async function screenLockState(): Promise<boolean> {
+  try {
+    if (await currentOwnerSession()) return (await readScreenLock()).ready;
+  } catch { /* dijawab di bawah */ }
+  return false;
+}
+
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await cookies(); // di luar try di atas, supaya Next tetap tahu halaman ini bergantung pada sesi
-  const draftCount = pendingDraftCount();
-  return <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${FOLDER_SCRIPT};${PRIVACY_SCRIPT}` }} /></head><body suppressHydrationWarning><a className="skip-link" href="#main-content">Lewati ke konten</a><FinanceFeedbackProvider><AppShell draftCount={draftCount}>{children}</AppShell></FinanceFeedbackProvider></body></html>;
+  const draftCount = pendingDraftCount(), screenLock = screenLockState();
+  return <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${FOLDER_SCRIPT};${PRIVACY_SCRIPT}` }} /></head><body suppressHydrationWarning><a className="skip-link" href="#main-content">Lewati ke konten</a><FinanceFeedbackProvider><AppShell draftCount={draftCount} screenLock={screenLock}>{children}</AppShell></FinanceFeedbackProvider></body></html>;
 }

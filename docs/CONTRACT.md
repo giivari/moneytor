@@ -868,3 +868,30 @@ nilainya mengikuti pengeluaran asalnya. Membatalkan rilis cukup dengan mengembal
   ]
 }
 ```
+
+## Tambahan: kunci layar dengan PIN (migrasi 032, 2026-12-31)
+
+Kunci berlaku per sesi browser dan dijaga server: selama terkunci `currentOwnerSession()` bernilai null, jadi semua API privat menjawab 401 dan halaman dialihkan ke `/lock`. Cron harga dan ingest email tidak terpengaruh.
+Tabel: `owner_screen_pin` (satu baris, scrypt + garam) dan `owner_session_locks` (`locked_at`, `failed_attempts`; terhapus bersama sesinya).
+
+Semua lewat `POST /api/auth/<operasi>` dengan aturan origin dan jatah sesi yang sama seperti operasi auth lain. PIN selalu string 6 angka; bentuk lain dijawab 400.
+
+| Operasi | Body | Boleh saat terkunci |
+| --- | --- | --- |
+| `screen-lock` | `{}` | ya |
+| `screen-unlock` | `{ "pin": "123456" }` | ya |
+| `screen-pin-save` | `{ "pin": "123456", "current": "654321" }` | tidak |
+| `screen-pin-delete` | `{ "current": "654321" }` | tidak |
+
+`current` (PIN lama) boleh dikosongkan bila PIN belum ada atau sesi berumur kurang dari 10 menit. Jawabannya 200 dengan salah satu bentuk ini:
+
+```json
+{ "ok": true }
+{ "ok": false, "reason": "pin", "remaining": 4 }
+{ "ok": false, "reason": "passkey" }
+{ "ok": false, "reason": "current" }
+{ "ok": false, "reason": "no-pin" }
+```
+
+`pin`: PIN salah, `remaining` sisa percobaan. `passkey`: sudah 5 kali salah di sesi ini (atau PIN sudah dihapus), hanya `login-options`/`login-finish` yang membukanya, dan sesi lama diganti sesi baru. `current`: PIN lama wajib diisi. `no-pin`: PIN belum dibuat, layar tidak dikunci.
+Selain itu, selama terkunci hanya `login-options`, `login-finish`, `cancel`, dan `logout` yang diterima.

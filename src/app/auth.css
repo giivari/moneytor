@@ -8,6 +8,20 @@
 .auth-card .field { margin: 0; }
 .auth-foot > .button-primary { width: 100%; }
 .auth-other { justify-self: start; }
+.pin-input { letter-spacing: .5em; text-align: center; }
+.lock-form, .pin-form { display: grid; gap: var(--space-4); min-width: 0; }
+.lock-form > .field, .pin-form > .field { margin: 0; }
+.lock-form > p { margin: 0; color: var(--muted); font-size: var(--text-md); }
+.lock-form > .finance-secondary { width: 100%; }
+.pin-form > .finance-actions { margin-top: 0; }
+.pin-dialog { width: min(400px, calc(100vw - 32px)); }
+/* Layar kunci: dialog selebar layar yang mengaburkan semua yang ada di bawahnya, termasuk dialog lain. */
+.screen-lock { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: var(--space-6) var(--space-4); overflow: auto; border: 0; background: var(--lock-veil); color: var(--ink); backdrop-filter: blur(var(--lock-blur)); }
+.screen-lock[open] { display: grid; place-items: center; }
+.screen-lock::backdrop { background: none; }
+.screen-lock-card { display: grid; justify-items: center; gap: var(--space-3); width: min(100%, 320px); min-width: 0; padding: var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-3); }
+.screen-lock-card h2 { margin: 0; font-size: var(--text-lg); }
+.screen-lock-card > .lock-form { width: 100%; }
 .security-panel p { color: var(--muted); line-height: 1.65; }
 .security-panel form { display: grid; gap: 16px; margin: 24px 0; }
 .security-panel label { display: grid; gap: 8px; }

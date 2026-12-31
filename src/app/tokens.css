@@ -35,6 +35,8 @@
   --on-negative: #ffffff;
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4.25 6.25 3.75 3.75 3.75-3.75' stroke='%234f585d' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --scrim: rgb(20 23 25 / 48%);
+  --lock-veil: rgb(255 255 255 / 40%);
+  --lock-blur: 24px;
 
   /* Semantic (AA contrast verified >= 4.5:1 on surface, bg, shell-bg, and -light) */
   --positive: #107c41;
@@ -241,6 +243,7 @@ html[data-theme="dark"] {
   --on-negative: #17191b;
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4.25 6.25 3.75 3.75 3.75-3.75' stroke='%23d3d6d8' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --scrim: rgb(0 0 0 / 64%);
+  --lock-veil: rgb(0 0 0 / 16%);
 
   /* Semantic dark (AA contrast >= 4.5:1 on surface, bg, shell-bg, and -light) */
   --positive: #54b07b;

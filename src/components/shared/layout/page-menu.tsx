@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { DotsThree, FileCsv, FilePdf, FileXls, MagnifyingGlass, Moon, Question, Sun } from "@phosphor-icons/react";
+import { DotsThree, FileCsv, FilePdf, FileXls, LockSimple, MagnifyingGlass, Moon, Question, Sun } from "@phosphor-icons/react";
 import type { ExportDatasetKind } from "@/lib/exports/service";
+import { ScreenLockAction } from "../../screen-lock";
 import { DropdownMenu } from "../ui/dropdown-menu";
 import { useExportDownload } from "../ui/export-download";
 import { FormSheet } from "../ui/form-sheet";
@@ -46,7 +47,7 @@ export function PageActions({ actions: all, exports }: { actions: readonly PageA
   </>;
 }
 
-/** Ponsel: cari, sembunyikan nominal, dan "⋯" di kanan judul. Tindakan halaman, tema, dan bantuan ada di lembar "⋯"; ekspor hanya di laptop. */
+/** Ponsel: cari, sembunyikan nominal, dan "⋯" di kanan judul. Tindakan halaman, kunci layar, tema, dan bantuan ada di lembar "⋯"; ekspor hanya di laptop. */
 export function PhoneTools({ title, actions: all }: { title: ReactNode; actions: readonly PageAction[] }) {
   const [open, setOpen] = useState(false), actions = all.filter((action) => !action.laptop);
   const { dark, toggle } = useTheme();
@@ -63,6 +64,7 @@ export function PhoneTools({ title, actions: all }: { title: ReactNode; actions:
           ? <AppLink key={action.label} href={action.href} className="page-menu-item" aria-disabled={action.disabled} onClick={(event) => { if (action.disabled) event.preventDefault(); else close(); }}>{action.icon}<span>{action.label}</span></AppLink>
           : <button key={action.label} type="button" className="page-menu-item" disabled={action.disabled} onClick={run(() => action.onClick?.())}>{action.icon}<span>{action.label}</span></button>)}
         {actions.length > 0 && <hr />}
+        <ScreenLockAction>{(lock) => <button type="button" className="page-menu-item" onClick={run(lock)}><LockSimple size={ICON_MD} aria-hidden="true" /><span>Kunci layar</span></button>}</ScreenLockAction>
         <button type="button" className="page-menu-item" aria-pressed={dark} onClick={toggle}>{dark ? <Moon size={ICON_MD} aria-hidden="true" /> : <Sun size={ICON_MD} aria-hidden="true" />}<span>Tema</span><small>{dark ? "Gelap" : "Terang"}</small></button>
         <button type="button" className="page-menu-item" onClick={run(() => window.dispatchEvent(new Event(OPEN_HELP_EVENT)))}><Question size={ICON_MD} aria-hidden="true" /><span>Bantuan</span></button>
       </div>

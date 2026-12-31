@@ -24,9 +24,9 @@ export const REQUIRED_PAGES = ["/", "/?view=rincian",
   "/planning", "/planning?view=cadangan", "/planning?view=tagihan", "/insights", "/insights?view=arus-kas", "/insights?view=rincian",
   "/settings", "/settings/sync", "/settings/data", "/settings/activity-log",
   ...["categories", "charges", "asset-types", "asset-groups", "providers", "networks", "instrument-types"].map((name) => `/settings/catalogs/${name}`),
-  ...["passkeys", "recovery", "sessions"].map((name) => `/settings/security/${name}`)];
-/** Halaman sebelum masuk: tanpa kepala halaman dan tanpa Catat, jadi hanya elemen, warna, dan tombol utamanya yang diukur. */
-export const AUTH_PAGES = { "/unlock": "Keuangan Anda terkunci", "/recover": "Pulihkan akses", "/enroll": "Siapkan passkey" };
+  ...["passkeys", "pin", "recovery", "sessions"].map((name) => `/settings/security/${name}`)];
+/** Halaman sebelum masuk, dan layar kunci (diukur dengan sesi terkunci): tanpa kepala halaman dan tanpa Catat, jadi hanya elemen, warna, dan tombol utamanya yang diukur. */
+export const AUTH_PAGES = { "/unlock": "Keuangan Anda terkunci", "/recover": "Pulihkan akses", "/enroll": "Siapkan passkey", "/lock": "Layar terkunci" };
 /** Pilihan di dalam halaman yang isinya berbeda; yang pertama sudah terbuka sendiri. */
 const TABS = { "/insights?view=arus-kas": ["Pola hari", "Rasio"] };
 /** Kartu yang sendirian harus mengisi barisnya: ruang kosong di sampingnya paling banyak sepertiga lebar isi. */
@@ -331,7 +331,7 @@ function measureAuth() {
   const card = document.querySelector(".auth-card"), h1 = [...document.querySelectorAll("h1")], style = getComputedStyle(h1[0]), rect = card.getBoundingClientRect(), buttons = [...card.querySelectorAll("button")];
   const problems = [], say = (text, wrong) => { if (wrong) problems.push(text); };
   say(`h1 ${h1.length}, gaya judul ${style.fontSize}/${style.fontWeight}`, h1.length !== 1 || style.fontSize !== "20px" || style.fontWeight !== "600");
-  say(`tombol utama ${buttons.length}`, buttons.length !== 1 || !buttons[0].matches(".button-primary"));
+  say(`tombol utama ${buttons.length}`, buttons.length !== 1 || !buttons[0].matches(location.pathname === "/lock" ? ".finance-secondary" : ".button-primary"));
   say("isi melewati tepi layar", document.documentElement.scrollWidth > innerWidth || rect.left < 0 || rect.right > innerWidth);
   say("kartu tidak di tengah", Math.abs(rect.left + rect.right - document.documentElement.clientWidth) > 2);
   return problems;
@@ -416,6 +416,12 @@ async function main(args) {
       // Tanpa sesi; halaman pendaftaran hanya memeriksa ada tidaknya cookie pemulihan.
       const tab = await openBrowser(chrome, cleanup);
       await tab.send("Network.setCookie", { name: "__Host-moneta-recovery", value: "ukuran-tampilan", url: `https://localhost:${port}/`, secure: true, httpOnly: true, path: "/", sameSite: "Strict" });
+      if (authPages.includes("/lock")) {
+        const locked = await openSession(client);
+        cleanup.unshift(locked.close);
+        await client.query("INSERT INTO owner_session_locks(token_hash,locked_at) VALUES($1,now())", [createHash("sha256").update(locked.token).digest("hex")]);
+        await tab.send("Network.setCookie", { name: "__Host-moneta-session", value: locked.token, url: `https://localhost:${port}/`, secure: true, httpOnly: true, path: "/", sameSite: "Strict" });
+      }
       for (const page of authPages) await measureAuthPage(tab, base, page, shots).then((found) => errors.push(...found), (error) => errors.push(`${page}: ${error.message}`));
     }
     const ownership = ownershipProblems(), problems = findProblems(samples);
