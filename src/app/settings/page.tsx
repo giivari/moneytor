@@ -18,6 +18,7 @@ export default async function SettingsPage() {
   const notes: Record<string, string> = {
     "/settings/security/passkeys": `${security.credentials.length} aktif`,
     "/settings/security/pin": screenLock.hasPin ? "Aktif" : "Belum dibuat",
+    "/settings/security/sessions": `${security.sessions.length} perangkat`,
     "/settings/security/recovery": `${security.recoveryRemaining} tersisa`,
   };
   return <div className="page settings-page"><PageReady />

@@ -1,2 +1,2 @@
 /** Migrasi terbaru yang dibutuhkan kode. /api/health melaporkan "incomplete" bila belum terpasang; tests/health-migration.test.mjs menjaga nilainya. */
-export const REQUIRED_MIGRATION = "032_screen_lock.sql";
+export const REQUIRED_MIGRATION = "033_session_devices.sql";

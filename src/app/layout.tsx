@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { AppShell } from "@/components/shared/layout/app-shell";
 import { FOLDER_SCRIPT } from "@/components/shared/layout/folder-preference";
 import { TITLE_SUFFIX } from "@/components/shared/layout/navigation";
@@ -7,6 +7,7 @@ import { PRIVACY_SCRIPT } from "@/components/shared/layout/privacy-mask";
 import { FinanceFeedbackProvider } from "@/components/shared/ui/finance-feedback";
 import { readScreenLock } from "@/lib/auth/screen-lock";
 import { currentOwnerSession } from "@/lib/auth/session";
+import { rememberDevice } from "@/lib/auth/store";
 import { readPendingSyncSummary } from "@/lib/sync/service";
 import "./tokens.css";
 import "./globals.css";
@@ -69,7 +70,10 @@ async function pendingDraftCount(): Promise<number> {
 /** Tombol kunci layar. Tanpa sesi, sebelum migrasinya terpasang, atau bila gagal dibaca, tombolnya tidak ditawarkan. */
 async function screenLockState(): Promise<boolean> {
   try {
-    if (await currentOwnerSession()) return (await readScreenLock()).ready;
+    const session = await currentOwnerSession();
+    // Sesi yang dibuat sebelum nama perangkat dicatat dikenali saat perangkatnya memuat halaman lagi.
+    if (session?.device === null) await rememberDevice(session.tokenHash, (await headers()).get("user-agent"));
+    if (session) return (await readScreenLock()).ready;
   } catch { /* dijawab di bawah */ }
   return false;
 }

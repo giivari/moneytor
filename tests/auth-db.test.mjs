@@ -19,6 +19,7 @@ test("P2 disposable PostgreSQL auth lifecycle and constraints", { skip: !enabled
   await admin.query(await readFile(new URL("../db/migrations/003_owner_security.sql", import.meta.url), "utf8"));
   await admin.query(await readFile(new URL("../db/migrations/022_auth_rate_limit_scope.sql", import.meta.url), "utf8"));
   await admin.query(await readFile(new URL("../db/migrations/032_screen_lock.sql", import.meta.url), "utf8"));
+  await admin.query(await readFile(new URL("../db/migrations/033_session_devices.sql", import.meta.url), "utf8"));
   target.searchParams.set("options", `-c search_path=${schema}`);
   process.env.DATABASE_URL = target.toString();
   process.env.MONETA_ORIGIN = "http://localhost:3000"; process.env.MONETA_RP_ID = "localhost";
@@ -208,6 +209,32 @@ test("P2 disposable PostgreSQL auth lifecycle and constraints", { skip: !enabled
       assert.equal((await admin.query("SELECT 1 FROM owner_screen_pin")).rowCount, 0);
       await admin.query("DELETE FROM owner_sessions WHERE token_hash=$1", [crypto.hashToken(first)]);
       assert.equal((await admin.query("SELECT 1 FROM owner_session_locks")).rowCount, 0, "status kunci ikut terhapus bersama sesinya");
+    });
+    await t.test("device list: live sessions only, no hashes, and one device can be signed out", async () => {
+      await admin.query("DELETE FROM owner_sessions");
+      const add = () => store.ownerTransaction((client) => store.createSession(client, "synthetic-one"));
+      const [laptop, phone, tablet, idle, expired] = [await add(), await add(), await add(), await add(), await add()];
+      const set = (token, change) => admin.query(`UPDATE owner_sessions SET ${change} WHERE token_hash=$1`, [crypto.hashToken(token)]);
+      await store.rememberDevice(crypto.hashToken(laptop), "Mozilla/5.0 (Windows NT 10.0) Chrome/143.0 Safari/537.36");
+      await store.rememberDevice(crypto.hashToken(laptop), "Mozilla/5.0 (Android 14) Firefox/145.0");
+      await store.rememberDevice(crypto.hashToken(phone), "Mozilla/5.0 (Linux; Android 10; K) Chrome/143.0 Mobile Safari/537.36");
+      await set(phone, "created_at=now()-interval '3 days',last_seen_at=now()-interval '2 hours'");
+      await set(tablet, "created_at=now()-interval '3 days',last_seen_at=now()-interval '3 hours'");
+      await set(idle, "created_at=now()-interval '3 days',last_seen_at=now()-interval '25 hours'");
+      await set(expired, "created_at=now()-interval '8 days',expires_at=now()-interval '1 minute'");
+      await admin.query("INSERT INTO owner_session_locks(token_hash,locked_at) VALUES($1,now())", [crypto.hashToken(phone)]);
+      const here = await store.resolveSession(laptop);
+      const { sessions } = await service.securityOverview(here);
+      assert.deepEqual(sessions.map(({ device, idleMinutes, locked, current }) => [device, idleMinutes, locked, current]),
+        [["Chrome · Windows", 0, false, true], ["Chrome · Android", 120, true, false], [null, 180, false, false]]);
+      assert.doesNotMatch(JSON.stringify(sessions), /[0-9a-f]{64}/, "hash token tidak dikirim ke browser");
+      await assert.rejects(service.securityAction("revoke-session", here, sessions[0].id), "sesi sendiri lewat logout");
+      for (const id of [undefined, "bukan-uuid", randomUUID()]) await assert.rejects(service.securityAction("revoke-session", here, id));
+      await service.securityAction("revoke-session", here, sessions[1].id);
+      assert.equal(await store.resolveSession(phone), null); assert.ok(await store.resolveSession(tablet)); assert.ok(await store.resolveSession(laptop));
+      await set(laptop, "created_at=now()-interval '11 minutes'");
+      await assert.rejects(service.securityAction("revoke-session", here, sessions[2].id), "perlu passkey dalam 10 menit terakhir");
+      assert.ok(await store.resolveSession(tablet));
     });
     await t.test("origin, cross-site, method and body-size rejection", async () => {
       assertRequestOrigin(new Request("http://localhost:3000/api/auth/logout", { method: "POST", headers: { origin: "http://localhost:3000" } }));

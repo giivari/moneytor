@@ -39,7 +39,7 @@ const RULES: Record<string, string> = {
   "allocation-assess": "Menghitung pembagian dana", "allocation-confirm": "Mengonfirmasi pembagian dana", "activity-review": "Memeriksa hasil otomatis",
 };
 const REPORTS: Record<string, string> = { transactions: "Transaksi", assets: "Aset", investments: "Investasi", planning: "Rencana" };
-const SECURITY: Record<string, string> = { logout: "Keluar", revoke: "Mencabut passkey", rename: "Mengganti nama passkey", "recovery-codes": "Membuat kode pemulihan baru", "revoke-sessions": "Mengakhiri sesi lain" };
+const SECURITY: Record<string, string> = { logout: "Keluar", revoke: "Mencabut passkey", rename: "Mengganti nama passkey", "recovery-codes": "Membuat kode pemulihan baru", "revoke-session": "Mengeluarkan satu perangkat", "revoke-sessions": "Mengakhiri sesi lain" };
 
 type Rule = readonly [RegExp, string | ((...parts: string[]) => string | undefined)];
 const RULES_TEXT: readonly Rule[] = [

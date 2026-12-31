@@ -6,6 +6,7 @@ import {
 } from "@simplewebauthn/server";
 import type { PoolClient } from "pg";
 import { database } from "../db/pool.ts";
+import { tablesReady } from "../db/readiness.ts";
 import { authConfig } from "./config.ts";
 import { randomToken, hashToken, validToken, equalSecret, recoveryHash, CHALLENGE_SECONDS, RECOVERY_SECONDS } from "./primitives.ts";
 import { ownerState, ownerTransaction, deny, consumeChallenge, createSession, replaceRecoveryCodes, event, assertSession, type OwnerSession } from "./store.ts";
@@ -145,8 +146,17 @@ export async function securityOverview(session: OwnerSession) {
   return ownerTransaction(async (client) => {
     await assertSession(client, session);
     const credentials = await client.query<{ id: string; label: string; created_at: Date; last_used_at: Date | null }>("SELECT id,label,created_at,last_used_at FROM webauthn_credentials WHERE revoked_at IS NULL ORDER BY created_at DESC,id DESC");
+    const locks = await tablesReady(client, "owner_session_locks");
+    // Syaratnya sama dengan `sessionIsValid`: hanya sesi yang masih bisa dipakai.
+    const sessions = await client.query<{ token_hash: string; public_id?: string; device?: string | null; created_at: Date; idle_minutes: number; locked: boolean }>(`SELECT s.*,
+        floor(extract(epoch FROM now()-s.last_seen_at)/60)::int AS idle_minutes,
+        ${locks ? "EXISTS (SELECT 1 FROM owner_session_locks l WHERE l.token_hash=s.token_hash AND l.locked_at IS NOT NULL)" : "false"} AS locked
+      FROM owner_sessions s JOIN webauthn_credentials c ON c.id=s.credential_id
+      WHERE s.revoked_at IS NULL AND c.revoked_at IS NULL AND s.expires_at>now() AND s.last_seen_at>now()-interval '24 hours'
+      ORDER BY (s.token_hash=$1) DESC, s.last_seen_at DESC, s.created_at DESC`, [session.tokenHash]);
     const unused = await client.query<{ count: string }>("SELECT count(*) FROM recovery_codes WHERE used_at IS NULL");
-    return { credentials: credentials.rows.map(row => ({ id: row.id, label: row.label, createdAt: row.created_at.toISOString(), lastUsedAt: row.last_used_at?.toISOString() ?? null })), recoveryRemaining: Number(unused.rows[0].count) };
+    return { sessions: sessions.rows.map(row => ({ id: row.public_id ?? null, device: row.device ?? null, createdAt: row.created_at.toISOString(), idleMinutes: Math.max(0, row.idle_minutes), locked: row.locked, current: row.token_hash === session.tokenHash })),
+      credentials: credentials.rows.map(row => ({ id: row.id, label: row.label, createdAt: row.created_at.toISOString(), lastUsedAt: row.last_used_at?.toISOString() ?? null })), recoveryRemaining: Number(unused.rows[0].count) };
   });
 }
 export async function securityAction(action: string, session: OwnerSession, id?: string, label?: unknown) {
@@ -165,6 +175,11 @@ export async function securityAction(action: string, session: OwnerSession, id?:
       if (!(await client.query("UPDATE webauthn_credentials SET revoked_at=now() WHERE id=$1 AND revoked_at IS NULL", [id])).rowCount) deny();
       await client.query("UPDATE owner_sessions SET revoked_at=now() WHERE credential_id=$1 AND revoked_at IS NULL", [id]);
       await event(client, "revoked");
+    } else if (action === "revoke-session") {
+      if (!id || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) deny();
+      // Sesi sendiri diakhiri lewat "logout", yang juga menghapus cookie-nya.
+      if (!(await client.query("UPDATE owner_sessions SET revoked_at=now() WHERE public_id=$1 AND token_hash<>$2 AND revoked_at IS NULL", [id, session.tokenHash])).rowCount) deny();
+      await event(client, "sessions_revoked");
     } else if (action === "revoke-sessions") {
       await client.query("UPDATE owner_sessions SET revoked_at=now() WHERE token_hash<>$1 AND revoked_at IS NULL", [session.tokenHash]);
       await event(client, "sessions_revoked");

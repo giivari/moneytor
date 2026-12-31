@@ -2,16 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import { authConfig, cookieName, cookieOptions } from "@/lib/auth/config";
 import { assertRequestOrigin, boundedBody } from "@/lib/auth/http";
-import { assertFailureBudget, clearAttempts, clientBucket, consumeChallengeBudget, consumeSessionBudget, deny, discardChallenge, pruneAuthData, recordFailure, type RateKind } from "@/lib/auth/store";
+import { assertFailureBudget, clearAttempts, clientBucket, consumeChallengeBudget, consumeSessionBudget, deny, discardChallenge, pruneAuthData, recordFailure, rememberDevice, type RateKind } from "@/lib/auth/store";
 import { heldOwnerSession } from "@/lib/auth/session";
 import { assertPin, deletePin, lockScreen, savePin, unlockScreen, type ScreenLockResult } from "@/lib/auth/screen-lock";
 import { authenticate, authenticationOptions, bootstrap, recover, registrationOptions, finishRegistration, securityAction, securityOverview } from "@/lib/auth/service";
-import { CHALLENGE_SECONDS, RECOVERY_SECONDS, SESSION_SECONDS } from "@/lib/auth/primitives";
+import { hashToken, CHALLENGE_SECONDS, RECOVERY_SECONDS, SESSION_SECONDS } from "@/lib/auth/primitives";
 import { recordAuditLog } from "@/lib/audit/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const operations = new Set(["bootstrap", "recover", "login-options", "login-finish", "register-options", "register-finish", "cancel", "overview", "logout", "rename", "revoke", "recovery-codes", "revoke-sessions", "screen-lock", "screen-unlock", "screen-pin-save", "screen-pin-delete"]);
+const operations = new Set(["bootstrap", "recover", "login-options", "login-finish", "register-options", "register-finish", "cancel", "overview", "logout", "rename", "revoke", "recovery-codes", "revoke-session", "revoke-sessions", "screen-lock", "screen-unlock", "screen-pin-save", "screen-pin-delete"]);
 /** Yang tetap boleh selama layar terkunci: membuka kunci, masuk ulang dengan passkey, dan keluar. */
 const whileLocked = new Set(["screen-lock", "screen-unlock", "login-options", "login-finish", "cancel", "logout"]);
 function json(data: unknown) { return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } }); }
@@ -76,6 +76,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (operation === "login-finish") {
       const token = await authenticate(body.response as AuthenticationResponseJSON, binding, session);
       await succeeded();
+      await rememberDevice(hashToken(token), request.headers.get("user-agent"));
       await recordAuditLog({ domain: "security", action: "security_login", summary: "Masuk dengan passkey" });
       const response = json({ ok: true }); setCookie(response, "session", token, SESSION_SECONDS);
       setCookie(response, "ceremony", "", 0); setCookie(response, "recovery", "", 0); return response;
@@ -90,6 +91,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const result = await finishRegistration({ response: body.response as RegistrationResponseJSON, label: body.label,
         purpose: body.purpose, binding, session, grantToken });
       await succeeded();
+      await rememberDevice(hashToken(result.token), request.headers.get("user-agent"));
       await recordAuditLog({
         domain: "security",
         action: "security_passkey_register",

@@ -895,3 +895,18 @@ Semua lewat `POST /api/auth/<operasi>` dengan aturan origin dan jatah sesi yang 
 
 `pin`: PIN salah, `remaining` sisa percobaan. `passkey`: sudah 5 kali salah di sesi ini (atau PIN sudah dihapus), hanya `login-options`/`login-finish` yang membukanya, dan sesi lama diganti sesi baru. `current`: PIN lama wajib diisi. `no-pin`: PIN belum dibuat, layar tidak dikunci.
 Selain itu, selama terkunci hanya `login-options`, `login-finish`, `cancel`, dan `logout` yang diterima.
+
+## Tambahan: daftar perangkat (migrasi 033, 2026-12-31)
+
+`owner_sessions` mendapat `public_id` (uuid acak) dan `device` (nama browser dan sistem; null bila belum dikenal). IP, lokasi, dan isi User-Agent tidak disimpan.
+
+`POST /api/auth/overview` menambah `sessions`: hanya sesi yang masih berlaku, sesi ini lebih dulu, lalu yang terakhir aktif. `credentials` dan `recoveryRemaining` tidak berubah. `idleMinutes` bisa meleset sekitar 5 menit.
+
+```json
+{ "sessions": [
+  { "id": "7f0c1a52-3b1e-4c55-9d0e-2a6f0c9b1d11", "device": "Chrome · Windows", "createdAt": "2026-12-31T03:00:00.000Z", "idleMinutes": 0, "locked": false, "current": true },
+  { "id": "0b6d3f0a-91c4-4f0e-8a77-5c2e1f4a9e20", "device": null, "createdAt": "2026-12-29T03:00:00.000Z", "idleMinutes": 120, "locked": true, "current": false }
+], "credentials": [], "recoveryRemaining": 8 }
+```
+
+`POST /api/auth/revoke-session` dengan body `{ "id": "<sessions[].id>" }` mengeluarkan satu perangkat dan menjawab `{}`. Perlu sesi berumur kurang dari 10 menit; sesi sendiri, id yang tidak dikenal, atau sesi yang sudah berakhir dijawab 400.

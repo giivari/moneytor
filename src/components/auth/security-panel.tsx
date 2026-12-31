@@ -12,15 +12,24 @@ import { authRequest, registerPasskey, RecoveryCodes } from "./auth-panel";
 import { BusyLabel } from "../shared/ui/busy-label";
 import { useFinanceFeedback, useMutationPending } from "../shared/ui/finance-feedback";
 
-type Overview = { credentials: { id: string; label: string; createdAt: string; lastUsedAt: string | null }[]; recoveryRemaining: number };
+type DeviceSession = { id: string | null; device: string | null; createdAt: string; idleMinutes: number; locked: boolean; current: boolean };
+type Overview = { sessions: DeviceSession[]; credentials: { id: string; label: string; createdAt: string; lastUsedAt: string | null }[]; recoveryRemaining: number };
 type ConfirmAction = {
-  operation: "revoke" | "recovery-codes" | "revoke-sessions" | "logout";
+  operation: "revoke" | "recovery-codes" | "revoke-session" | "revoke-sessions" | "logout";
   body?: { id: string };
   title: string;
   description: string;
   confirmLabel: string;
   tone: "warning" | "danger";
 };
+
+const UNKNOWN_DEVICE = "Perangkat tidak dikenal";
+/** Server mencatat aktivitas paling sering tiap 5 menit, jadi di bawah itu tidak disebut angkanya. */
+function lastActive({ current, idleMinutes }: DeviceSession): string {
+  if (current) return "Aktif sekarang";
+  if (idleMinutes <= 5) return "Aktif baru saja";
+  return `Terakhir aktif ${idleMinutes < 60 ? `${idleMinutes} menit` : `${Math.floor(idleMinutes / 60)} jam`} lalu`;
+}
 
 export function SecurityPanel({ initial, section }: { initial: Overview; section: "passkeys" | "recovery" | "sessions" }) {
   const [overview, setOverview] = useState(initial);
@@ -51,7 +60,7 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
   function closeConfirmation() { if (!busy) dialogRef.current?.close(); }
 
   const pendingLabel = pendingOperation === "add" ? "Menyiapkan passkey…" : pendingOperation === "revoke" ? "Mencabut passkey…"
-    : pendingOperation === "recovery-codes" ? "Membuat kode baru…" : pendingOperation === "logout" ? "Keluar…" : "Mengeluarkan sesi…";
+    : pendingOperation === "recovery-codes" ? "Membuat kode baru…" : pendingOperation === "logout" ? "Keluar…" : pendingOperation === "revoke-session" ? "Mengeluarkan perangkat…" : "Mengeluarkan sesi…";
 
   async function action(operation: string, body: object = {}) {
     if (!begin()) return;
@@ -67,7 +76,7 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
       try { setOverview(await authRequest("overview")); }
       catch { leaving = true; window.location.assign("/unlock"); return; }
       dialogRef.current?.close();
-      notify(operation === "revoke-sessions" ? "Sesi lain telah dikeluarkan."
+      notify(operation === "revoke-session" ? "Perangkat dikeluarkan." : operation === "revoke-sessions" ? "Sesi lain telah dikeluarkan."
         : operation === "recovery-codes" ? "Kode baru dibuat. Simpan sekarang."
         : operation === "revoke" ? "Passkey telah dicabut." : "Passkey ditambahkan.");
     } catch {
@@ -99,10 +108,15 @@ export function SecurityPanel({ initial, section }: { initial: Overview; section
       </div>}
 
       {section === "sessions" && <div className="security-group security-sessions" aria-labelledby="sessions-title">
-        <div className="security-group-heading"><div><h3 id="sessions-title">Sesi</h3><p>Akses yang sedang digunakan di browser dan perangkat lain.</p></div></div>
-        <div className="security-session"><span className="credential-icon"><Devices size={20} aria-hidden="true" /></span><div><strong>Sesi saat ini</strong><small>Browser ini tetap aktif saat sesi lain dikeluarkan.</small></div></div>
+        <div className="security-group-heading"><div><h3 id="sessions-title">Sesi</h3><p>Browser yang masih masuk. Sesi berakhir setelah 24 jam tidak dipakai atau 7 hari sejak masuk.</p></div><span className="ui-chip" data-tone="neutral">{overview.sessions.length} perangkat</span></div>
+        <ul className="credential-list session-list">{overview.sessions.map((item, index) => { const name = item.device ?? UNKNOWN_DEVICE; return <li key={item.id ?? index}>
+          <span className="credential-icon"><Devices size={20} aria-hidden="true" /></span>
+          <div className="credential-details"><strong>{name}</strong><small>{lastActive(item)}{item.locked && " · Terkunci"}</small><small>Masuk {formatDateId(item.createdAt)}</small></div>
+          {item.current ? <span className="ui-chip" data-tone="neutral">Perangkat ini</span>
+            : item.id && <button type="button" className="finance-danger" aria-label={`Keluarkan ${name}`} disabled={busy} onClick={event => ask({ operation: "revoke-session", body: { id: item.id! }, title: `Keluarkan ${name}?`, description: "Perangkat ini perlu masuk lagi dengan passkey. Perangkat lain tetap aktif.", confirmLabel: "Keluarkan", tone: "danger" }, event.currentTarget)}>Keluarkan</button>}
+        </li>; })}</ul>
         <div className="security-actions">
-          <button type="button" className="finance-secondary" disabled={busy} onClick={event => ask({ operation: "revoke-sessions", title: "Keluarkan sesi lain?", description: "Browser dan perangkat lain perlu masuk lagi dengan passkey. Sesi ini tetap aktif.", confirmLabel: "Keluarkan sesi lain", tone: "warning" }, event.currentTarget)}><Devices size={18} aria-hidden="true" />Keluarkan sesi lain</button>
+          <button type="button" className="finance-secondary" disabled={busy || overview.sessions.length <= 1} onClick={event => ask({ operation: "revoke-sessions", title: "Keluarkan sesi lain?", description: "Browser dan perangkat lain perlu masuk lagi dengan passkey. Sesi ini tetap aktif.", confirmLabel: "Keluarkan sesi lain", tone: "warning" }, event.currentTarget)}><Devices size={18} aria-hidden="true" />Keluarkan sesi lain</button>
         </div>
         <div className="security-signout">
           <button type="button" className="finance-danger" disabled={busy} onClick={event => ask({ operation: "logout", title: "Keluar dari moneytor?", description: "Anda perlu memakai passkey untuk membuka keuangan lagi.", confirmLabel: "Keluar", tone: "danger" }, event.currentTarget)}><SignOut size={18} aria-hidden="true" />Keluar dari moneytor</button>

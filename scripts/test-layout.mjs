@@ -240,7 +240,7 @@ async function connect(address) {
 async function openBrowser(path, cleanup) {
   const profile = mkdtempSync(join(tmpdir(), "moneytor-layout-")), portFile = join(profile, "DevToolsActivePort");
   const browser = spawn(path, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-extensions",
-    "--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-gpu", "--disable-features=OptimizationGuideModelDownloading,OptimizationHints,OptimizationHintsFetching,OptimizationTargetPrediction", "about:blank"], { stdio: "ignore" });
+    "--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-features=OptimizationGuideModelDownloading,OptimizationHints,OptimizationHintsFetching,OptimizationTargetPrediction", "about:blank"], { stdio: "ignore" });
   const exited = new Promise((resolve) => browser.once("exit", resolve));
   let send;
   // Ditutup lewat Chrome sendiri: kalau dimatikan paksa, anak prosesnya tertinggal dan masih memegang folder profil.
@@ -341,7 +341,7 @@ async function measureAuthPage(tab, base, page, shots) {
   const errors = [];
   await tab.resize(SCREENS[1]);
   await tab.send("Page.navigate", { url: base + page });
-  await until(`halaman ${page}`, () => tab.run(`document.readyState === "complete" && location.pathname === "${page}" && document.querySelector("h1")?.innerText === ${JSON.stringify(AUTH_PAGES[page])}`), 20_000);
+  await until(`halaman ${page}`, () => tab.run(`document.readyState === "complete" && location.pathname === "${page}" && document.querySelector("h1")?.checkVisibility() && document.querySelector("h1").innerText === ${JSON.stringify(AUTH_PAGES[page])}`), 20_000);
   await tab.run("document.activeElement?.blur(); document.head.appendChild(document.createElement('style')).textContent = '*, ::before, ::after { transition: none !important; animation: none !important }'");
   for (const screen of SCREENS) for (const theme of ["light", "dark"]) {
     await tab.resize(screen);
